@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import {
   onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, signInAnonymously, linkWithPopup, linkWithRedirect,
   EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword, updatePassword, reauthenticateWithPopup,
+  createUserWithEmailAndPassword,
 } from 'firebase/auth'
 import { doc, onSnapshot, setDoc, updateDoc, serverTimestamp, arrayUnion, deleteField } from 'firebase/firestore'
 import { auth, db, googleProvider, popupResolver } from './firebase.js'
@@ -276,6 +277,21 @@ export async function createUsernameLogin(username, password) {
   const u = normalizeUsername(username)
   await linkWithCredential(auth.currentUser, EmailAuthProvider.credential(usernameEmail(u), password))
   await auth.currentUser.reload()
+  return u
+}
+
+// 📝 حساب جديد باسم مستخدم وباسورد (من غير جيميل) — الاسم والنوع بيتحفظوا أول ما السيرفر يعمل الحساب
+export async function signUpWithUsername(username, password, name, gender) {
+  const u = normalizeUsername(username)
+  setPendingProfile({ name: String(name || '').trim().slice(0, 30), gender })
+  await createUserWithEmailAndPassword(auth, usernameEmail(u), password)
+  try { localStorage.setItem('kemet-login-mode', 'pw') } catch { /* مش مهم */ }
+  return u
+}
+// الزائر يحفظ حسابه باسم مستخدم وباسورد (ويفضل بنفس اسمه ورسايله وكوينزه)
+export async function guestToUsername(username, password) {
+  const u = await createUsernameLogin(username, password)
+  await pbRefresh(auth.currentUser)
   return u
 }
 

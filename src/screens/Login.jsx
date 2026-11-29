@@ -4,7 +4,7 @@ import pyramids from '../assets/pyramids-night.png'
 import { Google } from '../components/Icons.jsx'
 import { WhatsAppLink } from '../components/ui.jsx'
 import { inAppBrowser, isAndroid, chromeIntent } from '../browser.js'
-import { useAuth, loginWithUsername, passwordErrorText, signInWithGoogle, setPendingProfile, saveProfile, signOutUser, authErrorText, signInAsGuest } from '../auth.jsx'
+import { useAuth, loginWithUsername, signUpWithUsername, USERNAME_RE, normalizeUsername, passwordErrorText, signInWithGoogle, setPendingProfile, saveProfile, signOutUser, authErrorText, signInAsGuest } from '../auth.jsx'
 import { pharaohName } from '../names.js'
 
 // اختيار النوع (مربعين كبار)
@@ -47,6 +47,7 @@ export default function Login() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPw, setShowPw] = useState(false)
+  const [suName, setSuName] = useState('')
   const inApp = inAppBrowser()
   const triedGuest = useRef(false)
 
@@ -99,6 +100,18 @@ export default function Login() {
     } catch (e) {
       setError(passwordErrorText(e))
     }
+    setBusy(false)
+  }
+
+  // 📝 حساب جديد: اسم مستخدم + باسورد + اسمك + النوع
+  async function signUp() {
+    const u = normalizeUsername(username)
+    if (!USERNAME_RE.test(u)) return setError('اسم المستخدم: من ٣ لـ ٢٠ حرف إنجليزي صغير أو رقم (ممكن . أو _)')
+    if (password.length < 6) return setError('الباسورد لازم ٦ حروف أو أرقام على الأقل')
+    if (!suName.trim()) return setError('اكتب اسمك اللي هيظهر في الشات')
+    if (!gender) return setError('اختار ذكر ولا أنثى')
+    setError(''); setBusy(true)
+    try { await signUpWithUsername(u, password, suName, gender) } catch (e) { setError(passwordErrorText(e)) }
     setBusy(false)
   }
 
@@ -177,9 +190,9 @@ export default function Login() {
         <>
           <Head small />
           <form className="ln-card" onSubmit={(e) => { e.preventDefault(); loginPw() }}>
-            <h2>ادخل بحسابك</h2>
-            <label htmlFor="username" className="ln-lbl">الإيميل أو اسم المستخدم</label>
-            <input id="username" className="ln-in" type="text" dir="ltr" placeholder="name@gmail.com"
+            <h2>🔑 ادخل بحسابك</h2>
+            <label htmlFor="username" className="ln-lbl">اسم المستخدم (أو الإيميل)</label>
+            <input id="username" className="ln-in" type="text" dir="ltr" placeholder="مثلًا: kimo2026"
               autoCapitalize="none" autoCorrect="off" autoComplete="username" spellCheck="false"
               value={username} onChange={(e) => { setUsername(e.target.value); setError('') }} />
             <label htmlFor="password" className="ln-lbl">الباسورد</label>
@@ -190,6 +203,37 @@ export default function Login() {
             </div>
             {error && <p className="ln-err">{error}</p>}
             <button type="submit" className="ln-gold" disabled={busy}>{busy ? 'لحظة...' : 'دخول'}</button>
+            <button type="button" className="ln-link" onClick={() => { setMode('signup'); setError('') }}>مالكش حساب؟ <b>سجّل دلوقتي</b></button>
+            <p className="ln-foot">نسيت الباسورد؟ كلّم الأدمن على واتساب من تحت 👇</p>
+            <button type="button" className="ln-link" onClick={() => { setMode('main'); setError('') }}>رجوع</button>
+          </form>
+        </>
+      ) : mode === 'signup' ? (
+        <>
+          <Head small />
+          <form className="ln-card" onSubmit={(e) => { e.preventDefault(); signUp() }}>
+            <h2>📝 حساب جديد</h2>
+            <p className="ln-sub">من غير جيميل — اسم مستخدم وباسورد بس</p>
+            <label htmlFor="su-user" className="ln-lbl">اسم المستخدم (إنجليزي، للدخول)</label>
+            <input id="su-user" className="ln-in" type="text" dir="ltr" placeholder="مثلًا: kimo2026" maxLength={20}
+              autoCapitalize="none" autoCorrect="off" autoComplete="username" spellCheck="false"
+              value={username} onChange={(e) => { setUsername(e.target.value.toLowerCase().replace(/\s/g, '')); setError('') }} />
+            <label htmlFor="su-pw" className="ln-lbl">الباسورد (٦ على الأقل)</label>
+            <div className="pw-wrap">
+              <input id="su-pw" className="ln-in" type={showPw ? 'text' : 'password'} dir="ltr" autoComplete="new-password"
+                value={password} onChange={(e) => { setPassword(e.target.value); setError('') }} />
+              <button type="button" className="pw-eye" onClick={() => setShowPw(!showPw)}>{showPw ? 'إخفاء' : 'إظهار'}</button>
+            </div>
+            <label htmlFor="su-name" className="ln-lbl">اسمك في الشات</label>
+            <input id="su-name" className="ln-in" type="text" placeholder="الاسم اللي الناس هتشوفه" maxLength={30}
+              value={suName} onChange={(e) => { setSuName(e.target.value); setError('') }} />
+            <span className="ln-lbl">النوع</span>
+            <GenderPicker gender={gender} setGender={(g) => { setGender(g); setError('') }} />
+            {error && <p className="ln-err">{error}</p>}
+            <button type="submit" className="ln-gold" disabled={busy}>{busy ? 'لحظة...' : 'سجّل وادخل ✨'}</button>
+            <p className="ln-foot">📌 احفظ اسم المستخدم والباسورد — هتدخل بيهم من أي موبايل</p>
+            <p className="ln-foot">بالتسجيل انت موافق على <a href={`${import.meta.env.BASE_URL}terms/`}>شروط الاستخدام</a> و<a href={`${import.meta.env.BASE_URL}privacy/`}>سياسة الخصوصية</a></p>
+            <button type="button" className="ln-link" onClick={() => { setMode('pw'); setError('') }}>عندك حساب؟ <b>ادخل</b></button>
             <button type="button" className="ln-link" onClick={() => { setMode('main'); setError('') }}>رجوع</button>
           </form>
         </>
@@ -201,9 +245,10 @@ export default function Login() {
             <GenderPicker gender={gender} setGender={(g) => { setGender(g); setError('') }} />
             {error && <p className="ln-err">{error}</p>}
             <button type="button" className="ln-gold" onClick={asGuest}>ادخل كزائر ✨</button>
-            <div className="ln-or"><span />أو عندك حساب؟<span /></div>
-            <button type="button" className="ln-line" disabled={busy} onClick={google}><span className="ln-g"><Google /></span>ادخل بحساب جوجل</button>
-            <button type="button" className="ln-line" onClick={() => { setMode('pw'); setError('') }}>✉️ ادخل بالإيميل والباسورد</button>
+            <div className="ln-or"><span />أو احفظ اسمك بحساب<span /></div>
+            <button type="button" className="ln-line ln-line-main" onClick={() => { setMode('signup'); setError('') }}>📝 سجّل حساب جديد</button>
+            <button type="button" className="ln-line" onClick={() => { setMode('pw'); setError('') }}>🔑 عندي حساب — ادخل</button>
+            <button type="button" className="ln-line ln-line-g" disabled={busy} onClick={google}><span className="ln-g"><Google /></span>أو ادخل بحساب جوجل</button>
             <WhatsAppLink className="wa-login ln-wa" />
             <a className="ln-link ln-about" href={`${import.meta.env.BASE_URL}about/`}>إيه هو شات كيمت؟</a>
             {/* جوجل بلاي بيطلب إن الأعضاء يوافقوا على القواعد قبل ما يكتبوا أو ينشروا حاجة */}

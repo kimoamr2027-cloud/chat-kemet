@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Sheet } from './ui.jsx'
 import { Google } from './Icons.jsx'
-import { useAuth, isGuest, guestToGoogle, guestToEmail, signupErrorText } from '../auth.jsx'
+import { useAuth, isGuest, guestToGoogle, guestToEmail, guestToUsername, signupErrorText, passwordErrorText, USERNAME_RE, normalizeUsername } from '../auth.jsx'
 import { logDiag } from '../diag.js'
 
 export function useIsGuest() {
@@ -23,6 +23,15 @@ export function SignupSheet({ onClose, title = 'سجّل حسابك ببلاش',
     try { await guestToGoogle(); done() } catch (e) { logDiag('signup.google', e); setErr(signupErrorText(e)) }
     setBusy(false)
   }
+  async function byUser(e) {
+    e.preventDefault(); setErr('')
+    const u = normalizeUsername(email)
+    if (!USERNAME_RE.test(u)) return setErr('اسم المستخدم: من ٣ لـ ٢٠ حرف إنجليزي صغير أو رقم (ممكن . أو _)')
+    if (pw.length < 6) return setErr('الباسورد لازم ٦ حروف أو أرقام على الأقل')
+    setBusy(true)
+    try { await guestToUsername(u, pw); done() } catch (e2) { logDiag('signup.user', e2); setErr(passwordErrorText(e2)) }
+    setBusy(false)
+  }
   async function byEmail(e) {
     e.preventDefault(); setErr('')
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setErr('اكتب الإيميل صح')
@@ -38,7 +47,16 @@ export function SignupSheet({ onClose, title = 'سجّل حسابك ببلاش',
         <div className="su-ic">{icon}</div>
         <h2 className="sheet-title">{title}</h2>
         <p className="su-why">{why}</p>
-        {mode === 'email' ? (
+        {mode === 'user' ? (
+          <form className="su-form" onSubmit={byUser}>
+            <input className="input" type="text" dir="ltr" placeholder="اسم المستخدم (مثلًا kimo2026)" maxLength={20} autoCapitalize="none" autoCorrect="off" spellCheck="false" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value.toLowerCase().replace(/\s/g, ''))} />
+            <input className="input" type="password" dir="ltr" placeholder="الباسورد (٦ على الأقل)" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+            {err && <p className="error">{err}</p>}
+            <button type="submit" className="btn-primary su-main" disabled={busy}>{busy ? 'لحظة...' : 'سجّل'}</button>
+            <small className="su-note">📌 احفظهم — هتدخل بيهم من أي موبايل</small>
+            <button type="button" className="su-back" onClick={() => { setMode(null); setErr('') }}>رجوع</button>
+          </form>
+        ) : mode === 'email' ? (
           <form className="su-form" onSubmit={byEmail}>
             <input className="input" type="email" dir="ltr" placeholder="الإيميل" autoCapitalize="none" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             <input className="input" type="password" dir="ltr" placeholder="الباسورد (٦ على الأقل)" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
@@ -48,8 +66,8 @@ export function SignupSheet({ onClose, title = 'سجّل حسابك ببلاش',
           </form>
         ) : (
           <>
-            <button type="button" className="btn-primary su-main" disabled={busy} onClick={google}><Google />{busy ? 'لحظة...' : 'سجّل بجوجل'}</button>
-            <button type="button" className="btn-outline" onClick={() => setMode('email')}>✉️ سجّل بالإيميل والباسورد</button>
+            <button type="button" className="btn-primary su-main" onClick={() => { setMode('user'); setEmail(''); setErr('') }}>📝 سجّل باسم مستخدم وباسورد</button>
+            <button type="button" className="btn-outline" disabled={busy} onClick={google}><Google />{busy ? 'لحظة...' : 'أو سجّل بجوجل'}</button>
             {err && <p className="error">{err}</p>}
           </>
         )}

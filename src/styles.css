@@ -1717,6 +1717,9 @@ html:has(.voice-screen), html:has(.voice-screen) body { background: #0F0B22; }
   background: linear-gradient(180deg, #FFE08A, #E9B23A 55%, #C98A1B); box-shadow: 0 5px 0 #8A5A12, 0 10px 24px rgba(233, 178, 58, .3); margin-top: 4px; }
 .ln-gold:disabled { opacity: .7; }
 .ln-line { height: 50px; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 10px; font: inherit; font-weight: 800; font-size: 16px; color: #FFE9B8; border: 1.5px solid rgba(233, 178, 58, .55); background: rgba(255, 233, 184, .05); text-decoration: none; }
+.ln-line-main { background: rgba(233, 178, 58, .16); border-color: #E9B23A; }
+.ln-line-g { height: 44px; font-size: 14px; font-weight: 700; color: #D9C9A6; border-color: rgba(233, 178, 58, .3); }
+.ln-link b { color: #E9B23A; }
 .ln-g { width: 26px; height: 26px; border-radius: 50%; background: #fff; color: #4285F4; display: grid; place-items: center; }
 .ln-g svg { width: 16px; height: 16px; }
 .ln-or { display: flex; align-items: center; gap: 10px; color: #8C80A6; font-size: 13px; margin: 6px 0 0; }
