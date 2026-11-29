@@ -35,6 +35,7 @@ routerAdd("POST", "/api/kemet/voice/join", (e) => {
   const seat = vl.seatOf(v.seats, me.id)
   return e.json(200, {
     url: vl.publicUrl(), room: v.rec.id, royal: vl.isRoyal(e.app, me.id, v.rec),
+    now: Date.now(), // علشان الأغاني تشتغل عند الكل في نفس الثانية
     // صلاحيات ثابتة (أدمن/مشرف عام/صاحب الحفلة) — مشرفين الغرفة بيتعرفوا من mods لحظيًا
     staff: vl.isStaff(e.app, me.id, v.rec),
     token: vl.token(me.id, me.getString("name"), v.rec.id, !!seat && !v.muted[me.id]),

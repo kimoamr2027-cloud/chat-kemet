@@ -16,7 +16,7 @@ import { colorIndex } from '../rooms.js'
 import { hasBadWord, useFilter } from '../filter.js'
 import { logDiag } from '../diag.js'
 import { ar } from '../utils.js'
-import { useVoiceRoom, voiceAct, setVoiceBg, lockVoice, seatOf, REACTS, THROWS, THROWS_DAY } from '../voice.js'
+import { useVoiceRoom, voiceAct, setVoiceBg, lockVoice, useSongs, uploadSong, deleteSong, musicAct, SONG_MAX_MB, seatOf, REACTS, THROWS, THROWS_DAY } from '../voice.js'
 import { useVoiceSession } from '../voiceSession.jsx'
 import { GIFTS, GIFTS_ON, giftOf, sendGift, useGiftFeed, useGiftQueue } from '../gifts.js'
 import GiftFX from '../components/GiftFX.jsx'
@@ -60,6 +60,47 @@ function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, 
 }
 
 // ✏️ صاحب الحفلة يغيّر اسمها
+const mmss = (s) => { s = Math.max(0, Math.round(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
+
+// 🎵 أغاني الغرفة (في إعدادات الغرفة): حمّل، شغّل، امسح
+function SongsBox({ room, v, showToast }) {
+  const list = useSongs(room)
+  const ref = useRef(null)
+  const [busy, setBusy] = useState('')
+  const cur = v?.music
+  const run = (p, ok) => p.then(() => ok && showToast(ok)).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
+  async function up(file) {
+    if (!/^audio\//.test(file.type) && !/\.(mp3|m4a|aac|ogg|wav|opus)$/i.test(file.name)) return showToast('اختار ملف أغنية (mp3 أو m4a)')
+    setBusy(file.name)
+    try { await uploadSong(room, file); showToast('🎵 الأغنية اتحمّلت') } catch (e) { showToast(e?.message === 'song too big' ? `الأغنية كبيرة — أقصى حاجة ${SONG_MAX_MB} ميجا` : e?.response?.message || 'الأغنية ماتحمّلتش، جرب تاني') }
+    setBusy('')
+  }
+  return (
+    <div className="v-songs">
+      <button type="button" className="pill-btn pill-gold v-songup" disabled={!!busy} onClick={() => ref.current?.click()}>{busy ? `⏳ بيتحمّل: ${busy.slice(0, 24)}...` : '⬆️ حمّل أغنية من موبايلك'}</button>
+      <input ref={ref} type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) up(f) }} />
+      {list === null ? <small className="v-bgby">بيحمّل...</small> : list.length === 0 ? <small className="v-bgby">لسه مفيش أغاني — حمّل أول واحدة</small> : (
+        <ul className="v-songlist">
+          {list.map((s) => {
+            const on = cur?.song === s.id
+            return (
+              <li key={s.id} className={on ? 'on' : ''}>
+                <span className="v-songt"><b>{on ? (cur.playing ? '🔊 ' : '⏸ ') : '🎵 '}{s.title}</b><small>{s.dur ? mmss(s.dur) : ''}{s.byName ? ` · ${s.byName}` : ''}</small></span>
+                {on && cur.playing ? <button type="button" className="v-sbtn" aria-label="وقّف مؤقتًا" onClick={() => run(musicAct(room, 'pause'))}>⏸</button>
+                  : on ? <button type="button" className="v-sbtn" aria-label="كمّل" onClick={() => run(musicAct(room, 'resume'))}>▶️</button>
+                    : <button type="button" className="v-sbtn" aria-label="شغّل" onClick={() => run(musicAct(room, 'play', { song: s.id }), `🎵 شغّالة: ${s.title}`)}>▶️</button>}
+                <button type="button" className="v-sbtn v-sdel" aria-label="امسح" onClick={() => { if (window.confirm(`تمسح «${s.title}»؟`)) run(deleteSong(s.id), 'الأغنية اتمسحت') }}>🗑</button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {cur && <button type="button" className="pill-btn" onClick={() => run(musicAct(room, 'stop'), 'الأغاني وقفت')}>⏹ وقّف الأغاني</button>}
+      <small className="v-bgby">الأغنية بتشتغل عند كل اللي في الغرفة في نفس اللحظة، ولما تخلص بتشتغل اللي بعدها.</small>
+    </div>
+  )
+}
+
 function PartyRename({ v, showToast }) {
   const [name, setName] = useState(v.name)
   const [busy, setBusy] = useState(false)
@@ -92,7 +133,7 @@ function VoiceRoomInner() {
   const v = useVoiceRoom(id)
   const [toast, showToast] = useToast()
   // الصوت شغال من مكان عام (voiceSession) علشان يفضل شغال لو رحت أي شاشة تانية
-  const { lk, sys, enter, exit } = useVoiceSession()
+  const { lk, sys, enter, exit, music } = useVoiceSession()
   useEffect(() => { enter(id) }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
   // الحفلة اتقفلت وانت جوه: نخرج من الصوت
   useEffect(() => { if (v === null) exit() }, [v === null]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -283,6 +324,19 @@ function VoiceRoomInner() {
       <div className={`v-now ${talkers.length ? 'v-now-on' : ''}`}>
         {talkers.length ? <><span className="v-eq"><i /><i /><i /><i /></span> بيتكلم دلوقتي: <b>{talkers.join('، ')}</b></> : '🔇 محدش بيتكلم دلوقتي'}
       </div>
+      {v?.music && (
+        <div className={`v-music ${v.music.playing ? 'on' : ''}`}>
+          <span className="v-music-ic">{v.music.playing ? <span className="v-eq"><i /><i /><i /><i /></span> : '⏸'}</span>
+          <span className="v-music-t"><small>🎵 {v.music.playing ? 'شغّالة دلوقتي' : 'واقفة'}</small><b>{v.music.title}</b></span>
+          {music.blocked && v.music.playing && !music.muted ? <button type="button" className="v-btn-gold v-music-go" onClick={music.unlock}>🎧 اسمع</button> : (
+            <button type="button" className="v-sbtn" aria-label={music.muted ? 'شغّل الصوت عندي' : 'اكتم الأغاني عندي'} onClick={() => music.setMuted(!music.muted)}>{music.muted ? '🔇' : '🔊'}</button>
+          )}
+          {royal && (v.music.playing
+            ? <button type="button" className="v-sbtn" aria-label="وقّف مؤقتًا" onClick={() => musicAct(id, 'pause').catch(() => {})}>⏸</button>
+            : <button type="button" className="v-sbtn" aria-label="كمّل" onClick={() => musicAct(id, 'resume').catch(() => {})}>▶️</button>)}
+          {royal && <button type="button" className="v-sbtn" aria-label="اللي بعدها" onClick={() => musicAct(id, 'next', {}).catch(() => {})}>⏭</button>}
+        </div>
+      )}
       {st.status === 'error' && (
         <div className="v-error"><span>{st.error}</span><button type="button" className="v-btn-gold" onClick={lk.reconnect}>جرب تاني</button></div>
       )}
@@ -381,6 +435,8 @@ function VoiceRoomInner() {
             </div>
           </div>
           {v?.bg && v.bgBy && <small className="v-bgby">آخر تغيير: {v.bgBy}</small>}
+          <p className="rename-lbl">🎵 أغاني الغرفة</p>
+          <SongsBox room={id} v={v} showToast={showToast} />
           <p className="rename-lbl">🔒 قفل الغرفة برقم سري</p>
           {v?.locked ? (
             <div className="v-lockrow">

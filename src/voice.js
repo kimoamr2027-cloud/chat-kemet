@@ -12,7 +12,7 @@ const toVoice = (r) => ({
   id: r.id, name: r.name, topic: r.topic || '', here: r.here || 0, owner: r.owner || '', ownerName: r.ownerName || '',
   seats: r.seats || { center: [null, null, null], ring: [], locked: [] },
   muted: r.muted || {}, hands: r.hands || {}, mods: Array.isArray(r.mods) ? r.mods : [],
-  locked: !!r.locked, bg: r.bg ? pb.files.getURL(r, r.bg) : '', bgBy: String(r.bgBy || '').split(' · ')[0],
+  music: r.music && r.music.song ? r.music : null, locked: !!r.locked, bg: r.bg ? pb.files.getURL(r, r.bg) : '', bgBy: String(r.bgBy || '').split(' · ')[0],
 })
 
 export function useVoiceRoom(id) {
@@ -28,6 +28,38 @@ export function useVoiceRoom(id) {
 export const joinVoice = (room, pin) => pb.send('/api/kemet/voice/join', { method: 'POST', body: { room, pin: pin || '' } })
 // 🔒 قفل الغرفة برقم سري (pin) أو فتحها (null)
 export const lockVoice = (room, pin) => pb.send('/api/kemet/voice/lock', { method: 'POST', body: pin ? { room, pin } : { room, off: true } })
+// 🎵 أغاني الغرفة
+export const songUrl = (m) => (m ? pb.files.getURL({ id: m.song || m.id, collectionName: 'songs' }, m.file) : '')
+export function useSongs(room, on = true) {
+  const [list, setList] = useState(null)
+  useEffect(() => {
+    if (!room || !on) return
+    let alive = true
+    const load = () => pb.collection('songs').getFullList({ filter: pb.filter('room = {:r}', { r: room }), sort: 'created', requestKey: null })
+      .then((r) => alive && setList(r)).catch(() => alive && setList([]))
+    load()
+    const off = live('songs', '*', load)
+    return () => { alive = false; off?.() }
+  }, [room, on])
+  return list
+}
+const audioDur = (file) => new Promise((res) => {
+  const a = new Audio(); const url = URL.createObjectURL(file)
+  const done = (d) => { URL.revokeObjectURL(url); res(Number.isFinite(d) ? d : 0) }
+  a.preload = 'metadata'; a.onloadedmetadata = () => done(a.duration); a.onerror = () => done(0)
+  setTimeout(() => done(0), 5000); a.src = url
+})
+export const SONG_MAX_MB = 12
+export async function uploadSong(room, file) {
+  if (file.size > SONG_MAX_MB * 1024 * 1024) throw new Error('song too big')
+  const fd = new FormData()
+  fd.append('room', room); fd.append('title', file.name || 'أغنية'); fd.append('dur', String(Math.round(await audioDur(file))))
+  fd.append('file', file)
+  return pb.send('/api/kemet/voice/song', { method: 'POST', body: fd, requestKey: null })
+}
+export const deleteSong = (id) => pb.send('/api/kemet/voice/song/delete', { method: 'POST', body: { id } })
+export const musicAct = (room, action, body = {}) => pb.send('/api/kemet/voice/music', { method: 'POST', body: { room, action, ...body }, requestKey: null })
+
 // 🖼 خلفية الغرفة (المشرفين): صورة جديدة أو null تشيلها
 export async function setVoiceBg(room, file) {
   const fd = new FormData()

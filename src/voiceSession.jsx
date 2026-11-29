@@ -4,7 +4,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from './auth.jsx'
-import { joinVoice, voiceAct, useVoiceRoom, seatOf, REACTS, THROWS } from './voice.js'
+import { joinVoice, voiceAct, useVoiceRoom, seatOf, REACTS, THROWS, songUrl, musicAct } from './voice.js'
 import { tierOf, SUPPORT_TIERS } from './pk.js'
 import { logDiag } from './diag.js'
 
@@ -15,6 +15,8 @@ export function useLiveVoice(roomId, me, onSys) {
   const [key, setKey] = useState(0)
   // 🔒 الرقم السري اللي العضو كتبه للغرفة المقفولة
   const pinRef = useRef('')
+  // فرق ساعة الموبايل عن السيرفر (علشان الأغنية تشتغل عند الكل في نفس الثانية)
+  const skewRef = useRef(0)
   const lastRoom = useRef(roomId)
   if (lastRoom.current !== roomId) { lastRoom.current = roomId; pinRef.current = '' }
   const [st, setSt] = useState({ status: 'connecting', speakers: new Set(), people: [], canPlay: true, canPublish: false, mic: false, royal: false, error: '' })
@@ -37,7 +39,7 @@ export function useLiveVoice(roomId, me, onSys) {
     setSt((s) => ({ ...s, status: 'connecting', error: '' }))
     ;(async () => {
       try {
-        const [{ Room, RoomEvent, Track }, j] = await Promise.all([import('livekit-client'), joinVoice(roomId, pinRef.current)])
+        const [{ Room, RoomEvent, Track }, j] = await Promise.all([import('livekit-client'), (async () => { const t0 = Date.now(); const r = await joinVoice(roomId, pinRef.current); if (r?.now) skewRef.current = r.now - (t0 + Date.now()) / 2; return r })()])
         if (dead) return
         // صلاحيات المشرف من السيرفر على طول (حتى لو الصوت لسه بيتصل)
         setSt((s) => ({ ...s, royal: !!j.royal, staff: j.staff ?? !!j.royal }))
@@ -116,7 +118,7 @@ export function useLiveVoice(roomId, me, onSys) {
   const room = () => roomRef.current
   const send = (obj) => room()?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(obj)), { reliable: true }).catch(() => {})
   return {
-    st, chat, flies, hits, audioBox,
+    st, chat, flies, hits, audioBox, skewRef,
     reconnect: () => setKey((k) => k + 1),
     unlock: (pin) => { pinRef.current = pin; setKey((k) => k + 1) },
     startAudio: () => room()?.startAudio().then(() => setSt((s) => ({ ...s, canPlay: true }))).catch(() => {}),
@@ -136,6 +138,7 @@ export function VoiceProvider({ children }) {
   const [roomId, setRoomId] = useState(null)
   const [sys, setSys] = useState([])
   const lk = useLiveVoice(user ? roomId : null, user?.uid, (text) => setSys((s) => [...s.slice(-3), { id: Math.random(), text }]))
+  const music = useRoomMusic(lk.st.status === 'locked' ? null : roomId, lk)
   const { pathname } = useLocation()
   const cur = useRef(null)
   cur.current = roomId
@@ -153,12 +156,61 @@ export function VoiceProvider({ children }) {
   // دخل غرفة دردشة تانية: يخرج من الصوت
   useEffect(() => { if (cur.current && /^\/rooms\/[^/]+/.test(pathname)) exit() }, [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Ctx.Provider value={{ roomId, lk, sys, enter, exit }}>
+    <Ctx.Provider value={{ roomId, lk, sys, enter, exit, music }}>
       {children}
       <div ref={lk.audioBox} className="v-audio" aria-hidden="true" />
       {roomId && lk.st.status !== 'locked' && pathname !== `/voice/${roomId}` && <VoiceMiniBar roomId={roomId} lk={lk} exit={exit} me={user?.uid} />}
     </Ctx.Provider>
   )
+}
+
+// 🎵 الأغنية الشغالة في الغرفة: كل موبايل بيشغّلها من نفس الثانية (حسب ساعة السيرفر)
+function useRoomMusic(roomId, lk) {
+  const v = useVoiceRoom(roomId)
+  const m = roomId ? v?.music : null
+  const audio = useRef(null)
+  const [blocked, setBlocked] = useState(false)
+  const [muted, setMutedS] = useState(() => { try { return localStorage.getItem('kemet-music-muted') === '1' } catch { return false } })
+  const [vol, setVolS] = useState(() => { try { return Number(localStorage.getItem('kemet-music-vol') || 0.6) } catch { return 0.6 } })
+  const setMuted = (x) => { setMutedS(x); try { localStorage.setItem('kemet-music-muted', x ? '1' : '0') } catch { /* مش مهم */ } }
+  const setVol = (x) => { setVolS(x); if (audio.current) audio.current.volume = x; try { localStorage.setItem('kemet-music-vol', String(x)) } catch { /* مش مهم */ } }
+  const royal = lk.st.royal || lk.st.staff
+  const royalRef = useRef(royal)
+  royalRef.current = royal
+  useEffect(() => {
+    let a = audio.current
+    if (!a) { a = new Audio(); a.preload = 'auto'; audio.current = a }
+    a.volume = vol
+    if (!m || !m.playing || muted) { a.pause(); if (!m) { a.removeAttribute('src'); delete a.dataset.song; setBlocked(false) } return }
+    if (a.dataset.song !== m.song) { a.src = songUrl(m); a.dataset.song = m.song }
+    let timer = null
+    let sentNext = false
+    const ended = () => {
+      // خلصت: واحد من المشرفين اللي جوه يشغّل اللي بعدها (السيرفر بيقبل أول طلب بس)
+      if (sentNext || !royalRef.current) return
+      sentNext = true
+      setTimeout(() => musicAct(roomId, 'next', { from: m.song }).catch(() => {}), Math.random() * 1500)
+    }
+    const sync = () => {
+      const pos = (Date.now() + (lk.skewRef.current || 0) - m.at) / 1000
+      if (pos < 0) { a.pause(); clearTimeout(timer); timer = setTimeout(sync, -pos * 1000); return }
+      const dur = a.duration || m.dur || 0
+      if (dur && pos > dur + 1) { a.pause(); ended(); return }
+      if (Math.abs((a.currentTime || 0) - pos) > 1.5) { try { a.currentTime = pos } catch { /* لسه بيحمّل */ } }
+      if (a.paused) a.play().then(() => setBlocked(false)).catch(() => setBlocked(true))
+    }
+    a.onloadedmetadata = sync
+    a.onended = ended
+    sync()
+    const iv = setInterval(sync, 4000)
+    return () => { clearInterval(iv); clearTimeout(timer); a.onended = null; a.onloadedmetadata = null }
+  }, [roomId, m?.song, m?.at, m?.playing, muted]) // eslint-disable-line react-hooks/exhaustive-deps
+  // خرج من الغرفة خالص
+  useEffect(() => () => { audio.current?.pause() }, [])
+  return {
+    now: m, muted, setMuted, vol, setVol, blocked,
+    unlock: () => audio.current?.play().then(() => setBlocked(false)).catch(() => {}),
+  }
 }
 
 // الشريط اللي تحت: انت لسه في الغرفة الصوتية وانت بتتنقّل
