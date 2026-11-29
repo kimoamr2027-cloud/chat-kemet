@@ -11,8 +11,17 @@ function secret() {
 // العنوان اللي التطبيق بيتصل بيه (wss://الدومين)
 function publicUrl() { return $os.getenv("KEMET_LK_PUBLIC") || "" }
 
-// مين يقعد في مجلس العرش ويتحكم: الأدمن وأي مشرف، وصاحب الحفلة في حفلته
+// مشرفين الغرفة الصوتية دي بس: [{ uid, name }]
+function roomMods(rec) {
+  const m = rec ? lib.readJSON(rec, "mods") : null
+  return Array.isArray(m) ? m : []
+}
+// مين يقعد في مجلس العرش ويتحكم: الأدمن وأي مشرف، وصاحب الحفلة في حفلته، ومشرفين الغرفة دي
 function isRoyal(app, uid, rec) {
+  return isStaff(app, uid, rec) || roomMods(rec).some((m) => m.uid === uid)
+}
+// من غير مشرفين الغرفة: الأدمن والمشرفين العموم وصاحب الحفلة
+function isStaff(app, uid, rec) {
   if (rec && rec.getString("owner") && rec.getString("owner") === uid) return true
   const r = lib.roles(app)
   if (r.admins.indexOf(uid) >= 0) return true
@@ -73,4 +82,4 @@ function save(app, v) {
   app.save(v.rec)
 }
 
-module.exports = { secret, publicUrl, isRoyal, token, call, setPublish, participants, readRoom, seatOf, clearSeat, save }
+module.exports = { secret, publicUrl, isRoyal, isStaff, roomMods, token, call, setPublish, participants, readRoom, seatOf, clearSeat, save }

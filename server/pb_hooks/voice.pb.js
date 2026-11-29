@@ -16,6 +16,8 @@ routerAdd("POST", "/api/kemet/voice/join", (e) => {
   const seat = vl.seatOf(v.seats, me.id)
   return e.json(200, {
     url: vl.publicUrl(), room: v.rec.id, royal: vl.isRoyal(e.app, me.id, v.rec),
+    // صلاحيات ثابتة (أدمن/مشرف عام/صاحب الحفلة) — مشرفين الغرفة بيتعرفوا من mods لحظيًا
+    staff: vl.isStaff(e.app, me.id, v.rec),
     token: vl.token(me.id, me.getString("name"), v.rec.id, !!seat && !v.muted[me.id]),
   })
 }, $apis.requireAuth("users"))
@@ -59,14 +61,31 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
   } else {
     // ===== حاجات المشرفين =====
     if (!royal) lib.forbid("المشرفين بس")
-    const isRoyalTarget = target && (vl.isRoyal(e.app, target) || target === v.rec.getString("owner"))
-    if (action === "kick") {
-      // ينزّل حد من الكرسي (المشرف مايقدرش ينزّل الأدمن، بس الأدمن يقدر)
-      if (isRoyalTarget && !lib.isAdmin(e.app, me.id)) lib.forbid("مش هتقدر تنزّل مشرف")
+    const owner = v.rec.getString("owner")
+    const iAdmin = lib.isAdmin(e.app, me.id)
+    const iBoss = iAdmin || (owner && owner === me.id)
+    // المشرف مايقدرش يكتم/ينزّل مشرف تاني، وصاحب الحفلة يقدر على مشرفينه (بس مش الأدمن)
+    const protectedTarget = target && (lib.isAdmin(e.app, target) ? !iAdmin : (vl.isRoyal(e.app, target, v.rec) && !iBoss))
+    if (action === "mod") {
+      // 🛡 تعيين/شيل مشرف للغرفة دي: الأدمن أو صاحب الحفلة بس
+      if (!iBoss) lib.forbid("الأدمن أو صاحب الحفلة بس اللي يعيّن مشرفين")
+      if (!target || target === owner) lib.fail("حركة غلط")
+      let mods = vl.roomMods(v.rec).filter((m) => m.uid !== target)
+      if (b.on) {
+        if (mods.length >= 10) lib.fail("أقصى حاجة ١٠ مشرفين")
+        let tu
+        try { tu = e.app.findRecordById("users", target) } catch (_) { lib.fail("العضو مش موجود") }
+        if (tu.getBool("guest")) lib.fail("الزائر مايبقاش مشرف — لازم يسجّل حسابه الأول")
+        mods.push({ uid: target, name: tu.getString("name") })
+      }
+      v.rec.set("mods", mods)
+    } else if (action === "kick") {
+      // ينزّل حد من الكرسي
+      if (protectedTarget) lib.forbid("مش هتقدر تنزّل مشرف")
       vl.clearSeat(v.seats, target)
       after.push([target, false])
     } else if (action === "mute") {
-      if (isRoyalTarget && !lib.isAdmin(e.app, me.id)) lib.forbid("مش هتقدر تكتم مشرف")
+      if (protectedTarget) lib.forbid("مش هتقدر تكتم مشرف")
       if (b.on) v.muted[target] = true
       else delete v.muted[target]
       after.push([target, !b.on && !!vl.seatOf(v.seats, target)])

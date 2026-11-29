@@ -36,7 +36,7 @@ export function useLiveVoice(roomId, me, onSys) {
         const [{ Room, RoomEvent, Track }, j] = await Promise.all([import('livekit-client'), joinVoice(roomId)])
         if (dead) return
         // صلاحيات المشرف من السيرفر على طول (حتى لو الصوت لسه بيتصل)
-        setSt((s) => ({ ...s, royal: !!j.royal }))
+        setSt((s) => ({ ...s, royal: !!j.royal, staff: j.staff ?? !!j.royal }))
         const room = new Room({ adaptiveStream: true, dynacast: true, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
         roomRef.current = room
         const refresh = () => {
@@ -91,7 +91,7 @@ export function useLiveVoice(roomId, me, onSys) {
         room.fly = fly
         await room.connect(j.url, j.token)
         if (dead) { room.disconnect(); return }
-        setSt((s) => ({ ...s, status: 'on', royal: !!j.royal }))
+        setSt((s) => ({ ...s, status: 'on', royal: !!j.royal, staff: j.staff ?? !!j.royal }))
         refresh()
       } catch (e) {
         if (dead) return

@@ -37,7 +37,7 @@ const RING_POS = Array.from({ length: 8 }, (_, k) => {
   return { left: `${50 + 43 * Math.cos(a)}%`, top: `${50 + 43 * Math.sin(a)}%` }
 })
 
-function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, team, got }) {
+function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, team, got, mod }) {
   const talking = s && speaking && !muted
   return (
     <button type="button" className={`vs ${big ? 'vs-big' : ''} ${side === 'center' ? 'vs-royal' : ''} ${talking ? 'vs-talk' : ''} ${team ? `vs-team-${team}` : ''}`} onClick={onTap}>
@@ -53,7 +53,7 @@ function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, 
         {mark === 'lose' && <i className="vs-pklose" aria-hidden="true">🍅</i>}
         {(hits || []).map((h) => <i key={h.id} className={`vs-hit ${h.e === '🍅' ? 'vs-splat' : 'vs-rose'}`} aria-hidden="true">{h.e}</i>)}
       </span>
-      <span className="vs-nm">{s ? s.name : locked ? 'مقفول' : side === 'center' ? 'للمشرفين' : 'فاضي'}</span>
+      <span className="vs-nm">{s && mod ? '🛡 ' : ''}{s ? s.name : locked ? 'مقفول' : side === 'center' ? 'للمشرفين' : 'فاضي'}</span>
       {talking && <span className="vs-saying">🎙 بيتكلم...</span>}
     </button>
   )
@@ -110,7 +110,10 @@ function VoiceRoomInner() {
   const [giftTo, setGiftTo] = useState('')
   const [giftId, setGiftId] = useState(GIFTS[0].id)
   const [sending, setSending] = useState(false)
-  const royal = st.royal
+  // مشرف الغرفة دي بيتعرف لحظيًا من mods (لو اتعيّن أو اتشال وهو جوه)
+  const isRoomMod = (uid) => !!v?.mods?.some((m) => m.uid === uid)
+  const royal = (st.staff ?? st.royal) || isRoomMod(me)
+  const canAppoint = iAdmin || (!!v?.owner && v.owner === me)
   const mySeat = seatOf(v, me)
   const iMuted = !!v?.muted?.[me]
 
@@ -263,7 +266,7 @@ function VoiceRoomInner() {
         </div>
         {ring.map((s, i) => (
           <div key={i} className="v-pos" style={RING_POS[i]}>
-            <Seat s={s} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} side="ring" got={s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} onTap={() => tapSeat('ring', i)} />
+            <Seat s={s} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} side="ring" got={s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} onTap={() => tapSeat('ring', i)} />
           </div>
         ))}
         {lk.flies.map((f) => <span key={f.id} className="v-fly" style={{ left: `${f.x}%` }}>{f.emoji}</span>)}
@@ -379,7 +382,7 @@ function VoiceRoomInner() {
       )}
       {sheet?.kind === 'person' && (
         <Sheet onClose={() => setSheet(null)}>
-          <div className="v-person"><Face uid={sheet.uid} name={sheet.name} size={64} /><b>{sheet.uid === me ? profile.name : sheet.name}</b></div>
+          <div className="v-person"><Face uid={sheet.uid} name={sheet.name} size={64} /><b>{sheet.uid === me ? profile.name : sheet.name}</b>{sheet.uid === v?.owner ? <small className="v-modtag">🎉 صاحب الحفلة</small> : isRoomMod(sheet.uid) && <small className="v-modtag">🛡 مشرف الغرفة</small>}</div>
           {sheet.uid === me ? (
             sheet.seated && <button type="button" className="menu-item" onClick={() => { act('leave', {}, 'نزلت من الكرسي'); setSheet(null) }}>⬇️ انزل من الكرسي</button>
           ) : (
@@ -398,6 +401,9 @@ function VoiceRoomInner() {
                 ))}
               </div>
               <button type="button" className="menu-item" onClick={() => navigate(`/u/${sheet.uid}`)}>👤 البروفايل</button>
+              {canAppoint && sheet.uid !== v?.owner && (isRoomMod(sheet.uid)
+                ? <button type="button" className="menu-item" onClick={() => { act('mod', { uid: sheet.uid, on: false }, `${sheet.name} مبقاش مشرف`); setSheet(null) }}>🛡 شيل الإشراف</button>
+                : <button type="button" className="menu-item" onClick={() => { act('mod', { uid: sheet.uid, on: true }, `🛡 ${sheet.name} بقى مشرف في الغرفة`); setSheet(null) }}>🛡 خليه مشرف في الغرفة دي</button>)}
               {royal && sheet.seated && (
                 <>
                   <button type="button" className="menu-item" onClick={() => { act('mute', { uid: sheet.uid, on: !v.muted[sheet.uid] }, v.muted[sheet.uid] ? 'اتفك الكتم' : 'اتكتم 🔇'); setSheet(null) }}>{v.muted[sheet.uid] ? '🔊 فك الكتم' : '🔇 اكتم صوته'}</button>

@@ -11,7 +11,7 @@ export const THROWS_DAY = 30
 const toVoice = (r) => ({
   id: r.id, name: r.name, topic: r.topic || '', here: r.here || 0, owner: r.owner || '', ownerName: r.ownerName || '',
   seats: r.seats || { center: [null, null, null], ring: [], locked: [] },
-  muted: r.muted || {}, hands: r.hands || {},
+  muted: r.muted || {}, hands: r.hands || {}, mods: Array.isArray(r.mods) ? r.mods : [],
 })
 
 export function useVoiceRoom(id) {
