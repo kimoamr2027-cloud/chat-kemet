@@ -106,13 +106,13 @@ function PartyRename({ v, showToast }) {
   const [busy, setBusy] = useState(false)
   return (
     <>
-    <p className="rename-lbl">✏️ اسم الحفلة</p>
+    <p className="rename-lbl">✏️ اسم الغرفة</p>
     <form className="rename-row" onSubmit={(e) => {
       e.preventDefault()
       setBusy(true)
-      renameParty(v.id, name).then(() => showToast('✅ اتغيّر اسم الحفلة')).catch((err) => showToast(err?.response?.message || 'حصلت مشكلة')).finally(() => setBusy(false))
+      renameParty(v.id, name).then(() => showToast('✅ اتغيّر اسم الغرفة')).catch((err) => showToast(err?.response?.message || 'حصلت مشكلة')).finally(() => setBusy(false))
     }}>
-      <input className="input" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} aria-label="اسم الحفلة" />
+      <input className="input" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} aria-label="اسم الغرفة" />
       <button type="submit" className="pill-btn pill-gold" disabled={busy || name.trim() === v.name}>غيّر الاسم</button>
     </form>
     </>
@@ -435,6 +435,7 @@ function VoiceRoomInner() {
             </div>
           </div>
           {v?.bg && v.bgBy && <small className="v-bgby">آخر تغيير: {v.bgBy}</small>}
+          {v && (v.owner || isAdminUid(roles, me)) && <PartyRename key={v.name} v={v} showToast={showToast} />}
           <p className="rename-lbl">🎵 أغاني الغرفة</p>
           <SongsBox room={id} v={v} showToast={showToast} />
           <p className="rename-lbl">🔒 قفل الغرفة برقم سري</p>
@@ -455,7 +456,6 @@ function VoiceRoomInner() {
           )}
           <small className="v-bgby">المشرفين وصاحب الحفلة بيدخلوا من غير رقم، واللي قاعدين على الكراسي دلوقتي بيفضلوا جوه.</small>
           <input ref={bgRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) changeBg(f) }} />
-          {v?.owner && (v.owner === me || isAdminUid(roles, me)) && <PartyRename v={v} showToast={showToast} />}
           {v?.owner && (v.owner === me || isAdminUid(roles, me)) && <button type="button" className="pill-btn pill-danger" style={{ marginTop: 8 }} onClick={() => {
             if (!window.confirm('تقفل الحفلة؟ كل اللي جوه هيخرجوا')) return
             closeParty(v.id).then(() => { exit?.(); navigate('/rooms') }).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
