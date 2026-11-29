@@ -13,6 +13,10 @@ export function useLiveVoice(roomId, me, onSys) {
   const roomRef = useRef(null)
   const audioBox = useRef(null)
   const [key, setKey] = useState(0)
+  // 🔒 الرقم السري اللي العضو كتبه للغرفة المقفولة
+  const pinRef = useRef('')
+  const lastRoom = useRef(roomId)
+  if (lastRoom.current !== roomId) { lastRoom.current = roomId; pinRef.current = '' }
   const [st, setSt] = useState({ status: 'connecting', speakers: new Set(), people: [], canPlay: true, canPublish: false, mic: false, royal: false, error: '' })
   const [chat, setChat] = useState([])
   const [flies, setFlies] = useState([])
@@ -33,7 +37,7 @@ export function useLiveVoice(roomId, me, onSys) {
     setSt((s) => ({ ...s, status: 'connecting', error: '' }))
     ;(async () => {
       try {
-        const [{ Room, RoomEvent, Track }, j] = await Promise.all([import('livekit-client'), joinVoice(roomId)])
+        const [{ Room, RoomEvent, Track }, j] = await Promise.all([import('livekit-client'), joinVoice(roomId, pinRef.current)])
         if (dead) return
         // صلاحيات المشرف من السيرفر على طول (حتى لو الصوت لسه بيتصل)
         setSt((s) => ({ ...s, royal: !!j.royal, staff: j.staff ?? !!j.royal }))
@@ -95,6 +99,7 @@ export function useLiveVoice(roomId, me, onSys) {
         refresh()
       } catch (e) {
         if (dead) return
+        if (e?.status === 423) { setSt((s) => ({ ...s, status: 'locked', error: pinRef.current ? (e?.response?.message || 'الرقم السري غلط') : '' })); return }
         logDiag('voice.join', e, { status: e?.status })
         setSt((s) => ({ ...s, status: 'error', error: e?.status === 503 ? 'الصوت لسه بيتجهّز على السيرفر، جرب كمان شوية' : 'مقدرناش نوصل للغرفة الصوتية، اتأكد من النت وجرب تاني' }))
       }
@@ -113,6 +118,7 @@ export function useLiveVoice(roomId, me, onSys) {
   return {
     st, chat, flies, hits, audioBox,
     reconnect: () => setKey((k) => k + 1),
+    unlock: (pin) => { pinRef.current = pin; setKey((k) => k + 1) },
     startAudio: () => room()?.startAudio().then(() => setSt((s) => ({ ...s, canPlay: true }))).catch(() => {}),
     setMic: (on) => room()?.localParticipant.setMicrophoneEnabled(on).then(() => setSt((s) => ({ ...s, mic: on }))),
     say: (text) => { send({ t: 'chat', text }); setChat((c) => [...c.slice(-40), { id: Math.random(), name: 'انت', uid: me, text, mine: true }]) },
@@ -150,7 +156,7 @@ export function VoiceProvider({ children }) {
     <Ctx.Provider value={{ roomId, lk, sys, enter, exit }}>
       {children}
       <div ref={lk.audioBox} className="v-audio" aria-hidden="true" />
-      {roomId && pathname !== `/voice/${roomId}` && <VoiceMiniBar roomId={roomId} lk={lk} exit={exit} me={user?.uid} />}
+      {roomId && lk.st.status !== 'locked' && pathname !== `/voice/${roomId}` && <VoiceMiniBar roomId={roomId} lk={lk} exit={exit} me={user?.uid} />}
     </Ctx.Provider>
   )
 }

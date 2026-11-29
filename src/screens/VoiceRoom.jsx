@@ -16,7 +16,7 @@ import { colorIndex } from '../rooms.js'
 import { hasBadWord, useFilter } from '../filter.js'
 import { logDiag } from '../diag.js'
 import { ar } from '../utils.js'
-import { useVoiceRoom, voiceAct, setVoiceBg, seatOf, REACTS, THROWS, THROWS_DAY } from '../voice.js'
+import { useVoiceRoom, voiceAct, setVoiceBg, lockVoice, seatOf, REACTS, THROWS, THROWS_DAY } from '../voice.js'
 import { useVoiceSession } from '../voiceSession.jsx'
 import { GIFTS, GIFTS_ON, giftOf, sendGift, useGiftFeed, useGiftQueue } from '../gifts.js'
 import GiftFX from '../components/GiftFX.jsx'
@@ -157,6 +157,15 @@ function VoiceRoomInner() {
     try { await setVoiceBg(id, file); showToast(file ? '🖼 الخلفية اتغيّرت' : 'رجعت الخلفية العادية') } catch (e) { showToast(e?.response?.message || (e?.message === 'image too big' ? 'الصورة كبيرة أوي' : 'الصورة مارفعتش، جرب تاني')) }
     setBgBusy(false)
   }
+  const [pinIn, setPinIn] = useState('')
+  const [newPin, setNewPin] = useState('')
+  const [lockBusy, setLockBusy] = useState(false)
+  async function doLock(pin) {
+    if (pin && !/^[0-9]{4,6}$/.test(pin)) return showToast('الرقم السري من ٤ لـ ٦ أرقام')
+    setLockBusy(true)
+    try { await lockVoice(id, pin); setNewPin(''); showToast(pin ? `🔒 الغرفة اتقفلت — الرقم: ${pin}` : '🔓 الغرفة اتفتحت للكل') } catch (e) { showToast(e?.response?.message || 'حصلت مشكلة') }
+    setLockBusy(false)
+  }
   const act = (action, body, ok) => voiceAct(id, action, body).then(() => ok && showToast(ok)).catch((e) => showToast(e?.response?.message || e?.message || 'حصلت مشكلة'))
 
   async function toggleMic() {
@@ -226,11 +235,33 @@ function VoiceRoomInner() {
   // أسامي اللي بيتكلموا دلوقتي (اللي قاعدين على كراسي ومش مكتومين)
   const talkers = [...center, ...ring].filter((s) => s && speaking(s.uid) && !v?.muted?.[s.uid]).map((s) => (s.uid === me ? 'انت' : s.name))
 
+  // 🔒 الغرفة مقفولة ومحتاج الرقم السري
+  if (st.status === 'locked') {
+    return (
+      <main className="screen voice-screen">
+        <header className="v-top">
+          <button type="button" className="v-ic" aria-label="رجوع" onClick={() => { exit(); navigate('/rooms') }}>›</button>
+          <div className="v-t"><b>{v?.owner ? '🎉' : '👑'} {v?.name || 'الملوك القدماء'}</b><small>{v?.owner ? `🎙 حفلة ${v.ownerName}` : '🎙 غرفة صوتية'}</small></div>
+        </header>
+        <form className="v-lockbox" onSubmit={(e) => { e.preventDefault(); if (pinIn.trim()) lk.unlock(pinIn.trim()) }}>
+          <span className="v-lockic">🔒</span>
+          <h2>الغرفة مقفولة برقم سري</h2>
+          <p>اسأل صاحب الغرفة أو المشرف على الرقم</p>
+          <input className="v-pin" type="tel" inputMode="numeric" autoComplete="off" maxLength={6} placeholder="• • • •" aria-label="الرقم السري"
+            value={pinIn} onChange={(e) => setPinIn(e.target.value.replace(/[^0-9٠-٩]/g, '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)))} />
+          {st.error && <p className="v-pinerr">{st.error}</p>}
+          <button type="submit" className="v-btn-gold" disabled={pinIn.length < 4}>ادخل</button>
+          <button type="button" className="v-pinback" onClick={() => { exit(); navigate('/rooms') }}>رجوع للغرف</button>
+        </form>
+      </main>
+    )
+  }
+
   return (
     <main className="screen voice-screen" style={v?.bg ? { backgroundImage: `linear-gradient(rgba(15, 11, 34, .35), rgba(15, 11, 34, .5)), url("${v.bg}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
       <header className="v-top">
         <button type="button" className="v-ic" aria-label="رجوع" onClick={() => navigate('/rooms')}>›</button>
-        <div className="v-t"><b>{v?.owner ? '🎉' : '👑'} {v?.name || 'الملوك القدماء'}</b><small>{v?.owner ? `🎙 حفلة ${v.ownerName}` : '🎙 غرفة صوتية'} · {ar(st.people.length || v?.here || 0)} موجودين{st.status === 'reconnecting' ? ' · بيرجع يتصل...' : ''}</small></div>
+        <div className="v-t"><b>{v?.locked ? '🔒 ' : ''}{v?.owner ? '🎉' : '👑'} {v?.name || 'الملوك القدماء'}</b><small>{v?.owner ? `🎙 حفلة ${v.ownerName}` : '🎙 غرفة صوتية'} · {ar(st.people.length || v?.here || 0)} موجودين{st.status === 'reconnecting' ? ' · بيرجع يتصل...' : ''}</small></div>
         <button type="button" className="v-ic v-ic-people" aria-label="الموجودين" onClick={() => setSheet({ kind: 'people' })}>👥<i>{ar(roomPeople.length)}</i></button>
         <button type="button" className="v-ic" aria-label="الداعمين" onClick={() => setSheet({ kind: 'support' })}>💪</button>
         {royal && !pk.cur && <button type="button" className="v-ic" aria-label="تحدي فرق" onClick={() => setSheet({ kind: 'teams' })}>⚔️</button>}
@@ -350,6 +381,23 @@ function VoiceRoomInner() {
             </div>
           </div>
           {v?.bg && v.bgBy && <small className="v-bgby">آخر تغيير: {v.bgBy}</small>}
+          <p className="rename-lbl">🔒 قفل الغرفة برقم سري</p>
+          {v?.locked ? (
+            <div className="v-lockrow">
+              <span className="v-lockon">🔒 الغرفة مقفولة — اللي يدخل لازم يكتب الرقم</span>
+              <form className="rename-row" onSubmit={(e) => { e.preventDefault(); doLock(newPin) }}>
+                <input className="input" type="tel" inputMode="numeric" maxLength={6} placeholder="رقم جديد" value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/[^0-9]/g, ''))} aria-label="رقم سري جديد" />
+                <button type="submit" className="pill-btn pill-gold" disabled={lockBusy || newPin.length < 4}>غيّر الرقم</button>
+              </form>
+              <button type="button" className="pill-btn" disabled={lockBusy} onClick={() => doLock(null)}>🔓 افتح الغرفة للكل</button>
+            </div>
+          ) : (
+            <form className="rename-row" onSubmit={(e) => { e.preventDefault(); doLock(newPin) }}>
+              <input className="input" type="tel" inputMode="numeric" maxLength={6} placeholder="من ٤ لـ ٦ أرقام" value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/[^0-9]/g, ''))} aria-label="الرقم السري" />
+              <button type="submit" className="pill-btn pill-gold" disabled={lockBusy || newPin.length < 4}>🔒 اقفل</button>
+            </form>
+          )}
+          <small className="v-bgby">المشرفين وصاحب الحفلة بيدخلوا من غير رقم، واللي قاعدين على الكراسي دلوقتي بيفضلوا جوه.</small>
           <input ref={bgRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) changeBg(f) }} />
           {v?.owner && (v.owner === me || isAdminUid(roles, me)) && <PartyRename v={v} showToast={showToast} />}
           {v?.owner && (v.owner === me || isAdminUid(roles, me)) && <button type="button" className="pill-btn pill-danger" style={{ marginTop: 8 }} onClick={() => {

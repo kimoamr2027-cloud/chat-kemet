@@ -13,6 +13,25 @@ routerAdd("POST", "/api/kemet/voice/join", (e) => {
   if (!vl.secret() || !vl.publicUrl()) return e.json(503, { message: "الصوت لسه بيتجهّز على السيرفر" })
   const b = e.requestInfo().body || {}
   const v = vl.readRoom(e.app, b.room)
+  // 🔒 الغرفة مقفولة برقم سري
+  if (!vl.canEnter(e.app, me.id, v.rec)) {
+    const pin = String(b.pin || "").trim()
+    if (!pin) return e.json(423, { message: "الغرفة مقفولة برقم سري 🔒", code: "locked" })
+    const tries = lib.readJSON(v.rec, "tries") || {}
+    const t = tries[me.id] && Date.now() - tries[me.id].at < 10 * 60000 ? tries[me.id] : { n: 0, at: Date.now() }
+    if (t.n >= 5) return e.json(423, { message: "جربت كتير — استنى ١٠ دقايق وجرب تاني", code: "locked" })
+    if (vl.pinHash(v.rec, pin) !== v.rec.getString("pinHash")) {
+      tries[me.id] = { n: t.n + 1, at: t.at }
+      v.rec.set("tries", tries)
+      e.app.save(v.rec)
+      return e.json(423, { message: "الرقم السري غلط ❌", code: "locked" })
+    }
+    const passed = lib.readJSON(v.rec, "passed") || {}
+    passed[me.id] = Date.now()
+    delete tries[me.id]
+    v.rec.set("passed", passed); v.rec.set("tries", tries)
+    e.app.save(v.rec)
+  }
   const seat = vl.seatOf(v.seats, me.id)
   return e.json(200, {
     url: vl.publicUrl(), room: v.rec.id, royal: vl.isRoyal(e.app, me.id, v.rec),
@@ -36,6 +55,7 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
   const target = String(b.uid || "")
   const after = [] // [uid, canPublish] نبلّغ بيه LiveKit بعد الحفظ
 
+  if ((action === "sit" || action === "hand") && !vl.canEnter(e.app, me.id, v.rec)) lib.forbid("الغرفة مقفولة برقم سري 🔒")
   if (action === "sit") {
     // اقعد على كرسي: أي عضو يقعد على كرسي فاضي في الدايرة على طول (مجلس العرش للأدمن والمشرفين بس)
     const side = b.side === "center" ? "center" : "ring"
@@ -253,4 +273,27 @@ routerAdd("POST", "/api/kemet/voice/bg", (e) => {
   }
   e.app.save(v.rec)
   return e.json(200, { ok: true, bg: v.rec.getString("bg") })
+}, $apis.requireAuth("users"))
+
+// 🔒 قفل الغرفة برقم سري (المشرفين والأدمن وصاحب الحفلة): { room, pin } تقفل، { room, off: true } تفتح
+routerAdd("POST", "/api/kemet/voice/lock", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const vl = require(`${__hooks}/voicelib.js`)
+  const me = e.auth
+  if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
+  const b = e.requestInfo().body || {}
+  const v = vl.readRoom(e.app, b.room)
+  if (!vl.isRoyal(e.app, me.id, v.rec)) lib.forbid("المشرفين بس اللي يقفلوا الغرفة")
+  if (b.off) {
+    v.rec.set("locked", false); v.rec.set("pinHash", ""); v.rec.set("passed", {}); v.rec.set("tries", {})
+  } else {
+    const pin = String(b.pin || "").trim()
+    if (!/^[0-9]{4,6}$/.test(pin)) lib.fail("الرقم السري من ٤ لـ ٦ أرقام")
+    // اللي قاعدين على الكراسي دلوقتي يفضلوا جوه
+    const passed = {}
+    for (const side of ["center", "ring"]) for (const s of v.seats[side]) if (s) passed[s.uid] = Date.now()
+    v.rec.set("locked", true); v.rec.set("pinHash", vl.pinHash(v.rec, pin)); v.rec.set("passed", passed); v.rec.set("tries", {})
+  }
+  e.app.save(v.rec)
+  return e.json(200, { ok: true, locked: v.rec.getBool("locked") })
 }, $apis.requireAuth("users"))

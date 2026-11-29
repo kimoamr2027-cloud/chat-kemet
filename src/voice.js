@@ -12,7 +12,7 @@ const toVoice = (r) => ({
   id: r.id, name: r.name, topic: r.topic || '', here: r.here || 0, owner: r.owner || '', ownerName: r.ownerName || '',
   seats: r.seats || { center: [null, null, null], ring: [], locked: [] },
   muted: r.muted || {}, hands: r.hands || {}, mods: Array.isArray(r.mods) ? r.mods : [],
-  bg: r.bg ? pb.files.getURL(r, r.bg) : '', bgBy: String(r.bgBy || '').split(' · ')[0],
+  locked: !!r.locked, bg: r.bg ? pb.files.getURL(r, r.bg) : '', bgBy: String(r.bgBy || '').split(' · ')[0],
 })
 
 export function useVoiceRoom(id) {
@@ -25,7 +25,9 @@ export function useVoiceRoom(id) {
   return v
 }
 
-export const joinVoice = (room) => pb.send('/api/kemet/voice/join', { method: 'POST', body: { room } })
+export const joinVoice = (room, pin) => pb.send('/api/kemet/voice/join', { method: 'POST', body: { room, pin: pin || '' } })
+// 🔒 قفل الغرفة برقم سري (pin) أو فتحها (null)
+export const lockVoice = (room, pin) => pb.send('/api/kemet/voice/lock', { method: 'POST', body: pin ? { room, pin } : { room, off: true } })
 // 🖼 خلفية الغرفة (المشرفين): صورة جديدة أو null تشيلها
 export async function setVoiceBg(room, file) {
   const fd = new FormData()

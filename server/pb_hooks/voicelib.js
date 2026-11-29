@@ -77,9 +77,17 @@ function clearSeat(seats, uid) {
   if (s) seats[s.side][s.i] = null
   return s
 }
+// 🔒 الرقم السري: مشفّر بـ id الغرفة
+const pinHash = (rec, pin) => $security.sha256("kemet-pin:" + rec.id + ":" + pin)
+// مسموحله يدخل الغرفة المقفولة؟ (المشرفين دايمًا، والباقي لو كتب الرقم صح قبل كده)
+function canEnter(app, uid, rec) {
+  if (!rec.getBool("locked")) return true
+  if (isRoyal(app, uid, rec)) return true
+  return !!(lib.readJSON(rec, "passed") || {})[uid]
+}
 function save(app, v) {
   v.rec.set("seats", v.seats); v.rec.set("muted", v.muted); v.rec.set("hands", v.hands)
   app.save(v.rec)
 }
 
-module.exports = { secret, publicUrl, isRoyal, isStaff, roomMods, token, call, setPublish, participants, readRoom, seatOf, clearSeat, save }
+module.exports = { secret, publicUrl, isRoyal, isStaff, roomMods, pinHash, canEnter, token, call, setPublish, participants, readRoom, seatOf, clearSeat, save }

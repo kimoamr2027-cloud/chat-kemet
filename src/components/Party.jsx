@@ -70,7 +70,7 @@ export function PartyCard({ p }) {
         {live && <i className="party-live"><b /><b /><b /></i>}
       </span>
       <span className="party-b">
-        <b className="party-name">{p.name}</b>
+        <b className="party-name">{p.locked ? '🔒 ' : ''}{p.name}</b>
         <span className="party-tag">🎙 حفلة {p.ownerName}</span>
         {mic.length > 0 && <span className="party-mic">🎤 على المايك: <b>{mic.slice(0, 3).join('، ')}</b>{mic.length > 3 ? ` و${ar(mic.length - 3)} كمان` : ''}</span>}
         <span className="party-row">
