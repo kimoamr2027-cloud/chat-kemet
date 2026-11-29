@@ -21,7 +21,7 @@ import { useVoiceSession } from '../voiceSession.jsx'
 import { GIFTS, GIFTS_ON, giftOf, sendGift, useGiftFeed, useGiftQueue } from '../gifts.js'
 import GiftFX from '../components/GiftFX.jsx'
 import { VipEntry } from '../components/Vip.jsx'
-import { useWish, useWishDone, WishBar, SeatGot } from '../components/Wish.jsx'
+import { useWish, useWishDone, SeatGot } from '../components/Wish.jsx'
 import { closeParty, renameParty } from '../party.js'
 
 import { useMyCoins, fmtCoins, Coin } from '../components/Coins.jsx'
@@ -141,7 +141,6 @@ function VoiceRoomInner() {
   const badWords = useFilter()
   const [draft, setDraft] = useState('')
   const [sheet, setSheet] = useState(null) // { kind: 'seat'|'person'|'topic'|'react', ... }
-  const [topic, setTopic] = useState('')
   // الهدايا: أي هدية بتتبعت في الغرفة بتظهر للكل
   const gq = useGiftQueue()
   const wish = useWish(id)
@@ -273,8 +272,6 @@ function VoiceRoomInner() {
   const center = v?.seats.center || [null, null, null]
   const ring = v?.seats.ring || []
   const speaking = (uid) => st.speakers.has(uid)
-  // أسامي اللي بيتكلموا دلوقتي (اللي قاعدين على كراسي ومش مكتومين)
-  const talkers = [...center, ...ring].filter((s) => s && speaking(s.uid) && !v?.muted?.[s.uid]).map((s) => (s.uid === me ? 'انت' : s.name))
 
   // 🔒 الغرفة مقفولة ومحتاج الرقم السري
   if (st.status === 'locked') {
@@ -306,10 +303,8 @@ function VoiceRoomInner() {
         <button type="button" className="v-ic v-ic-people" aria-label="الموجودين" onClick={() => setSheet({ kind: 'people' })}>👥<i>{ar(roomPeople.length)}</i></button>
         <button type="button" className="v-ic" aria-label="الداعمين" onClick={() => setSheet({ kind: 'support' })}>💪</button>
         {royal && !pk.cur && <button type="button" className="v-ic" aria-label="تحدي فرق" onClick={() => setSheet({ kind: 'teams' })}>⚔️</button>}
-        {royal && <button type="button" className="v-ic" aria-label="الموضوع والخلفية" onClick={() => { setTopic(v?.topic || ''); setSheet({ kind: 'topic' }) }}>📜</button>}
+        {royal && <button type="button" className="v-ic" aria-label="الموضوع والخلفية" onClick={() => setSheet({ kind: 'topic' })}>📜</button>}
       </header>
-      <WishBar w={wish.w} dark onGift={() => openGift()} />
-      {v?.topic ? <div className="v-topic">📜 موضوع النهارده: <b>{v.topic}</b></div> : null}
       <PkBar room={id} pk={pk.cur} me={me} royal={royal} showToast={showToast} onSupport={(side, g) => {
         // الفرق: الدعم لأول واحد في الفريق (وبيتحسب للفريق كله)
         const c = pk.cur
@@ -321,9 +316,6 @@ function VoiceRoomInner() {
       }} />
       {!pk.cur && <PkResult pk={pk.last} />}
 
-      <div className={`v-now ${talkers.length ? 'v-now-on' : ''}`}>
-        {talkers.length ? <><span className="v-eq"><i /><i /><i /><i /></span> بيتكلم دلوقتي: <b>{talkers.join('، ')}</b></> : '🔇 محدش بيتكلم دلوقتي'}
-      </div>
       {v?.music && (
         <div className={`v-music ${v.music.playing ? 'on' : ''}`}>
           <span className="v-music-ic">{v.music.playing ? <span className="v-eq"><i /><i /><i /><i /></span> : '⏸'}</span>
@@ -422,10 +414,7 @@ function VoiceRoomInner() {
       )}
       {sheet?.kind === 'topic' && (
         <Sheet onClose={() => setSheet(null)}>
-          <h2 className="sheet-title">{v?.owner ? '📜 إعدادات الحفلة' : '📜 موضوع الغرفة'}</h2>
-          {v?.owner && <p className="rename-lbl">📜 موضوع الكلام</p>}
-          <input className="input" maxLength={120} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="مثلًا: مين أعظم ملك في تاريخ مصر؟" />
-          <button type="button" className="btn-primary" onClick={() => { act('topic', { text: topic }, 'اتغيّر الموضوع'); setSheet(null) }}>حفظ</button>
+          <h2 className="sheet-title">📜 إعدادات الغرفة</h2>
           <p className="rename-lbl">🖼 خلفية الغرفة</p>
           <div className="v-bgrow">
             {v?.bg ? <img className="v-bgprev" src={v.bg} alt="" /> : <span className="v-bgprev v-bgnone">الخلفية العادية</span>}
