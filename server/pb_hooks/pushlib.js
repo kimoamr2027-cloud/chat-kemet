@@ -10,6 +10,13 @@ function send(app, uid, payload) {
   let py = d + "/venv/bin/python"
   try { $os.stat(py) } catch (_) { return { sent: 0, skipped: "no sender" } }
   const subs = app.findRecordsByFilter("pushsubs", "owner = {:u}", "-created", 10, 0, { u: uid })
+  return sendSubs(app, subs, payload)
+}
+// نفس البعت بس لقايمة أجهزة (لكذا عضو مرة واحدة)
+function sendSubs(app, subs, payload) {
+  const d = dir()
+  let py = d + "/venv/bin/python"
+  try { $os.stat(py) } catch (_) { return { sent: 0, skipped: "no sender" } }
   if (!subs.length) return { sent: 0 }
   const job = {
     subs: subs.map((s) => ({ id: s.id, endpoint: s.getString("endpoint"), keys: JSON.parse(s.getString("keys") || "{}") })),
@@ -28,4 +35,4 @@ function send(app, uid, payload) {
   try { $os.remove(f) } catch (_) {}
   return out
 }
-module.exports = { publicKey, send }
+module.exports = { publicKey, send, sendSubs }

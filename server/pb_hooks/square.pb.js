@@ -196,3 +196,17 @@ routerAdd("POST", "/api/kemet/square/restore", (e) => {
 cronAdd("kemetSquarePay", "17 * * * *", () => {
   try { require(`${__hooks}/squarelib.js`).payPrevious($app) } catch (err) { console.log("square pay failed: " + err) }
 })
+
+// 📣 بوست الأدمن: يوصل إشعار لكل الأعضاء (بيتبعت دفعات في الخلفية)
+onRecordAfterCreateSuccess((e) => {
+  try {
+    const lib = require(`${__hooks}/lib.js`)
+    const uid = e.record.getString("uid")
+    if (uid && lib.isAdmin(e.app, uid) && !e.record.getBool("hidden")) require(`${__hooks}/castlib.js`).queuePost(e.app, e.record, uid)
+  } catch (err) { console.log("post broadcast queue: " + err) }
+  e.next()
+}, "posts")
+
+cronAdd("kemetPostCast", "* * * * *", () => {
+  try { require(`${__hooks}/castlib.js`).step($app) } catch (err) { console.log("post broadcast: " + err) }
+})

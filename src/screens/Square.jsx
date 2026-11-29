@@ -5,6 +5,7 @@ import BottomNav from '../components/BottomNav.jsx'
 import PostCard, { Face } from '../components/PostCard.jsx'
 import { Sheet, Tabs, useToast } from '../components/ui.jsx'
 import { useAuth, isGuest } from '../auth.jsx'
+import { isAdminUid } from '../roles.js'
 import { ar } from '../utils.js'
 import { useFeed, useChallenge, createPost } from '../square.js'
 
@@ -48,7 +49,7 @@ function ChallengeCard({ c, onJoin }) {
   )
 }
 
-function Composer({ ch, startCh, onClose, onDone, showToast }) {
+function Composer({ ch, startCh, onClose, onDone, showToast, admin }) {
   const [text, setText] = useState('')
   const [file, setFile] = useState(null)
   const [prev, setPrev] = useState('')
@@ -78,13 +79,14 @@ function Composer({ ch, startCh, onClose, onDone, showToast }) {
         <label className="sq-ch"><input type="checkbox" checked={inCh} onChange={(e) => setInCh(e.target.checked)} /> 🏆 شارك بيه في تحدي الأسبوع ({ch.tag})</label>
       )}
       <button type="button" className="btn-primary" disabled={busy} onClick={send}>{busy ? 'بيتنشر...' : 'انشر'}</button>
+      {admin && <p className="sq-cast">📣 انت الأدمن: البوست ده هيوصل إشعار لكل الأعضاء</p>}
       <p className="sq-rules">🛡 ممنوع الأرقام واللينكات والصور اللي مش لائقة. أي بوست عليه بلاغات كتير بيستخبى.</p>
     </Sheet>
   )
 }
 
 export default function Square() {
-  const { user, profile } = useAuth()
+  const { user, profile, roles } = useAuth()
   const [tab, setTab] = useState('new')
   const [toast, showToast] = useToast()
   const { c, reload: reloadCh } = useChallenge()
@@ -112,7 +114,7 @@ export default function Square() {
         {feed.more && <button type="button" className="pill-btn sq-more" onClick={feed.loadMore}>بوستات أكتر</button>}
       </div>
       <button type="button" className="sq-fab" aria-label="بوست جديد" onClick={() => open(tab === 'challenge' && c && !c.mine ? 'challenge' : 'post')}>＋</button>
-      {compose && <Composer ch={c} startCh={compose === 'challenge'} onClose={() => setCompose(null)} showToast={showToast}
+      {compose && <Composer admin={isAdminUid(roles, user.uid)} ch={c} startCh={compose === 'challenge'} onClose={() => setCompose(null)} showToast={showToast}
         onDone={(p, inCh) => { setCompose(null); showToast(inCh ? '🏆 اشتركت في التحدي! ابعت اللينك لصحابك يصوّتولك' : '🎉 البوست نزل'); if (inCh) { reloadCh(); setTab('challenge') } feed.add({ ...p, liked: false }) }} />}
       {toast}
       <BottomNav />
