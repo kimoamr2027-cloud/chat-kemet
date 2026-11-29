@@ -16,7 +16,7 @@ import { colorIndex } from '../rooms.js'
 import { hasBadWord, useFilter } from '../filter.js'
 import { logDiag } from '../diag.js'
 import { ar } from '../utils.js'
-import { useVoiceRoom, voiceAct, seatOf, REACTS, THROWS, THROWS_DAY } from '../voice.js'
+import { useVoiceRoom, voiceAct, setVoiceBg, seatOf, REACTS, THROWS, THROWS_DAY } from '../voice.js'
 import { useVoiceSession } from '../voiceSession.jsx'
 import { GIFTS, GIFTS_ON, giftOf, sendGift, useGiftFeed, useGiftQueue } from '../gifts.js'
 import GiftFX from '../components/GiftFX.jsx'
@@ -150,6 +150,13 @@ function VoiceRoomInner() {
     if (e === '🌹' && pk.cur?.status === 'live' && pkSideOf(pk.cur, uid)) pkRose(pk.cur.id, uid)
     setSheet(null)
   }
+  const bgRef = useRef(null)
+  const [bgBusy, setBgBusy] = useState(false)
+  async function changeBg(file) {
+    setBgBusy(true)
+    try { await setVoiceBg(id, file); showToast(file ? '🖼 الخلفية اتغيّرت' : 'رجعت الخلفية العادية') } catch (e) { showToast(e?.response?.message || (e?.message === 'image too big' ? 'الصورة كبيرة أوي' : 'الصورة مارفعتش، جرب تاني')) }
+    setBgBusy(false)
+  }
   const act = (action, body, ok) => voiceAct(id, action, body).then(() => ok && showToast(ok)).catch((e) => showToast(e?.response?.message || e?.message || 'حصلت مشكلة'))
 
   async function toggleMic() {
@@ -220,14 +227,14 @@ function VoiceRoomInner() {
   const talkers = [...center, ...ring].filter((s) => s && speaking(s.uid) && !v?.muted?.[s.uid]).map((s) => (s.uid === me ? 'انت' : s.name))
 
   return (
-    <main className="screen voice-screen">
+    <main className="screen voice-screen" style={v?.bg ? { backgroundImage: `linear-gradient(rgba(15, 11, 34, .45), rgba(15, 11, 34, .8)), url("${v.bg}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
       <header className="v-top">
         <button type="button" className="v-ic" aria-label="رجوع" onClick={() => navigate('/rooms')}>›</button>
         <div className="v-t"><b>{v?.owner ? '🎉' : '👑'} {v?.name || 'الملوك القدماء'}</b><small>{v?.owner ? `🎙 حفلة ${v.ownerName}` : '🎙 غرفة صوتية'} · {ar(st.people.length || v?.here || 0)} موجودين{st.status === 'reconnecting' ? ' · بيرجع يتصل...' : ''}</small></div>
         <button type="button" className="v-ic v-ic-people" aria-label="الموجودين" onClick={() => setSheet({ kind: 'people' })}>👥<i>{ar(roomPeople.length)}</i></button>
         <button type="button" className="v-ic" aria-label="الداعمين" onClick={() => setSheet({ kind: 'support' })}>💪</button>
         {royal && !pk.cur && <button type="button" className="v-ic" aria-label="تحدي فرق" onClick={() => setSheet({ kind: 'teams' })}>⚔️</button>}
-        {royal && <button type="button" className="v-ic" aria-label="الموضوع" onClick={() => { setTopic(v?.topic || ''); setSheet({ kind: 'topic' }) }}>📜</button>}
+        {royal && <button type="button" className="v-ic" aria-label="الموضوع والخلفية" onClick={() => { setTopic(v?.topic || ''); setSheet({ kind: 'topic' }) }}>📜</button>}
       </header>
       <WishBar w={wish.w} dark onGift={() => openGift()} />
       {v?.topic ? <div className="v-topic">📜 موضوع النهارده: <b>{v.topic}</b></div> : null}
@@ -334,6 +341,16 @@ function VoiceRoomInner() {
           {v?.owner && <p className="rename-lbl">📜 موضوع الكلام</p>}
           <input className="input" maxLength={120} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="مثلًا: مين أعظم ملك في تاريخ مصر؟" />
           <button type="button" className="btn-primary" onClick={() => { act('topic', { text: topic }, 'اتغيّر الموضوع'); setSheet(null) }}>حفظ</button>
+          <p className="rename-lbl">🖼 خلفية الغرفة</p>
+          <div className="v-bgrow">
+            {v?.bg ? <img className="v-bgprev" src={v.bg} alt="" /> : <span className="v-bgprev v-bgnone">الخلفية العادية</span>}
+            <div className="v-bgbtns">
+              <button type="button" className="pill-btn pill-gold" disabled={bgBusy} onClick={() => bgRef.current?.click()}>{bgBusy ? 'بيترفع...' : v?.bg ? '🖼 غيّر الصورة' : '🖼 اختار صورة'}</button>
+              {v?.bg && <button type="button" className="pill-btn" disabled={bgBusy} onClick={() => changeBg(null)}>✕ شيل الخلفية</button>}
+            </div>
+          </div>
+          {v?.bg && v.bgBy && <small className="v-bgby">آخر تغيير: {v.bgBy}</small>}
+          <input ref={bgRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) changeBg(f) }} />
           {v?.owner && (v.owner === me || isAdminUid(roles, me)) && <PartyRename v={v} showToast={showToast} />}
           {v?.owner && (v.owner === me || isAdminUid(roles, me)) && <button type="button" className="pill-btn pill-danger" style={{ marginTop: 8 }} onClick={() => {
             if (!window.confirm('تقفل الحفلة؟ كل اللي جوه هيخرجوا')) return

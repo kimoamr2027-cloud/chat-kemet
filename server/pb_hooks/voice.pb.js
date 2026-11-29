@@ -231,3 +231,26 @@ routerAdd("GET", "/api/kemet/wish", (e) => {
   const s = W.state(e.app, room)
   return e.json(200, { n: s.n, level: s.level, goal: s.goal, reward: s.reward, max: s.max, doneAt: s.doneAt || 0, doneN: s.doneN || 0, doneCoins: s.doneCoins || 0, received: W.received(e.app, room) })
 }, $apis.requireAuth("users"))
+
+// 🖼 خلفية الغرفة: المشرفين (والأدمن وصاحب الحفلة) يحطوا صورة أو يشيلوها
+routerAdd("POST", "/api/kemet/voice/bg", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const vl = require(`${__hooks}/voicelib.js`)
+  const me = e.auth
+  if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
+  const b = e.requestInfo().body || {}
+  const v = vl.readRoom(e.app, b.room)
+  if (!vl.isRoyal(e.app, me.id, v.rec)) lib.forbid("المشرفين بس اللي يغيّروا الخلفية")
+  if (String(b.remove || "") === "1") {
+    v.rec.set("bg", null)
+    v.rec.set("bgBy", "")
+  } else {
+    let files = []
+    try { files = e.findUploadedFiles("bg") || [] } catch (_) { files = [] }
+    if (!files.length) lib.fail("اختار صورة")
+    v.rec.set("bg", files[0])
+    v.rec.set("bgBy", (me.getString("name") + " · " + me.id).slice(0, 100))
+  }
+  e.app.save(v.rec)
+  return e.json(200, { ok: true, bg: v.rec.getString("bg") })
+}, $apis.requireAuth("users"))
