@@ -227,7 +227,7 @@ function VoiceRoomInner() {
   const talkers = [...center, ...ring].filter((s) => s && speaking(s.uid) && !v?.muted?.[s.uid]).map((s) => (s.uid === me ? 'انت' : s.name))
 
   return (
-    <main className="screen voice-screen" style={v?.bg ? { backgroundImage: `linear-gradient(rgba(15, 11, 34, .45), rgba(15, 11, 34, .8)), url("${v.bg}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
+    <main className="screen voice-screen" style={v?.bg ? { backgroundImage: `linear-gradient(rgba(15, 11, 34, .35), rgba(15, 11, 34, .5)), url("${v.bg}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
       <header className="v-top">
         <button type="button" className="v-ic" aria-label="رجوع" onClick={() => navigate('/rooms')}>›</button>
         <div className="v-t"><b>{v?.owner ? '🎉' : '👑'} {v?.name || 'الملوك القدماء'}</b><small>{v?.owner ? `🎙 حفلة ${v.ownerName}` : '🎙 غرفة صوتية'} · {ar(st.people.length || v?.here || 0)} موجودين{st.status === 'reconnecting' ? ' · بيرجع يتصل...' : ''}</small></div>
