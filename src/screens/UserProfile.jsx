@@ -10,6 +10,8 @@ import { toHiero, loadHieroFont } from '../hiero.js'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Back, Chat, User } from '../components/Icons.jsx'
 import { Avatar, UserName, useToast, IdChip } from '../components/ui.jsx'
+import { useFollowStats, followUser } from '../follow.js'
+import { FollowListSheet } from '../components/Follow.jsx'
 import { useAuth } from '../auth.jsx'
 import { useUser } from '../dm.js'
 import { usePhotos } from '../media.js'
@@ -113,6 +115,17 @@ export default function UserProfile() {
   const fact = (action, ok) => { setFbusy(true); friendAct(uid, action).then(() => ok && showToast(ok)).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة، جرب تاني')).finally(() => setFbusy(false)) }
   const iAdmin = isAdminUid(roles, user.uid)
   const admin = isAdminUid(roles, uid)
+  // 👥 المتابعة
+  const [fs, setFs, reloadFs] = useFollowStats({ u: uid })
+  const [folBusy, setFolBusy] = useState(false)
+  const [folList, setFolList] = useState(null) // 'followers' | 'following'
+  async function toggleFollow() {
+    const on = !fs?.me
+    setFolBusy(true)
+    setFs((s) => s && { ...s, me: on, followers: s.followers + (on ? 1 : -1) })
+    try { await followUser(uid, on); showToast(on ? `👥 بقيت متابع ${name} — هيجيلك إشعار لما يفتح حفلة أو لايف` : 'لغيت المتابعة') } catch (e) { showToast(e?.response?.message || 'حصلت مشكلة'); reloadFs() }
+    setFolBusy(false)
+  }
   const { t: quizPts } = useQuizTitles()
 
   const back = () => (window.history.length > 1 ? navigate(-1) : navigate('/rooms'))
@@ -154,6 +167,16 @@ export default function UserProfile() {
         </div>
         <h2 className="profile-name"><UserName name={name} role={admin ? 'admin' : null} uid={uid} /></h2>
         <IdChip num={person?.num} vip={person?.numVip} onCopied={() => showToast('📋 اتنسخ الرقم')} />
+        {fs && (
+          <div className="fol-stats">
+            <button type="button" onClick={() => setFolList('followers')}><b>{ar(fs.followers)}</b><small>المتابعين</small></button>
+            <button type="button" onClick={() => setFolList('following')}><b>{ar(fs.following)}</b><small>بيتابع</small></button>
+          </div>
+        )}
+        {fs && !me && !isBot(uid) && (
+          <button type="button" className={`fol-btn ${fs.me ? 'on' : ''}`} disabled={folBusy} onClick={toggleFollow}>{fs.me ? '✓ بتتابعه' : '➕ تابِع'}</button>
+        )}
+        {folList && <FollowListSheet uid={uid} kind={folList} name={name} onClose={() => setFolList(null)} />}
         {person?.name && toHiero(person.name) && <HieroName name={person.name} />}
         <span className={online ? 'status-on' : 'row-time'}>
           {online ? <><span className="green-dot" /> متصل الآن{seenRoom && <> · في <Link to={`/rooms/${seenRoom.id}`}>{seenRoom.name}</Link></>}</>

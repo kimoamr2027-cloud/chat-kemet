@@ -16,6 +16,7 @@ import { colorIndex } from '../rooms.js'
 import { hasBadWord, useFilter } from '../filter.js'
 import { logDiag } from '../diag.js'
 import { ar } from '../utils.js'
+import { useFollowStats, followParty } from '../follow.js'
 import { useVoiceRoom, voiceAct, setVoiceBg, setVoiceCover, lockVoice, useSongs, uploadSong, deleteSong, musicAct, SONG_MAX_MB, seatOf, REACTS, THROWS, THROWS_DAY } from '../voice.js'
 import { useVoiceSession } from '../voiceSession.jsx'
 import { GIFTS, GIFTS_ON, giftOf, sendGift, useGiftFeed, useGiftQueue } from '../gifts.js'
@@ -229,6 +230,13 @@ function VoiceRoomInner() {
     try { await setVoiceBg(id, file); showToast(file ? '🖼 الخلفية اتغيّرت' : 'رجعت الخلفية العادية') } catch (e) { showToast(e?.response?.message || (e?.message === 'image too big' ? 'الصورة كبيرة أوي' : 'الصورة مارفعتش، جرب تاني')) }
     setBgBusy(false)
   }
+  // ❤️ متابعة الحفلة (يجيلك إشعار لما تبدأ)
+  const [pfs, setPfs] = useFollowStats({ party: v?.owner && v.owner !== me ? id : null })
+  const togglePartyFollow = () => {
+    const on = !pfs?.me
+    setPfs((s) => s && { ...s, me: on, followers: s.followers + (on ? 1 : -1) })
+    followParty(id, on).then(() => showToast(on ? '❤️ بتتابع الحفلة — هيجيلك إشعار لما تبدأ' : 'لغيت متابعة الحفلة')).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
+  }
   const [pinIn, setPinIn] = useState('')
   const [newPin, setNewPin] = useState('')
   const [lockBusy, setLockBusy] = useState(false)
@@ -333,6 +341,7 @@ function VoiceRoomInner() {
         <button type="button" className="v-ic" aria-label="رجوع" onClick={() => navigate('/rooms')}>›</button>
         <button type="button" className="v-leave v-leave-top" onClick={leave}>خروج</button>
         <div className="v-t"><b>{v?.locked ? '🔒 ' : ''}{v?.owner ? '🎉' : '👑'} {v?.name || 'الملوك القدماء'}</b><small>{v?.owner ? `🎙 حفلة ${v.ownerName}` : '🎙 غرفة صوتية'} · {ar(st.people.length || v?.here || 0)} موجودين{st.status === 'reconnecting' ? ' · بيرجع يتصل...' : ''}</small></div>
+        {pfs && <button type="button" className={`v-ic v-ic-heart ${pfs.me ? 'on' : ''}`} aria-label={pfs.me ? 'الغي متابعة الحفلة' : 'تابع الحفلة'} onClick={togglePartyFollow}>{pfs.me ? '❤️' : '🤍'}</button>}
         <button type="button" className="v-ic v-ic-people" aria-label="الموجودين" onClick={() => setSheet({ kind: 'people' })}>👥<i>{ar(roomPeople.length)}</i></button>
         <button type="button" className="v-ic" aria-label="إعدادات الغرفة" onClick={() => setSheet({ kind: 'topic' })}>⚙️</button>
       </header>

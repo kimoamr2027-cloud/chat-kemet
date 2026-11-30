@@ -33,6 +33,10 @@ routerAdd("POST", "/api/kemet/voice/join", (e) => {
     e.app.save(v.rec)
   }
   const seat = vl.seatOf(v.seats, me.id)
+  // 👥 صاحب الحفلة دخل حفلته الفاضية: متابعينه ومتابعين الحفلة يجيلهم إشعار
+  if (v.rec.getString("owner") === me.id && v.rec.getInt("here") === 0) {
+    try { require(`${__hooks}/followlib.js`).notify(e.app, [me.id, "v:" + v.rec.id], me.id, me.getString("name"), "fparty", "«" + v.rec.getString("name") + "» — ادخل اسمعه", "/voice/" + v.rec.id, "🎙 " + v.rec.getString("name") + " بدأت") } catch (err) { console.log("follow notify: " + err) }
+  }
   return e.json(200, {
     url: vl.publicUrl(), room: v.rec.id, royal: vl.isRoyal(e.app, me.id, v.rec),
     now: Date.now(), // علشان الأغاني تشتغل عند الكل في نفس الثانية

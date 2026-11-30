@@ -35,6 +35,8 @@ routerAdd("POST", "/api/kemet/live/start", (e) => {
     rec.set("status", "live"); rec.set("viewers", 0); rec.set("startAt", Date.now()); rec.set("endAt", 0); rec.set("seenAt", Date.now())
     e.app.save(rec)
   }
+  // 👥 المتابعين: «فلان بدأ لايف»
+  try { require(`${__hooks}/followlib.js`).notify(e.app, [me.id], me.id, me.getString("name"), "flive", "ادخل اتفرج دلوقتي", "/live/" + rec.id, "🔴 " + me.getString("name") + " بدأ لايف") } catch (err) { console.log("follow notify: " + err) }
   return e.json(200, { id: rec.id, url: vl.publicUrl(), token: vl.token(me.id, me.getString("name"), "live_" + rec.id, true) })
 }, $apis.requireAuth("users"))
 

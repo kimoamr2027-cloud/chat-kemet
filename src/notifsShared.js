@@ -2,7 +2,8 @@
 import { ar } from './utils.js'
 
 export function notifTarget(n) {
-  if (n.type === 'friend') return `/u/${n.from}`
+  if (n.type === 'friend' || n.type === 'follow') return `/u/${n.from}`
+  if (n.type === 'fparty' || n.type === 'flive') return n.roomId || '/rooms'
   if (n.type === 'plike' || n.type === 'pcomment' || n.type === 'pwin' || n.type === 'pnew') return `/p/${n.msgId}`
   return n.type === 'dm' || n.type === 'welcome' ? `/dm/${n.from}` : `/rooms/${n.roomId}`
 }
@@ -19,6 +20,9 @@ export function notifAction(n) {
   if (n.type === 'plike') return `عمل ❤️ لايك على بوستك في الميدان${n.text ? ` (${n.text})` : ''}`
   if (n.type === 'pcomment') return 'علّق على بوستك في الميدان 💬'
   if (n.type === 'pnew') return 'نزّل بوست جديد في الميدان 🏛'
+  if (n.type === 'follow') return 'بدأ يتابعك 👥'
+  if (n.type === 'fparty') return 'فتح حفلة 🎙'
+  if (n.type === 'flive') return 'بدأ لايف 🔴'
   if (n.type === 'pwin') return `🏆 كسبت في تحدي الأسبوع! ${n.text}`
   return ''
 }

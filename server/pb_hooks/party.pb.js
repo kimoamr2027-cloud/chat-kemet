@@ -21,6 +21,8 @@ routerAdd("POST", "/api/kemet/party/open", (e) => {
   r.set("seats", { center: [], ring: [{ uid: me.id, name: me.getString("name"), at: Date.now() }, null, null, null, null, null, null, null], locked: [] })
   r.set("muted", {}); r.set("hands", {}); r.set("here", 0)
   e.app.save(r)
+  // 👥 المتابعين: «فلان فتح حفلة»
+  try { require(`${__hooks}/followlib.js`).notify(e.app, [me.id], me.id, me.getString("name"), "fparty", "«" + name + "» — ادخل اسمعه", "/voice/" + r.id, "🎙 " + me.getString("name") + " فتح حفلة") } catch (err) { console.log("follow notify: " + err) }
   return e.json(200, { id: r.id })
 }, $apis.requireAuth("users"))
 

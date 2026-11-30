@@ -14,6 +14,7 @@ import { IosInstallCard } from '../components/InstallPrompt.jsx'
 import VoiceCard from '../components/VoiceCard.jsx'
 import { Faces, PartyCard, OpenPartySheet } from '../components/Party.jsx'
 import { useRoomsLive, useParties } from '../party.js'
+import { useFollowedParties } from '../follow.js'
 import { ar } from '../utils.js'
 import { useLives } from '../live.js'
 
@@ -80,7 +81,9 @@ export default function Rooms() {
   const parties = useParties()
   const [partyOpen, setPartyOpen] = useState(false)
   const myParty = (parties || []).find((p) => p.owner === user.uid)
-  const partyList = [...(parties || [])].sort((a, b) => (Math.max(b.here, b.seated.length) - Math.max(a.here, a.seated.length)))
+  // ❤️ الحفلات اللي بتابعها فوق
+  const favs = useFollowedParties()
+  const partyList = [...(parties || [])].map((p) => ({ ...p, fav: favs.includes(p.id) })).sort((a, b) => (b.fav - a.fav) || (Math.max(b.here, b.seated.length) - Math.max(a.here, a.seated.length)))
   const partyBusy = partyList.filter(busyParty)
   const partyIdle = partyList.filter((p) => !busyParty(p))
   const lives = useLives()
