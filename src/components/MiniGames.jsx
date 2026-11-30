@@ -8,7 +8,23 @@ import { ar } from '../utils.js'
 const post = (p, body) => pb.send(`/api/kemet/mini/${p}`, { method: 'POST', body, requestKey: null })
 const HANDS = { rock: '✊', paper: '✋', scissors: '✌️' }
 const HAND_AR = { rock: 'حجر', paper: 'ورقة', scissors: 'مقص' }
-const DIE = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅']
+// 🎲 زهر 3D حقيقي: مكعّب بيلف ويقف على الرقم
+const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }
+// الوش اللي عليه الرقم ده بيبقى قدام: الدوران المطلوب لكل رقم
+const FACE_ROT = { 1: 'rotateX(0deg) rotateY(0deg)', 2: 'rotateX(0deg) rotateY(-90deg)', 3: 'rotateX(-90deg) rotateY(0deg)', 4: 'rotateX(90deg) rotateY(0deg)', 5: 'rotateX(0deg) rotateY(90deg)', 6: 'rotateX(0deg) rotateY(180deg)' }
+function Die3D({ n, rolling, k }) {
+  const faces = [[1, 'f1'], [2, 'f2'], [3, 'f3'], [4, 'f4'], [5, 'f5'], [6, 'f6']]
+  return (
+    <div className="die3d-scene">
+      <div key={k} className={`die3d ${rolling ? 'spin' : 'land'}`} style={{ '--end': `rotateX(-18deg) rotateY(22deg) ${FACE_ROT[n]}` }}>
+        {faces.map(([v, c]) => (
+          <span key={c} className={`die3d-face ${c}`}>{Array.from({ length: 9 }, (_, i) => <i key={i} className={PIPS[v].includes(i + 1) ? 'on' : ''} />)}</span>
+        ))}
+      </div>
+      <b className="die3d-shadow" />
+    </div>
+  )
+}
 const err = (e) => e?.response?.message || 'حصلت مشكلة، جرب تاني'
 
 function useMine() {
@@ -41,8 +57,9 @@ function Dice({ room, mine, reload, showToast }) {
   }
   return (
     <div className="mg-game">
-      <div className={`mg-dice ${res?.rolling ? 'rolling' : ''}`}>
-        {res?.d ? <><span>{DIE[res.d[0]]}</span><span>{DIE[res.d[1]]}</span></> : <><span>⚅</span><span>⚀</span></>}
+      <div className="mg-dice3d">
+        <Die3D n={res?.d?.[0] || 6} rolling={res?.rolling} k={res?.d ? res.d.join() : 'a'} />
+        <Die3D n={res?.d?.[1] || 1} rolling={res?.rolling} k={res?.d ? res.d.join() + 'b' : 'b'} />
       </div>
       {res?.d && <p className={`mg-res ${res.won ? 'win' : 'lose'}`}>المجموع {ar(res.sum)} — {res.won ? `🎉 كسبت ${ar(res.win)} 🪙` : res.sum === 7 ? '٧ — البيت كسب 😅' : 'خسرت المرة دي'}</p>}
       <Bets bets={mine?.bets} bet={bet} setBet={setBet} />
@@ -75,7 +92,7 @@ function Wheel({ room, mine, reload, showToast }) {
   const grad = labels.map((_, i) => `${colors[i % colors.length]} ${i * seg}deg ${(i + 1) * seg}deg`).join(', ')
   return (
     <div className="mg-game">
-      <div className="mg-wheel-wrap">
+      <div className="mg-wheel-wrap mg-3d">
         <i className="mg-pin" aria-hidden="true">▼</i>
         <div className="mg-wheel" style={{ background: `conic-gradient(${grad})`, transform: `rotate(${rot}deg)` }}>
           {labels.map((l, i) => <span key={l} style={{ transform: `rotate(${i * seg + seg / 2}deg) translateY(-72px)` }}>{l}</span>)}

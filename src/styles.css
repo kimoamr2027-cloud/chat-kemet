@@ -2772,3 +2772,34 @@ html { touch-action: manipulation; }
 .mg-chest-ic { padding: 8px; filter: grayscale(.5) opacity(.7); }
 .mg-chest-ic.ready { filter: none; animation: mgchest 1.2s ease-in-out infinite; }
 @keyframes mgchest { 0%, 100% { transform: rotate(-4deg) scale(1) } 50% { transform: rotate(4deg) scale(1.06) } }
+
+/* 🎲 زهر 3D */
+.mg-dice3d { display: flex; justify-content: center; gap: 34px; padding: 18px 0 6px; }
+.die3d-scene { position: relative; width: 74px; height: 74px; perspective: 520px; }
+.die3d { position: absolute; inset: 0; transform-style: preserve-3d; transform: var(--end); }
+.die3d.land { animation: die-land .9s cubic-bezier(.2, .8, .25, 1.15); }
+.die3d.spin { animation: die-spin .45s linear infinite; }
+@keyframes die-spin { from { transform: rotateX(0) rotateY(0) rotateZ(0) } to { transform: rotateX(360deg) rotateY(720deg) rotateZ(180deg) } }
+@keyframes die-land { 0% { transform: translateY(-40px) rotateX(540deg) rotateY(380deg) } 70% { transform: translateY(4px) var(--end) } 100% { transform: var(--end) } }
+.die3d-face { position: absolute; inset: 0; border-radius: 14px; display: grid; grid-template-columns: repeat(3, 1fr); padding: 10px; gap: 2px;
+  background: radial-gradient(circle at 30% 25%, #FFFDF5, #F5E6C4 60%, #E2C78A); box-shadow: inset 0 0 0 2px rgba(201, 138, 27, .55), inset 0 -6px 10px rgba(138, 90, 28, .25); backface-visibility: hidden; }
+.die3d-face i { width: 13px; height: 13px; border-radius: 50%; margin: auto; }
+.die3d-face i.on { background: radial-gradient(circle at 35% 30%, #E25A4A, #8C1D18); box-shadow: inset 0 2px 2px rgba(0, 0, 0, .35); }
+.die3d-face.f1 i.on { background: radial-gradient(circle at 35% 30%, #F7DC8C, #B07A12); width: 18px; height: 18px; }
+.f1 { transform: translateZ(37px); }
+.f6 { transform: rotateY(180deg) translateZ(37px); }
+.f2 { transform: rotateY(90deg) translateZ(37px); }
+.f5 { transform: rotateY(-90deg) translateZ(37px); }
+.f3 { transform: rotateX(90deg) translateZ(37px); }
+.f4 { transform: rotateX(-90deg) translateZ(37px); }
+.die3d-shadow { position: absolute; left: 8px; right: 8px; bottom: -16px; height: 12px; border-radius: 50%; background: radial-gradient(rgba(0, 0, 0, .35), transparent 70%); }
+/* 🎡 عجلة 3D: مايلة وليها حافة دهب ولمبات */
+.mg-3d { perspective: 700px; }
+.mg-3d .mg-wheel { transform-style: preserve-3d; border-width: 9px; border-color: #E9B23A; box-shadow: 0 18px 30px rgba(0, 0, 0, .35), inset 0 0 0 3px rgba(255, 255, 255, .5), inset 0 0 30px rgba(0, 0, 0, .35), 0 0 0 4px #8A5A1C; }
+.mg-3d { transform: rotateX(18deg); }
+.mg-3d::before { content: ''; position: absolute; inset: -16px; border-radius: 50%; background: repeating-conic-gradient(#FFF3C4 0 6deg, transparent 6deg 30deg); -webkit-mask: radial-gradient(circle, transparent 66%, #000 67%, #000 70%, transparent 71%); mask: radial-gradient(circle, transparent 66%, #000 67%, #000 70%, transparent 71%); animation: mg-bulbs 1s steps(2) infinite; }
+@keyframes mg-bulbs { 50% { opacity: .35 } }
+.mg-hub { box-shadow: 0 6px 12px rgba(0, 0, 0, .45), inset 0 2px 4px rgba(255, 255, 255, .7); }
+/* ✊ الإيدين 3D */
+.mg-hands button span { filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .3)); transform: perspective(300px) rotateX(12deg); transition: transform .2s; }
+.mg-hands .on span { transform: perspective(300px) rotateX(0) scale(1.15); }
