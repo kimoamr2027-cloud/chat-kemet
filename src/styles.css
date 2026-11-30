@@ -2580,3 +2580,51 @@ html { touch-action: manipulation; }
 .me-help { padding: 10px 12px; }
 .me-page > * { flex-shrink: 0; }
 .me-help .wa-link, .me-help a { width: 100%; }
+
+/* ===================== 🌸 الثيم الوردي الفرعوني (وردي + دهبي) ===================== */
+:root:not([data-theme='dark']) {
+  --accent: #C93D72;
+  --accent-dark: #A62D5C;
+  --accent-text: #A8285A;
+  --bg: #FFF6F8;
+  --card: #FFFFFF;
+  --text: #3A1626;
+  --sub: #8A5A6C;
+  --line: #F3D9E2;
+  --input-line: #EBC6D3;
+  --soft: #FDEEF3;
+  --sel: #FDE6EE;
+  --gold-tint: #FBE3EB;
+  --chat-bg: #FDF0F4;
+  --quote: #FCE8EF;
+  --chip: #FCEBF1;
+  --placeholder: #B28C9B;
+  --ring: #C93D72;
+  --switch-off: #E3C2CE;
+  --rose-grad: linear-gradient(135deg, #F27BA4 0%, #D6457E 55%, #B8306A 100%);
+  --gold-line: #E2B860;
+  --pink-head: linear-gradient(180deg, #FFE7EF 0%, #FFF6F8 100%);
+}
+:root:not([data-theme='dark']) .kemet-bg { background-color: var(--chat-bg); }
+/* الهيدر: وردي فاتح بخط دهبي تحت */
+:root:not([data-theme='dark']) .head { background: var(--pink-head); border-bottom: 1.5px solid var(--gold-line); }
+:root:not([data-theme='dark']) .h-big, :root:not([data-theme='dark']) .h-small { color: #7A1E45; }
+/* الأزرار الأساسية والتابات المختارة: وردي متدرّج بحافة دهبي */
+:root:not([data-theme='dark']) .btn-primary { background: var(--rose-grad); box-shadow: 0 4px 14px rgba(201, 61, 114, .28), inset 0 0 0 1.5px rgba(255, 220, 150, .55); }
+:root:not([data-theme='dark']) .btn-primary:active { filter: brightness(.95); }
+:root:not([data-theme='dark']) .tab-on { background: var(--rose-grad); border-color: transparent; box-shadow: 0 2px 8px rgba(201, 61, 114, .25); }
+:root:not([data-theme='dark']) .tab { border-color: var(--gold-line); }
+:root:not([data-theme='dark']) .coin-tabs .on { background: #FDE6EE; border-color: var(--accent); }
+:root:not([data-theme='dark']) .sec-btn.on { box-shadow: 0 3px 10px rgba(201, 61, 114, .18); }
+/* الكروت: حافة دهبي خفيفة وظل وردي */
+:root:not([data-theme='dark']) .card { border-color: #F0D4A0; box-shadow: 0 2px 10px rgba(201, 61, 114, .06); }
+/* الشريط اللي تحت */
+:root:not([data-theme='dark']) .bottom-nav { background: linear-gradient(180deg, #FFFFFF, #FFF0F5); border-top: 1.5px solid var(--gold-line); }
+:root:not([data-theme='dark']) .nav-on { color: var(--accent-text); }
+:root:not([data-theme='dark']) .nav-on svg { filter: drop-shadow(0 1px 3px rgba(201, 61, 114, .4)); }
+/* صفحة «أنا» والمتجر */
+:root:not([data-theme='dark']) .me-head { background: linear-gradient(135deg, #FFE3EC, #FFF3E0); border-color: var(--gold-line); }
+:root:not([data-theme='dark']) .me-tile span { background: linear-gradient(135deg, #FFE7EF, #FFF3E0); box-shadow: inset 0 0 0 1px #F0D4A0; }
+:root:not([data-theme='dark']) .me-vip { background: linear-gradient(135deg, #7A1E45, #3B0F24); }
+:root:not([data-theme='dark']) .pill-gold { background: var(--rose-grad); }
+:root:not([data-theme='dark']) .search { border-color: var(--gold-line); }
