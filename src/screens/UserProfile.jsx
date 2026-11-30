@@ -9,7 +9,7 @@ import { setLiveBan } from '../live.js'
 import { toHiero, loadHieroFont } from '../hiero.js'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Back, Chat, User } from '../components/Icons.jsx'
-import { Avatar, UserName, useToast } from '../components/ui.jsx'
+import { Avatar, UserName, useToast, IdChip } from '../components/ui.jsx'
 import { useAuth } from '../auth.jsx'
 import { useUser } from '../dm.js'
 import { usePhotos } from '../media.js'
@@ -153,6 +153,7 @@ export default function UserProfile() {
           {online && <span className="online-dot big" aria-label="متصل" />}
         </div>
         <h2 className="profile-name"><UserName name={name} role={admin ? 'admin' : null} uid={uid} /></h2>
+        <IdChip num={person?.num} vip={person?.numVip} onCopied={() => showToast('📋 اتنسخ الرقم')} />
         {person?.name && toHiero(person.name) && <HieroName name={person.name} />}
         <span className={online ? 'status-on' : 'row-time'}>
           {online ? <><span className="green-dot" /> متصل الآن{seenRoom && <> · في <Link to={`/rooms/${seenRoom.id}`}>{seenRoom.name}</Link></>}</>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Back, Gear, User, Camera, Image, Close } from '../components/Icons.jsx'
-import { useToast } from '../components/ui.jsx'
+import { useToast, IdChip } from '../components/ui.jsx'
 import { loadLocalPhotos } from '../store.js'
 import { compressImage, usePhotos, savePhoto, deletePhoto } from '../media.js'
 import { useAuth, saveProfile } from '../auth.jsx'
@@ -93,6 +93,7 @@ export default function Profile() {
               : <div className="avatar-empty"><User size={48} sw={1.6} /></div>}
             <span className="avatar-cam" aria-hidden="true"><Camera /></span>
           </label>
+          {!guest && <IdChip num={profile?.num} vip={profile?.numVip} onCopied={() => showToast('📋 اتنسخ رقمك')} />}
           <span className="avatar-hint">{guest ? '🔒 الصورة للأعضاء المسجّلين — دوس وسجّل' : 'تغيير صورة البروفايل'}</span>
         </div>
         <Link to="/visitors" className="card visitors-link">👀 مين زار بروفايلك{newVisits > 0 && <span className="badge badge-sm">{newVisits > 99 ? '٩٩+' : newVisits.toLocaleString('ar-EG')} جديد</span>}<span className="tribe-go" aria-hidden="true">‹</span></Link>

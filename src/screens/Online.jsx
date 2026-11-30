@@ -14,6 +14,7 @@ import { useAvatar, useUser } from '../dm.js'
 import { useRooms, colorIndex } from '../rooms.js'
 import { pb } from '../pb/client.js'
 import { ar } from '../utils.js'
+import { findById } from '../memberid.js'
 
 function Person({ p, room, admin, onInvite }) {
   const src = useAvatar(p.uid)
@@ -79,6 +80,7 @@ export default function Online() {
   const [inviting, setInviting] = useState(null)
   const [busy, setBusy] = useState(false)
   const [toast, showToast] = useToast()
+  const goTo = useNavigate()
   const [tab, setTab] = useState('online')
   const friends = useFriends(user.uid)
   const reqs = (friends || []).filter((f) => f.status !== 'ok' && !f.mine).length
@@ -108,7 +110,10 @@ export default function Online() {
       <header className="head head-col">
         <h1 className="h-big">المتصلين دلوقتي{list ? ` (${ar(humans)})` : ''}</h1>
         <Tabs tabs={[['online', 'المتصلين'], ['friends', reqs ? `أصحابي (${ar(reqs)} طلب)` : 'أصحابي']]} value={tab} onChange={setTab} />
-        {tab === 'online' && <SearchBox value={q} onChange={setQ} placeholder="ابحث عن عضو" />}
+        {tab === 'online' && <SearchBox value={q} onChange={setQ} placeholder="ابحث عن عضو بالاسم أو بالـ ID" />}
+        {tab === 'online' && /^[0-9]{3,7}$/.test(q.trim()) && (
+          <button type="button" className="id-find" onClick={() => findById(q.trim()).then((r) => goTo(`/u/${r.id}`)).catch((e) => showToast(e?.response?.message || 'مفيش عضو بالرقم ده'))}>🆔 افتح بروفايل العضو رقم <b dir="ltr">{q.trim()}</b> ‹</button>
+        )}
       </header>
 
       {tab === 'friends' ? (

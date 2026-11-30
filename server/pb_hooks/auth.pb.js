@@ -41,6 +41,8 @@ routerAdd("POST", "/api/kemet/auth", (e) => {
     rec.setPassword($security.randomString(40))
     $app.save(rec)
   }
+  // 🆔 كل عضو ليه رقم (ID)
+  if (!rec.getInt("num")) { try { require(`${__hooks}/idlib.js`).ensure($app, rec) } catch (err) { console.log("member id: " + err) } }
   return $apis.recordAuthResponse(e, rec, "")
 })
 
@@ -50,7 +52,7 @@ onRecordUpdateRequest((e) => {
   if (e.hasSuperuserAuth()) return e.next()
   const r = e.record
   const old = r.original()
-  for (const f of ["email", "verified", "emailVisibility", "guest", "welcomed", "invitedBy", "nudgedAt", "tasks", "tribe", "tribeAt", "invitePaid", "liveHost", "liveBan", "livePledge"]) {
+  for (const f of ["num", "numVip", "email", "verified", "emailVisibility", "guest", "welcomed", "invitedBy", "nudgedAt", "tasks", "tribe", "tribeAt", "invitePaid", "liveHost", "liveBan", "livePledge"]) {
     if (String(r.get(f)) !== String(old.get(f))) lib.forbid("مش مسموح تغيّر " + f)
   }
   // الأدمن: اسمه «الأدمن» دايمًا ومن غير نوع ولا سن

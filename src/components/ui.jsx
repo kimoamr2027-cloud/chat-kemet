@@ -199,3 +199,14 @@ export function WhatsAppLink({ className = '' }) {
     </a>
   )
 }
+
+// 🆔 رقم العضو: عادي رمادي، والمميز دهبي بتاج. بتدوس عليه يتنسخ
+export function IdChip({ num, vip, onCopied }) {
+  if (!num) return null
+  const copy = () => { try { navigator.clipboard?.writeText(String(num)); onCopied?.() } catch { /* مش مهم */ } }
+  return (
+    <button type="button" className={`id-chip ${vip ? 'id-vip' : ''}`} onClick={copy} aria-label={`رقم العضو ${num}، دوس علشان تنسخه`}>
+      {vip ? '👑' : 'ID'} <b dir="ltr">{num}</b> <span aria-hidden="true">⧉</span>
+    </button>
+  )
+}
