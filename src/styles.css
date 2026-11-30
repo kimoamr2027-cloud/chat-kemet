@@ -2371,3 +2371,27 @@ a.pill-btn { text-decoration: none; }
 .ln-terms { font-size: 12px; line-height: 1.7; }
 
 .sq-cast { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--gold-tint); color: var(--accent-text); font-size: 13px; font-weight: 800; text-align: center; }
+
+/* ⚙️ إعدادات الغرفة الصوتية: كل حاجة أصغر وأقرب لبعض */
+.v-set { gap: 4px; }
+.v-set .sheet-title { font-size: 16px; }
+.v-set .v-quick { gap: 8px; margin: 4px 0 2px; }
+.v-set .v-qbtn { height: 42px; border-radius: 14px; font-size: 13px; gap: 6px; }
+.v-set .v-qbtn span { font-size: 18px; }
+.v-set .rename-lbl { margin: 8px 2px 0; font-size: 12px; }
+.v-set .v-bgrow { gap: 10px; margin: 2px 0; }
+.v-set .v-bgprev { width: 60px; height: 76px; border-radius: 10px; }
+.v-set .v-bgnone { font-size: 10px; }
+.v-set .v-bgbtns { gap: 6px; }
+.v-set .pill-btn { height: 32px; font-size: 12px; padding: 0 10px; }
+/* الخانات بتفضل ١٦ علشان الآيفون مايعملش زووم لوحده لما تكتب */
+.v-set .input { height: 40px; border-radius: 12px; padding: 0 12px; }
+.v-set .v-songup { height: 36px; }
+.v-set .v-songlist { gap: 4px; }
+.v-set .v-songlist li { padding: 5px 8px; border-radius: 12px; gap: 6px; }
+.v-set .v-songt b { font-size: 13px; }
+.v-set .v-songt small { font-size: 11px; }
+.v-set .v-sbtn { width: 30px; height: 30px; font-size: 14px; }
+.v-set .v-bgby { font-size: 11px; line-height: 1.5; margin-bottom: 0; }
+.v-set .v-lockon { font-size: 12px; }
+.v-set .v-lockrow { gap: 6px; }

@@ -411,7 +411,7 @@ function VoiceRoomInner() {
         </Sheet>
       )}
       {sheet?.kind === 'topic' && (
-        <Sheet onClose={() => setSheet(null)}>
+        <Sheet className="v-set" onClose={() => setSheet(null)}>
           <h2 className="sheet-title">⚙️ إعدادات الغرفة</h2>
           <div className="v-quick">
             <button type="button" className="v-qbtn" onClick={() => setSheet({ kind: 'support' })}><span>💪</span>الداعمين</button>
