@@ -38,6 +38,18 @@ const RING_POS = Array.from({ length: 8 }, (_, k) => {
   return { left: `${50 + 43 * Math.cos(a)}%`, top: `${50 + 43 * Math.sin(a)}%` }
 })
 
+// 🎤 أيقونة المايك: مفتوح، أو مقفول (ميوت) بخط عليه
+function MicIcon({ off }) {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="9" y="3" width="6" height="11" rx="3" fill={off ? 'none' : 'currentColor'} />
+      <path d="M5.5 11a6.5 6.5 0 0 0 13 0" />
+      <path d="M12 17.5V21M8.5 21h7" />
+      {off && <path d="M4 4l16 16" stroke="#FF5A4E" strokeWidth="2.6" />}
+    </svg>
+  )
+}
+
 function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, team, got, mod, dense }) {
   const talking = s && speaking && !muted
   return (
@@ -55,7 +67,6 @@ function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, 
         {(hits || []).map((h) => <i key={h.id} className={`vs-hit ${h.e === '🍅' ? 'vs-splat' : 'vs-rose'}`} aria-hidden="true">{h.e}</i>)}
       </span>
       <span className="vs-nm">{s && mod ? '🛡 ' : ''}{s ? s.name : locked ? 'مقفول' : side === 'center' ? 'للمشرفين' : 'فاضي'}</span>
-      {talking && <span className="vs-saying">🎙 بيتكلم...</span>}
     </button>
   )
 }
@@ -419,7 +430,7 @@ function VoiceRoomInner() {
         <button type="button" className="v-btn" aria-label="اقعد على كرسي" onClick={sitAnywhere}>🪑</button>
         <button type="button" className="v-btn" aria-label="تفاعل" onClick={() => setSheet({ kind: 'react' })}>😀</button>
         <button type="button" className="v-btn" aria-label="هدية" onClick={() => openGift()}>🎁</button>
-        <button type="button" className={`v-btn v-mic-btn ${st.mic ? 'v-mic-on' : ''}`} aria-label="المايك" onClick={toggleMic}>{st.mic ? '🎤' : '🎙'}</button>
+        <button type="button" className={`v-btn v-mic-btn ${st.mic ? 'v-mic-on' : 'v-mic-off'}`} aria-label={st.mic ? 'اقفل المايك' : 'افتح المايك'} onClick={toggleMic}><MicIcon off={!st.mic} /></button>
       </footer>
       <DayChest showToast={showToast} />
 
