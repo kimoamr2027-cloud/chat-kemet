@@ -2763,3 +2763,12 @@ html { touch-action: manipulation; }
 .v-btn-games { display: grid; place-items: center; }
 .mg-tabs button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
 .mg-wheel span { width: 64px; margin-left: -32px; font-size: 10px; line-height: 1.15; }
+.mg-tabs { grid-template-columns: repeat(4, 1fr); }
+.mg-tabs button { font-size: 12px; }
+.g-luck { grid-template-columns: 1fr 1fr; }
+.g-c11 { background: linear-gradient(170deg, #FFD36A, #C98A1B); }
+.mg-chest { align-items: center; }
+.mg-chest .btn-primary { width: 100%; }
+.mg-chest-ic { padding: 8px; filter: grayscale(.5) opacity(.7); }
+.mg-chest-ic.ready { filter: none; animation: mgchest 1.2s ease-in-out infinite; }
+@keyframes mgchest { 0%, 100% { transform: rotate(-4deg) scale(1) } 50% { transform: rotate(4deg) scale(1.06) } }

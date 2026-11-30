@@ -127,7 +127,43 @@ function Mora({ room, me, mine, reload, showToast }) {
   )
 }
 
-export function MiniGamesSheet({ room = '', me, onClose, showToast, start = 'dice' }) {
+// 🎁 صندوق الكنز اليومي (نفس هدية الغرفة: صندوق كل شوية لحد عدد معيّن في اليوم)
+function Chest({ showToast }) {
+  const [st, setSt] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [got, setGot] = useState(null)
+  const [, tick] = useState(0)
+  useEffect(() => {
+    pb.send('/api/kemet/daychest', { method: 'GET', requestKey: null }).then((r) => setSt({ left: r.left, max: r.max, readyAt: Date.now() + r.wait })).catch(() => setSt({ left: 0, max: 0, readyAt: 0 }))
+    const t = setInterval(() => tick((x) => x + 1), 1000)
+    return () => clearInterval(t)
+  }, [])
+  const wait = st ? Math.max(0, Math.ceil((st.readyAt - Date.now()) / 1000)) : 0
+  const open = () => {
+    setBusy(true)
+    pb.send('/api/kemet/daychest', { method: 'POST' })
+      .then((r) => { setGot(r.coins); setSt((s) => ({ ...s, left: r.left, readyAt: r.next })) })
+      .catch((e) => showToast(err(e)))
+      .finally(() => setBusy(false))
+  }
+  const mm = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+  return (
+    <div className="mg-game mg-chest">
+      <div className={`mg-chest-ic ${st && st.left > 0 && !wait ? 'ready' : ''}`}><GoldIcon name="gift" size={120} /></div>
+      {got != null && <p className="mg-res win">🎉 خدت {ar(got)} 🪙 من الصندوق!</p>}
+      {!st ? <p className="mg-note">بيحمّل...</p> : st.left <= 0 ? (
+        <p className="mg-res">خلّصت صناديق النهارده 🌙 تعالى بكرة</p>
+      ) : wait > 0 ? (
+        <button type="button" className="btn-primary" disabled>⏳ الصندوق الجاي بعد {mm(wait)}</button>
+      ) : (
+        <button type="button" className="btn-primary" disabled={busy} onClick={open}>🎁 افتح الصندوق ببلاش</button>
+      )}
+      {st && st.max > 0 && <small className="mg-note">صناديق النهارده: {ar(st.max - st.left)} من {ar(st.max)} — كل صندوق فيه كوينز ببلاش</small>}
+    </div>
+  )
+}
+
+export function MiniGamesSheet({ room = '', me, onClose, showToast, start = 'chest' }) {
   const [tab, setTab] = useState(start)
   const [mine, reload] = useMine()
   const left = mine ? Math.max(0, mine.maxLoss + Math.min(0, mine.net)) : null
@@ -136,10 +172,11 @@ export function MiniGamesSheet({ room = '', me, onClose, showToast, start = 'dic
       <span className="grabber" aria-hidden="true" />
       <h2 className="sheet-title"><GoldIcon name="games" size={28} /> ألعاب كيمت</h2>
       <div className="mg-tabs">
-        {[['dice', '🎲 الزهر'], ['wheel', '🎡 العجلة'], ['mora', '✊ حجر ورقة']].map(([k, l]) => (
+        {[['chest', '🎁 الصندوق'], ['dice', '🎲 الزهر'], ['wheel', '🎡 العجلة'], ['mora', '✊ حجر ورقة']].map(([k, l]) => (
           <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
+      {tab === 'chest' && <Chest showToast={showToast} />}
       {tab === 'dice' && <Dice room={room} mine={mine} reload={reload} showToast={showToast} />}
       {tab === 'wheel' && <Wheel room={room} mine={mine} reload={reload} showToast={showToast} />}
       {tab === 'mora' && <Mora room={room} me={me} mine={mine} reload={reload} showToast={showToast} />}

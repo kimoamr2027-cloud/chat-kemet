@@ -3,7 +3,6 @@ import { GoldIcon } from '../components/SkinArt.jsx'
 import { MiniGamesSheet, useRoomWins } from '../components/MiniGames.jsx'
 import { usePk, pkAct, pkRose, pkSideOf } from '../pk.js'
 import { PkBar, PkResult, pkMark, SupportBoard } from '../components/Pk.jsx'
-import { DayChest } from '../components/Fun.jsx'
 import BottomNav from '../components/BottomNav.jsx'
 // الغرفة الصوتية "الملوك القدماء" — شكل الدايرة:
 // النص (مجلس العرش) للأدمن والمشرفين، والدايرة اللي برّه للأعضاء، واللي تحت بيسمعوا
@@ -446,7 +445,6 @@ function VoiceRoomInner() {
         <button type="button" className="v-btn" aria-label="هدية" onClick={() => openGift()}><GoldIcon name="gift" size={28} /></button>
         <button type="button" className={`v-btn v-mic-btn ${st.mic ? 'v-mic-on' : 'v-mic-off'}`} aria-label={st.mic ? 'اقفل المايك' : 'افتح المايك'} onClick={toggleMic}><MicIcon off={!st.mic} /></button>
       </footer>
-      <DayChest showToast={showToast} />
 
       {sheet?.kind === 'teams' && (
         <Sheet onClose={() => setSheet(null)}>
