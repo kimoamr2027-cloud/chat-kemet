@@ -19,19 +19,34 @@ const SETTINGS_KEY = 'kemet-settings'
 export const loadLocalPhotos = (uid) => read('kemet-photos-' + uid, { avatar: '', photos: [] })
 export const saveLocalPhotos = (uid, v) => write('kemet-photos-' + uid, v)
 
+// 🎨 الثيمات: كل ثيم بيغيّر ألوان الشات كله (الغامقين بيشتغلوا فوق الوضع الليلي)
+export const SKINS = [
+  { id: 'sand', name: 'الرملي الحجري', dark: false, sw: ['#F1E6D3', '#8A5A1C'], meta: '#FFFFFF' },
+  { id: 'white', name: 'الأبيض الملكي', dark: false, sw: ['#FFFFFF', '#D4A23C'], meta: '#FFFFFF' },
+  { id: 'pink', name: 'الوردي الفرعوني', dark: false, sw: ['#FFE3EC', '#D6457E'], meta: '#FFE7EF' },
+  { id: 'blue', name: 'الأزرق الملكي', dark: true, sw: ['#13234B', '#D9A54A'], meta: '#0A1530' },
+  { id: 'purple', name: 'البنفسجي الملكي', dark: true, sw: ['#34195E', '#D9A54A'], meta: '#170B2B' },
+  { id: 'green', name: 'الأخضر الفرعوني', dark: true, sw: ['#0F3A2C', '#D9A54A'], meta: '#061C15' },
+  { id: 'black', name: 'الأسود الذهبي الأحمر', dark: true, sw: ['#181513', '#D7261E'], meta: '#0A0908' },
+  { id: 'night', name: 'الليلي', dark: true, sw: ['#221D17', '#D9A54A'], meta: '#221D17' },
+]
+export const skinOf = (s) => SKINS.find((k) => k.id === (s.skin || (s.dark ? 'night' : 'sand'))) || SKINS[0]
+
 export const defaultSettings = {
   dark: false,
   lang: 'ar',
   on: { dms: true, mentions: true, rooms: false, sound: true, joins: true },
 }
 
-export function applyTheme(dark) {
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#221D17' : '#FFFFFF')
+export function applyTheme(s) {
+  const k = skinOf(s)
+  document.documentElement.dataset.theme = k.dark ? 'dark' : 'light'
+  document.documentElement.dataset.skin = k.id
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', k.meta)
 }
 
 export function useSettings() {
   const [s, setS] = useState(() => read(SETTINGS_KEY, defaultSettings))
-  useEffect(() => { write(SETTINGS_KEY, s); applyTheme(s.dark) }, [s])
+  useEffect(() => { write(SETTINGS_KEY, s); applyTheme(s) }, [s])
   return [s, (patch) => setS((prev) => ({ ...prev, ...patch }))]
 }

@@ -2582,7 +2582,7 @@ html { touch-action: manipulation; }
 .me-help .wa-link, .me-help a { width: 100%; }
 
 /* ===================== 🌸 الثيم الوردي الفرعوني (وردي + دهبي) ===================== */
-:root:not([data-theme='dark']) {
+:root[data-skin='pink'] {
   --accent: #C93D72;
   --accent-dark: #A62D5C;
   --accent-text: #A8285A;
@@ -2605,26 +2605,103 @@ html { touch-action: manipulation; }
   --gold-line: #E2B860;
   --pink-head: linear-gradient(180deg, #FFE7EF 0%, #FFF6F8 100%);
 }
-:root:not([data-theme='dark']) .kemet-bg { background-color: var(--chat-bg); }
+:root[data-skin='pink'] .kemet-bg { background-color: var(--chat-bg); }
 /* الهيدر: وردي فاتح بخط دهبي تحت */
-:root:not([data-theme='dark']) .head { background: var(--pink-head); border-bottom: 1.5px solid var(--gold-line); }
-:root:not([data-theme='dark']) .h-big, :root:not([data-theme='dark']) .h-small { color: #7A1E45; }
+:root[data-skin='pink'] .head { background: var(--pink-head); border-bottom: 1.5px solid var(--gold-line); }
+:root[data-skin='pink'] .h-big, :root[data-skin='pink'] .h-small { color: #7A1E45; }
 /* الأزرار الأساسية والتابات المختارة: وردي متدرّج بحافة دهبي */
-:root:not([data-theme='dark']) .btn-primary { background: var(--rose-grad); box-shadow: 0 4px 14px rgba(201, 61, 114, .28), inset 0 0 0 1.5px rgba(255, 220, 150, .55); }
-:root:not([data-theme='dark']) .btn-primary:active { filter: brightness(.95); }
-:root:not([data-theme='dark']) .tab-on { background: var(--rose-grad); border-color: transparent; box-shadow: 0 2px 8px rgba(201, 61, 114, .25); }
-:root:not([data-theme='dark']) .tab { border-color: var(--gold-line); }
-:root:not([data-theme='dark']) .coin-tabs .on { background: #FDE6EE; border-color: var(--accent); }
-:root:not([data-theme='dark']) .sec-btn.on { box-shadow: 0 3px 10px rgba(201, 61, 114, .18); }
+:root[data-skin='pink'] .btn-primary { background: var(--rose-grad); box-shadow: 0 4px 14px rgba(201, 61, 114, .28), inset 0 0 0 1.5px rgba(255, 220, 150, .55); }
+:root[data-skin='pink'] .btn-primary:active { filter: brightness(.95); }
+:root[data-skin='pink'] .tab-on { background: var(--rose-grad); border-color: transparent; box-shadow: 0 2px 8px rgba(201, 61, 114, .25); }
+:root[data-skin='pink'] .tab { border-color: var(--gold-line); }
+:root[data-skin='pink'] .coin-tabs .on { background: #FDE6EE; border-color: var(--accent); }
+:root[data-skin='pink'] .sec-btn.on { box-shadow: 0 3px 10px rgba(201, 61, 114, .18); }
 /* الكروت: حافة دهبي خفيفة وظل وردي */
-:root:not([data-theme='dark']) .card { border-color: #F0D4A0; box-shadow: 0 2px 10px rgba(201, 61, 114, .06); }
+:root[data-skin='pink'] .card { border-color: #F0D4A0; box-shadow: 0 2px 10px rgba(201, 61, 114, .06); }
 /* الشريط اللي تحت */
-:root:not([data-theme='dark']) .bottom-nav { background: linear-gradient(180deg, #FFFFFF, #FFF0F5); border-top: 1.5px solid var(--gold-line); }
-:root:not([data-theme='dark']) .nav-on { color: var(--accent-text); }
-:root:not([data-theme='dark']) .nav-on svg { filter: drop-shadow(0 1px 3px rgba(201, 61, 114, .4)); }
+:root[data-skin='pink'] .bottom-nav { background: linear-gradient(180deg, #FFFFFF, #FFF0F5); border-top: 1.5px solid var(--gold-line); }
+:root[data-skin='pink'] .nav-on { color: var(--accent-text); }
+:root[data-skin='pink'] .nav-on svg { filter: drop-shadow(0 1px 3px rgba(201, 61, 114, .4)); }
 /* صفحة «أنا» والمتجر */
-:root:not([data-theme='dark']) .me-head { background: linear-gradient(135deg, #FFE3EC, #FFF3E0); border-color: var(--gold-line); }
-:root:not([data-theme='dark']) .me-tile span { background: linear-gradient(135deg, #FFE7EF, #FFF3E0); box-shadow: inset 0 0 0 1px #F0D4A0; }
-:root:not([data-theme='dark']) .me-vip { background: linear-gradient(135deg, #7A1E45, #3B0F24); }
-:root:not([data-theme='dark']) .pill-gold { background: var(--rose-grad); }
-:root:not([data-theme='dark']) .search { border-color: var(--gold-line); }
+:root[data-skin='pink'] .me-head { background: linear-gradient(135deg, #FFE3EC, #FFF3E0); border-color: var(--gold-line); }
+:root[data-skin='pink'] .me-tile span { background: linear-gradient(135deg, #FFE7EF, #FFF3E0); box-shadow: inset 0 0 0 1px #F0D4A0; }
+:root[data-skin='pink'] .me-vip { background: linear-gradient(135deg, #7A1E45, #3B0F24); }
+:root[data-skin='pink'] .pill-gold { background: var(--rose-grad); }
+:root[data-skin='pink'] .search { border-color: var(--gold-line); }
+
+/* ===================== 🎨 الثيمات: كل ثيم بيغيّر ألوان الشات كله ===================== */
+/* الفاتحين */
+:root[data-skin='white'] {
+  --accent: #B8860B; --accent-dark: #8F6808; --accent-text: #8A6508;
+  --bg: #FAF9F5; --card: #FFFFFF; --text: #1F1A14; --sub: #6E665A; --line: #ECE5D3; --input-line: #E0D6BE;
+  --soft: #F5F2EA; --sel: #F8F1DE; --gold-tint: #F4ECD6; --chat-bg: #F6F4EE; --quote: #F3EEE1; --chip: #F2EEE4;
+  --skin-btn: linear-gradient(135deg, #F2D27A 0%, #D4A23C 50%, #A97A12 100%);
+  --skin-head: linear-gradient(180deg, #FFFFFF 0%, #F4F0E6 100%);
+  --skin-nav: linear-gradient(180deg, #FFFFFF, #F5F1E6);
+  --gold-line: #DDB65A; --skin-title: #6B4A08;
+}
+:root[data-skin='pink'] { --skin-btn: var(--rose-grad); --skin-head: var(--pink-head); --skin-nav: linear-gradient(180deg, #FFFFFF, #FFF0F5); --skin-title: #7A1E45; }
+/* الغامقين (بيشتغلوا فوق الوضع الليلي) */
+:root[data-skin='blue'] {
+  --accent: #D9A54A; --accent-dark: #B98526; --accent-text: #F0C567;
+  --bg: #0A1530; --card: #13234B; --text: #F3EEE2; --sub: #A8B5D2; --line: #243A6E; --input-line: #2E477F;
+  --soft: #172B58; --sel: #1C3366; --gold-tint: #1C3366; --chat-bg: #0D1A3A; --quote: #172B58; --chip: #172B58; --placeholder: #7F8DB0;
+  --skin-head: linear-gradient(180deg, #162B5C 0%, #0A1530 100%); --skin-nav: linear-gradient(180deg, #13234B, #0A1530); --skin-title: #F7D98A;
+}
+:root[data-skin='purple'] {
+  --accent: #D9A54A; --accent-dark: #B98526; --accent-text: #F2C66A;
+  --bg: #170B2B; --card: #271545; --text: #F5EEF8; --sub: #BDA9D8; --line: #40266A; --input-line: #4E3180;
+  --soft: #2F1A54; --sel: #3A2068; --gold-tint: #3A2068; --chat-bg: #1C0F36; --quote: #2F1A54; --chip: #2F1A54; --placeholder: #9580B4;
+  --skin-head: linear-gradient(180deg, #34195E 0%, #170B2B 100%); --skin-nav: linear-gradient(180deg, #271545, #170B2B); --skin-title: #F7D98A;
+}
+:root[data-skin='green'] {
+  --accent: #D9A54A; --accent-dark: #B98526; --accent-text: #F0C567;
+  --bg: #061C15; --card: #0E3226; --text: #EEF5EF; --sub: #9DC3B4; --line: #1C4D3D; --input-line: #245C49;
+  --soft: #113A2C; --sel: #154535; --gold-tint: #154535; --chat-bg: #08241B; --quote: #113A2C; --chip: #113A2C; --placeholder: #6F998A;
+  --skin-head: linear-gradient(180deg, #0F3A2C 0%, #061C15 100%); --skin-nav: linear-gradient(180deg, #0E3226, #061C15); --skin-title: #F7D98A;
+}
+:root[data-skin='black'] {
+  --accent: #D9A54A; --accent-dark: #B98526; --accent-text: #F0C567;
+  --bg: #0A0908; --card: #181513; --text: #F6EFE4; --sub: #BBAE9C; --line: #3A2620; --input-line: #4A2E26;
+  --soft: #211B18; --sel: #2E1B17; --gold-tint: #2E1B17; --chat-bg: #0F0C0B; --quote: #211B18; --chip: #211B18; --placeholder: #8A7E70;
+  --danger: #FF5A4E;
+  --skin-head: linear-gradient(180deg, #1E1512 0%, #0A0908 100%); --skin-nav: linear-gradient(180deg, #181513, #0A0908); --skin-title: #F7D98A;
+}
+:root[data-skin='blue'], :root[data-skin='purple'], :root[data-skin='green'], :root[data-skin='black'] {
+  --skin-btn: linear-gradient(135deg, #F7DC8C 0%, #D9A54A 50%, #A97A12 100%);
+  --gold-line: rgba(217, 165, 74, .55);
+}
+:root[data-skin='black'] { --skin-btn: linear-gradient(135deg, #F7DC8C 0%, #D9A54A 45%, #B0180A 100%); --gold-line: rgba(215, 38, 30, .55); }
+/* الحاجات المشتركة لكل الثيمات (ماعدا الرملي الأساسي والليلي القديم) */
+:root[data-skin]:not([data-skin='sand']):not([data-skin='night']) .kemet-bg { background-color: var(--chat-bg); }
+:root[data-skin]:not([data-skin='sand']):not([data-skin='night']) body,
+:root[data-skin]:not([data-skin='sand']):not([data-skin='night']) .app,
+:root[data-skin]:not([data-skin='sand']):not([data-skin='night']) .screen { background: var(--bg); }
+:root[data-skin]:not([data-skin='sand']):not([data-skin='night']) .head { background: var(--skin-head); border-bottom: 1.5px solid var(--gold-line); }
+:root[data-skin]:not([data-skin='sand']):not([data-skin='night']) .h-big,
+:root[data-skin]:not([data-skin='sand']):not([data-skin='night']) .h-small { color: var(--skin-title); }
+:root[data-skin]:not([data-skin='sand']):not([data-skin='night']) .btn-primary { background: var(--skin-btn); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .25); box-shadow: 0 4px 14px rgba(0, 0, 0, .18), inset 0 0 0 1.5px rgba(255, 230, 160, .5); }
+:root[data-skin]:not([data-skin='sand']):not([data-skin='night']) .tab-on,
+:root[data-skin]:not([data-skin='sand']):not([data-skin='night']) .pill-gold { background: var(--skin-btn); border-color: transparent; color: #fff; }
+:root[data-skin]:not([data-skin='sand']):not([data-skin='night']) .tab { border-color: var(--gold-line); }
+:root[data-skin]:not([data-skin='sand']):not([data-skin='night']) .card { border-color: var(--gold-line); }
+:root[data-skin]:not([data-skin='sand']):not([data-skin='night']) .bottom-nav { background: var(--skin-nav); border-top: 1.5px solid var(--gold-line); }
+:root[data-skin]:not([data-skin='sand']):not([data-skin='night']) .search { border-color: var(--gold-line); }
+:root[data-skin]:not([data-skin='sand']):not([data-skin='night']) .me-tile span { background: var(--sel); box-shadow: inset 0 0 0 1px var(--gold-line); }
+:root[data-skin]:not([data-skin='sand']):not([data-skin='night']) .me-head { background: var(--skin-head); border-color: var(--gold-line); }
+:root[data-skin]:not([data-skin='sand']):not([data-skin='night']) .me-stats,
+:root[data-skin]:not([data-skin='sand']):not([data-skin='night']) .me-grid,
+:root[data-skin]:not([data-skin='sand']):not([data-skin='night']) .me-list { border-color: var(--gold-line); }
+
+/* 🎨 اختيار الثيم في الإعدادات */
+.skin-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px; }
+.skin-opt { display: flex; flex-direction: column; align-items: center; gap: 5px; border: 2px solid transparent; border-radius: 14px; background: none; padding: 6px 2px; font: inherit; color: inherit; cursor: pointer; }
+.skin-opt.on { border-color: var(--accent); background: var(--sel); }
+.skin-sw { width: 46px; height: 46px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5), 0 2px 6px rgba(0, 0, 0, .2); position: relative; overflow: hidden; }
+.skin-sw i { position: absolute; inset: 55% 0 0 0; }
+.skin-opt small { font-size: 11px; font-weight: 800; text-align: center; line-height: 1.3; }
+.set-row.set-col { flex-direction: column; align-items: stretch; gap: 0; }
+:root[data-theme='dark'] .me-love { background: linear-gradient(135deg, rgba(214, 69, 126, .22), rgba(214, 69, 126, .08)); border-color: rgba(214, 69, 126, .45); }
+:root[data-theme='dark'] .me-love-empty > i:not(:nth-child(2)) { background: rgba(255, 255, 255, .08); border-color: rgba(230, 182, 196, .5); }
+:root[data-theme='dark'] .me-chip { background: rgba(255, 255, 255, .12); color: var(--text); }
+:root[data-theme='dark'] .sec-hint { background: var(--card); border-color: var(--gold-line, var(--line)); color: var(--text); }

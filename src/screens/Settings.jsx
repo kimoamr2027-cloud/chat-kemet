@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Back, Block, User, Logout } from '../components/Icons.jsx'
 import { Radio, Sheet, Switch, useToast } from '../components/ui.jsx'
 import { PushSetting } from '../components/PushPrompt.jsx'
-import { useSettings } from '../store.js'
+import { useSettings, SKINS, skinOf } from '../store.js'
 import { signOutUser, useAuth, updatePrivacy, unblockUser, deleteMyAccount } from '../auth.jsx'
 import { isAdminUid } from '../roles.js'
 import { Crown, WhatsAppIcon, WHATSAPP_URL, WHATSAPP_NUMBER } from '../components/ui.jsx'
@@ -67,9 +67,16 @@ export default function Settings() {
         <section>
           <h2>المظهر</h2>
           <div className="set-card">
-            <div className="set-row">
-              <span className="set-label">الوضع الليلي</span>
-              <Switch on={s.dark} onToggle={() => update({ dark: !s.dark })} label="الوضع الليلي" />
+            <div className="set-row set-col">
+              <span className="set-label">🎨 شكل الشات</span>
+              <div className="skin-grid">
+                {SKINS.map((k) => (
+                  <button key={k.id} type="button" className={`skin-opt ${skinOf(s).id === k.id ? 'on' : ''}`} onClick={() => update({ skin: k.id, dark: k.dark })} aria-pressed={skinOf(s).id === k.id}>
+                    <span className="skin-sw" style={{ background: k.sw[0] }}><i style={{ background: k.sw[1] }} /></span>
+                    <small>{k.name}</small>
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="set-row">
               <span id="lang-label" className="set-label">اللغة</span>
