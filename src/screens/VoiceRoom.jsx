@@ -60,6 +60,9 @@ function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, 
 }
 
 // ✏️ صاحب الحفلة يغيّر اسمها
+// القعدات اللي المايك اتفتح فيها لوحده خلاص
+const AUTO_MIC_DONE = new Set()
+
 const mmss = (s) => { s = Math.max(0, Math.round(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 
 // 🎵 أغاني الغرفة (في إعدادات الغرفة): حمّل، شغّل، امسح
@@ -159,6 +162,16 @@ function VoiceRoomInner() {
 
   // اتنزّلت من الكرسي أو اتكتمت: المايك يتقفل
   useEffect(() => { if ((!mySeat || iMuted) && st.mic) lk.setMic(false).catch(() => {}) }, [!!mySeat, iMuted]) // eslint-disable-line react-hooks/exhaustive-deps
+  // 🎤 أول ما يقعد على الكرسي المايك بيفتح لوحده (مرة واحدة لكل قعدة)، وهو يقدر يقفله بعد كده
+  // (بنفتكر القعدة بوقتها، علشان لو قفل المايك وخرج من الشاشة ورجع مايتفتحش تاني لوحده)
+  const seatAt = mySeat ? (v.seats[mySeat.side][mySeat.i]?.at || 0) : 0
+  useEffect(() => {
+    if (!mySeat) return
+    const key = `${id}:${seatAt}`
+    if (AUTO_MIC_DONE.has(key) || iMuted || !st.canPublish || st.mic) return
+    AUTO_MIC_DONE.add(key)
+    lk.setMic(true).catch((e) => { logDiag('voice.automic', e); showToast('المايك مش شغال. دوس 🎙 أو اسمح للشات يستخدم المايك من إعدادات الموبايل') })
+  }, [seatAt, st.canPublish, iMuted]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const requests = useMemo(() => Object.entries(v?.hands || {}).map(([uid, h]) => ({ uid, ...h })).sort((a, b) => a.at - b.at), [v])
   const seenReq = useRef(null)
@@ -220,7 +233,7 @@ function VoiceRoomInner() {
     if (myBan) return
     const i = v ? v.seats.ring.findIndex((s, k) => !s && !v.seats.locked.includes(k)) : -1
     if (i < 0) return showToast('مفيش كرسي فاضي دلوقتي')
-    act('sit', { side: 'ring', seat: i }, '🎤 قعدت على الكرسي — دوس المايك علشان تتكلم')
+    act('sit', { side: 'ring', seat: i }, '🎤 قعدت على الكرسي — المايك مفتوح')
   }
   function tapSeat(side, i) {
     const s = v.seats[side][i]
@@ -232,7 +245,7 @@ function VoiceRoomInner() {
       if (myBan) return
       if (side === 'center') return act('sit', { side, seat: i }, '👑 قعدت في مجلس العرش')
       // أي عضو يقعد على الكرسي الفاضي على طول
-      return act('sit', { side, seat: i }, '🎤 قعدت على الكرسي — دوس المايك علشان تتكلم')
+      return act('sit', { side, seat: i }, '🎤 قعدت على الكرسي — المايك مفتوح')
     }
     setSheet({ kind: 'person', uid: s.uid, name: s.name, side, i, seated: true })
   }
