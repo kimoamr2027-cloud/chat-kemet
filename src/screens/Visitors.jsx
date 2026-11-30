@@ -30,7 +30,7 @@ export default function Visitors() {
   return (
     <main className="screen">
       <header className="head head-row">
-        <Link to="/profile" aria-label="رجوع" className="icon-btn"><Back /></Link>
+        <Link to="/me" aria-label="رجوع" className="icon-btn"><Back /></Link>
         <h1 className="h-mid">👀 مين زار بروفايلك</h1>
       </header>
       <div className="kemet-bg list list-tight">

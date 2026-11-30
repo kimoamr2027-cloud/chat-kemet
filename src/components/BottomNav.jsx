@@ -24,7 +24,7 @@ export default function BottomNav() {
         المتصلين
       </NavLink>
       <NavLink to="/games" className={cls}><DiceIc />الألعاب</NavLink>
-      <NavLink to="/profile" className={cls}><User />حسابي</NavLink>
+      <NavLink to="/me" className={cls}><User />أنا</NavLink>
     </nav>
   )
 }

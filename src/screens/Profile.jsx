@@ -69,7 +69,7 @@ export default function Profile() {
     try {
       await saveProfile(user.uid, { ...p, age })
       showToast('اتحفظت بياناتك')
-      setTimeout(() => navigate('/rooms'), 700)
+      setTimeout(() => navigate('/me'), 700)
     } catch {
       showToast('مقدرناش نحفظ، اتأكد من النت وجرب تاني')
     }
@@ -79,7 +79,7 @@ export default function Profile() {
   return (
     <main className="screen">
       <header className="head head-row">
-        <Link to="/rooms" aria-label="رجوع" className="icon-btn"><Back /></Link>
+        <Link to="/me" aria-label="رجوع" className="icon-btn"><Back /></Link>
         <h1 className="h-small">بياناتي</h1>
         <Link to="/settings" aria-label="الإعدادات" className="icon-btn"><Gear /></Link>
       </header>

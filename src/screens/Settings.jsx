@@ -42,7 +42,7 @@ export default function Settings() {
   return (
     <main className="screen">
       <header className="head head-row">
-        <Link to="/profile" aria-label="رجوع" className="icon-btn"><Back /></Link>
+        <Link to="/me" aria-label="رجوع" className="icon-btn"><Back /></Link>
         <h1 className="h-mid">الإعدادات</h1>
       </header>
 

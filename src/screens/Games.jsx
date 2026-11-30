@@ -139,7 +139,7 @@ export default function Games() {
     <main className="screen games-screen">
       <div className="g-scroll" ref={listRef}>
         <div className="g-top">
-          <Pin uid={user.uid} name={profile.name} off={13} tail={false} className="g-me" onClick={() => navigate('/profile')} />
+          <Pin uid={user.uid} name={profile.name} off={13} tail={false} className="g-me" onClick={() => navigate('/me')} />
           <CoinChip wallet={wallet} admin={admin} onClick={() => setSheet('wallet')} />
           <span className="g-chip" onClick={() => setSheet('board')} role="button">🏆 {myRank >= 0 ? `ترتيبك: ${ar(myRank + 1)}` : `${ar(myWins)} مكسب`}</span>
         </div>

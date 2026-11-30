@@ -2538,3 +2538,45 @@ html { touch-action: manipulation; }
 .mcard-acts button { height: 42px; border-radius: 14px; border: 1px solid var(--line, #e5ddd0); background: var(--card); font: inherit; font-weight: 800; font-size: 14px; color: inherit; cursor: pointer; }
 .mcard-acts .mcard-fol { background: linear-gradient(135deg, #2BB58A, #1F8E6C); color: #fff; border: 0; }
 .mcard-acts .mcard-fol.on { background: var(--chip, #f3eee6); color: var(--sub); border: 1px solid var(--line, #e5ddd0); }
+
+/* 👤 صفحة «أنا» */
+.me-page { padding: calc(14px + var(--safe-top, 0px)) 14px 20px; display: flex; flex-direction: column; gap: 12px; }
+.me-head { position: relative; display: flex; align-items: center; gap: 16px; padding: 16px 14px; border-radius: 22px; background: linear-gradient(135deg, #FFF6DF, #F3E3C0); border: 1px solid #EAD3A0; }
+.me-edit { position: absolute; top: 10px; left: 10px; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .7); display: grid; place-items: center; text-decoration: none; font-size: 16px; }
+.me-face { flex: none; text-decoration: none; }
+.me-id { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.me-name { font-size: 20px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.me-id .id-chip { align-self: flex-start; }
+.me-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.me-chip { font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 10px; background: rgba(255, 255, 255, .75); color: var(--sub); border: 0; font-family: inherit; }
+.me-chip-cta { background: var(--accent); color: #fff; cursor: pointer; }
+.me-stats { display: grid; grid-template-columns: repeat(4, 1fr); padding: 10px 4px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+.me-stats button { border: 0; background: none; font: inherit; color: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+.me-stats b { position: relative; font-size: 19px; font-weight: 900; }
+.me-stats small { font-size: 11.5px; color: var(--sub); }
+.me-dot { position: absolute; top: -2px; left: -9px; width: 8px; height: 8px; border-radius: 50%; background: #E5392F; }
+.me-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.me-card { height: 86px; border-radius: 18px; border: 0; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 6px; font: inherit; text-align: start; cursor: pointer; overflow: hidden; }
+.me-card span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.me-card small { font-size: 12.5px; font-weight: 800; opacity: .9; }
+.me-card b { font-size: 21px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-wallet { background: linear-gradient(135deg, #FFD36A, #F2A20F); color: #3B2A10; }
+.me-vip { background: linear-gradient(135deg, #3B2A10, #1E1636); color: #F7DC8C; }
+.me-vip em { font-style: normal; font-size: 11.5px; opacity: .85; white-space: nowrap; align-self: flex-end; }
+.me-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 12px 6px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+.me-tile { border: 0; background: none; font: inherit; color: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; cursor: pointer; }
+.me-tile span { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; font-size: 24px; background: linear-gradient(135deg, #FFF6DF, #F3E3C0); }
+.me-tile small { font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.me-love { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 18px; background: linear-gradient(135deg, #FFE7EE, #FFF3F6); border: 1px solid #F6CBD7; }
+.me-love-h { font-weight: 900; font-size: 15px; white-space: nowrap; }
+.me-love-b, .me-love-empty { display: flex; align-items: center; gap: 6px; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; flex-wrap: wrap; justify-content: flex-end; }
+.me-love-b > i, .me-love-empty > i { font-style: normal; font-size: 20px; }
+.me-love-empty > i:not(:nth-child(2)) { width: 40px; height: 40px; border-radius: 50%; background: #fff; display: grid; place-items: center; color: #C9A9B4; font-weight: 900; border: 2px dashed #E6B6C4; }
+.me-love small { font-size: 11px; color: var(--sub); flex-basis: 100%; text-align: end; }
+.me-list { display: flex; flex-direction: column; border-radius: 18px; background: var(--card); border: 1px solid var(--line); overflow: hidden; }
+.me-list > a, .me-list > button, .me-list .me-li { display: flex; align-items: center; gap: 12px; padding: 14px; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; font-weight: 800; font-size: 15px; color: inherit; text-decoration: none; text-align: start; cursor: pointer; width: 100%; border-radius: 0; margin: 0; box-shadow: none; }
+.me-list span { font-size: 20px; width: 26px; text-align: center; }
+.me-list em { margin-inline-start: auto; font-style: normal; color: var(--sub); }
+.me-help { padding: 10px 12px; }
+.me-page > * { flex-shrink: 0; }
+.me-help .wa-link, .me-help a { width: 100%; }

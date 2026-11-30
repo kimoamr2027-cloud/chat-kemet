@@ -26,6 +26,7 @@ const Honor = lazy(() => import('./screens/Honor.jsx'))
 const LiveView = lazy(() => import('./screens/LiveView.jsx'))
 const DM = lazy(() => import('./screens/DM.jsx'))
 const Profile = lazy(() => import('./screens/Profile.jsx'))
+const Me = lazy(() => import('./screens/Me.jsx'))
 const Notifications = lazy(() => import('./screens/Notifications.jsx'))
 const Settings = lazy(() => import('./screens/Settings.jsx'))
 const VoiceRoom = lazy(() => import('./screens/VoiceRoom.jsx'))
@@ -85,6 +86,7 @@ function AppRoutes() {
       <Route path="/live/:id" element={<Private><LiveView /></Private>} />
       <Route path="/dm/:id" element={<Private><DM /></Private>} />
       <Route path="/profile" element={<Private><Profile /></Private>} />
+      <Route path="/me" element={<Private><Me /></Private>} />
       <Route path="/notifications" element={<Private><Notifications /></Private>} />
       <Route path="/settings" element={<Private><Settings /></Private>} />
       <Route path="/admin" element={<Private><Admin /></Private>} />
