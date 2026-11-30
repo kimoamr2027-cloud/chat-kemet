@@ -1,6 +1,7 @@
 import { useIsGuest } from '../components/Signup.jsx'
 // صالة الألعاب: لودو كيمت (والباقي جاي)
 import { GoldIcon } from '../components/SkinArt.jsx'
+import { MiniGamesSheet } from '../components/MiniGames.jsx'
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import BottomNav from '../components/BottomNav.jsx'
@@ -64,6 +65,7 @@ export default function Games() {
   const { chats } = useChats(user.uid)
   const [toast, showToast] = useToast()
   const [sheet, setSheet] = useState(null)
+  const [luck, setLuck] = useState(null) // 🎮 ألعاب الحظ
   const [size, setSize] = useState(4)
   const [room, setRoom] = useState('')
   const [mode, setMode] = useState('classic')
@@ -167,6 +169,11 @@ export default function Games() {
         <div className="g-cards g-local">
           <button type="button" className="g-card g-c6" onClick={() => { setSolo('bot'); setSheet('local') }}><span className="g-emo"><GoldIcon name="games" size={44} /></span><b>ضد الكمبيوتر</b></button>
           <button type="button" className="g-card g-c7" onClick={() => { setSolo('hot'); setSheet('local') }}><span className="g-emo"><GoldIcon name="members" size={44} /></span><b>على موبايل واحد</b></button>
+        </div>
+        <div className="g-cards g-luck">
+          <button type="button" className="g-card g-c8" onClick={() => setLuck('dice')}><span className="g-emo">🎲</span><b>الزهر</b></button>
+          <button type="button" className="g-card g-c9" onClick={() => setLuck('wheel')}><span className="g-emo">🎡</span><b>عجلة الحظ</b></button>
+          <button type="button" className="g-card g-c10" onClick={() => setLuck('mora')}><span className="g-emo">✊</span><b>حجر ورقة مقص</b></button>
         </div>
         <div className="g-cards g-small">
           <button type="button" className="g-card g-c3" onClick={() => setSheet('board')}><span className="g-emo"><GoldIcon name="trophy" size={44} /></span><b>ترتيب الأسبوع</b></button>
@@ -346,6 +353,7 @@ export default function Games() {
             : <div className="lfriends">{friends.map((uid) => <FriendRow key={uid} uid={uid} onPick={(u, n) => !busy && challenge(u, n)} />)}</div>}
         </Sheet>
       )}
+      {luck && <MiniGamesSheet me={user.uid} start={luck} onClose={() => setLuck(null)} showToast={showToast} />}
       {sheet === 'wallet' && <WalletSheet uid={user.uid} wallet={wallet} admin={admin} onClose={() => setSheet(null)} showToast={showToast} start={admin || guest ? 'log' : 'top'} />}
       {!admin && !guest && !dailyClosed && wallet && !dailyState(wallet)?.claimed && <DailyPopup uid={user.uid} wallet={wallet} onClose={() => setDailyClosed(true)} showToast={showToast} />}
       {sheet === 'board' && <LudoBoardSheet me={user.uid} kind={game} onClose={() => setSheet(null)} />}

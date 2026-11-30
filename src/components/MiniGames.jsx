@@ -1,0 +1,162 @@
+// 🎮 ألعاب الغرفة: الزهر، وعجلة الحظ الفرعونية، وحجر ورقة مقص (والحسبة كلها على السيرفر)
+import { useEffect, useState } from 'react'
+import { pb, live } from '../pb/client.js'
+import { Sheet } from './ui.jsx'
+import { GoldIcon } from './SkinArt.jsx'
+import { ar } from '../utils.js'
+
+const post = (p, body) => pb.send(`/api/kemet/mini/${p}`, { method: 'POST', body, requestKey: null })
+const HANDS = { rock: '✊', paper: '✋', scissors: '✌️' }
+const HAND_AR = { rock: 'حجر', paper: 'ورقة', scissors: 'مقص' }
+const DIE = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅']
+const err = (e) => e?.response?.message || 'حصلت مشكلة، جرب تاني'
+
+function useMine() {
+  const [m, setM] = useState(null)
+  const load = () => pb.send('/api/kemet/mini/me', { requestKey: null }).then(setM).catch(() => {})
+  useEffect(() => { load() }, [])
+  return [m, load]
+}
+
+function Bets({ bets, bet, setBet }) {
+  return (
+    <div className="mg-bets">
+      {(bets || [10, 50, 100, 200, 500]).map((b) => (
+        <button key={b} type="button" className={bet === b ? 'on' : ''} onClick={() => setBet(b)}>{ar(b)} 🪙</button>
+      ))}
+    </div>
+  )
+}
+
+function Dice({ room, mine, reload, showToast }) {
+  const [bet, setBet] = useState(50)
+  const [res, setRes] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const play = async (pick) => {
+    setBusy(true); setRes({ rolling: true })
+    try {
+      const r = await post('dice', { bet, pick, room })
+      setTimeout(() => { setRes({ ...r, pick }); setBusy(false); reload() }, 900)
+    } catch (e) { setRes(null); setBusy(false); showToast(err(e)) }
+  }
+  return (
+    <div className="mg-game">
+      <div className={`mg-dice ${res?.rolling ? 'rolling' : ''}`}>
+        {res?.d ? <><span>{DIE[res.d[0]]}</span><span>{DIE[res.d[1]]}</span></> : <><span>⚅</span><span>⚀</span></>}
+      </div>
+      {res?.d && <p className={`mg-res ${res.won ? 'win' : 'lose'}`}>المجموع {ar(res.sum)} — {res.won ? `🎉 كسبت ${ar(res.win)} 🪙` : res.sum === 7 ? '٧ — البيت كسب 😅' : 'خسرت المرة دي'}</p>}
+      <Bets bets={mine?.bets} bet={bet} setBet={setBet} />
+      <div className="mg-two">
+        <button type="button" className="mg-btn" disabled={busy} onClick={() => play('small')}>⬇️ صغير<small>٢ لـ ٦</small></button>
+        <button type="button" className="mg-btn" disabled={busy} onClick={() => play('big')}>⬆️ كبير<small>٨ لـ ١٢</small></button>
+      </div>
+      <small className="mg-note">زهرتين: لو طلع اللي اخترته تاخد الضعف. لو طلع ٧ البيت بيكسب.</small>
+    </div>
+  )
+}
+
+function Wheel({ room, mine, reload, showToast }) {
+  const labels = mine?.wheel || ['حظ أوفر', 'نص', 'رجّعت', '×١٫٥', '×٢', '×٣', 'كنز الفرعون ×١٠']
+  const [rot, setRot] = useState(0)
+  const [res, setRes] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const n = labels.length
+  const seg = 360 / n
+  const spin = async () => {
+    setBusy(true); setRes(null)
+    try {
+      const r = await post('wheel', { room })
+      const target = 360 * 5 + (360 - (r.slot * seg + seg / 2))
+      setRot((x) => x - (x % 360) + target)
+      setTimeout(() => { setRes(r); setBusy(false); reload() }, 3200)
+    } catch (e) { setBusy(false); showToast(err(e)) }
+  }
+  const colors = ['#5A2A0E', '#C98A1B', '#1F5A75', '#8E24AA', '#2E7D4F', '#B3261E', '#F7DC8C']
+  const grad = labels.map((_, i) => `${colors[i % colors.length]} ${i * seg}deg ${(i + 1) * seg}deg`).join(', ')
+  return (
+    <div className="mg-game">
+      <div className="mg-wheel-wrap">
+        <i className="mg-pin" aria-hidden="true">▼</i>
+        <div className="mg-wheel" style={{ background: `conic-gradient(${grad})`, transform: `rotate(${rot}deg)` }}>
+          {labels.map((l, i) => <span key={l} style={{ transform: `rotate(${i * seg + seg / 2}deg) translateY(-72px)` }}>{l}</span>)}
+          <b className="mg-hub">☥</b>
+        </div>
+      </div>
+      {res && <p className={`mg-res ${res.win > (mine?.wheelCost || 50) ? 'win' : res.win ? '' : 'lose'}`}>{res.win ? `🎉 ${labels[res.slot]} — خدت ${ar(res.win)} 🪙` : '😅 حظ أوفر المرة الجاية'}</p>}
+      <button type="button" className="btn-primary" disabled={busy} onClick={spin}>{busy ? 'بتلف...' : `🎡 لِف — ${ar(mine?.wheelCost || 50)} 🪙`}</button>
+    </div>
+  )
+}
+
+function Mora({ room, me, mine, reload, showToast }) {
+  const [bet, setBet] = useState(50)
+  const [hand, setHand] = useState('rock')
+  const [open, setOpen] = useState([])
+  const [last, setLast] = useState(null)
+  const load = () => pb.collection('moras').getList(1, 20, { filter: pb.filter("room = {:r} && status = 'open'", { r: room || '' }), sort: '-created', requestKey: null }).then((r) => setOpen(r.items)).catch(() => {})
+  useEffect(() => { load(); return live('moras', '*', load) }, [room]) // eslint-disable-line react-hooks/exhaustive-deps
+  const mineOpen = open.find((m) => m.a === me)
+  const start = () => post('mora', { action: 'open', bet, hand, room }).then(() => { showToast(`✊ فتحت تحدي بـ ${ar(bet)} 🪙 — استنى حد يقبل`); reload() }).catch((e) => showToast(err(e)))
+  const cancel = (id) => post('mora', { action: 'cancel', id }).then(() => { showToast('رجعتلك الكوينز'); reload() }).catch((e) => showToast(err(e)))
+  const accept = (m) => post('mora', { action: 'accept', id: m.id, hand }).then((r) => { setLast({ ...r, vs: m.aName }); reload() }).catch((e) => showToast(err(e)))
+  return (
+    <div className="mg-game">
+      <p className="mg-lbl">اختار إيدك</p>
+      <div className="mg-hands">
+        {Object.keys(HANDS).map((h) => <button key={h} type="button" className={hand === h ? 'on' : ''} onClick={() => setHand(h)}><span>{HANDS[h]}</span>{HAND_AR[h]}</button>)}
+      </div>
+      {last && <p className={`mg-res ${last.winner === me ? 'win' : last.winner === 'tie' ? '' : 'lose'}`}>انت {HANDS[last.b]} ضد {last.vs} {HANDS[last.a]} — {last.winner === me ? `🎉 كسبت ${ar(last.bet * 2)} 🪙` : last.winner === 'tie' ? '🤝 تعادل، رجعتلك الكوينز' : 'خسرت المرة دي'}</p>}
+      {open.filter((m) => m.a !== me).length > 0 && (
+        <div className="mg-open">
+          <p className="mg-lbl">تحديات مستنية حد يقبلها</p>
+          {open.filter((m) => m.a !== me).map((m) => (
+            <div key={m.id} className="mg-ch"><span><b>{m.aName}</b> متحدي بـ {ar(m.bet)} 🪙</span><button type="button" className="pill-btn pill-gold" onClick={() => accept(m)}>اقبل بـ {HANDS[hand]}</button></div>
+          ))}
+        </div>
+      )}
+      {mineOpen ? (
+        <div className="mg-ch mine"><span>تحديك بـ {ar(mineOpen.bet)} 🪙 مستني حد يقبل…</span><button type="button" className="pill-btn" onClick={() => cancel(mineOpen.id)}>إلغاء</button></div>
+      ) : (
+        <>
+          <Bets bets={mine?.bets} bet={bet} setBet={setBet} />
+          <button type="button" className="btn-primary" onClick={start}>✊✋✌️ افتح تحدي بـ {ar(bet)} 🪙</button>
+        </>
+      )}
+      <small className="mg-note">اختيارك مستخبي لحد ما حد يقبل. الكسبان ياخد الرهانين، والتعادل بيرجّع لكل واحد فلوسه. لو محدش قبل في نص ساعة الكوينز بترجعلك.</small>
+    </div>
+  )
+}
+
+export function MiniGamesSheet({ room = '', me, onClose, showToast, start = 'dice' }) {
+  const [tab, setTab] = useState(start)
+  const [mine, reload] = useMine()
+  const left = mine ? Math.max(0, mine.maxLoss + Math.min(0, mine.net)) : null
+  return (
+    <Sheet onClose={onClose} className="mg-sheet">
+      <span className="grabber" aria-hidden="true" />
+      <h2 className="sheet-title"><GoldIcon name="games" size={28} /> ألعاب كيمت</h2>
+      <div className="mg-tabs">
+        {[['dice', '🎲 الزهر'], ['wheel', '🎡 العجلة'], ['mora', '✊ حجر ورقة']].map(([k, l]) => (
+          <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
+        ))}
+      </div>
+      {tab === 'dice' && <Dice room={room} mine={mine} reload={reload} showToast={showToast} />}
+      {tab === 'wheel' && <Wheel room={room} mine={mine} reload={reload} showToast={showToast} />}
+      {tab === 'mora' && <Mora room={room} me={me} mine={mine} reload={reload} showToast={showToast} />}
+      {mine && <small className="mg-limit">🛡 النهارده: لعبت {ar(mine.plays)} من {ar(mine.maxPlays)} · تقدر تخسر لسه {ar(left)} 🪙 بالكتير</small>}
+    </Sheet>
+  )
+}
+
+// اللي بيكسب في الغرفة بيظهر للكل
+export function useRoomWins(room, onWin) {
+  useEffect(() => {
+    if (!room) return
+    return live('miniplays', '*', (ev) => {
+      const r = ev.record
+      if (ev.action !== 'create' || r.room !== room || r.win <= r.bet) return
+      const g = r.game === 'dice' ? '🎲 الزهر' : r.game === 'wheel' ? '🎡 عجلة الحظ' : '✊ حجر ورقة مقص'
+      onWin(`🎉 ${r.name} كسب ${ar(r.win)} 🪙 في ${g}`)
+    })
+  }, [room]) // eslint-disable-line react-hooks/exhaustive-deps
+}

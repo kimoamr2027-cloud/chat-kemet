@@ -1,5 +1,6 @@
 import { useIsGuest, GuestWall } from '../components/Signup.jsx'
 import { GoldIcon } from '../components/SkinArt.jsx'
+import { MiniGamesSheet, useRoomWins } from '../components/MiniGames.jsx'
 import { usePk, pkAct, pkRose, pkSideOf } from '../pk.js'
 import { PkBar, PkResult, pkMark, SupportBoard } from '../components/Pk.jsx'
 import { DayChest } from '../components/Fun.jsx'
@@ -152,6 +153,8 @@ function VoiceRoomInner() {
   const [toast, showToast] = useToast()
   // الصوت شغال من مكان عام (voiceSession) علشان يفضل شغال لو رحت أي شاشة تانية
   const { lk, sys, enter, exit, music } = useVoiceSession()
+  // 🎮 اللي بيكسب في ألعاب الغرفة بيظهر للكل
+  useRoomWins(id, (t) => showToast(t))
   useEffect(() => { enter(id) }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
   // الحفلة اتقفلت وانت جوه: نخرج من الصوت
   useEffect(() => { if (v === null) exit() }, [v === null]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -438,7 +441,7 @@ function VoiceRoomInner() {
         <form className="v-inp" onSubmit={(e) => { e.preventDefault(); sendText() }}>
           <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={200} placeholder="اكتب حاجة..." />
         </form>
-        <button type="button" className="v-btn" aria-label="اقعد على كرسي" onClick={sitAnywhere}>🪑</button>
+        <button type="button" className="v-btn v-btn-games" aria-label="الألعاب" onClick={() => setSheet({ kind: 'games' })}><GoldIcon name="games" size={30} /></button>
         <button type="button" className="v-btn" aria-label="تفاعل" onClick={() => setSheet({ kind: 'react' })}>😀</button>
         <button type="button" className="v-btn" aria-label="هدية" onClick={() => openGift()}><GoldIcon name="gift" size={28} /></button>
         <button type="button" className={`v-btn v-mic-btn ${st.mic ? 'v-mic-on' : 'v-mic-off'}`} aria-label={st.mic ? 'اقفل المايك' : 'افتح المايك'} onClick={toggleMic}><MicIcon off={!st.mic} /></button>
@@ -572,6 +575,7 @@ function VoiceRoomInner() {
           <button type="button" className="menu-item" onClick={() => { act('lock', { seat: sheet.i, on: !sheet.locked }, sheet.locked ? 'الكرسي اتفتح' : 'الكرسي اتقفل 🔒'); setSheet(null) }}>{sheet.locked ? '🔓 افتح الكرسي' : '🔒 اقفل الكرسي'}</button>
         </Sheet>
       )}
+      {sheet?.kind === 'games' && <MiniGamesSheet room={id} me={me} onClose={() => setSheet(null)} showToast={showToast} />}
       {sheet?.kind === 'person' && (
         <Sheet onClose={() => setSheet(null)}>
           <MemberCard uid={sheet.uid} name={sheet.uid === me ? profile.name : sheet.name} me={sheet.uid === me}
