@@ -15,19 +15,20 @@ export const FRAMES = [
   { id: 'horus', name: 'حورس الصقر', price: 14000 },
   { id: 'mask', name: 'قناع الفرعون', price: 15000 },
   { id: 'karnak', name: 'بوابة الكرنك', price: 16000 },
-].map((f) => ({ ...f, img: `${BASE}frames/${f.id}.webp` }))
+].map((f) => ({ ...f, img: `${BASE}frames/${f.id}.webp?v=2` }))
 export const FRAME_DAYS = 30
 export const frameInfo = (id) => FRAMES.find((f) => f.id === id) || null
 
 // الإطار بياخد نفس مساحة الصورة تقريبًا: الصورة بتصغر جوه (INNER من المقاس)، والإطار حواليها
-// الفتحة في صورة الإطار: نص قطرها = ربع عرض الصورة، ومركزها عند ٣٧٠÷٦٨٠ من فوق
-export const INNER = 0.66
+// الفتحة في صورة الإطار: نص قطرها = ١٩٠÷٦٨٠ من عرض الصورة، ومركزها عند ٣٧٠÷٦٨٠ من فوق
+const HOLE = 190 / 680
+export const INNER = 0.72
 export const innerSize = (size) => Math.round(size * INNER)
 export function Framed({ id, size, children }) {
   const f = frameInfo(id)
   if (!f) return children
   const s = innerSize(size)
-  const W = s * 2
+  const W = s / (2 * HOLE)
   return (
     <span className="framed" style={{ width: size, height: size }}>
       {children}
