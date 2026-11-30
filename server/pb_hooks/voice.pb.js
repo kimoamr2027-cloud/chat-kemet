@@ -132,6 +132,13 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
         const s = v.seats.ring[i]
         if (s) { v.seats.ring[i] = null; after.push([s.uid, false]) }
       }
+    } else if (action === "seatcount") {
+      // 🪑 عدد كراسي الأعضاء (من ٥ لـ ٢٠): لو قلّلت، اللي قاعدين على الكراسي اللي اتشالت بينزلوا
+      const n = parseInt(b.n, 10)
+      if (!(n >= 5 && n <= 20)) lib.fail("عدد الكراسي من ٥ لـ ٢٠")
+      while (v.seats.ring.length < n) v.seats.ring.push(null)
+      while (v.seats.ring.length > n) { const s = v.seats.ring.pop(); if (s) after.push([s.uid, false]) }
+      v.seats.locked = v.seats.locked.filter((x) => x < n)
     } else if (action === "topic") {
       const t = String(b.text || "").trim().slice(0, 120)
       if (t && !lib.clean(e.app, t)) lib.fail("الموضوع فيه كلمة ممنوعة")

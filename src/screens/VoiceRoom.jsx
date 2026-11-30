@@ -31,19 +31,14 @@ function Face({ uid, name, size }) {
   return <Avatar text={(name || '؟').charAt(0)} c={colorIndex(uid)} size={size} round src={u?.avatar} uid={uid} />
 }
 
-// مكان كراسي الدايرة (٨ كراسي حوالين العرش، أولهم فوق)
-const RING_POS = Array.from({ length: 8 }, (_, k) => {
-  const a = (-90 + k * 45) * (Math.PI / 180)
-  return { left: `${50 + 43 * Math.cos(a)}%`, top: `${50 + 43 * Math.sin(a)}%` }
-})
 
-function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, team, got, mod }) {
+function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, team, got, mod, dense }) {
   const talking = s && speaking && !muted
   return (
     <button type="button" className={`vs ${big ? 'vs-big' : ''} ${side === 'center' ? 'vs-royal' : ''} ${talking ? 'vs-talk' : ''} ${team ? `vs-team-${team}` : ''}`} onClick={onTap}>
       <span className="vs-av">
         {talking && <><i className="vs-wave" /><i className="vs-wave vs-wave2" /></>}
-        {s ? <Face uid={s.uid} name={s.name} size={big ? 84 : side === 'center' ? 58 : 54} />
+        {s ? <Face uid={s.uid} name={s.name} size={big ? 72 : side === 'center' ? 54 : dense ? 42 : 48} />
           : <span className="vs-empty">{locked ? '🔒' : side === 'center' ? '👑' : '+'}</span>}
         {s && muted && <i className="vs-mic vs-off">🔇</i>}
         {s && !muted && speaking && <i className="vs-mic vs-on">🔊</i>}
@@ -348,11 +343,9 @@ function VoiceRoomInner() {
         <button type="button" className="v-unlock" onClick={lk.startAudio}>🎧 دوس هنا علشان تسمع الصوت</button>
       )}
 
-      {/* الدايرة: النص لمجلس العرش، وحواليه كراسي الأعضاء */}
-      <div className="v-circle">
-        <div className="v-ring" />
+      {/* الكراسي صفوف: فوق مجلس العرش (للمشرفين)، وتحته كراسي الأعضاء */}
+      <div className="v-rows">
         <div className="v-center">
-          <span className="v-ankh">☥</span>
           <div className="v-throne">
             {[1, 0, 2].map((i) => (
               <Seat key={i} s={center[i]} mark={center[i] && pkMark(pk.last, center[i].uid)} hits={center[i] && lk.hits[center[i].uid]} side="center" big={i === 0} speaking={center[i] && speaking(center[i].uid)}
@@ -360,11 +353,13 @@ function VoiceRoomInner() {
             ))}
           </div>
         </div>
+        <div className={`v-grid ${ring.length > 15 ? 'v-grid-dense' : ''}`}>
         {ring.map((s, i) => (
-          <div key={i} className="v-pos" style={RING_POS[i]}>
-            <Seat s={s} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} side="ring" got={s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} onTap={() => tapSeat('ring', i)} />
+          <div key={i} className="v-pos">
+            <Seat s={s} dense={ring.length > 15} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} side="ring" got={s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} onTap={() => tapSeat('ring', i)} />
           </div>
         ))}
+        </div>
         {lk.flies.map((f) => <span key={f.id} className="v-fly" style={{ left: `${f.x}%` }}>{f.emoji}</span>)}
       </div>
 
@@ -441,6 +436,13 @@ function VoiceRoomInner() {
           </div>
           {v?.bg && v.bgBy && <small className="v-bgby">آخر تغيير: {v.bgBy}</small>}
           {v && (v.owner || isAdminUid(roles, me)) && <PartyRename key={v.name} v={v} showToast={showToast} />}
+          <p className="rename-lbl">🪑 عدد كراسي الأعضاء</p>
+          <div className="v-count">
+            <button type="button" className="v-sbtn" aria-label="كرسي أقل" disabled={ring.length <= 5} onClick={() => act('seatcount', { n: ring.length - 1 })}>−</button>
+            <b>{ar(ring.length)}</b>
+            <button type="button" className="v-sbtn" aria-label="كرسي زيادة" disabled={ring.length >= 20} onClick={() => act('seatcount', { n: ring.length + 1 })}>+</button>
+            <small className="v-bgby">من ٥ لـ ٢٠ · لو قلّلت، اللي على الكراسي اللي اتشالت بينزلوا</small>
+          </div>
           <p className="rename-lbl">🎵 أغاني الغرفة</p>
           <SongsBox room={id} v={v} showToast={showToast} />
           <p className="rename-lbl">🔒 قفل الغرفة برقم سري</p>
