@@ -7,8 +7,8 @@ const COLOR_PRICE = 200
 const COLORS = { red: "#D93025", blue: "#1E6FD9", green: "#1E8E3E", purple: "#8E24AA", orange: "#E8710A", pink: "#D81B60" }
 const RING_NAMES = ["خاتم فضة", "خاتم دهب", "خاتم ألماظ"]
 // 🖼 إطارات الصور (٣٠ يوم) — نفس اللي في src/components/Frames.jsx
-const FRAMES = { lotus: 1500, ankh: 2500, horus: 3500, scarab: 5000, ra: 7000, pharaoh: 10000 }
-const FRAME_NAMES = { lotus: "لوتس النيل", ankh: "مفتاح الحياة", horus: "عين حورس", scarab: "الجعران المقدّس", ra: "قرص رع", pharaoh: "تاج الفرعون" }
+const FRAMES = { boat: 6500, bastet: 8000, maat: 8500, obelisk: 9000, cobra: 9500, throne: 10000, isis: 11000, sphinx: 12000, anubis: 13500, horus: 14000, mask: 15000, karnak: 16000 }
+const FRAME_NAMES = { boat: "المركب المقدس", bastet: "باستت المقدسة", maat: "ميزان ماعت", obelisk: "المسلة العظمى", cobra: "الكوبرا الملكية", throne: "العرش الملكي", isis: "أجنحة إيزيس", sphinx: "حارس الأهرام", anubis: "تميمة أنوبيس", horus: "حورس الصقر", mask: "قناع الفرعون", karnak: "بوابة الكرنك" }
 const FRAME_DAYS = 30
 const DAY = 86400000
 const BUBBLE_DAYS = 30

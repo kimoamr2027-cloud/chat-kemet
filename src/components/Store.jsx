@@ -4,7 +4,7 @@ import { useAuth } from '../auth.jsx'
 import { checkId, buyId, ID_TIERS } from '../memberid.js'
 import { fmtCoins } from './Coins.jsx'
 import { Avatar } from './ui.jsx'
-import { FRAMES, FRAME_DAYS, Framed, frameInfo } from './Frames.jsx'
+import { FRAMES, FRAME_DAYS, Framed, frameInfo, innerSize } from './Frames.jsx'
 import { usePerks, myFrames, frameOf, buyFrame, wearFrame, bubbleOf, BUBBLES } from '../perks.js'
 import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
@@ -14,8 +14,8 @@ const daysLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000))
 // صورتي جوه إطار معيّن (للعرض في المتجر)
 function MyFace({ frame, size = 64 }) {
   const { user, profile } = useAuth()
-  const face = <Avatar text={(profile?.name || '؟').charAt(0)} c={colorIndex(user?.uid || '')} size={size} round src={profile?.avatar} />
-  return frame ? <Framed id={frame} size={size}>{face}</Framed> : face
+  const face = (s) => <Avatar text={(profile?.name || '؟').charAt(0)} c={colorIndex(user?.uid || '')} size={s} round src={profile?.avatar} />
+  return frame ? <Framed id={frame} size={size}>{face(innerSize(size))}</Framed> : face(size)
 }
 
 export function FrameShop({ wallet, admin, showToast, Coin }) {
@@ -35,13 +35,13 @@ export function FrameShop({ wallet, admin, showToast, Coin }) {
   return (
     <div className="store">
       <div className="fr-preview">
-        <MyFace frame={pick} size={92} />
+        <MyFace frame={pick} size={130} />
         <span><b>{f.name}</b><small>{own[pick] ? `معاك — فاضل ${ar(daysLeft(own[pick]))} يوم` : `${ar(FRAME_DAYS)} يوم`}</small></span>
       </div>
       <div className="fr-grid">
         {FRAMES.map((x) => (
           <button key={x.id} type="button" className={`fr-item ${pick === x.id ? 'on' : ''}`} onClick={() => setPick(x.id)}>
-            <MyFace frame={x.id} size={48} />
+            <MyFace frame={x.id} size={70} />
             <b>{x.name}</b>
             <span><Coin size="sm" /> {fmtCoins(x.price)}</span>
             {wearing === x.id && <i className="fr-on">لابسه</i>}
@@ -71,7 +71,7 @@ export function Bag({ showToast }) {
         <div className="bag-list">
           {ids.map((id) => (
             <div key={id} className={`bag-row ${wearing === id ? 'on' : ''}`}>
-              <MyFace frame={id} size={44} />
+              <MyFace frame={id} size={58} />
               <span><b>{frameInfo(id)?.name}</b><small>فاضل {ar(daysLeft(own[id]))} يوم</small></span>
               {wearing === id
                 ? <button type="button" className="pill-btn" onClick={() => wear('')}>اقلعه</button>
