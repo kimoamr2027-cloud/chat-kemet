@@ -74,7 +74,7 @@ export function PartyCard({ p }) {
         <span className="party-tag">🎙 حفلة {p.ownerName}</span>
         {mic.length > 0 && <span className="party-mic">🎤 على المايك: <b>{mic.slice(0, 3).join('، ')}</b>{mic.length > 3 ? ` و${ar(mic.length - 3)} كمان` : ''}</span>}
         <span className="party-row">
-          <Faces list={p.seated} n={p.seated.length} size={28} />
+          <Faces list={p.seated} n={p.seated.length} size={22} />
           {!p.seated.length && <small className="party-empty">فاضية — ادخل وافتح الكلام</small>}
           {n > 0 && <span className="party-n">👥 {ar(n)}</span>}
         </span>

@@ -2421,3 +2421,15 @@ a.pill-btn { text-decoration: none; }
 .v-count .v-sbtn { font-size: 20px; font-weight: 900; }
 .v-count .v-sbtn:disabled { opacity: .35; }
 .v-count small { flex-basis: 100%; }
+/* 🎉 كروت الحفلات أصغر */
+.party-sec { gap: 8px; }
+.party { gap: 10px; padding: 8px; }
+.party-cover { width: 64px; height: 64px; border-radius: 14px; }
+.party-ph { font-size: 28px; }
+.party-live { bottom: 4px; right: 4px; height: 13px; padding: 2px 4px; }
+.party-b { gap: 3px; }
+.party-name { font-size: 14.5px; }
+.party-tag { font-size: 10.5px; padding: 1px 8px; }
+.party-mic { font-size: 11px; }
+.party-empty { font-size: 11px; }
+.party-n { font-size: 12px; }
