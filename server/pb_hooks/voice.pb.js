@@ -134,6 +134,7 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
       }
     } else if (action === "seatcount") {
       // 🪑 عدد كراسي الأعضاء (من ٥ لـ ٢٠): لو قلّلت، اللي قاعدين على الكراسي اللي اتشالت بينزلوا
+      if (!v.rec.getString("owner")) lib.forbid("عدد كراسي الغرفة الرسمية ثابت")
       const n = parseInt(b.n, 10)
       if (!(n >= 5 && n <= 20)) lib.fail("عدد الكراسي من ٥ لـ ٢٠")
       while (v.seats.ring.length < n) v.seats.ring.push(null)

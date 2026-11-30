@@ -21,7 +21,8 @@ routerAdd("POST", "/api/kemet/party/open", (e) => {
   if (e.app.countRecords("voice", $dbx.exp("owner != ''")) >= L.PARTY_MAX) lib.fail("فيه حفلات كتير مفتوحة دلوقتي، جرب كمان شوية")
   const r = new Record(e.app.findCollectionByNameOrId("voice"))
   r.set("name", name); r.set("topic", ""); r.set("owner", me.id); r.set("ownerName", me.getString("name")); r.set("lastAt", Date.now())
-  r.set("seats", { center: [{ uid: me.id, name: me.getString("name"), at: Date.now() }, null, null], ring: [null, null, null, null, null, null, null, null], locked: [] })
+  // الحفلة من غير مجلس العرش: صاحبها على أول كرسي
+  r.set("seats", { center: [], ring: [{ uid: me.id, name: me.getString("name"), at: Date.now() }, null, null, null, null, null, null, null], locked: [] })
   r.set("muted", {}); r.set("hands", {}); r.set("here", 0)
   e.app.save(r)
   return e.json(200, { id: r.id })
