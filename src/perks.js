@@ -31,7 +31,7 @@ function start() {
   let soon = null
   const load = async () => {
     try {
-      const list = await pb.collection('perks').getFullList({ filter: `bubbleUntil > ${Date.now()} || partner != ''`, fields: 'id,bubble,bubbleUntil,partner,partnerName,ring,since', batch: 500 })
+      const list = await pb.collection('perks').getFullList({ filter: `bubbleUntil > ${Date.now()} || partner != '' || frame != ''`, fields: 'id,bubble,bubbleUntil,partner,partnerName,ring,since,frame,frames', batch: 500 })
       emit(Object.fromEntries(list.map((x) => [x.id, x])))
     } catch { started = false }
   }
@@ -48,6 +48,13 @@ export function usePerks() {
 }
 // شكل فقاعة العضو دلوقتي (أو null)
 export const bubbleOf = (all, uid) => { const p = uid && all[uid]; return p && p.bubble && p.bubbleUntil > Date.now() ? p.bubble : null }
+// 🖼 الإطار اللي العضو لابسه دلوقتي (أو null لو خلص)
+export const frameOf = (all, uid) => { const p = uid && all[uid]; return p && p.frame && (p.frames || {})[p.frame] > Date.now() ? p.frame : null }
+export function useFrame(uid) { return frameOf(usePerks(), uid) }
+// الإطارات اللي معايا { id: لحد إمتى }
+export const myFrames = (all, uid) => { const f = (uid && all[uid]?.frames) || {}; return Object.fromEntries(Object.entries(f).filter(([, t]) => t > Date.now())) }
+export const buyFrame = (id) => pb.send('/api/kemet/frame/buy', { method: 'POST', body: { id } })
+export const wearFrame = (id) => pb.send('/api/kemet/frame/wear', { method: 'POST', body: { id } })
 // الارتباط: { partner, partnerName, ring, since } أو null
 export const coupleOf = (all, uid) => { const p = uid && all[uid]; return p && p.partner ? p : null }
 export function useCouple(uid) { return coupleOf(usePerks(), uid) }

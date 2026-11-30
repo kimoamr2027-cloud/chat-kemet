@@ -1,8 +1,92 @@
-// 🏪 المتجر: 🆔 الأرقام المميزة (والإطارات والحقيبة بعدين)
+// 🏪 المتجر: 🖼 الإطارات، و🆔 الأرقام المميزة، و🎒 الحقيبة (اللي معاك وتلبس منه)
 import { useState } from 'react'
 import { useAuth } from '../auth.jsx'
 import { checkId, buyId, ID_TIERS } from '../memberid.js'
 import { fmtCoins } from './Coins.jsx'
+import { Avatar } from './ui.jsx'
+import { FRAMES, FRAME_DAYS, Framed, frameInfo } from './Frames.jsx'
+import { usePerks, myFrames, frameOf, buyFrame, wearFrame, bubbleOf, BUBBLES } from '../perks.js'
+import { colorIndex } from '../rooms.js'
+import { ar } from '../utils.js'
+
+const daysLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000))
+
+// صورتي جوه إطار معيّن (للعرض في المتجر)
+function MyFace({ frame, size = 64 }) {
+  const { user, profile } = useAuth()
+  const face = <Avatar text={(profile?.name || '؟').charAt(0)} c={colorIndex(user?.uid || '')} size={size} round src={profile?.avatar} />
+  return frame ? <Framed id={frame} size={size}>{face}</Framed> : face
+}
+
+export function FrameShop({ wallet, admin, showToast, Coin }) {
+  const { user } = useAuth()
+  const all = usePerks()
+  const own = myFrames(all, user.uid)
+  const wearing = frameOf(all, user.uid)
+  const [pick, setPick] = useState(FRAMES[0].id)
+  const [busy, setBusy] = useState(false)
+  const f = frameInfo(pick)
+  async function buy() {
+    if (!admin && (wallet?.coins ?? 0) < f.price) return showToast('رصيدك مش مكفي 🪙')
+    setBusy(true)
+    try { await buyFrame(pick); showToast(`🎉 لبست إطار «${f.name}» — ${ar(FRAME_DAYS)} يوم`) } catch (e) { showToast(e?.response?.message || 'حصلت مشكلة، جرب تاني') }
+    setBusy(false)
+  }
+  return (
+    <div className="store">
+      <div className="fr-preview">
+        <MyFace frame={pick} size={92} />
+        <span><b>{f.name}</b><small>{own[pick] ? `معاك — فاضل ${ar(daysLeft(own[pick]))} يوم` : `${ar(FRAME_DAYS)} يوم`}</small></span>
+      </div>
+      <div className="fr-grid">
+        {FRAMES.map((x) => (
+          <button key={x.id} type="button" className={`fr-item ${pick === x.id ? 'on' : ''}`} onClick={() => setPick(x.id)}>
+            <MyFace frame={x.id} size={48} />
+            <b>{x.name}</b>
+            <span><Coin size="sm" /> {fmtCoins(x.price)}</span>
+            {wearing === x.id && <i className="fr-on">لابسه</i>}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="btn-primary" disabled={busy} onClick={buy}>{own[pick] ? `جدّده ${ar(FRAME_DAYS)} يوم` : 'اشتريه'} — <Coin size="sm" /> {admin ? 'ببلاش' : fmtCoins(f.price)}</button>
+      <small className="store-note">الإطار بيظهر حوالين صورتك في كل حتة: الغرف، والحفلات، والبروفايل، والرسايل. اللي بتشتريه بيروح الحقيبة 🎒 وتقدر تبدّل بينهم.</small>
+    </div>
+  )
+}
+
+// 🎒 الحقيبة: اللي معاك (وتلبس أنهي إطار)
+export function Bag({ showToast }) {
+  const { user, profile } = useAuth()
+  const all = usePerks()
+  const own = myFrames(all, user.uid)
+  const wearing = frameOf(all, user.uid)
+  const bubble = bubbleOf(all, user.uid)
+  const bub = bubble && BUBBLES.find((b) => b.id === bubble)
+  const ids = Object.keys(own)
+  const wear = (id) => wearFrame(id).then(() => showToast(id ? `🖼 لبست «${frameInfo(id).name}»` : 'قلعت الإطار')).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
+  return (
+    <div className="store">
+      <p className="store-h">🖼 إطاراتي</p>
+      {ids.length === 0 ? <small className="store-note">لسه ماشتريتش إطارات — شوفهم في «🖼 إطارات».</small> : (
+        <div className="bag-list">
+          {ids.map((id) => (
+            <div key={id} className={`bag-row ${wearing === id ? 'on' : ''}`}>
+              <MyFace frame={id} size={44} />
+              <span><b>{frameInfo(id)?.name}</b><small>فاضل {ar(daysLeft(own[id]))} يوم</small></span>
+              {wearing === id
+                ? <button type="button" className="pill-btn" onClick={() => wear('')}>اقلعه</button>
+                : <button type="button" className="pill-btn pill-gold" onClick={() => wear(id)}>البسه</button>}
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="store-h">💬 فقاعة الكلام</p>
+      <small className="store-note">{bub ? `«${bub.name}» — فاضل ${ar(daysLeft(all[user.uid].bubbleUntil))} يوم` : 'مفيش — شوفها في «💬 فقاعات».'}</small>
+      <p className="store-h">🆔 رقمي</p>
+      <small className="store-note"><b dir="ltr">{profile?.numVip ? '👑 ' : ''}{profile?.num || '—'}</b> {profile?.numVip ? '(رقم مميز — معاك على طول)' : '— تقدر تشتري رقم مميز من «🆔 ID مميز»'}</small>
+    </div>
+  )
+}
 
 export function IdShop({ wallet, admin, showToast, Coin }) {
   const { profile } = useAuth()

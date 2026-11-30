@@ -2477,3 +2477,25 @@ html { touch-action: manipulation; }
 .id-tier b { font-size: 17px; letter-spacing: 1.5px; color: #8A6410; }
 .id-tier small { font-size: 11.5px; color: var(--sub); }
 .id-tier span { font-size: 12.5px; font-weight: 800; display: inline-flex; align-items: center; gap: 3px; }
+
+/* 🖼 إطارات الصور */
+.framed { position: relative; display: inline-grid; place-items: center; flex: none; }
+.framed > :first-child { border-radius: 50% !important; }
+.frame-svg { position: absolute; left: 50%; top: 50%; width: 132%; height: 132%; transform: translate(-50%, -50%); pointer-events: none; overflow: visible; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .35)); }
+/* 🖼 متجر الإطارات + 🎒 الحقيبة */
+.fr-preview { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 18px 10px 10px; border-radius: 18px; background: radial-gradient(circle at 30% 40%, #3B2A10, #1E1636 70%); color: #fff; }
+.fr-preview span { display: flex; flex-direction: column; gap: 3px; }
+.fr-preview b { font-size: 17px; color: #F7DC8C; }
+.fr-preview small { opacity: .85; }
+.fr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fr-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 14px 4px 8px; border-radius: 14px; border: 1.5px solid var(--line, #e5ddd0); background: var(--card); color: inherit; font: inherit; cursor: pointer; }
+.fr-item.on { border-color: #E9B23A; background: rgba(233, 178, 58, .1); }
+.fr-item b { font-size: 12px; }
+.fr-item span { font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 3px; }
+.fr-on { position: absolute; top: 4px; left: 4px; font-style: normal; font-size: 10px; font-weight: 800; background: #2E7D4F; color: #fff; border-radius: 8px; padding: 1px 6px; }
+.bag-list { display: flex; flex-direction: column; gap: 8px; }
+.bag-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line, #e5ddd0); background: var(--card); }
+.bag-row.on { border-color: #E9B23A; background: rgba(233, 178, 58, .08); }
+.bag-row span { flex: 1; display: flex; flex-direction: column; }
+.bag-row small { color: var(--sub); font-size: 12px; }
+.coin-tabs { flex-wrap: wrap; }

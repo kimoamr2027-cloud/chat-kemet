@@ -188,3 +188,48 @@ routerAdd("POST", "/api/kemet/color/buy", (e) => {
   })
   return e.json(200, out)
 }, $apis.requireAuth("users"))
+
+// ===== 🖼 إطارات الصور: شراء (٣٠ يوم، ولو عندك نفس الإطار بيتجدّد) =====
+routerAdd("POST", "/api/kemet/frame/buy", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const g = require(`${__hooks}/gamelib.js`)
+  const P = require(`${__hooks}/perkslib.js`)
+  const me = e.auth
+  if (me.getBool("guest")) lib.forbid("سجّل حسابك الأول")
+  if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
+  const id = String((e.requestInfo().body || {}).id || "")
+  const price = P.FRAMES[id]
+  if (!price) lib.fail("إطار غلط")
+  const admin = lib.isAdmin(e.app, me.id)
+  let out = {}
+  e.app.runInTransaction((tx) => {
+    const r = P.rec(tx, me.id)
+    const now = Date.now()
+    const own = lib.readJSON(r, "frames") || {}
+    const from = own[id] > now ? own[id] : now
+    if (!admin) g.addCoins(tx, me.id, -price, "frame", "إطار " + P.FRAME_NAMES[id] + " (٣٠ يوم)")
+    own[id] = from + P.FRAME_DAYS * P.DAY
+    // بنمسح اللي خلص
+    for (const k in own) if (own[k] <= now) delete own[k]
+    r.set("frames", own); r.set("frame", id)
+    tx.save(r)
+    out = { frame: id, until: own[id] }
+  })
+  return e.json(200, out)
+}, $apis.requireAuth("users"))
+
+// ===== 🎒 البس إطار من الحقيبة (أو اقلعه: id فاضي) =====
+routerAdd("POST", "/api/kemet/frame/wear", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const P = require(`${__hooks}/perkslib.js`)
+  const me = e.auth
+  const id = String((e.requestInfo().body || {}).id || "")
+  e.app.runInTransaction((tx) => {
+    const r = P.rec(tx, me.id)
+    const own = lib.readJSON(r, "frames") || {}
+    if (id && !(own[id] > Date.now())) lib.fail("الإطار ده مش معاك أو خلص")
+    r.set("frame", id)
+    tx.save(r)
+  })
+  return e.json(200, { frame: id })
+}, $apis.requireAuth("users"))
