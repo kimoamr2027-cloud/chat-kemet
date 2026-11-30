@@ -17,6 +17,7 @@ import { hasBadWord, useFilter } from '../filter.js'
 import { logDiag } from '../diag.js'
 import { ar } from '../utils.js'
 import { useFollowStats, followParty } from '../follow.js'
+import { MemberCard } from '../components/VoiceMemberCard.jsx'
 import { useVoiceRoom, voiceAct, setVoiceBg, setVoiceCover, lockVoice, useSongs, uploadSong, deleteSong, musicAct, SONG_MAX_MB, seatOf, REACTS, THROWS, THROWS_DAY } from '../voice.js'
 import { useVoiceSession } from '../voiceSession.jsx'
 import { GIFTS, GIFTS_ON, giftOf, sendGift, useGiftFeed, useGiftQueue } from '../gifts.js'
@@ -572,12 +573,15 @@ function VoiceRoomInner() {
       )}
       {sheet?.kind === 'person' && (
         <Sheet onClose={() => setSheet(null)}>
-          <div className="v-person"><Face uid={sheet.uid} name={sheet.name} size={64} /><b>{sheet.uid === me ? profile.name : sheet.name}</b>{sheet.uid === v?.owner ? <small className="v-modtag">🎉 صاحب الحفلة</small> : isRoomMod(sheet.uid) && <small className="v-modtag">🛡 مشرف الغرفة</small>}</div>
+          <MemberCard uid={sheet.uid} name={sheet.uid === me ? profile.name : sheet.name} me={sheet.uid === me}
+            tag={sheet.uid === v?.owner ? '🎉 صاحب الحفلة' : isRoomMod(sheet.uid) ? '🛡 مشرف الغرفة' : ''}
+            showToast={showToast} onGift={GIFTS_ON ? () => openGift(sheet.uid) : null}
+            onMention={() => { setDraft((d) => `${d ? `${d} ` : ''}@${sheet.name} `); setSheet(null) }}
+            onProfile={() => navigate(`/u/${sheet.uid}`)} onDm={() => navigate(`/dm/${sheet.uid}`)} />
           {sheet.uid === me ? (
             sheet.seated && <button type="button" className="menu-item" onClick={() => { act('leave', {}, 'نزلت من الكرسي'); setSheet(null) }}>⬇️ انزل من الكرسي</button>
           ) : (
             <>
-              {GIFTS_ON && <button type="button" className="menu-item" onClick={() => openGift(sheet.uid)}>🎁 ابعتله هدية</button>}
               {mySeat && sheet.seated && !pk.cur && (
                 <div className="v-throws">
                   {[3, 5, 10].map((m) => (
@@ -590,7 +594,6 @@ function VoiceRoomInner() {
                   <button key={e} type="button" className="pill-btn" onClick={() => throwAt(sheet.uid, sheet.name, e)}>{e} ارمي {label}</button>
                 ))}
               </div>
-              <button type="button" className="menu-item" onClick={() => navigate(`/u/${sheet.uid}`)}>👤 البروفايل</button>
               {canAppoint && sheet.uid !== v?.owner && (isRoomMod(sheet.uid)
                 ? <button type="button" className="menu-item" onClick={() => { act('mod', { uid: sheet.uid, on: false }, `${sheet.name} مبقاش مشرف`); setSheet(null) }}>🛡 شيل الإشراف</button>
                 : <button type="button" className="menu-item" onClick={() => { act('mod', { uid: sheet.uid, on: true }, `🛡 ${sheet.name} بقى مشرف في الغرفة`); setSheet(null) }}>🛡 خليه مشرف في الغرفة دي</button>)}

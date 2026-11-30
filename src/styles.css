@@ -2513,3 +2513,26 @@ html { touch-action: manipulation; }
 /* ❤️ متابعة الحفلة */
 .v-ic-heart.on { background: linear-gradient(135deg, #FF5A7A, #D81B60); }
 .party-fav { color: #D81B60; }
+/* 🪪 كارت العضو في الغرفة الصوتية */
+.mcard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 4px 10px; margin-bottom: 6px; border-bottom: 1px solid var(--line, #eee); }
+.mcard-top { position: absolute; top: 0; inset-inline-start: 0; display: flex; gap: 6px; }
+.mcard-top button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line, #e5ddd0); background: var(--card); font: inherit; font-size: 16px; font-weight: 900; color: var(--sub); cursor: pointer; }
+.mcard-face { border: 0; background: none; padding: 8px 0 2px; cursor: pointer; }
+.mcard-name { font-size: 19px; font-weight: 900; }
+.mcard-tags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
+.mcard-vip { color: #fff; font-size: 11.5px; font-weight: 900; border-radius: 10px; padding: 2px 9px; }
+.mcard-stats { display: flex; gap: 26px; margin: 4px 0 2px; }
+.mcard-stats span { display: flex; flex-direction: column; align-items: center; }
+.mcard-stats b { font-size: 18px; font-weight: 900; }
+.mcard-stats small { font-size: 11.5px; color: var(--sub); }
+.mcard-gifts { width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; border: 0; background: linear-gradient(135deg, #F4EEFF, #FFF5E6); font: inherit; color: inherit; cursor: pointer; }
+.mcard-gifts small { font-weight: 800; white-space: nowrap; }
+.mcard-gifts span { flex: 1; display: flex; gap: 8px; justify-content: flex-end; overflow: hidden; }
+.mcard-gifts i { font-style: normal; display: flex; flex-direction: column; align-items: center; font-size: 22px; line-height: 1; }
+.mcard-gifts i img { width: 28px; height: 28px; object-fit: contain; }
+.mcard-gifts i b { font-size: 10px; color: #8E24AA; margin-top: 2px; }
+.mcard-gifts em { font-style: normal; color: var(--sub); }
+.mcard-acts { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+.mcard-acts button { height: 42px; border-radius: 14px; border: 1px solid var(--line, #e5ddd0); background: var(--card); font: inherit; font-weight: 800; font-size: 14px; color: inherit; cursor: pointer; }
+.mcard-acts .mcard-fol { background: linear-gradient(135deg, #2BB58A, #1F8E6C); color: #fff; border: 0; }
+.mcard-acts .mcard-fol.on { background: var(--chip, #f3eee6); color: var(--sub); border: 1px solid var(--line, #e5ddd0); }
