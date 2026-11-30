@@ -74,6 +74,12 @@ function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, 
 // ✏️ صاحب الحفلة يغيّر اسمها
 // القعدات اللي المايك اتفتح فيها لوحده خلاص
 const AUTO_MIC_DONE = new Set()
+// 🎤 لو العضو رفض المايك مرة: مابنفتحوش لوحده تاني (علشان الموبايل مايسألوش كل مرة)
+// بيرجع يفتح لوحده لو هو فتح المايك بإيده بعد كده
+const MIC_NO_KEY = 'kemet-mic-no'
+const micRefused = () => { try { return localStorage.getItem(MIC_NO_KEY) === '1' } catch { return false } }
+const setMicRefused = (on) => { try { if (on) localStorage.setItem(MIC_NO_KEY, '1'); else localStorage.removeItem(MIC_NO_KEY) } catch { /* مش مهم */ } }
+const isPermErr = (e) => /NotAllowed|Permission|denied/i.test(`${e?.name || ''} ${e?.message || ''}`)
 
 const mmss = (s) => { s = Math.max(0, Math.round(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 
@@ -180,9 +186,16 @@ function VoiceRoomInner() {
   useEffect(() => {
     if (!mySeat) return
     const key = `${id}:${seatAt}`
-    if (AUTO_MIC_DONE.has(key) || iMuted || !st.canPublish || st.mic) return
+    if (AUTO_MIC_DONE.has(key) || iMuted || !st.canPublish || st.mic || micRefused()) return
     AUTO_MIC_DONE.add(key)
-    lk.setMic(true).catch((e) => { logDiag('voice.automic', e); showToast('المايك مش شغال. دوس 🎙 أو اسمح للشات يستخدم المايك من إعدادات الموبايل') })
+    ;(async () => {
+      // لو الموبايل قايل إن المايك مرفوض خلاص: مانسألش تاني
+      try { const p = await navigator.permissions?.query({ name: 'microphone' }); if (p?.state === 'denied') { setMicRefused(true); return } } catch { /* مش كل المتصفحات */ }
+      try { await lk.setMic(true) } catch (e) {
+        logDiag('voice.automic', e)
+        if (isPermErr(e)) { setMicRefused(true); showToast('المايك مقفول — لو عايز تتكلم دوس على زرار المايك تحت') } else showToast('المايك مش شغال. دوس على زرار المايك تحت')
+      }
+    })()
   }, [seatAt, st.canPublish, iMuted]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const requests = useMemo(() => Object.entries(v?.hands || {}).map(([uid, h]) => ({ uid, ...h })).sort((a, b) => a.at - b.at), [v])
@@ -244,7 +257,7 @@ function VoiceRoomInner() {
     if (!mySeat) return showToast('اقعد على كرسي الأول علشان تتكلم 🎤')
     if (iMuted) return showToast('المشرف كاتم صوتك 🔇')
     if (!st.canPublish) { lk.reconnect(); return showToast('لحظة... بنجهّز المايك') }
-    try { await lk.setMic(!st.mic) } catch (e) { logDiag('voice.mic', e); showToast('المايك مش شغال. اسمح للشات يستخدم المايك من إعدادات الموبايل') }
+    try { await lk.setMic(!st.mic); if (!st.mic) setMicRefused(false) } catch (e) { logDiag('voice.mic', e); showToast('المايك مش شغال. اسمح للشات يستخدم المايك من إعدادات الموبايل') }
   }
   // اقعد على أول كرسي فاضي في الدايرة
   function sitAnywhere() {
