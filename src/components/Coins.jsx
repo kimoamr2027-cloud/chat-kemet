@@ -103,7 +103,7 @@ export function WalletSheet({ uid, wallet, admin, onClose, showToast, start = 'l
       {tab === 'log' && !admin && <InviteCard showToast={showToast} />}
       <div className="coin-tabs">
         {!play && <button type="button" className={`coin-tab-top ${tab === 'top' ? 'on' : ''}`} onClick={() => setTab('top')}>➕ اشحن</button>}
-        <button type="button" className={tab === 'log' ? 'on' : ''} onClick={() => setTab('log')}>اللي دخل وخرج</button>
+        <button type="button" className={tab === 'log' ? 'on' : ''} onClick={() => setTab('log')}>📜 السجل</button>
         <button type="button" className={tab === 'rich' ? 'on' : ''} onClick={() => setTab('rich')}>أغنى الأعضاء</button>
         <button type="button" className={`coin-tab-vip ${tab === 'vip' ? 'on' : ''}`} onClick={() => setTab('vip')}>👑 VIP</button>
         <button type="button" className={`coin-tab-vip ${tab === 'bub' ? 'on' : ''}`} onClick={() => setTab('bub')}>💬 فقاعات</button>
