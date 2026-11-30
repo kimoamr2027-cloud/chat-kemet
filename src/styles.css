@@ -2444,3 +2444,6 @@ a.pill-btn { text-decoration: none; }
 .v-mic-off { background: rgba(255, 255, 255, .16); color: #E8E0F5; }
 /* الآيفون بيعمل زووم على الشاشة كلها لما تكتب في خانة كلامها أصغر من ١٦، وبيسيبها متكبّرة — فكل الخانات ١٦ */
 .v-inp input, .l-input, .sq-text { font-size: 16px; }
+
+/* مفيش زووم بالدوستين */
+html { touch-action: manipulation; }

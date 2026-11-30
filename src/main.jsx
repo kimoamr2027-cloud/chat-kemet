@@ -42,3 +42,12 @@ if (!window.__kemetMoving && 'serviceWorker' in navigator && import.meta.env.PRO
     if (e.data?.type === 'open' && e.data.url) { const h = new URL(e.data.url).hash; if (h) window.location.hash = h }
   })
 }
+
+// 🔒 الشاشة ثابتة: مفيش تكبير ولا تصغير (لا بصباعين ولا بدوستين ولا لما تكتب)
+// الآيفون بيتجاهل user-scalable=no في الـ viewport، فبنوقف حركة التكبير بنفسنا
+if (typeof document !== 'undefined') {
+  const stop = (e) => e.preventDefault()
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, stop, { passive: false })
+  document.addEventListener('touchmove', (e) => { if (e.touches && e.touches.length > 1) e.preventDefault() }, { passive: false })
+  // (الدوستين ورا بعض: touch-action: manipulation في الـ CSS بيمنع الزووم من غير ما يبوّظ الدوسات السريعة)
+}
