@@ -58,7 +58,8 @@ export function BannerCarousel() {
 }
 
 export function PartyCard({ p }) {
-  const src = useAvatar(p.owner)
+  const avatar = useAvatar(p.owner)
+  const src = p.cover || avatar
   const live = p.seated.length > 0 || p.here > 0
   const n = Math.max(p.here, p.seated.length)
   // اللي قاعدين على الكراسي ومش مكتومين (المايك مفتوحلهم)

@@ -16,7 +16,7 @@ import { colorIndex } from '../rooms.js'
 import { hasBadWord, useFilter } from '../filter.js'
 import { logDiag } from '../diag.js'
 import { ar } from '../utils.js'
-import { useVoiceRoom, voiceAct, setVoiceBg, lockVoice, useSongs, uploadSong, deleteSong, musicAct, SONG_MAX_MB, seatOf, REACTS, THROWS, THROWS_DAY } from '../voice.js'
+import { useVoiceRoom, voiceAct, setVoiceBg, setVoiceCover, lockVoice, useSongs, uploadSong, deleteSong, musicAct, SONG_MAX_MB, seatOf, REACTS, THROWS, THROWS_DAY } from '../voice.js'
 import { useVoiceSession } from '../voiceSession.jsx'
 import { GIFTS, GIFTS_ON, giftOf, sendGift, useGiftFeed, useGiftQueue } from '../gifts.js'
 import GiftFX from '../components/GiftFX.jsx'
@@ -203,6 +203,13 @@ function VoiceRoomInner() {
     // وقت التحدي: الوردة على واحد من الاتنين بنقطة ليه
     if (e === '🌹' && pk.cur?.status === 'live' && pkSideOf(pk.cur, uid)) pkRose(pk.cur.id, uid)
     setSheet(null)
+  }
+  const coverRef = useRef(null)
+  const [coverBusy, setCoverBusy] = useState(false)
+  async function changeCover(file) {
+    setCoverBusy(true)
+    try { await setVoiceCover(id, file); showToast(file ? '🖼 الغلاف اتغيّر' : 'الغلاف اتشال') } catch (e) { showToast(e?.response?.message || (e?.message === 'image too big' ? 'الصورة كبيرة أوي' : 'الصورة مارفعتش، جرب تاني')) }
+    setCoverBusy(false)
   }
   const bgRef = useRef(null)
   const [bgBusy, setBgBusy] = useState(false)
@@ -447,6 +454,17 @@ function VoiceRoomInner() {
             {royal && !pk.cur && <button type="button" className="v-qbtn" onClick={() => setSheet({ kind: 'teams' })}><span>⚔️</span>تحدي الفرق</button>}
           </div>
           {royal && <>
+          {v?.owner && <>
+          <p className="rename-lbl">🎴 صورة الغلاف <small>(بتظهر في قايمة الحفلات)</small></p>
+          <div className="v-bgrow">
+            {v.cover ? <img className="v-coverprev" src={v.cover} alt="" /> : <span className="v-coverprev v-bgnone">من غير غلاف</span>}
+            <div className="v-bgbtns">
+              <button type="button" className="pill-btn pill-gold" disabled={coverBusy} onClick={() => coverRef.current?.click()}>{coverBusy ? 'بيترفع...' : v.cover ? '🎴 غيّر الغلاف' : '🎴 اختار غلاف'}</button>
+              {v.cover && <button type="button" className="pill-btn" disabled={coverBusy} onClick={() => changeCover(null)}>✕ شيل الغلاف</button>}
+            </div>
+          </div>
+          <input ref={coverRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) changeCover(f) }} />
+          </>}
           <p className="rename-lbl">🖼 خلفية الغرفة</p>
           <div className="v-bgrow">
             {v?.bg ? <img className="v-bgprev" src={v.bg} alt="" /> : <span className="v-bgprev v-bgnone">الخلفية العادية</span>}

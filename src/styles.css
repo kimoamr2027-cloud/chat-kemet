@@ -2433,3 +2433,8 @@ a.pill-btn { text-decoration: none; }
 .party-mic { font-size: 11px; }
 .party-empty { font-size: 11px; }
 .party-n { font-size: 12px; }
+
+/* 🎴 غلاف الحفلة في الإعدادات */
+.v-coverprev { width: 60px; height: 60px; border-radius: 14px; object-fit: cover; flex-shrink: 0; border: 1.5px solid rgba(233, 178, 58, .5); }
+.v-set .v-coverprev.v-bgnone { font-size: 10px; }
+.rename-lbl small { font-weight: 600; opacity: .7; }

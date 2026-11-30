@@ -306,3 +306,27 @@ routerAdd("POST", "/api/kemet/voice/lock", (e) => {
   e.app.save(v.rec)
   return e.json(200, { ok: true, locked: v.rec.getBool("locked") })
 }, $apis.requireAuth("users"))
+
+// 🖼 صورة غلاف الحفلة (صاحبها والمشرفين والأدمن): { room, cover: ملف } أو { room, remove: 1 }
+routerAdd("POST", "/api/kemet/voice/cover", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const vl = require(`${__hooks}/voicelib.js`)
+  const me = e.auth
+  if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
+  const b = e.requestInfo().body || {}
+  const v = vl.readRoom(e.app, b.room)
+  if (!v.rec.getString("owner")) lib.forbid("الغرفة الرسمية مالهاش غلاف")
+  if (!vl.isRoyal(e.app, me.id, v.rec)) lib.forbid("صاحب الحفلة والمشرفين بس اللي يغيّروا الغلاف")
+  if (String(b.remove || "") === "1") {
+    v.rec.set("cover", null)
+    v.rec.set("coverBy", "")
+  } else {
+    let files = []
+    try { files = e.findUploadedFiles("cover") || [] } catch (_) { files = [] }
+    if (!files.length) lib.fail("اختار صورة")
+    v.rec.set("cover", files[0])
+    v.rec.set("coverBy", (me.getString("name") + " · " + me.id).slice(0, 100))
+  }
+  e.app.save(v.rec)
+  return e.json(200, { ok: true, cover: v.rec.getString("cover") })
+}, $apis.requireAuth("users"))

@@ -12,6 +12,7 @@ const toVoice = (r) => ({
   id: r.id, name: r.name, topic: r.topic || '', here: r.here || 0, owner: r.owner || '', ownerName: r.ownerName || '',
   seats: r.seats || { center: [null, null, null], ring: [], locked: [] },
   muted: r.muted || {}, hands: r.hands || {}, mods: Array.isArray(r.mods) ? r.mods : [],
+  cover: r.cover ? pb.files.getURL(r, r.cover, { thumb: '160x160' }) : '', coverBy: String(r.coverBy || '').split(' · ')[0],
   music: r.music && r.music.song ? r.music : null, locked: !!r.locked, bg: r.bg ? pb.files.getURL(r, r.bg) : '', bgBy: String(r.bgBy || '').split(' · ')[0],
 })
 
@@ -61,17 +62,20 @@ export const deleteSong = (id) => pb.send('/api/kemet/voice/song/delete', { meth
 export const musicAct = (room, action, body = {}) => pb.send('/api/kemet/voice/music', { method: 'POST', body: { room, action, ...body }, requestKey: null })
 
 // 🖼 خلفية الغرفة (المشرفين): صورة جديدة أو null تشيلها
-export async function setVoiceBg(room, file) {
+async function sendRoomImage(kind, room, file, side) {
   const fd = new FormData()
   fd.append('room', room)
   if (file) {
     const { compressImage } = await import('./media.js')
-    const img = await compressImage(file, 1280)
+    const img = await compressImage(file, side)
     const bin = Uint8Array.from(atob(img.base64), (c) => c.charCodeAt(0))
-    fd.append('bg', new Blob([bin], { type: 'image/jpeg' }), 'bg.jpg')
+    fd.append(kind, new Blob([bin], { type: 'image/jpeg' }), `${kind}.jpg`)
   } else fd.append('remove', '1')
-  return pb.send('/api/kemet/voice/bg', { method: 'POST', body: fd, requestKey: null })
+  return pb.send(`/api/kemet/voice/${kind}`, { method: 'POST', body: fd, requestKey: null })
 }
+export const setVoiceBg = (room, file) => sendRoomImage('bg', room, file, 1280)
+// 🖼 غلاف الحفلة (بيظهر في كارت الحفلة)
+export const setVoiceCover = (room, file) => sendRoomImage('cover', room, file, 480)
 export const voiceAct = (room, action, body = {}) => pb.send('/api/kemet/voice/act', { method: 'POST', body: { room, action, ...body } })
 
 // الكرسي اللي العضو قاعد عليه
