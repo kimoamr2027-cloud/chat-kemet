@@ -101,7 +101,7 @@ export function OpenPartySheet({ onClose, showToast }) {
     <Sheet onClose={onClose}>
       <span className="grabber" aria-hidden="true" />
       <h2 className="sheet-title">🎙 افتح حفلتك</h2>
-      <p className="sheet-sub">غرفة صوتية باسمك، وانت صاحبها: بتقعد على العرش، وبتقعّد الناس على الكراسي وتكتم وتنزّل اللي يضايق، والهدايا اللي تجيلك فيها ليك. لو فضيت ٣ أيام بتتقفل لوحدها.</p>
+      <p className="sheet-sub">غرفة صوتية باسمك، وانت صاحبها: بتقعد على أول كرسي، وبتقعّد الناس على الكراسي وتكتم وتنزّل اللي يضايق، والهدايا اللي تجيلك فيها ليك. لو فضيت ٣ أيام بتتقفل لوحدها.</p>
       <form className="new-room" onSubmit={(e) => { e.preventDefault(); go() }}>
         <input className="input" placeholder="اسم الحفلة" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} />
         <div className="party-ideas">{ideas.map((x) => <button key={x} type="button" className={`pill-btn ${name === x ? 'pill-gold' : ''}`} onClick={() => setName(x.slice(0, 30))}>{x}</button>)}</div>

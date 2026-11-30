@@ -11,11 +11,7 @@ routerAdd("POST", "/api/kemet/party/open", (e) => {
   const name = String((e.requestInfo().body || {}).name || "").replace(/\s+/g, " ").trim()
   if (!lib.str(name, 2, 30)) lib.fail("اسم الحفلة من ٢ لـ ٣٠ حرف")
   if (!lib.clean(e.app, name)) lib.fail("الاسم فيه كلمة ممنوعة")
-  const admin = lib.isAdmin(e.app, me.id)
-  let vip = 0
-  try { const x = e.app.findRecordById("vips", me.id); if (x.getInt("until") > Date.now()) vip = x.getInt("level") } catch (_) {}
-  const age = Date.now() - new Date(me.getString("created").replace(" ", "T")).getTime()
-  if (!admin && !vip && age < L.PARTY_MIN_DAYS * 86400000) lib.forbid("الحفلات للأعضاء اللي حسابهم عدّى " + L.PARTY_MIN_DAYS + " أيام (أو VIP) 👑")
+  // أي عضو مسجّل يفتح حفلة على طول (من غير شرط عمر الحساب) — الزائر لأ
   const mine = e.app.findRecordsByFilter("voice", "owner = {:u}", "", 1, 0, { u: me.id })
   if (mine.length) return e.json(200, { id: mine[0].id, existed: true })
   if (e.app.countRecords("voice", $dbx.exp("owner != ''")) >= L.PARTY_MAX) lib.fail("فيه حفلات كتير مفتوحة دلوقتي، جرب كمان شوية")
