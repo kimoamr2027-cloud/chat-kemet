@@ -301,9 +301,7 @@ function VoiceRoomInner() {
         <button type="button" className="v-ic" aria-label="رجوع" onClick={() => navigate('/rooms')}>›</button>
         <div className="v-t"><b>{v?.locked ? '🔒 ' : ''}{v?.owner ? '🎉' : '👑'} {v?.name || 'الملوك القدماء'}</b><small>{v?.owner ? `🎙 حفلة ${v.ownerName}` : '🎙 غرفة صوتية'} · {ar(st.people.length || v?.here || 0)} موجودين{st.status === 'reconnecting' ? ' · بيرجع يتصل...' : ''}</small></div>
         <button type="button" className="v-ic v-ic-people" aria-label="الموجودين" onClick={() => setSheet({ kind: 'people' })}>👥<i>{ar(roomPeople.length)}</i></button>
-        <button type="button" className="v-ic" aria-label="الداعمين" onClick={() => setSheet({ kind: 'support' })}>💪</button>
-        {royal && !pk.cur && <button type="button" className="v-ic" aria-label="تحدي فرق" onClick={() => setSheet({ kind: 'teams' })}>⚔️</button>}
-        {royal && <button type="button" className="v-ic" aria-label="الموضوع والخلفية" onClick={() => setSheet({ kind: 'topic' })}>📜</button>}
+        <button type="button" className="v-ic" aria-label="إعدادات الغرفة" onClick={() => setSheet({ kind: 'topic' })}>⚙️</button>
       </header>
       <PkBar room={id} pk={pk.cur} me={me} royal={royal} showToast={showToast} onSupport={(side, g) => {
         // الفرق: الدعم لأول واحد في الفريق (وبيتحسب للفريق كله)
@@ -414,7 +412,12 @@ function VoiceRoomInner() {
       )}
       {sheet?.kind === 'topic' && (
         <Sheet onClose={() => setSheet(null)}>
-          <h2 className="sheet-title">📜 إعدادات الغرفة</h2>
+          <h2 className="sheet-title">⚙️ إعدادات الغرفة</h2>
+          <div className="v-quick">
+            <button type="button" className="v-qbtn" onClick={() => setSheet({ kind: 'support' })}><span>💪</span>الداعمين</button>
+            {royal && !pk.cur && <button type="button" className="v-qbtn" onClick={() => setSheet({ kind: 'teams' })}><span>⚔️</span>تحدي الفرق</button>}
+          </div>
+          {royal && <>
           <p className="rename-lbl">🖼 خلفية الغرفة</p>
           <div className="v-bgrow">
             {v?.bg ? <img className="v-bgprev" src={v.bg} alt="" /> : <span className="v-bgprev v-bgnone">الخلفية العادية</span>}
@@ -449,6 +452,7 @@ function VoiceRoomInner() {
             if (!window.confirm('تقفل الحفلة؟ كل اللي جوه هيخرجوا')) return
             closeParty(v.id).then(() => { exit?.(); navigate('/rooms') }).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
           }}>⏻ اقفل الحفلة خالص</button>}
+          </>}
         </Sheet>
       )}
       {sheet?.kind === 'people' && (
