@@ -1,4 +1,5 @@
 import { Fragment, memo, useEffect, useRef, useState } from 'react'
+import { GoldIcon } from './SkinArt.jsx'
 import { Shield, Play, Wave, Smile, Image, Send, Mic, Trash, Close } from './Icons.jsx'
 import { useMediaData } from '../media.js'
 import { UserName, Avatar } from './ui.jsx'
@@ -330,7 +331,7 @@ export function Composer({ chat, onImage, onMic, mentionables = [], busy = '' })
             aria-pressed={chat.stickersOpen} onClick={chat.toggleStickers}><Smile /></button>
           <button type="button" className="icon-btn narrow" aria-label="إرسال صورة" disabled={!!busy}
             onClick={() => (chat.sendImage ? fileRef.current?.click() : onImage?.())}><Image /></button>
-          {chat.openGift && <button type="button" className="icon-btn narrow comp-gift" aria-label="ابعت هدية" onClick={() => chat.openGift()}>🎁</button>}
+          {chat.openGift && <button type="button" className="icon-btn narrow comp-gift" aria-label="ابعت هدية" onClick={() => chat.openGift()}><GoldIcon name="gift" size={26} /></button>}
           <input ref={fileRef} type="file" accept="image/*" className="file-hidden" aria-hidden="true" tabIndex={-1}
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) chat.sendImage(f) }} />
           <label className="sr-only" htmlFor="msg">رسالة</label>

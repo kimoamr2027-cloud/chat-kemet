@@ -15,7 +15,7 @@ import VoiceCard from '../components/VoiceCard.jsx'
 import { Faces, PartyCard, OpenPartySheet } from '../components/Party.jsx'
 import { useRoomsLive, useParties } from '../party.js'
 import { useFollowedParties } from '../follow.js'
-import { SkinHero } from '../components/SkinArt.jsx'
+import { SkinHero, GoldIcon } from '../components/SkinArt.jsx'
 import { ar } from '../utils.js'
 import { useLives } from '../live.js'
 
@@ -100,7 +100,7 @@ export default function Rooms() {
       <header className="head head-col">
         <div className="head-row">
           <h1 className="h-big">{sec === 'party' ? 'الحفلات' : sec === 'live' ? 'لايف' : 'غرف الدردشة'}</h1>
-          <Link to="/honor" aria-label="لوحة الشرف" className="circle-btn circle-trophy">🏆</Link>
+          <Link to="/honor" aria-label="لوحة الشرف" className="circle-btn circle-trophy"><GoldIcon name="trophy" size={26} /></Link>
           <Link to="/notifications" aria-label={unreadNotifs ? 'الإشعارات، فيه جديد' : 'الإشعارات'} className="circle-btn">
             <Bell size={22} />{unreadNotifs > 0 && <span className="red-dot" aria-hidden="true" />}
           </Link>

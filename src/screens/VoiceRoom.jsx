@@ -1,4 +1,5 @@
 import { useIsGuest, GuestWall } from '../components/Signup.jsx'
+import { GoldIcon } from '../components/SkinArt.jsx'
 import { usePk, pkAct, pkRose, pkSideOf } from '../pk.js'
 import { PkBar, PkResult, pkMark, SupportBoard } from '../components/Pk.jsx'
 import { DayChest } from '../components/Fun.jsx'
@@ -439,7 +440,7 @@ function VoiceRoomInner() {
         </form>
         <button type="button" className="v-btn" aria-label="اقعد على كرسي" onClick={sitAnywhere}>🪑</button>
         <button type="button" className="v-btn" aria-label="تفاعل" onClick={() => setSheet({ kind: 'react' })}>😀</button>
-        <button type="button" className="v-btn" aria-label="هدية" onClick={() => openGift()}>🎁</button>
+        <button type="button" className="v-btn" aria-label="هدية" onClick={() => openGift()}><GoldIcon name="gift" size={28} /></button>
         <button type="button" className={`v-btn v-mic-btn ${st.mic ? 'v-mic-on' : 'v-mic-off'}`} aria-label={st.mic ? 'اقفل المايك' : 'افتح المايك'} onClick={toggleMic}><MicIcon off={!st.mic} /></button>
       </footer>
       <DayChest showToast={showToast} />

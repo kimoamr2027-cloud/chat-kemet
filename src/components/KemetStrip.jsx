@@ -1,4 +1,5 @@
 // شريط صغير فوق الغرف: مهامك، الهرم، نجم الأسبوع، حظك اليوم، قبيلتك — تدوس على أي واحد يفتح الكارت كامل
+import { GoldIcon } from './SkinArt.jsx'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Sheet } from './ui.jsx'
@@ -50,12 +51,12 @@ export default function KemetStrip({ showToast }) {
   return (
     <>
       <div className="kemet-strip" role="list">
-        <Tile ic="🔴" label="لايف" sub={lives?.length ? `${ar(lives.length)} شغال دلوقتي` : 'مفيش دلوقتي'} hot={!!lives?.length} onClick={() => navigate('/live')} />
-        {openTasks.length > 0 && <Tile ic="🎯" label="مهامك" sub={`${ar(doneTasks)} من ${ar(tasks.tasks.length)}`} hot onClick={() => setOpen('tasks')} />}
+        <Tile ic={<GoldIcon name="live" size={32} />} label="لايف" sub={lives?.length ? `${ar(lives.length)} شغال دلوقتي` : 'مفيش دلوقتي'} hot={!!lives?.length} onClick={() => navigate('/live')} />
+        {openTasks.length > 0 && <Tile ic={<GoldIcon name="calendar" size={32} />} label="مهامك" sub={`${ar(doneTasks)} من ${ar(tasks.tasks.length)}`} hot onClick={() => setOpen('tasks')} />}
         {pyr && <Tile ic="🔺" label="الهرم" sub={pyr.done ? 'كمل! 🎉' : `${ar(pct)}٪`} onClick={() => setOpen('pyramid')} />}
-        {star && <Tile ic="🔥" label="نجم الأسبوع" sub={star.name} onClick={() => setOpen('star')} />}
+        {star && <Tile ic={<GoldIcon name="crown" size={32} />} label="نجم الأسبوع" sub={star.name} onClick={() => setOpen('star')} />}
         <Tile ic="🔮" label="حظك اليوم" sub="دوس وشوف" onClick={() => setOpen('fortune')} />
-        <Tile ic={tribe ? tribe.icon : '🏺'} label={tribe ? tribe.name : 'القبايل'} sub={tribe ? 'الترتيب' : 'انضم'} onClick={() => navigate('/tribes')} />
+        <Tile ic={<GoldIcon name="members" size={32} />} label={tribe ? tribe.name : 'القبايل'} sub={tribe ? 'الترتيب' : 'انضم'} onClick={() => navigate('/tribes')} />
       </div>
       {open && (
         <Sheet onClose={() => setOpen(null)}>

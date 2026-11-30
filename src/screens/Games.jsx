@@ -1,5 +1,6 @@
 import { useIsGuest } from '../components/Signup.jsx'
 // صالة الألعاب: لودو كيمت (والباقي جاي)
+import { GoldIcon } from '../components/SkinArt.jsx'
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import BottomNav from '../components/BottomNav.jsx'
@@ -164,11 +165,11 @@ export default function Games() {
           </button>
         </div>
         <div className="g-cards g-local">
-          <button type="button" className="g-card g-c6" onClick={() => { setSolo('bot'); setSheet('local') }}><span className="g-emo">🤖</span><b>ضد الكمبيوتر</b></button>
-          <button type="button" className="g-card g-c7" onClick={() => { setSolo('hot'); setSheet('local') }}><span className="g-emo">👥</span><b>على موبايل واحد</b></button>
+          <button type="button" className="g-card g-c6" onClick={() => { setSolo('bot'); setSheet('local') }}><span className="g-emo"><GoldIcon name="games" size={44} /></span><b>ضد الكمبيوتر</b></button>
+          <button type="button" className="g-card g-c7" onClick={() => { setSolo('hot'); setSheet('local') }}><span className="g-emo"><GoldIcon name="members" size={44} /></span><b>على موبايل واحد</b></button>
         </div>
         <div className="g-cards g-small">
-          <button type="button" className="g-card g-c3" onClick={() => setSheet('board')}><span className="g-emo">🏆</span><b>ترتيب الأسبوع</b></button>
+          <button type="button" className="g-card g-c3" onClick={() => setSheet('board')}><span className="g-emo"><GoldIcon name="trophy" size={44} /></span><b>ترتيب الأسبوع</b></button>
           <button type="button" className="g-card g-c4" onClick={() => listRef.current?.querySelector('.g-tables')?.scrollIntoView({ behavior: 'smooth' })}><span className="g-emo">🪑</span><b>ترابيزات مفتوحة</b></button>
           <button type="button" className="g-card g-c5" onClick={() => setSheet('rules')}><span className="g-emo">📜</span><b>قواعد اللعب</b></button>
         </div>
