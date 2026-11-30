@@ -83,7 +83,6 @@ export default function Rooms() {
   const partyList = [...(parties || [])].sort((a, b) => (Math.max(b.here, b.seated.length) - Math.max(a.here, a.seated.length)))
   const partyBusy = partyList.filter(busyParty)
   const partyIdle = partyList.filter((p) => !busyParty(p))
-  const [showIdle, setShowIdle] = useState(false)
   const lives = useLives()
   const [sec, setSecRaw] = useState(readSec)
   const setSec = (x) => { setSecRaw(x); try { sessionStorage.setItem(SEC_KEY, x) } catch { /* مش مهم */ } }
@@ -127,12 +126,7 @@ export default function Rooms() {
             </div>
             {partyBusy.map((p) => <PartyCard key={p.id} p={p} />)}
             {parties && !partyBusy.length && <p className="party-none">{partyIdle.length ? 'مفيش حد في الحفلات دلوقتي — ادخل واحدة وابدأ الكلام 🎤' : 'لسه مفيش حفلات مفتوحة. افتح حفلتك باسمك وادعي صحابك 🎉'}</p>}
-            {partyIdle.length > 0 && (
-              <button type="button" className="party-idle-btn" onClick={() => setShowIdle((x) => !x)}>
-                💤 حفلات فاضية ({ar(partyIdle.length)}) <span>{showIdle ? '▲' : '▼'}</span>
-              </button>
-            )}
-            {showIdle && partyIdle.map((p) => <PartyCard key={p.id} p={p} />)}
+            {partyIdle.map((p) => <PartyCard key={p.id} p={p} />)}
           </section>
         </div>
       )}
