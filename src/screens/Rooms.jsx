@@ -1,9 +1,8 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
-import KemetStrip from '../components/KemetStrip.jsx'
 import { Link, useNavigate } from 'react-router-dom'
 import BottomNav from '../components/BottomNav.jsx'
 import { Bell, User } from '../components/Icons.jsx'
-import { Avatar, SearchBox, Sheet, Tabs, useToast } from '../components/ui.jsx'
+import { Avatar, Sheet, useToast } from '../components/ui.jsx'
 import { roomInitial } from '../data.js'
 import { useRooms, useLastMessage, fmtWhen, preview, createRoom, createMyRoom } from '../rooms.js'
 import { isGuest } from '../auth.jsx'
@@ -13,7 +12,7 @@ import { useUnreadNotifs } from '../notifs.js'
 import { PushPrompt } from '../components/PushPrompt.jsx'
 import { IosInstallCard } from '../components/InstallPrompt.jsx'
 import VoiceCard from '../components/VoiceCard.jsx'
-import { BannerCarousel, Faces, PartyCard, OpenPartySheet } from '../components/Party.jsx'
+import { Faces, PartyCard, OpenPartySheet } from '../components/Party.jsx'
 import { useRoomsLive, useParties } from '../party.js'
 import { ar } from '../utils.js'
 import { useLives } from '../live.js'
@@ -48,8 +47,6 @@ function RoomCard({ room, onLast, here }) {
 }
 
 export default function Rooms() {
-  const [tab, setTab] = useState('all')
-  const [q, setQ] = useState('')
   const { rooms, error } = useRooms()
   const { user, profile, myBan, roles } = useAuth()
   const iAdmin = isAdminUid(roles, user.uid)
@@ -79,8 +76,7 @@ export default function Rooms() {
     createRoom(n, order, user.uid).then(() => showToast(`اتعملت غرفة «${n}»`)).catch(() => showToast('مقدرناش نعمل الغرفة'))
   }
   const unreadNotifs = useUnreadNotifs(user.uid)
-  const [lastAt, setLastAt] = useState({})
-  const onLast = (id, t) => setLastAt((m) => (m[id] === t ? m : { ...m, [id]: t }))
+  const onLast = () => {}
   const here = useRoomsLive()
   const parties = useParties()
   const [partyOpen, setPartyOpen] = useState(false)
@@ -94,14 +90,10 @@ export default function Rooms() {
   const setSec = (x) => { setSecRaw(x); try { sessionStorage.setItem(SEC_KEY, x) } catch { /* مش مهم */ } }
   const nLive = (lives || []).length
 
-  let list = rooms || []
-  if (tab === 'members') list = list.filter((r) => r.owner)
-  else if (tab !== 'mine') list = list.filter((r) => !r.owner)
-  if (tab === 'active') list = [...list].sort((a, b) => (lastAt[b.id] || 0) - (lastAt[a.id] || 0))
-  // الغرف اللي فيها ناس دلوقتي فوق (الأكتر الأول)
-  if (tab === 'all' || tab === 'members') list = [...list].sort((a, b) => (here[b.id]?.n || 0) - (here[a.id]?.n || 0))
-  if (tab === 'mine') { const mine = profile.rooms || []; list = list.filter((r) => mine.includes(r.id)) }
-  if (q.trim()) list = list.filter((r) => r.name.includes(q.trim()))
+  // كل الغرف في قايمة واحدة: اللي فيها ناس دلوقتي فوق (الأكتر الأول)، وبعدين الرسمية، وبعدين غرف الأعضاء
+  const list = [...(rooms || [])].sort((a, b) => ((here[b.id]?.n || 0) - (here[a.id]?.n || 0)) || ((a.owner ? 1 : 0) - (b.owner ? 1 : 0)))
+  // ＋ غرفة جديدة: الأدمن بيعمل غرفة رسمية، والعضو بيعمل غرفته (أو يدخلها لو عاملها)
+  const openAddRoom = () => (iAdmin ? setNewOpen(true) : myRoom ? navigate(`/rooms/${myRoom.id}`) : setMyOpen(true))
 
   return (
     <main className="screen">
@@ -121,13 +113,11 @@ export default function Rooms() {
             </button>
           ))}
         </div>
-        {sec === 'chat' && <>
-          <SearchBox value={q} onChange={setQ} placeholder="ابحث عن غرفة" />
-          <div className="tabs-row">
-            <Tabs tabs={[['all', 'الكل'], ['active', 'الأكثر نشاطًا'], ['members', '🏠 غرف الأعضاء'], ['mine', 'غرفي']]} value={tab} onChange={setTab} />
-            {iAdmin && <button type="button" className="tab tab-add" onClick={() => setNewOpen(true)}>+ غرفة جديدة</button>}
+        {sec === 'chat' && !guest && (
+          <div className="room-add-row">
+            <button type="button" className="room-add" onClick={openAddRoom}>{!iAdmin && myRoom ? `🏠 غرفتي: ${myRoom.name}` : '＋ غرفة جديدة'}</button>
           </div>
-        </>}
+        )}
       </header>
 
       {myBan && <p className="ban-banner">حسابك اتحظر من الأدمن — تقدر تقرا بس</p>}
@@ -157,9 +147,7 @@ export default function Rooms() {
       {sec === 'chat' && <div className="kemet-bg list">
         <IosInstallCard />
         <PushPrompt showToast={showToast} />
-        {tab === 'all' && !q.trim() && <BannerCarousel />}
-        {tab === 'all' && !q.trim() && <KemetStrip showToast={showToast} />}
-        {tab === 'all' && !q.trim() && (partyBusy.length > 0 || nLive > 0) && (
+        {(partyBusy.length > 0 || nLive > 0) && (
           <button type="button" className="sec-hint" onClick={() => setSec(partyBusy.length ? 'party' : 'live')}>
             {partyBusy.length > 0 && <span>🎙 {ar(partyBusy.length)} {partyBusy.length === 1 ? 'حفلة شغالة' : 'حفلات شغالة'}</span>}
             {nLive > 0 && <span>🔴 {ar(nLive)} لايف</span>}
@@ -168,13 +156,9 @@ export default function Rooms() {
         )}
         {error && <p className="empty">مقدرناش نجيب الغرف. اتأكد من النت وجرب تاني.</p>}
         {!error && rooms === null && <p className="empty">بيحمّل الغرف...</p>}
-        {tab === 'members' && !guest && (myRoom
-          ? <Link to={`/rooms/${myRoom.id}`} className="card my-room-cta">🏠 ادخل غرفتك «{myRoom.name}» وادعي صحابك</Link>
-          : <button type="button" className="card my-room-cta" onClick={() => setMyOpen(true)}>🏠 اعمل غرفتك باسمك وادعي صحابك — انت مشرفها</button>)}
-        {tab === 'members' && guest && <p className="empty">سجّل حسابك علشان تعمل غرفتك 🏠</p>}
         {list.map((r) => <RoomCard key={r.id} room={r} onLast={onLast} here={here[r.id]} />)}
         {rooms && list.length === 0 && (
-          <p className="empty">{tab === 'members' && !q.trim() ? 'لسه محدش عمل غرفة — كن أول واحد!' : tab === 'mine' && !q.trim() ? 'لسه مادخلتش أي غرفة' : rooms.length ? 'مفيش غرف بالاسم ده' : 'مفيش غرف لسه'}</p>
+          <p className="empty">مفيش غرف لسه</p>
         )}
       </div>}
 

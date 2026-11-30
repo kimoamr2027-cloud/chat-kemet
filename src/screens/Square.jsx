@@ -2,6 +2,8 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import BottomNav from '../components/BottomNav.jsx'
+import KemetStrip from '../components/KemetStrip.jsx'
+import { BannerCarousel } from '../components/Party.jsx'
 import PostCard, { Face } from '../components/PostCard.jsx'
 import { Sheet, Tabs, useToast } from '../components/ui.jsx'
 import { useAuth, isGuest } from '../auth.jsx'
@@ -101,6 +103,8 @@ export default function Square() {
         <Tabs tabs={[['new', 'الجديد'], ['challenge', '🏆 تحدي الأسبوع']]} value={tab} onChange={setTab} />
       </header>
       <div className="kemet-bg list sq-list" onScroll={(e) => { const el = e.currentTarget; if (feed.more && el.scrollTop + el.clientHeight > el.scrollHeight - 600) feed.loadMore() }}>
+        {tab === 'new' && <BannerCarousel />}
+        {tab === 'new' && <KemetStrip showToast={showToast} />}
         {tab === 'challenge' ? <ChallengeCard c={c} onJoin={() => open('challenge')} />
           : c && <button type="button" className="ch-strip" onClick={() => setTab('challenge')}><span>{c.e}</span> تحدي الأسبوع: <b>{c.tag}</b> <i>شارك ›</i></button>}
         {tab === 'new' && (
