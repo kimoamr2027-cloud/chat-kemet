@@ -7,6 +7,7 @@ import { useAuth } from './auth.jsx'
 import { joinVoice, voiceAct, useVoiceRoom, seatOf, REACTS, THROWS, songUrl, musicAct } from './voice.js'
 import { tierOf, SUPPORT_TIERS } from './pk.js'
 import { logDiag } from './diag.js'
+import { setVoiceActive } from './sound.js'
 
 // الاتصال بالصوت (LiveKit) — بيتحمّل بس لما تدخل الغرفة
 export function useLiveVoice(roomId, me, onSys) {
@@ -138,6 +139,8 @@ export function VoiceProvider({ children }) {
   const [roomId, setRoomId] = useState(null)
   const [sys, setSys] = useState([])
   const lk = useLiveVoice(user ? roomId : null, user?.uid, (text) => setSys((s) => [...s.slice(-3), { id: Math.random(), text }]))
+  // وانت في الغرفة الصوتية: أصوات الشات (الإشعارات والدوسات) بتسكت علشان صوت الغرفة يفضل واضح
+  useEffect(() => { setVoiceActive(!!roomId); return () => setVoiceActive(false) }, [roomId])
   const music = useRoomMusic(lk.st.status === 'locked' ? null : roomId, lk)
   const { pathname } = useLocation()
   const cur = useRef(null)

@@ -6,6 +6,10 @@ let ctx
 // وإحنا بنسجّل فويس مانشغّلش أي صوت (علشان المايك والسماعة مايتخانقوش)
 let busy = false
 export const setAudioBusy = (b) => { busy = b }
+// 🎙 وانت في غرفة صوتية: أصوات الشات كلها بتسكت، ومابنلمسش الصوت مع كل دوسة
+// (على الآيفون كل دوسة كانت بتشغّل صوت فاضي وتفتح الصوت من الأول، فصوت الغرفة يتقطّع أو يوطى)
+let voiceOn = false
+export const setVoiceActive = (b) => { voiceOn = !!b }
 function getCtx() {
   try {
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)()
@@ -14,6 +18,7 @@ function getCtx() {
   } catch { return null }
 }
 function unlock() {
+  if (voiceOn) return
   const c = getCtx()
   if (!c) return
   try {
@@ -28,7 +33,7 @@ if (typeof window !== 'undefined' && isIOS()) ['touchend', 'pointerdown', 'keydo
 
 // نغمة: كل نوتة [تردد، بداية، مدة]
 function play(notes, { type = 'sine', vol = 0.16 } = {}) {
-  if (busy || document.visibilityState === 'hidden') return
+  if (busy || voiceOn || document.visibilityState === 'hidden') return
   const c = getCtx()
   if (!c) return
   if (c.state !== 'running') {
