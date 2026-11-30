@@ -33,6 +33,31 @@ export function useLiveVoice(roomId, me, onSys) {
   }
   const sysRef = useRef(onSys)
   sysRef.current = onSys
+  // 🔁 الصوت بيرجع يتوصّل لوحده (لما ترجع للشات، أو النت يرجع، أو الاتصال يقع) من غير «جرب تاني»
+  const stRef = useRef(st)
+  stRef.current = st
+  const retries = useRef(0)
+  const retryTimer = useRef(null)
+  const scheduleRetry = (ms) => {
+    clearTimeout(retryTimer.current)
+    if (retries.current >= 6) return // بعد ٦ مرات ورا بعض بنستنى العضو يرجع للشات أو يدوس «جرب تاني»
+    retries.current += 1
+    retryTimer.current = setTimeout(() => { if (document.visibilityState === 'visible') setKey((k) => k + 1) }, ms)
+  }
+  useEffect(() => {
+    if (!roomId) return
+    const back = () => {
+      if (document.visibilityState !== 'visible' || !navigator.onLine) return
+      const s = stRef.current.status
+      const r = roomRef.current
+      if (s === 'locked' || s === 'connecting') return
+      if (s === 'error' || s === 'off' || !r || r.state === 'disconnected') { retries.current = 0; clearTimeout(retryTimer.current); setKey((k) => k + 1) }
+    }
+    document.addEventListener('visibilitychange', back)
+    window.addEventListener('online', back)
+    window.addEventListener('pageshow', back)
+    return () => { document.removeEventListener('visibilitychange', back); window.removeEventListener('online', back); window.removeEventListener('pageshow', back); clearTimeout(retryTimer.current) }
+  }, [roomId])
 
   useEffect(() => {
     if (!roomId) { setSt((s) => ({ ...s, status: 'off', people: [], speakers: new Set(), mic: false, canPublish: false })); setChat([]); return }
@@ -94,16 +119,30 @@ export function useLiveVoice(roomId, me, onSys) {
           })
           .on(RoomEvent.Reconnecting, () => setSt((s) => ({ ...s, status: 'reconnecting' })))
           .on(RoomEvent.Reconnected, () => { setSt((s) => ({ ...s, status: 'on' })); refresh() })
-          .on(RoomEvent.Disconnected, () => { if (roomRef.current === room) setSt((s) => ({ ...s, status: 'off' })) })
+          .on(RoomEvent.Disconnected, () => {
+            if (roomRef.current !== room) return
+            setSt((s) => ({ ...s, status: 'off' }))
+            // الاتصال وقع (الموبايل نام، أو النت فصل): نرجع نتوصّل لوحدنا
+            scheduleRetry(1500)
+          })
         room.fly = fly
         await room.connect(j.url, j.token)
         if (dead) { room.disconnect(); return }
         setSt((s) => ({ ...s, status: 'on', royal: !!j.royal, staff: j.staff ?? !!j.royal }))
+        retries.current = 0
         refresh()
       } catch (e) {
         if (dead) return
         if (e?.status === 423) { setSt((s) => ({ ...s, status: 'locked', error: pinRef.current ? (e?.response?.message || 'الرقم السري غلط') : '' })); return }
         logDiag('voice.join', e, { status: e?.status })
+        // المتصفح مش بيدعم الصوت أصلًا: مفيش فايدة نعيد
+        const unsupported = /not.*supported|doesn't seem to be supported/i.test(String(e?.message || ''))
+        if (!unsupported && retries.current < 6) {
+          // نعيد لوحدنا (ونسيب رسالة «بيرجع يتصل») قبل ما نقول للعضو إن فيه مشكلة
+          setSt((s) => ({ ...s, status: 'reconnecting', error: '' }))
+          scheduleRetry(Math.min(8000, 1500 * (retries.current + 1)))
+          return
+        }
         setSt((s) => ({ ...s, status: 'error', error: e?.status === 503 ? 'الصوت لسه بيتجهّز على السيرفر، جرب كمان شوية' : 'مقدرناش نوصل للغرفة الصوتية، اتأكد من النت وجرب تاني' }))
       }
     })()
@@ -120,7 +159,7 @@ export function useLiveVoice(roomId, me, onSys) {
   const send = (obj) => room()?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(obj)), { reliable: true }).catch(() => {})
   return {
     st, chat, flies, hits, audioBox, skewRef,
-    reconnect: () => setKey((k) => k + 1),
+    reconnect: () => { retries.current = 0; setKey((k) => k + 1) },
     unlock: (pin) => { pinRef.current = pin; setKey((k) => k + 1) },
     startAudio: () => room()?.startAudio().then(() => setSt((s) => ({ ...s, canPlay: true }))).catch(() => {}),
     setMic: (on) => room()?.localParticipant.setMicrophoneEnabled(on).then(() => setSt((s) => ({ ...s, mic: on }))),
