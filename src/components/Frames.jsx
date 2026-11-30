@@ -15,7 +15,7 @@ export const FRAMES = [
   { id: 'horus', name: 'حورس الصقر', price: 14000 },
   { id: 'mask', name: 'قناع الفرعون', price: 15000 },
   { id: 'karnak', name: 'بوابة الكرنك', price: 16000 },
-].map((f) => ({ ...f, img: `${BASE}frames/${f.id}.webp?v=2` }))
+].map((f) => ({ ...f, img: `${BASE}frames/${f.id}.webp?v=3` }))
 export const FRAME_DAYS = 30
 export const frameInfo = (id) => FRAMES.find((f) => f.id === id) || null
 
