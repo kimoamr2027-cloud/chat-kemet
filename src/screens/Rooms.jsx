@@ -15,6 +15,7 @@ import VoiceCard from '../components/VoiceCard.jsx'
 import { Faces, PartyCard, OpenPartySheet } from '../components/Party.jsx'
 import { useRoomsLive, useParties } from '../party.js'
 import { useFollowedParties } from '../follow.js'
+import { SkinHero } from '../components/SkinArt.jsx'
 import { ar } from '../utils.js'
 import { useLives } from '../live.js'
 
@@ -139,6 +140,7 @@ export default function Rooms() {
         </div>
       )}
       {sec === 'chat' && <div className="kemet-bg list">
+        <SkinHero />
         <IosInstallCard />
         <PushPrompt showToast={showToast} />
         {(partyBusy.length > 0 || nLive > 0) && (

@@ -1,0 +1,25 @@
+// 🎨 صور الثيمات: الصورة الكبيرة بتاعة كل ثيم، والأيقونات الدهبي
+const BASE = import.meta.env.BASE_URL
+const ARTS = { sand: 'sand', white: 'white', pink: 'pink', blue: 'blue', purple: 'purple', green: 'green', black: 'black' }
+// مكان الوش في كل صورة (علشان البانر العريض يقص صح)
+const FOCUS = { sand: '30% 22%', white: '55% 30%', pink: '55% 30%', blue: '45% 24%', purple: '55% 28%', green: '45% 20%', black: '45% 22%' }
+export const currentSkin = () => (typeof document !== 'undefined' && document.documentElement.dataset.skin) || 'sand'
+export const goldIcon = (name) => `${BASE}icons/${name}.webp`
+
+export function GoldIcon({ name, size = 30, className = '' }) {
+  return <img className={`gold-ic ${className}`} src={goldIcon(name)} alt="" aria-hidden="true" width={size} height={size} loading="lazy" decoding="async" />
+}
+
+// البانر اللي فوق: صورة الثيم واسم الشات
+export function SkinHero({ title = 'شات كيمت', sub = 'Chat Kemet', height = 150, children }) {
+  const k = currentSkin()
+  const art = ARTS[k]
+  if (!art) return null
+  return (
+    <div className={`skin-hero skin-hero-${k}`} style={{ height }}>
+      <img src={`${BASE}skins/${art}.webp`} alt="" aria-hidden="true" style={{ objectPosition: FOCUS[k] }} />
+      <span className="skin-hero-t"><b>{title}</b><small>{sub}</small></span>
+      {children}
+    </div>
+  )
+}

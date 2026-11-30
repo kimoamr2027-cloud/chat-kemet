@@ -21,6 +21,7 @@ import { FollowListSheet } from '../components/Follow.jsx'
 import { FirstTasks } from '../components/Newcomers.jsx'
 import { InviteCard } from '../components/Invite.jsx'
 import { Sheet } from '../components/ui.jsx'
+import { GoldIcon, SkinHero } from '../components/SkinArt.jsx'
 
 export default function Me() {
   const { user, profile, roles } = useAuth()
@@ -50,18 +51,19 @@ export default function Me() {
     navigate('/rooms')
   }
   const tiles = [
-    ['🏪', 'المتجر', () => openWallet('frame')],
-    ['🎒', 'حقيبتي', () => openWallet('bag')],
-    ['🆔', 'ID مميز', () => openWallet('id')],
-    ['💬', 'الفقاعات', () => openWallet('bub')],
-    ['🎯', 'مهامي', () => setSheet('tasks')],
-    ['🏆', 'لوحة الشرف', () => navigate('/honor')],
-    [tribe ? tribe.icon : '🏺', tribe ? tribe.name : 'القبايل', () => navigate('/tribes')],
-    ['🎉', myParty ? 'حفلتي' : 'افتح حفلة', goParty],
+    ['shop', 'المتجر', () => openWallet('frame')],
+    ['bag', 'حقيبتي', () => openWallet('bag')],
+    ['crown', 'ID مميز', () => openWallet('id')],
+    ['rooms', 'الفقاعات', () => openWallet('bub')],
+    ['calendar', 'مهامي', () => setSheet('tasks')],
+    ['podium', 'لوحة الشرف', () => navigate('/honor')],
+    ['members', tribe ? tribe.name : 'القبايل', () => navigate('/tribes')],
+    ['live', myParty ? 'حفلتي' : 'افتح حفلة', goParty],
   ]
   return (
     <main className="screen">
       <div className="scroll me-page">
+        <SkinHero title="أنا في كيمت" sub="كل حاجة تخصك هنا" height={120} />
         <section className="me-head">
           <Link to="/profile" className="me-edit" aria-label="تعديل بياناتي">✏️</Link>
           <Link to={`/u/${user.uid}`} className="me-face" aria-label="بروفايلي زي ما الناس شايفاه">
@@ -100,7 +102,7 @@ export default function Me() {
 
         <section className="me-grid">
           {tiles.map(([ic, label, go]) => (
-            <button key={label} type="button" className="me-tile" onClick={go}><span>{ic}</span><small>{label}</small></button>
+            <button key={label} type="button" className="me-tile" onClick={go}><span><GoldIcon name={ic} size={40} /></span><small>{label}</small></button>
           ))}
         </section>
 

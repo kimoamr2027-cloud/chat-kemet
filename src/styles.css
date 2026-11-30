@@ -2705,3 +2705,15 @@ html { touch-action: manipulation; }
 :root[data-theme='dark'] .me-love-empty > i:not(:nth-child(2)) { background: rgba(255, 255, 255, .08); border-color: rgba(230, 182, 196, .5); }
 :root[data-theme='dark'] .me-chip { background: rgba(255, 255, 255, .12); color: var(--text); }
 :root[data-theme='dark'] .sec-hint { background: var(--card); border-color: var(--gold-line, var(--line)); color: var(--text); }
+
+/* 🎨 صور الثيمات والأيقونات الدهبي */
+.gold-ic { display: block; object-fit: contain; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .25)); }
+.nav-item .gold-ic { opacity: .5; filter: grayscale(.35) drop-shadow(0 1px 1px rgba(0, 0, 0, .2)); transition: opacity .15s, transform .15s; }
+.nav-on .gold-ic { opacity: 1; filter: drop-shadow(0 0 6px rgba(233, 178, 58, .65)); transform: scale(1.08); }
+.me-tile span { width: 52px !important; height: 52px !important; }
+.skin-hero { position: relative; flex: none; border-radius: 20px; overflow: hidden; border: 1.5px solid var(--gold-line, #E2B860); box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
+.skin-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.skin-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .68) 0%, rgba(0, 0, 0, .2) 50%, rgba(0, 0, 0, 0) 75%); }
+.skin-hero-t { position: absolute; z-index: 1; top: 50%; left: 16px; align-items: flex-start; transform: translateY(-50%); display: flex; flex-direction: column; color: #fff; text-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
+.skin-hero-t b { font-size: 25px; font-weight: 900; color: #F7DC8C; line-height: 1.2; }
+.skin-hero-t small { font-size: 13px; font-weight: 700; opacity: .95; letter-spacing: .5px; }
