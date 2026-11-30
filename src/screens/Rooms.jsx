@@ -56,7 +56,6 @@ export default function Rooms() {
   const navigate = useNavigate()
   const guest = isGuest(user, profile)
   // غرفتي (غرف الأعضاء)
-  const myRoom = (rooms || []).find((r) => r.owner === user.uid)
   const [myOpen, setMyOpen] = useState(false)
   const [myName, setMyName] = useState('')
   const [myBusy, setMyBusy] = useState(false)
@@ -90,10 +89,8 @@ export default function Rooms() {
   const setSec = (x) => { setSecRaw(x); try { sessionStorage.setItem(SEC_KEY, x) } catch { /* مش مهم */ } }
   const nLive = (lives || []).length
 
-  // كل الغرف في قايمة واحدة: اللي فيها ناس دلوقتي فوق (الأكتر الأول)، وبعدين الرسمية، وبعدين غرف الأعضاء
-  const list = [...(rooms || [])].sort((a, b) => ((here[b.id]?.n || 0) - (here[a.id]?.n || 0)) || ((a.owner ? 1 : 0) - (b.owner ? 1 : 0)))
-  // ＋ غرفة جديدة: الأدمن بيعمل غرفة رسمية، والعضو بيعمل غرفته (أو يدخلها لو عاملها)
-  const openAddRoom = () => (iAdmin ? setNewOpen(true) : myRoom ? navigate(`/rooms/${myRoom.id}`) : setMyOpen(true))
+  // الغرف الرسمية بس (غرف الأعضاء اتلغت من القايمة): اللي فيها ناس دلوقتي فوق
+  const list = (rooms || []).filter((r) => !r.owner).sort((a, b) => (here[b.id]?.n || 0) - (here[a.id]?.n || 0))
 
   return (
     <main className="screen">
@@ -113,9 +110,9 @@ export default function Rooms() {
             </button>
           ))}
         </div>
-        {sec === 'chat' && !guest && (
+        {sec === 'chat' && iAdmin && (
           <div className="room-add-row">
-            <button type="button" className="room-add" onClick={openAddRoom}>{!iAdmin && myRoom ? `🏠 غرفتي: ${myRoom.name}` : '＋ غرفة جديدة'}</button>
+            <button type="button" className="room-add" onClick={() => setNewOpen(true)}>＋ غرفة جديدة</button>
           </div>
         )}
       </header>
