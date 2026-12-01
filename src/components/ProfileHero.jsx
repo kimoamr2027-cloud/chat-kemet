@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react'
 import { pb } from '../pb/client.js'
 import { useWeekTop, WeekChip } from '../weektop.jsx'
 import { SongButton } from './ProfileSong.jsx'
+import { LvChip } from '../levels.jsx'
 
 export function ProfileHero({ uid, person, top, chips, extra, badge, stats, mine, onFace, online, showToast, size = 112, className = '' }) {
   const name = person?.name || '...'
@@ -25,6 +26,7 @@ export function ProfileHero({ uid, person, top, chips, extra, badge, stats, mine
         <IdChip num={person?.num} vip={person?.numVip} onCopied={() => showToast?.('📋 اتنسخ الرقم')} />
         <div className="me-chips">
           {person?.gender && <span className="me-chip">{person.gender === 'female' ? '♀ أنثى' : '♂ ذكر'}</span>}
+          {!mine && <LvChip uid={uid} always />}
           {wtop?.uid === uid && <WeekChip />}
           {chips}
         </div>

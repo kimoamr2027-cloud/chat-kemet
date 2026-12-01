@@ -77,3 +77,23 @@ routerAdd("GET", "/api/kemet/rooms/weektop", (e) => {
   $app.store().set("roomsweektop", { at: Date.now(), v })
   return e.json(200, v)
 }, $apis.requireAuth("users"))
+
+// ⭐ رسالة في غرفة دردشة = نقطة مستوى
+onRecordAfterCreateSuccess((e) => {
+  try { require(`${__hooks}/levellib.js`).add(e.app, e.record.getString("uid"), 1, true) } catch (_) {}
+  e.next()
+}, "messages")
+
+// ⭐ مستويات مجموعة أعضاء مرة واحدة: ?ids=a,b,c → { uid: xp }
+routerAdd("GET", "/api/kemet/levels", (e) => {
+  const ids = String(e.request.url.query().get("ids") || "").split(",").map((x) => x.trim()).filter((x) => /^[A-Za-z0-9_-]{1,64}$/.test(x)).slice(0, 100)
+  const out = {}
+  if (!ids.length) return e.json(200, out)
+  const ph = ids.map((_, i) => "{:i" + i + "}").join(",")
+  const params = {}
+  ids.forEach((x, i) => { params["i" + i] = x })
+  const rows = arrayOf(new DynamicModel({ id: "", xp: 0 }))
+  e.app.db().newQuery("SELECT id, xp FROM levels WHERE id IN (" + ph + ")").bind(params).all(rows)
+  for (const r of rows) out[r.id] = r.xp
+  return e.json(200, out)
+}, $apis.requireAuth("users"))

@@ -3178,3 +3178,27 @@ html { touch-action: manipulation; }
 /* 🎁 لنفسي */
 .gs-self { opacity: .9; }
 .gs-self > span::after { content: '🎁'; position: absolute; top: -4px; inset-inline-start: -4px; font-size: 13px; }
+
+/* ⭐ مستوى العضو */
+.lv-chip { display: inline-flex; align-items: center; margin-inline-start: 4px; padding: 0 6px; height: 17px; border-radius: 6px; font-size: 10px; font-weight: 900; letter-spacing: .2px; white-space: nowrap; vertical-align: middle; color: #fff; direction: ltr; }
+.lv-t1 { background: linear-gradient(135deg, #C8803F, #8A4F1E); }
+.lv-t2 { background: linear-gradient(135deg, #DDE3EA, #8A929E); color: #2B2F36; }
+.lv-t3 { background: linear-gradient(135deg, #FFF1B8, #E9B23A 50%, #B07A12); color: #3B2A10; }
+.lv-t4 { background: linear-gradient(135deg, #C77DFF, #6A1FB0); box-shadow: 0 0 6px rgba(199, 125, 255, .6); }
+.lv-t5 { background: linear-gradient(135deg, #FF5F6D, #B3261E 50%, #FFC371); box-shadow: 0 0 8px rgba(255, 95, 109, .7); }
+.me-chips .lv-chip { height: 22px; font-size: 11.5px; padding: 0 8px; border-radius: 10px; margin: 0; }
+.lv-bar { display: flex; align-items: center; gap: 6px; width: 100%; max-width: 230px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.lv-bar .lv-chip { margin: 0; flex: none; }
+.lv-track { flex: 1; height: 7px; border-radius: 999px; background: rgba(255, 255, 255, .14); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(212, 162, 60, .4); }
+:root[data-skin='sand'] .lv-track, :root[data-skin='white'] .lv-track, :root[data-skin='pink'] .lv-track { background: rgba(0, 0, 0, .08); }
+.lv-track i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #E9B23A, #FFE08A); }
+.lv-bar small { font-size: 10px; color: var(--sub); white-space: nowrap; }
+.lv-bar em { font-style: normal; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 900; border: 1px solid var(--sub); color: var(--sub); flex: none; }
+.lv-how { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lv-how li { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
+.lv-how li span { width: 26px; text-align: center; font-size: 18px; }
+.lv-how li b { margin-inline-start: auto; color: #2ECC71; }
+.lv-how li small { color: var(--sub); font-size: 11.5px; padding-inline-start: 34px; }
+.lv-tiers { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; padding: 6px 0 4px; }
+.lv-tiers .lv-chip { height: 24px; font-size: 11.5px; padding: 0 10px; margin: 0; }
+.lv-tier { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; padding: 2px 8px 2px 2px; border-radius: 999px; background: rgba(255, 255, 255, .06); }

@@ -228,6 +228,8 @@ cronAdd("kemetVoiceSweep", "* * * * *", () => {
     const g = require(`${__hooks}/gamelib.js`)
     const today = g.dayNum()
     for (const uid of here) {
+      // ⭐ دقيقة في الغرفة الصوتية = نقطة
+      try { require(`${__hooks}/levellib.js`).add($app, uid, 1, true) } catch (_) {}
       try {
         $app.runInTransaction((tx) => {
           const w = g.wallet(tx, uid)
@@ -306,6 +308,12 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
     const K = require(`${__hooks}/pklib.js`)
     const sid = anon ? "anon" : me.id
     if (!self && !K.addPoints(e.app, room, to, sid, fromName, price)) K.addLivePoints(e.app, room, to, sid, fromName, price)
+  } catch (_) {}
+  // ⭐ نقط المستوى: اللي بعت (كل ١٠ كوينز = ١) واللي استلم (كل ٢٠ = ١) — الأدمن رصيده مفتوح فمش بيتحسبله
+  try {
+    const L = require(`${__hooks}/levellib.js`)
+    if (!admin) L.add(e.app, me.id, price / 10, false)
+    if (!self) L.add(e.app, to, price / 20, false)
   } catch (_) {}
   // 🎯 أمنية الغرفة
   let wish = null
