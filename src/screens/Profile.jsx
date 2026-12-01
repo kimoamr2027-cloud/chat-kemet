@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SongEditor } from '../components/ProfileSong.jsx'
 import { Link, useNavigate } from 'react-router-dom'
 import { Back, Gear, User, Camera, Image, Close } from '../components/Icons.jsx'
 import { useToast, IdChip } from '../components/ui.jsx'
@@ -140,6 +141,8 @@ export default function Profile() {
           </div>
         </div>
         )}
+
+        {!guest && <SongEditor uid={user.uid} showToast={showToast} />}
 
         <div className="field">
           <div className="row-line">

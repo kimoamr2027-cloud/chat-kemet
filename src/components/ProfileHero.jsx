@@ -11,8 +11,9 @@ import { ar } from '../utils.js'
 import { useEffect, useState } from 'react'
 import { pb } from '../pb/client.js'
 import { useWeekTop, WeekChip } from '../weektop.jsx'
+import { SongButton } from './ProfileSong.jsx'
 
-export function ProfileHero({ uid, person, top, chips, extra, badge, stats, onFace, online, showToast, size = 112, className = '' }) {
+export function ProfileHero({ uid, person, top, chips, extra, badge, stats, mine, onFace, online, showToast, size = 112, className = '' }) {
   const name = person?.name || '...'
   const frame = frameInfo(frameOf(usePerks(), uid))
   const wtop = useWeekTop()
@@ -28,6 +29,7 @@ export function ProfileHero({ uid, person, top, chips, extra, badge, stats, onFa
           {chips}
         </div>
         {extra}
+        <SongButton uid={uid} mine={mine} />
       </div>
       <button type="button" className="me-face" onClick={onFace} aria-label="الصورة">
         <Avatar text={name.charAt(0)} c={colorIndex(uid)} size={size} round src={person?.avatar} uid={uid} />

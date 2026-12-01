@@ -85,9 +85,13 @@ function canEnter(app, uid, rec) {
   if (isRoyal(app, uid, rec)) return true
   return !!(lib.readJSON(rec, "passed") || {})[uid]
 }
+// ⛔ ممنوع من الروم دي؟
+function isBanned(rec, uid) {
+  return (lib.readJSON(rec, "banned") || []).some((x) => x.uid === uid)
+}
 function save(app, v) {
   v.rec.set("seats", v.seats); v.rec.set("muted", v.muted); v.rec.set("hands", v.hands)
   app.save(v.rec)
 }
 
-module.exports = { secret, publicUrl, isRoyal, isStaff, roomMods, pinHash, canEnter, token, call, setPublish, participants, readRoom, seatOf, clearSeat, save }
+module.exports = { isBanned, secret, publicUrl, isRoyal, isStaff, roomMods, pinHash, canEnter, token, call, setPublish, participants, readRoom, seatOf, clearSeat, save }

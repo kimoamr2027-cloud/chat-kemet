@@ -368,6 +368,19 @@ function VoiceRoomInner() {
   const ring = v?.seats.ring || []
   const speaking = (uid) => st.speakers.has(uid)
 
+  // ⛔ ممنوع من الروم دي
+  if (st.status === 'banned') {
+    return (
+      <main className="screen voice-screen">
+        <div className="v-lockbox">
+          <span className="v-lockic">⛔</span>
+          <h2>{st.error}</h2>
+          <p className="game-hint">تقدر تدخل أي روم تانية عادي</p>
+          <button type="button" className="v-btn-gold" onClick={leave}>ارجع للغرف</button>
+        </div>
+      </main>
+    )
+  }
   // 🔒 الغرفة مقفولة ومحتاج الرقم السري
   if (st.status === 'locked') {
     return (
@@ -555,6 +568,19 @@ function VoiceRoomInner() {
               )}
             </>
           )}
+          {canAppoint && (v?.banned || []).length > 0 && (
+            <>
+              <p className="rename-lbl">⛔ الممنوعين من الروم <small>({ar(v.banned.length)})</small></p>
+              <div className="v-mods">
+                {v.banned.map((m) => (
+                  <div key={m.uid} className="v-mod">
+                    <Face uid={m.uid} name={m.name} size={34} /><b>{m.name}</b>
+                    <button type="button" className="v-unban" onClick={() => act('ban', { uid: m.uid, on: false }, `✅ ${m.name} يقدر يدخل تاني`)}>فك المنع</button>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
           {v?.owner && <>
           <p className="rename-lbl">🎴 صورة الغلاف <small>(بتظهر في قايمة الحفلات)</small></p>
           <div className="v-bgrow">
@@ -680,6 +706,9 @@ function VoiceRoomInner() {
                     <button key={m} type="button" className="pill-btn pill-gold" onClick={() => { pkAct(id, { action: 'invite', to: sheet.uid, mins: m }).then(() => showToast(`⚔️ بعتنا التحدي لـ ${sheet.name}`)).catch((er) => showToast(er?.response?.message || 'حصلت مشكلة')); setSheet(null) }}>⚔️ تحداه {ar(m)} د</button>
                   ))}
                 </div>
+              )}
+              {canAppoint && sheet.uid !== v?.owner && !isAdminUid(roles, sheet.uid) && (
+                <button type="button" className="menu-item danger" onClick={() => { if (window.confirm(`تمنع ${sheet.name} من الروم دي؟ هيطلع ومش هيقدر يدخلها تاني`)) { act('ban', { uid: sheet.uid, on: true }, `⛔ ${sheet.name} اتمنع من الروم`); setSheet(null) } }}>⛔ امنعه من الروم دي</button>
               )}
               {canAppoint && sheet.uid !== v?.owner && (isRoomMod(sheet.uid)
                 ? <button type="button" className="menu-item" onClick={() => { act('mod', { uid: sheet.uid, on: false }, `${sheet.name} مبقاش مشرف`); setSheet(null) }}>🛡 شيل الإشراف</button>
