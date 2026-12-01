@@ -14,8 +14,10 @@ function subSkin(cb) {
 }
 export const useSkin = () => useSyncExternalStore(subSkin, currentSkin, () => 'sand')
 // الثيمات اللي ليها أيقونات خاصة بيها (والباقي بياخد الدهبي العادي)
-const SKIN_ICONS = new Set(['sand', 'white'])
-export const goldIcon = (name, skin) => `${BASE}icons/${SKIN_ICONS.has(skin) ? `${skin}-` : ''}${name}.webp`
+const SKIN_ICONS = new Set(['sand', 'white', 'pink', 'blue'])
+const SKIN_NAV = new Set(['sand', 'white', 'pink'])
+const hasSet = (name, skin) => (name.startsWith('nav-') ? SKIN_NAV : SKIN_ICONS).has(skin)
+export const goldIcon = (name, skin) => `${BASE}icons/${hasSet(name, skin) ? `${skin}-` : ''}${name}.webp`
 
 export function GoldIcon({ name, size = 30, className = '' }) {
   const skin = useSkin()
