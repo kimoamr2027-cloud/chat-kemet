@@ -134,6 +134,8 @@ export function useLiveVoice(roomId, me, onSys) {
       } catch (e) {
         if (dead) return
         if (e?.status === 423) { setSt((s) => ({ ...s, status: 'locked', error: pinRef.current ? (e?.response?.message || 'الرقم السري غلط') : '' })); return }
+        // ⛔ صاحب الروم مانعه: مفيش إعادة
+        if (e?.status === 403 && e?.response?.code === 'banned') { setSt((s) => ({ ...s, status: 'banned', error: e?.response?.message || 'صاحب الروم مانعك من الدخول ⛔' })); return }
         logDiag('voice.join', e, { status: e?.status })
         // المتصفح مش بيدعم الصوت أصلًا: مفيش فايدة نعيد
         const unsupported = /not.*supported|doesn't seem to be supported/i.test(String(e?.message || ''))

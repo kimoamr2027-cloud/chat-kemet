@@ -3088,3 +3088,29 @@ html { touch-action: manipulation; }
 .me-meter-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #FF6FA3, #FFB347, #FFE08A); box-shadow: 0 0 8px rgba(255, 111, 163, .7); transition: width .6s; }
 .me-meter-sub { font-size: 10px; color: #E9D7F0; }
 .me-cp { border-bottom: 0 !important; padding-bottom: 2px !important; }
+
+/* 🎵 أغنية البروفايل */
+.psong { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 4px 12px 4px 4px; border-radius: 999px; border: 1.4px solid #D4A23C; background: rgba(0, 0, 0, .18); color: inherit; font: inherit; cursor: pointer; }
+.psong i { --p: 0%; width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 900; color: #3B2A10; background: conic-gradient(#FFF1B8 var(--p), #E9B23A var(--p)); box-shadow: 0 0 0 2px rgba(233, 178, 58, .35); }
+.psong.on i { animation: psong-pulse 1.2s ease-in-out infinite; }
+@keyframes psong-pulse { 50% { box-shadow: 0 0 0 5px rgba(233, 178, 58, .25); } }
+.psong span { display: flex; flex-direction: column; min-width: 0; text-align: start; line-height: 1.2; }
+.psong small { font-size: 10px; color: var(--sub); font-weight: 800; }
+.psong b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+.psong-ed .psong-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.psong-ed .psong-row b { flex: 1; min-width: 0; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.psong-start { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; font-size: 12.5px; font-weight: 800; }
+.psong-start input { width: 100%; accent-color: #E9B23A; }
+.psong-change { display: inline-flex; margin-top: 8px; cursor: pointer; }
+.psong-add { width: 100%; min-height: 54px; }
+/* ⛔ فك المنع */
+.v-mod .v-unban { border-color: #2ECC71; color: #2ECC71; }
+/* 🏆 أنشط الرومات الأسبوع */
+.week-rooms { margin: 0 0 10px; padding: 10px 10px 12px; border-radius: 16px; border: 1.6px solid transparent; background: linear-gradient(160deg, #4A1238, #24102E 60%, #1A0F24) padding-box, var(--gold-grad, linear-gradient(135deg, #F7DC8C, #B07A12)) border-box; color: #fff; }
+.week-rooms h3 { margin: 0 0 8px; font-size: 13.5px; color: #F7DC8C; text-align: center; }
+.week-rooms > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.week-room { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; background: rgba(255, 255, 255, .06); color: inherit; text-decoration: none; min-width: 0; }
+.week-room i { font-style: normal; font-size: 22px; }
+.week-room-1 { background: rgba(233, 178, 58, .16); box-shadow: inset 0 0 0 1.4px #E9B23A; }
+.week-room b { font-size: 12px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.week-room small { font-size: 10.5px; color: #E9D7F0; }

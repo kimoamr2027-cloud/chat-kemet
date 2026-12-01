@@ -13,6 +13,8 @@ routerAdd("POST", "/api/kemet/voice/join", (e) => {
   if (!vl.secret() || !vl.publicUrl()) return e.json(503, { message: "الصوت لسه بيتجهّز على السيرفر" })
   const b = e.requestInfo().body || {}
   const v = vl.readRoom(e.app, b.room)
+  // ⛔ صاحب الروم مانعه من الروم دي
+  if (vl.isBanned(v.rec, me.id) && !vl.isStaff(e.app, me.id, v.rec)) return e.json(403, { message: "صاحب الروم مانعك من الدخول ⛔", code: "banned" })
   // 🔒 الغرفة مقفولة برقم سري
   if (!vl.canEnter(e.app, me.id, v.rec)) {
     const pin = String(b.pin || "").trim()
@@ -61,6 +63,7 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
   const after = [] // [uid, canPublish] نبلّغ بيه LiveKit بعد الحفظ
 
   if ((action === "sit" || action === "hand") && !vl.canEnter(e.app, me.id, v.rec)) lib.forbid("الغرفة مقفولة برقم سري 🔒")
+  if ((action === "sit" || action === "hand") && vl.isBanned(v.rec, me.id) && !royal) lib.forbid("صاحب الروم مانعك من الروم دي ⛔")
   if (action === "sit") {
     // اقعد على كرسي: أي عضو يقعد على كرسي فاضي في الدايرة على طول (مجلس العرش للأدمن والمشرفين بس)
     const side = b.side === "center" ? "center" : "ring"
@@ -160,6 +163,25 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
       const t = String(b.text || "").trim().slice(0, 200)
       if (t && !lib.clean(e.app, t)) lib.fail("فيها كلمة ممنوعة")
       v.rec.set(action === "welcome" ? "welcome" : "pinned", t)
+    } else if (action === "ban") {
+      // ⛔ منع حد من الروم دي بس (الأدمن أو صاحب الروم)
+      if (!iBoss) lib.forbid("صاحب الروم بس اللي يمنع حد")
+      if (!target || target === owner || target === me.id) lib.fail("حركة غلط")
+      if (lib.isAdmin(e.app, target)) lib.forbid("مش هتقدر تمنع الأدمن")
+      let list = (lib.readJSON(v.rec, "banned") || []).filter((x) => x.uid !== target)
+      if (b.on) {
+        if (list.length >= 200) lib.fail("القايمة مليانة (٢٠٠)")
+        let tname = ""
+        try { tname = e.app.findRecordById("users", target).getString("name") } catch (_) { lib.fail("العضو مش موجود") }
+        list.push({ uid: target, name: tname, at: Date.now() })
+        // ينزل من الكرسي، ويتشال من المشرفين، ويطلع من الصوت
+        vl.clearSeat(v.seats, target)
+        delete v.hands[target]
+        v.rec.set("mods", vl.roomMods(v.rec).filter((m) => m.uid !== target))
+        after.push([target, false])
+        try { vl.call("RemoveParticipant", { room, identity: target }) } catch (_) {}
+      }
+      v.rec.set("banned", list)
     } else if (action === "chatlock") {
       // 🔒 قفل الشات: الأعضاء مايكتبوش، والمشرفين بس
       v.rec.set("chatLock", !!b.on)

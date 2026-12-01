@@ -134,7 +134,7 @@ export default function UserProfile() {
       </header>
 
       <div className="scroll profile-page me-page prof-v2">
-        <ProfileHero uid={uid} person={person} showToast={showToast} online={online}
+        <ProfileHero mine={me} uid={uid} person={person} showToast={showToast} online={online}
           badge={admin ? '👑 ' : ''}
           chips={<>{person?.age > 0 && <span className="me-chip">{ar(person.age)} سنة</span>}{person?.city && <span className="me-chip">📍 {person.city}</span>}</>}
           top={me

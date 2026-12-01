@@ -33,3 +33,47 @@ routerAdd("GET", "/api/kemet/couple/meter", (e) => {
   const from = COUPLE_LEVELS[lv][0]
   return e.json(200, { n, level: lv + 1, name: COUPLE_LEVELS[lv][1], next: next ? next[0] : 0, nextName: next ? next[1] : "", pct: next ? Math.min(100, Math.round(((n - from) / (next[0] - from)) * 100)) : 100 })
 }, $apis.requireAuth("users"))
+
+// 🎵 أغنية البروفايل: العضو يحمّل أغنية، واللي بيزور بروفايله يسمع منها ١٥ ثانية (من الثانية اللي هو اختارها)
+routerAdd("POST", "/api/kemet/profile/song", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const me = e.auth
+  if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
+  if (me.getBool("guest")) lib.forbid("سجّل حسابك الأول")
+  const b = e.requestInfo().body || {}
+  let files = []
+  try { files = e.findUploadedFiles("file") || [] } catch (_) { files = [] }
+  let r = null
+  try { r = e.app.findRecordById("psongs", me.id) } catch (_) {}
+  if (!r) {
+    if (!files.length) lib.fail("اختار أغنية")
+    r = new Record(e.app.findCollectionByNameOrId("psongs"))
+    r.set("id", me.id)
+  }
+  if (files.length) {
+    let title = String(b.title || "").replace(/\.[a-z0-9]{2,4}$/i, "").replace(/[_]+/g, " ").trim().slice(0, 80) || "أغنيتي"
+    if (!lib.clean(e.app, title)) title = "أغنيتي"
+    r.set("title", title)
+    r.set("file", files[0])
+  }
+  r.set("start", Math.max(0, Math.min(1200, parseInt(b.start, 10) || 0)))
+  e.app.save(r)
+  return e.json(200, { ok: true })
+}, $apis.requireAuth("users"))
+routerAdd("POST", "/api/kemet/profile/song/delete", (e) => {
+  try { e.app.delete(e.app.findRecordById("psongs", e.auth.id)) } catch (_) {}
+  return e.json(200, { ok: true })
+}, $apis.requireAuth("users"))
+
+// 🏆 أنشط الرومات الأسبوع ده (بالهدايا اللي اتبعتت فيها)
+routerAdd("GET", "/api/kemet/rooms/weektop", (e) => {
+  const cached = $app.store().get("roomsweektop")
+  if (cached && Date.now() - cached.at < 10 * 60000) return e.json(200, cached.v)
+  const ws = require(`${__hooks}/starlib.js`).weekStart()
+  const rows = arrayOf(new DynamicModel({ id: "", name: "", n: 0 }))
+  e.app.db().newQuery("SELECT g.room AS id, MAX(v.name) AS name, SUM(g.price) AS n FROM gifts g JOIN voice v ON v.id = g.room WHERE g.created >= {:w} GROUP BY g.room ORDER BY n DESC LIMIT 3")
+    .bind({ w: new Date(ws).toISOString().replace("T", " ") }).all(rows)
+  const v = rows.filter((r) => r.n > 0).map((r, i) => ({ id: r.id, name: r.name, n: r.n, rank: i + 1 }))
+  $app.store().set("roomsweektop", { at: Date.now(), v })
+  return e.json(200, v)
+}, $apis.requireAuth("users"))

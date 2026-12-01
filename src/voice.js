@@ -11,7 +11,7 @@ export const THROWS_DAY = 30
 const toVoice = (r) => ({
   id: r.id, name: r.name, topic: r.topic || '', here: r.here || 0, owner: r.owner || '', ownerName: r.ownerName || '',
   seats: r.seats || { center: [null, null, null], ring: [], locked: [] },
-  muted: r.muted || {}, hands: r.hands || {}, mods: Array.isArray(r.mods) ? r.mods : [], chatLock: !!r.chatLock, welcome: r.welcome || '', pinned: r.pinned || '',
+  muted: r.muted || {}, hands: r.hands || {}, mods: Array.isArray(r.mods) ? r.mods : [], chatLock: !!r.chatLock, welcome: r.welcome || '', pinned: r.pinned || '', banned: Array.isArray(r.banned) ? r.banned : [],
   cover: r.cover ? pb.files.getURL(r, r.cover, { thumb: '160x160' }) : '', coverBy: String(r.coverBy || '').split(' · ')[0],
   music: r.music && r.music.song ? r.music : null, locked: !!r.locked, bg: r.bg ? pb.files.getURL(r, r.bg) : '', bgBy: String(r.bgBy || '').split(' · ')[0],
 })

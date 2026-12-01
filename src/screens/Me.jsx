@@ -58,7 +58,7 @@ export default function Me() {
   return (
     <main className="screen">
       <div className="scroll me-page">
-        <ProfileHero uid={user.uid} person={profile} showToast={showToast} onFace={() => navigate(`/u/${user.uid}`)}
+        <ProfileHero mine uid={user.uid} person={profile} showToast={showToast} onFace={() => navigate(`/u/${user.uid}`)}
           badge={admin ? '👑 ' : ''}
           top={<>
             <Link to="/settings" className="me-set" aria-label="الإعدادات"><span>⚙️</span>الإعدادات</Link>
