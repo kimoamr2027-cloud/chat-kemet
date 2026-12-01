@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { recordVisit, useFriends, friendState, friendAct } from '../social.js'
 import { isBot } from '../bots.js'
-import { SupPodium } from '../components/Supporters.jsx'
+import { ProfileHero, CoupleDuo } from '../components/ProfileHero.jsx'
 import { giftOf } from '../gifts.js'
 import { pb } from '../pb/client.js'
 import { Sheet } from '../components/ui.jsx'
 import { setLiveBan } from '../live.js'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Back, Chat, User } from '../components/Icons.jsx'
-import { Avatar, UserName, useToast, IdChip } from '../components/ui.jsx'
+import { useToast } from '../components/ui.jsx'
 import { useFollowStats, followUser } from '../follow.js'
 import { FollowListSheet } from '../components/Follow.jsx'
 import { useAuth } from '../auth.jsx'
@@ -16,13 +16,13 @@ import { useUser } from '../dm.js'
 import { usePhotos } from '../media.js'
 import { useUserPresence } from '../presence.js'
 import { ago } from '../notifs.js'
-import { useRooms, colorIndex } from '../rooms.js'
+import { useRooms } from '../rooms.js'
 import { isAdminUid, appBan, appUnban, useAdminList } from '../roles.js'
 import { useVip, grantVip, VIP_LEVELS, vipVars } from '../vip.js'
 import { ar } from '../utils.js'
 import { createTable, inviteDM } from '../ludo.js'
 import { GiftButton } from '../components/Coins.jsx'
-import { CoupleLine, RingButton } from '../components/Perks.jsx'
+import { RingButton } from '../components/Perks.jsx'
 import { useQuizTitles, titleOf, nextTitle } from '../titles.js'
 
 // بروفايل أي عضو
@@ -101,6 +101,8 @@ export default function UserProfile() {
     setFolBusy(false)
   }
   const { t: quizPts } = useQuizTitles()
+  const [gifts, setGifts] = useState(null)
+  useEffect(() => { pb.send(`/api/kemet/giftwall?uid=${encodeURIComponent(uid)}`, { method: 'GET', requestKey: null }).then((l) => setGifts((l || []).reduce((a, x) => a + x.n, 0))).catch(() => setGifts(0)) }, [uid])
 
   const back = () => (window.history.length > 1 ? navigate(-1) : navigate('/rooms'))
 
@@ -120,9 +122,6 @@ export default function UserProfile() {
   const pts = quizPts[uid] || 0
   const myTitle = titleOf(pts)
   const next = nextTitle(pts)
-  const details = person
-    ? [person.city, person.age ? `${ar(person.age)} سنة` : '', person.gender === 'female' ? 'أنثى' : person.gender === 'male' ? 'ذكر' : ''].filter(Boolean).join(' · ')
-    : ''
   // الغرفة اللي هو فيها دلوقتي (لو ظاهرة)
   const seenRoom = seen.room ? (rooms || []).find((r) => r.id === seen.room) : null
   const modRooms = (rooms || []).filter((r) => (roles.mods?.[r.id] || []).includes(uid))
@@ -134,29 +133,25 @@ export default function UserProfile() {
         <h1 className="h-small">البروفايل</h1>
       </header>
 
-      <div className="scroll profile-page">
-        <div className={`profile-avatar ${admin ? 'profile-avatar-admin' : myTitle ? `profile-avatar-t${myTitle.level}` : ''}`}>
-          <Avatar text={name.charAt(0)} c={colorIndex(uid)} size={120} round src={person?.avatar} uid={uid} />
-          {online && <span className="online-dot big" aria-label="متصل" />}
-        </div>
-        <h2 className="profile-name"><UserName name={name} role={admin ? 'admin' : null} uid={uid} /></h2>
-        <IdChip num={person?.num} vip={person?.numVip} onCopied={() => showToast('📋 اتنسخ الرقم')} />
-        {fs && (
-          <div className="fol-stats">
-            <button type="button" onClick={() => setFolList('followers')}><b>{ar(fs.followers)}</b><small>المتابعين</small></button>
-            <button type="button" onClick={() => setFolList('following')}><b>{ar(fs.following)}</b><small>بيتابع</small></button>
-          </div>
-        )}
-        {fs && !me && !isBot(uid) && (
-          <button type="button" className={`fol-btn ${fs.me ? 'on' : ''}`} disabled={folBusy} onClick={toggleFollow}>{fs.me ? '✓ بتتابعه' : '➕ تابِع'}</button>
-        )}
+      <div className="scroll profile-page me-page prof-v2">
+        <ProfileHero uid={uid} person={person} showToast={showToast} online={online}
+          badge={admin ? '👑 ' : ''}
+          chips={<>{person?.age > 0 && <span className="me-chip">{ar(person.age)} سنة</span>}{person?.city && <span className="me-chip">📍 {person.city}</span>}</>}
+          top={me
+            ? <Link to="/profile" className="me-set"><span>✏️</span>تعديل</Link>
+            : fs && !isBot(uid) && <button type="button" className={`me-set me-fol ${fs.me ? 'on' : ''}`} disabled={folBusy} onClick={toggleFollow}><span>{fs.me ? '✓' : '➕'}</span>{fs.me ? 'بتتابعه' : 'تابِع'}</button>}
+          extra={<span className={online ? 'status-on' : 'row-time'}>
+            {online ? <><span className="green-dot" /> متصل الآن{seenRoom && <> · في <Link to={`/rooms/${seenRoom.id}`}>{seenRoom.name}</Link></>}</>
+              : seen.at ? `آخر ظهور ${ago(new Date(seen.at))}` : 'مش متصل دلوقتي'}
+          </span>}
+          stats={[
+            [fs ? ar(fs.followers) : '…', 'المتابعين', () => setFolList('followers')],
+            [fs ? ar(fs.following) : '…', 'بيتابع', () => setFolList('following')],
+            [gifts === null ? '…' : ar(gifts), 'هدية جاتله'],
+          ]}
+        />
         {folList && <FollowListSheet uid={uid} kind={folList} name={name} onClose={() => setFolList(null)} />}
-        <span className={online ? 'status-on' : 'row-time'}>
-          {online ? <><span className="green-dot" /> متصل الآن{seenRoom && <> · في <Link to={`/rooms/${seenRoom.id}`}>{seenRoom.name}</Link></>}</>
-            : seen.at ? `آخر ظهور ${ago(new Date(seen.at))}` : 'مش متصل دلوقتي'}
-        </span>
-        {details && <span className="profile-details">{details}</span>}
-        <CoupleLine uid={uid} />
+        <CoupleDuo uid={uid} person={person} mine={me} />
         {pts > 0 && (
           <div className="title-card">
             <b>❓ {ar(pts)} {pts === 1 ? 'نقطة' : pts === 2 ? 'نقطتين' : 'نقطة'} في مسابقة كيمت</b>
@@ -175,7 +170,6 @@ export default function UserProfile() {
         )}
 
         {person?.bio && <p className="profile-bio card">{person.bio}</p>}
-        <SupPodium uid={uid} mine={me} />
         <GiftWall uid={uid} name={name} />
 
         <div className="profile-actions">

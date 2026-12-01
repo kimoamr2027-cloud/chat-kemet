@@ -1,11 +1,9 @@
 // 🪪 كارت العضو في الغرفة الصوتية: صورته بإطاره، ورقمه، والمتابعين، وأكتر هدايا جاتله، وزراير سريعة
 import { useEffect, useState } from 'react'
-import { Avatar, IdChip } from './ui.jsx'
+import { ProfileHero, CoupleDuo } from './ProfileHero.jsx'
 import { useUser, reportUser } from '../dm.js'
-import { colorIndex } from '../rooms.js'
 import { useFollowStats, followUser } from '../follow.js'
 import { giftOf } from '../gifts.js'
-import { useVip, vipInfo } from '../vip.js'
 import { pb } from '../pb/client.js'
 import { ar } from '../utils.js'
 
@@ -19,7 +17,6 @@ export function MemberCard({ uid, name, me, tag, showToast, onGift, onMention, o
   const u = useUser(uid)
   const [fs, setFs] = useFollowStats({ u: uid })
   const gifts = useTopGifts(uid)
-  const vip = vipInfo(useVip(uid))
   const total = (gifts || []).reduce((a, x) => a + x.n, 0)
   const top = (gifts || []).filter((x) => giftOf(x.gift)).slice(0, 5)
   const follow = () => {
@@ -33,26 +30,18 @@ export function MemberCard({ uid, name, me, tag, showToast, onGift, onMention, o
   }
   return (
     <div className="mcard">
-      {!me && (
-        <div className="mcard-top">
-          <button type="button" aria-label="منشن" onClick={onMention}>@</button>
-          <button type="button" aria-label="بلاغ" onClick={report}>⚠️</button>
-        </div>
-      )}
-      <button type="button" className="mcard-face" onClick={onProfile} aria-label="البروفايل">
-        <Avatar text={(name || '؟').charAt(0)} c={colorIndex(uid)} size={84} round src={u?.avatar} uid={uid} />
-      </button>
-      <b className="mcard-name">{name}</b>
-      <div className="mcard-tags">
-        {vip && <span className="mcard-vip" style={{ background: vip.c }}>👑 VIP {ar(vip.level)}</span>}
-        {tag && <span className="v-modtag">{tag}</span>}
-        <IdChip num={u?.num} vip={u?.numVip} onCopied={() => showToast('📋 اتنسخ الرقم')} />
-      </div>
-      <div className="mcard-stats">
-        <span><b>{fs ? ar(fs.followers) : '…'}</b><small>المتابعين</small></span>
-        <span><b>{fs ? ar(fs.following) : '…'}</b><small>بيتابع</small></span>
-        <span><b>{gifts ? ar(total) : '…'}</b><small>هدية جاتله</small></span>
-      </div>
+      <ProfileHero uid={uid} person={u || { name }} showToast={showToast} onFace={onProfile} size={96} className="mcard-hero"
+        top={!me && <>
+          <button type="button" className="me-set" aria-label="منشن" onClick={onMention}><span>@</span>منشن</button>
+          <button type="button" className="me-set" aria-label="بلاغ" onClick={report}><span>⚠️</span>بلاغ</button>
+        </>}
+        chips={tag && <span className="v-modtag">{tag}</span>}
+        stats={[
+          [fs ? ar(fs.followers) : '…', 'المتابعين'],
+          [fs ? ar(fs.following) : '…', 'بيتابع'],
+          [gifts ? ar(total) : '…', 'هدية جاتله'],
+        ]}
+      />
       {top.length > 0 && (
         <button type="button" className="mcard-gifts" onClick={onProfile}>
           <small>🎁 جدار الهدايا</small>
@@ -60,6 +49,7 @@ export function MemberCard({ uid, name, me, tag, showToast, onGift, onMention, o
           <em aria-hidden="true">‹</em>
         </button>
       )}
+      <CoupleDuo uid={uid} person={u || { name }} mine={me} />
       {!me && (
         <div className="mcard-acts">
           <button type="button" className={`mcard-fol ${fs?.me ? 'on' : ''}`} onClick={follow} disabled={!fs}>{fs?.me ? '✓ متابَع' : '➕ تابِع'}</button>
