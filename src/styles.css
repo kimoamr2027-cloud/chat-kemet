@@ -3202,3 +3202,12 @@ html { touch-action: manipulation; }
 .lv-tiers { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; padding: 6px 0 4px; }
 .lv-tiers .lv-chip { height: 24px; font-size: 11.5px; padding: 0 10px; margin: 0; }
 .lv-tier { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; padding: 2px 8px 2px 2px; border-radius: 999px; background: rgba(255, 255, 255, .06); }
+
+/* 🎁 زرار «ارسل» جوه الهدية نفسها */
+.gs-g { position: relative; cursor: pointer; }
+.gs-g.armed { box-shadow: 0 0 0 2.5px #E9B23A, 0 0 16px rgba(233, 178, 58, .55) !important; }
+.gs-send { position: absolute; inset-inline: 6px; bottom: 6px; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 34px; padding: 4px 6px; border: 0; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 900; color: #3B2A10; background: linear-gradient(135deg, #FFF1B8, #E9B23A 50%, #B07A12); box-shadow: 0 4px 12px rgba(0, 0, 0, .35); cursor: pointer; animation: gs-send-in .18s ease-out; }
+.gs-send i { font-style: normal; font-size: 10px; font-weight: 800; opacity: .85; }
+.gs-send:disabled { opacity: .6; }
+@keyframes gs-send-in { from { transform: translateY(6px) scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
+.gs-tip { font-size: 11.5px; color: var(--sub); font-weight: 700; }
