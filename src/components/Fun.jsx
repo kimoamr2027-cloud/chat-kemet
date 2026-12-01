@@ -174,7 +174,7 @@ export function LiveMap({ tribes }) {
 }
 
 // ===== هدية كل دقيقة (صندوق شخصي في كل الغرف والغرفة الصوتية، ٥ مرات في اليوم) =====
-export function DayChest({ showToast }) {
+export function DayChest({ showToast, compact }) {
   const [st, setSt] = useState(null) // { left, readyAt }
   const [busy, setBusy] = useState(false)
   const [, tick] = useState(0)
@@ -189,7 +189,9 @@ export function DayChest({ showToast }) {
   }, [])
   if (!st || st.left <= 0) return null
   const wait = Math.ceil((st.readyAt - Date.now()) / 1000)
-  if (wait > 0) return <span className="daychest-wait" aria-label={`هديتك الجاية بعد ${wait} ثانية`}>🎁 {ar(wait)}</span>
+  if (wait > 0) return compact
+    ? <span className="dc-mini wait" aria-label={`هديتك الجاية بعد ${wait} ثانية`}><i>🎁</i><b>{wait >= 60 ? `${ar(Math.ceil(wait / 60))}د` : ar(wait)}</b></span>
+    : <span className="daychest-wait" aria-label={`هديتك الجاية بعد ${wait} ثانية`}>🎁 {ar(wait)}</span>
   const open = () => {
     setBusy(true)
     pb.send('/api/kemet/daychest', { method: 'POST' })
@@ -197,6 +199,7 @@ export function DayChest({ showToast }) {
       .catch((e) => { showToast?.(e?.response?.message || 'حصلت مشكلة'); setSt((s) => ({ ...s, readyAt: Date.now() + 30000 })) })
       .finally(() => setBusy(false))
   }
+  if (compact) return <button type="button" className="dc-mini ready" disabled={busy} onClick={open} aria-label="افتح هديتك"><i>🎁</i><b>{ar(st.max - st.left + 1)}/{ar(st.max)}</b></button>
   return (
     <button type="button" className="daychest" disabled={busy} onClick={open} aria-label="افتح هديتك">
       <span className="daychest-ic" aria-hidden="true">🎁</span>

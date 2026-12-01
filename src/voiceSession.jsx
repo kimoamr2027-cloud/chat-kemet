@@ -81,10 +81,12 @@ export function useLiveVoice(roomId, me, onSys) {
             canPlay: room.canPlaybackAudio, canPublish: !!lp.permissions?.canPublish, mic: lp.isMicrophoneEnabled,
           }))
         }
-        const fly = (emoji) => {
+        // ✨ تفاعل طاير: إيموجي عادي أو إيموشن كيمت متحرك (رقمه) ومعاه اسم اللي بعته
+        const fly = (emoji, name) => {
           const id = Math.random().toString(36).slice(2)
-          setFlies((f) => [...f.slice(-12), { id, emoji, x: 10 + Math.random() * 70 }])
-          setTimeout(() => setFlies((f) => f.filter((x) => x.id !== id)), 2600)
+          const stk = typeof emoji === 'number'
+          setFlies((f) => [...f.slice(stk ? -6 : -12), { id, emoji: stk ? null : emoji, s: stk ? emoji : null, name: name || '', x: 8 + Math.random() * (stk ? 60 : 70) }])
+          setTimeout(() => setFlies((f) => f.filter((x) => x.id !== id)), stk ? 3600 : 2600)
         }
         room
           .on(RoomEvent.ParticipantConnected, (p) => {
@@ -112,6 +114,7 @@ export function useLiveVoice(roomId, me, onSys) {
               const d = JSON.parse(new TextDecoder().decode(payload))
               if (d.t === 'chat' && typeof d.text === 'string') setChat((c) => [...c.slice(-40), { id: Math.random(), name: p?.name || '', uid: p?.identity, text: d.text.slice(0, 200) }])
               if (d.t === 'react' && REACTS.includes(d.e)) fly(d.e)
+              if (d.t === 'react' && Number.isInteger(d.s) && d.s >= 100 && d.s < 100000) fly(d.s, p?.name)
               if (d.t === 'throw' && THROWS[d.e] && typeof d.to === 'string') {
                 hitRef.current?.(d.to, d.e)
                 sysRef.current?.(`${d.e} ${p?.name || 'حد'} رمى ${THROWS[d.e]} على ${String(d.toName || '').slice(0, 30)}`)
@@ -167,7 +170,7 @@ export function useLiveVoice(roomId, me, onSys) {
     startAudio: () => room()?.startAudio().then(() => setSt((s) => ({ ...s, canPlay: true }))).catch(() => {}),
     setMic: (on) => room()?.localParticipant.setMicrophoneEnabled(on).then(() => setSt((s) => ({ ...s, mic: on }))),
     say: (text) => { send({ t: 'chat', text }); setChat((c) => [...c.slice(-40), { id: Math.random(), name: 'انت', uid: me, text, mine: true }]) },
-    react: (e) => { send({ t: 'react', e }); room()?.fly?.(e) },
+    react: (e) => { send(typeof e === 'number' ? { t: 'react', s: e } : { t: 'react', e }); room()?.fly?.(e, 'انت') },
     throwAt: (to, toName, e) => { send({ t: 'throw', e, to, toName }); hitRef.current?.(to, e); sysRef.current?.(`${e} انت رميت ${THROWS[e]} على ${toName}`) },
   }
 }
