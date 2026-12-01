@@ -3114,3 +3114,11 @@ html { touch-action: manipulation; }
 .week-room-1 { background: rgba(233, 178, 58, .16); box-shadow: inset 0 0 0 1.4px #E9B23A; }
 .week-room b { font-size: 12px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .week-room small { font-size: 10.5px; color: #E9D7F0; }
+/* 💍 صور الكابل أكبر */
+.me-cp-p .me-love-q { width: 58px !important; height: 58px !important; font-size: 22px; }
+.me-cp-p b { font-size: 13px !important; }
+.me-cp-p .avatar, .me-cp-p img { box-shadow: 0 0 0 2.5px #F2C14E, 0 0 14px rgba(255, 120, 170, .6) !important; }
+.me-cp-mid i { font-size: 26px !important; }
+/* 🎁 لنفسي */
+.gs-self { opacity: .9; }
+.gs-self > span::after { content: '🎁'; position: absolute; top: -4px; inset-inline-start: -4px; font-size: 13px; }

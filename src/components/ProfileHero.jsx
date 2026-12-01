@@ -63,9 +63,9 @@ export function CoupleDuo({ uid, person, mine }) {
     <section className="me-duo">
       {couple ? (
         <button type="button" className="me-cp" onClick={() => navigate(`/u/${couple.partner}`)}>
-          <span className="me-cp-p"><Avatar text={(name || '؟').charAt(0)} c={colorIndex(uid)} size={42} round src={person?.avatar} /><b>{name}</b></span>
+          <span className="me-cp-p"><Avatar text={(name || '؟').charAt(0)} c={colorIndex(uid)} size={58} round src={person?.avatar} /><b>{name}</b></span>
           <span className={`me-cp-mid me-ring-${couple.ring || 1}`}><small>💍 الكابل</small><i>{ring?.icon || '💍'}</i><em>{ring?.name || 'خاتم'}{couple.since ? ' · ' + (Math.floor((Date.now() - couple.since) / 86400000) >= 1 ? `${ar(Math.floor((Date.now() - couple.since) / 86400000))} يوم` : 'من النهارده') : ''}</em></span>
-          <span className="me-cp-p"><Avatar text={(couple.partnerName || '؟').charAt(0)} c={colorIndex(couple.partner)} size={42} round src={partner?.avatar} /><b>{couple.partnerName}</b></span>
+          <span className="me-cp-p"><Avatar text={(couple.partnerName || '؟').charAt(0)} c={colorIndex(couple.partner)} size={58} round src={partner?.avatar} /><b>{couple.partnerName}</b></span>
         </button>
       ) : null}
       {couple && meter && (
@@ -77,7 +77,7 @@ export function CoupleDuo({ uid, person, mine }) {
       )}
       {couple ? null : (
         <span className="me-cp me-cp-off">
-          <span className="me-cp-p"><Avatar text={(name || '؟').charAt(0)} c={colorIndex(uid)} size={42} round src={person?.avatar} /></span>
+          <span className="me-cp-p"><Avatar text={(name || '؟').charAt(0)} c={colorIndex(uid)} size={58} round src={person?.avatar} /></span>
           <span className="me-cp-mid"><small>💍 الكابل</small><em>{mine ? 'ادخل بروفايل حد ودوس «اطلب الارتباط»' : 'لسه مش مرتبط'}</em></span>
           <span className="me-cp-p"><i className="me-love-q">?</i></span>
         </span>

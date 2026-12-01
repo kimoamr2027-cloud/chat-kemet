@@ -328,13 +328,14 @@ function VoiceRoomInner() {
       v.seats.ring.forEach((s, i) => { if (s && s.uid !== me && !m.has(s.uid)) m.set(s.uid, { name: s.name, seat: ar(i + 1) }) })
     }
     for (const p of st.people) if (p.uid !== me && !m.has(p.uid)) m.set(p.uid, { name: p.name, seat: '' })
-    return [...m].map(([uid, x]) => ({ uid, ...x }))
+    // 🎁 وكمان لنفسك (آخر واحد في القايمة)
+    return [...[...m].map(([uid, x]) => ({ uid, ...x })), { uid: me, name: 'لنفسي', seat: '', self: true }]
   }, [v, st.people, me])
-  const seatedOthers = giftPeople.filter((p) => p.seat)
+  const seatedOthers = giftPeople.filter((p) => p.seat && !p.self)
   function openGift(uid) {
     if (!GIFTS_ON) return showToast('🎁 الهدايا جاية قريب')
     setGiftAll(false); setGiftN(1); setGiftAnon(false)
-    setGiftTo(uid || (giftPeople.some((p) => p.uid === giftTo) ? giftTo : '') || giftPeople[0]?.uid || '')
+    setGiftTo(uid || (giftPeople.some((p) => p.uid === giftTo) ? giftTo : '') || giftPeople.find((p) => !p.self)?.uid || me)
     setSheet({ kind: 'gift' })
   }
   async function doGift() {
@@ -731,7 +732,7 @@ function VoiceRoomInner() {
         <Sheet onClose={() => setSheet(null)}>
           <h2 className="gs-title">🎁 ابعت هدية</h2>
           <p className="gs-lbl">لمين؟ {giftAll ? <b className="gs-who">🪑 كل الكراسي ({ar(seatedOthers.length)})</b> : giftTo && <b className="gs-who">🎯 {giftPeople.find((p) => p.uid === giftTo)?.name}</b>}</p>
-          {giftPeople.length === 0 ? <p className="game-hint">لسه مفيش حد غيرك في الغرفة</p> : (
+          {giftPeople.length === 0 ? <p className="game-hint">لسه مفيش حد في الغرفة</p> : (
             <div className="gs-to">
               {seatedOthers.length > 1 && (
                 <button type="button" className={`gs-p gs-all ${giftAll ? 'on' : ''}`} onClick={() => setGiftAll(true)}>
@@ -739,8 +740,8 @@ function VoiceRoomInner() {
                 </button>
               )}
               {giftPeople.map((p) => (
-                <button key={p.uid} type="button" className={`gs-p ${!giftAll && giftTo === p.uid ? 'on' : ''}`} onClick={() => { setGiftAll(false); setGiftTo(p.uid) }}>
-                  <span><Face uid={p.uid} name={p.name} size={46} />{p.seat && <i className="gs-seat">{p.seat}</i>}{!giftAll && giftTo === p.uid && <em className="gs-check">✓</em>}</span>{p.name}
+                <button key={p.uid} type="button" className={`gs-p ${p.self ? 'gs-self' : ''} ${!giftAll && giftTo === p.uid ? 'on' : ''}`} onClick={() => { setGiftAll(false); setGiftTo(p.uid) }}>
+                  <span><Face uid={p.uid} name={p.self ? (profile?.name || p.name) : p.name} size={46} />{p.seat && <i className="gs-seat">{p.seat}</i>}{!giftAll && giftTo === p.uid && <em className="gs-check">✓</em>}</span>{p.name}
                 </button>
               ))}
             </div>
