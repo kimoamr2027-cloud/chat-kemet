@@ -208,6 +208,13 @@ function VoiceRoomInner() {
   const mention = (name) => { if (!name) return; setDraft((d) => `${d && !d.endsWith(' ') ? `${d} ` : d}@${name} `); setTimeout(() => inpRef.current?.focus(), 0) }
   const [giftId, setGiftId] = useState(GIFTS[0].id)
   const [armed, setArmed] = useState(null) // الهدية اللي ظاهر جواها زرار «ارسل»
+  // لما تسيب الهدية (تدوس في أي حتة تانية) زرار «ارسل» يختفي
+  useEffect(() => {
+    if (!armed) return
+    const off = (e) => { if (!e.target.closest?.('.gs-g.armed')) setArmed(null) }
+    document.addEventListener('pointerdown', off, true)
+    return () => document.removeEventListener('pointerdown', off, true)
+  }, [armed])
   const [sending, setSending] = useState(false)
   // مشرف الغرفة دي بيتعرف لحظيًا من mods (لو اتعيّن أو اتشال وهو جوه)
   const isRoomMod = (uid) => !!v?.mods?.some((m) => m.uid === uid)
@@ -755,7 +762,7 @@ function VoiceRoomInner() {
           <div className="gs-grid">
             {GIFTS.map((g) => (
               <div key={g.id} role="button" tabIndex={0} className={`gs-g ${g.big ? 'big' : ''} ${giftId === g.id ? 'on' : ''} ${armed === g.id ? 'armed' : ''}`}
-                onClick={() => { setGiftId(g.id); setArmed(g.id) }} onKeyDown={(e) => { if (e.key === 'Enter') { setGiftId(g.id); setArmed(g.id) } }}>
+                onClick={() => { setGiftId(g.id); setArmed((a) => (a === g.id ? null : g.id)) }} onKeyDown={(e) => { if (e.key === 'Enter') { setGiftId(g.id); setArmed((a) => (a === g.id ? null : g.id)) } }}>
                 <span className="ic">{g.img ? <img src={g.img} alt="" /> : g.e}</span><b>{g.name}</b><small><Coin size="sm" /> {fmtCoins(armed === g.id ? g.price * giftN * (giftAll ? Math.max(1, seatedOthers.length) : 1) : g.price)}</small>
                 {armed === g.id && (
                   <button type="button" className="gs-send" disabled={sending || (giftAll ? !seatedOthers.length : !giftTo)} onClick={(e) => { e.stopPropagation(); doGift() }}>
