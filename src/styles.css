@@ -3161,3 +3161,9 @@ html { touch-action: manipulation; }
 .gs-g.on b, .gs-g.armed b { color: #3B2A10 !important; }
 .gs-g.on small, .gs-g.armed small { color: #8A5A1C !important; }
 .gs-send { white-space: nowrap; font-size: 12px !important; }
+
+/* اسم الغرفة الصوتية: يصغر على قد طوله ويظهر كامل (سطرين بالكتير) */
+.v-t b.v-tn { font-size: 16px; line-height: 1.25; white-space: normal; overflow: hidden; text-overflow: clip; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+.v-t b.v-tn-l { font-size: 14px; }
+.v-t b.v-tn-xl { font-size: 12.5px; }
+.v-t small { font-size: 11px !important; }
