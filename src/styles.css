@@ -2803,3 +2803,47 @@ html { touch-action: manipulation; }
 /* ✊ الإيدين 3D */
 .mg-hands button span { filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .3)); transform: perspective(300px) rotateX(12deg); transition: transform .2s; }
 .mg-hands .on span { transform: perspective(300px) rotateX(0) scale(1.15); }
+
+/* ===================== 👑 إطارات دهبي زي تصميم الثيمات: كروت ومربعات بحافة دهب متدرّجة ولمعة ===================== */
+:root[data-skin] { --gold-grad: linear-gradient(135deg, #FFF1B8 0%, #E9B23A 30%, #8A5A12 55%, #F7DC8C 80%, #B07A12 100%); }
+:root[data-skin='sand'], :root[data-skin='white'], :root[data-skin='pink'] { --card-fill: linear-gradient(160deg, #FFFFFF 0%, var(--soft) 100%); --tile-fill: linear-gradient(160deg, #FFFDF7, var(--gold-tint)); --glow: 0 4px 14px rgba(138, 90, 18, .16); }
+:root[data-skin='blue'], :root[data-skin='purple'], :root[data-skin='green'], :root[data-skin='black'] { --card-fill: linear-gradient(160deg, color-mix(in srgb, var(--card) 85%, #fff 15%) 0%, var(--card) 45%, var(--bg) 100%); --tile-fill: linear-gradient(160deg, color-mix(in srgb, var(--card) 75%, #fff 25%), var(--card) 60%); --glow: 0 6px 18px rgba(0, 0, 0, .45), 0 0 12px rgba(233, 178, 58, .12); }
+:root[data-skin]:not([data-skin='night']) .card,
+:root[data-skin]:not([data-skin='night']) .me-stats,
+:root[data-skin]:not([data-skin='night']) .me-grid,
+:root[data-skin]:not([data-skin='night']) .me-list,
+:root[data-skin]:not([data-skin='night']) .me-head,
+:root[data-skin]:not([data-skin='night']) .sec-bar,
+:root[data-skin]:not([data-skin='night']) .search,
+:root[data-skin]:not([data-skin='night']) .sec-hint {
+  border: 1.6px solid transparent !important;
+  background: var(--card-fill) padding-box, var(--gold-grad) border-box !important;
+  box-shadow: var(--glow), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+:root[data-skin]:not([data-skin='night']) .card, :root[data-skin]:not([data-skin='night']) .row-card { border-radius: 16px; }
+/* المربعات الصغيرة (الأيقونات، والحروف بتاعة الغرف) بإطار دهب */
+:root[data-skin]:not([data-skin='night']) .row-card > .avatar,
+:root[data-skin]:not([data-skin='night']) .row-card > .avatar-img-sm {
+  border: 1.6px solid transparent; background-clip: padding-box; box-shadow: 0 0 0 1.6px #D4A23C, 0 3px 8px rgba(0, 0, 0, .25);
+}
+:root[data-skin]:not([data-skin='night']) .me-tile span {
+  border: 1.6px solid transparent; background: var(--tile-fill) padding-box, var(--gold-grad) border-box !important; box-shadow: var(--glow) !important; border-radius: 14px;
+}
+:root[data-skin]:not([data-skin='night']) .me-grid { gap: 10px 6px; }
+/* التابات والزرار المختار: دهب متدرّج */
+:root[data-skin]:not([data-skin='night']) .sec-btn.on,
+:root[data-skin]:not([data-skin='night']) .tab-on {
+  background: var(--gold-grad) !important; color: #3B2A10 !important; text-shadow: 0 1px 0 rgba(255, 255, 255, .4); box-shadow: 0 3px 10px rgba(138, 90, 18, .35);
+}
+:root[data-skin]:not([data-skin='night']) .btn-primary { border: 1.6px solid transparent; background: var(--skin-btn, var(--rose-grad)) padding-box, var(--gold-grad) border-box !important; }
+/* الكارتين الكبار (المحفظة والـ VIP) */
+:root[data-skin]:not([data-skin='night']) .me-card { border: 1.6px solid transparent; box-shadow: var(--glow); }
+:root[data-skin]:not([data-skin='night']) .me-wallet { background: linear-gradient(135deg, #FFD36A, #F2A20F) padding-box, var(--gold-grad) border-box; }
+:root[data-skin]:not([data-skin='night']) .me-vip { background: linear-gradient(135deg, color-mix(in srgb, var(--card) 70%, #000 30%), var(--bg)) padding-box, var(--gold-grad) border-box; color: #F7DC8C; }
+/* الشريط اللي تحت: إطار دهب فوق، واللي مختار في دايرة دهب */
+:root[data-skin]:not([data-skin='night']) .bottom-nav { border-top: 0 !important; box-shadow: 0 -1.6px 0 #D4A23C, 0 -8px 20px rgba(0, 0, 0, .18); }
+:root[data-skin]:not([data-skin='night']) .nav-on .gold-ic { padding: 3px; border-radius: 50%; background: radial-gradient(circle, rgba(247, 220, 140, .35), transparent 70%); box-shadow: 0 0 0 1.6px #D4A23C; width: 34px; height: 34px; }
+/* الهيدر: خط دهب متدرّج */
+:root[data-skin]:not([data-skin='night']) .head { border-bottom: 0 !important; box-shadow: 0 1.6px 0 #D4A23C, 0 6px 16px rgba(0, 0, 0, .12); position: relative; z-index: 2; }
+/* الأزرار المدوّرة اللي فوق */
+:root[data-skin]:not([data-skin='night']) .circle-btn { border: 1.6px solid transparent; background: var(--tile-fill) padding-box, var(--gold-grad) border-box; }
