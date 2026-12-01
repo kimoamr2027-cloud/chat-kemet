@@ -83,13 +83,12 @@ export default function Me() {
             <Avatar text={(name || '؟').charAt(0)} c={colorIndex(user.uid)} size={112} round src={profile?.avatar} uid={user.uid} />
             {frame && <small className="me-frame-name">🖼 {frame.name}</small>}
           </Link>
-        </section>
-
-        <section className="me-stats">
-          <button type="button" onClick={() => setSheet('followers')}><b>{fs ? ar(fs.followers) : '…'}</b><small>المتابعين</small></button>
-          <button type="button" onClick={() => setSheet('following')}><b>{fs ? ar(fs.following) : '…'}</b><small>بتتابع</small></button>
-          <button type="button" onClick={() => navigate('/online')}><b>{ar(friends)}</b><small>أصحابي</small></button>
-          <button type="button" onClick={() => navigate('/visitors')}><b>{ar(newVisits || 0)}{newVisits > 0 && <i className="me-dot" />}</b><small>زوار جداد</small></button>
+          <div className="me-stats me-stats-in">
+            <button type="button" onClick={() => setSheet('followers')}><b>{fs ? ar(fs.followers) : '…'}</b><small>المتابعين</small></button>
+            <button type="button" onClick={() => setSheet('following')}><b>{fs ? ar(fs.following) : '…'}</b><small>بتتابع</small></button>
+            <button type="button" onClick={() => navigate('/online')}><b>{ar(friends)}</b><small>أصحابي</small></button>
+            <button type="button" onClick={() => navigate('/visitors')}><b>{ar(newVisits || 0)}{newVisits > 0 && <i className="me-dot" />}</b><small>زوار جداد</small></button>
+          </div>
         </section>
 
         <section className="me-cards">
@@ -103,28 +102,27 @@ export default function Me() {
           </button>
         </section>
 
-        <section className={`me-love${couple ? '' : ' me-love-off'}`}>
-          {couple ? (
-            <button type="button" className="me-love-b" onClick={() => navigate(`/u/${couple.partner}`)}>
-              <span className="me-love-p"><Avatar text={(name || '؟').charAt(0)} c={colorIndex(user.uid)} size={66} round src={profile?.avatar} /><b>{name}</b></span>
-              <span className={`me-love-mid me-ring-${couple.ring || 1}`}><small>الكابل</small><i>{ring?.icon || '💍'}</i><em>{ring?.name || 'خاتم'} · معًا إلى الأبد</em></span>
-              <span className="me-love-p"><Avatar text={(couple.partnerName || '؟').charAt(0)} c={colorIndex(couple.partner)} size={66} round src={partner?.avatar} /><b>{couple.partnerName}</b></span>
-            </button>
-          ) : (
-            <span className="me-love-empty">
-              <span className="me-love-p"><Avatar text={(name || '؟').charAt(0)} c={colorIndex(user.uid)} size={58} round src={profile?.avatar} /></span>
-              <span className="me-love-mid"><small>الكابل</small><i>💍</i><em>ادخل بروفايل حد ودوس «اطلب الارتباط»</em></span>
-              <span className="me-love-p"><i className="me-love-q">?</i></span>
-            </span>
-          )}
-        </section>
-
-        <SupPodium uid={user.uid} mine />
-
         <section className="me-grid">
           {tiles.map(([ic, label, go]) => (
             <button key={label} type="button" className="me-tile" onClick={go}><span><GoldIcon name={ic} size={34} /></span><small>{label}</small></button>
           ))}
+        </section>
+
+        <section className="me-duo">
+          {couple ? (
+            <button type="button" className="me-cp" onClick={() => navigate(`/u/${couple.partner}`)}>
+              <span className="me-cp-p"><Avatar text={(name || '؟').charAt(0)} c={colorIndex(user.uid)} size={42} round src={profile?.avatar} /><b>{name}</b></span>
+              <span className={`me-cp-mid me-ring-${couple.ring || 1}`}><small>💍 الكابل</small><i>{ring?.icon || '💍'}</i><em>{ring?.name || 'خاتم'}</em></span>
+              <span className="me-cp-p"><Avatar text={(couple.partnerName || '؟').charAt(0)} c={colorIndex(couple.partner)} size={42} round src={partner?.avatar} /><b>{couple.partnerName}</b></span>
+            </button>
+          ) : (
+            <span className="me-cp me-cp-off">
+              <span className="me-cp-p"><Avatar text={(name || '؟').charAt(0)} c={colorIndex(user.uid)} size={42} round src={profile?.avatar} /></span>
+              <span className="me-cp-mid"><small>💍 الكابل</small><em>ادخل بروفايل حد ودوس «اطلب الارتباط»</em></span>
+              <span className="me-cp-p"><i className="me-love-q">?</i></span>
+            </span>
+          )}
+          <SupPodium uid={user.uid} mine small />
         </section>
 
         {admin && (
