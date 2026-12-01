@@ -58,7 +58,9 @@ function content(app, r, scope) {
     for (const f of ["media", "thumb", "table"]) r.set(f, "")
   } else if (kind === "sticker") {
     const s = r.getInt("sticker")
-    if (s < 0 || s > 5) fail("ستيكر غلط")
+    // ٠–٥ القديمة + نطاقات ستيكرات كيمت الجديدة
+    const RANGES = [[0, 5], [100, 171], [200, 249], [300, 335], [400, 459], [500, 532], [600, 628]]
+    if (!RANGES.some(([a, b]) => s >= a && s <= b)) fail("ستيكر غلط")
     for (const f of ["text", "media", "thumb", "table"]) r.set(f, "")
   } else if (kind === "image") {
     const w = r.getInt("w"), h = r.getInt("h")

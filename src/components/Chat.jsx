@@ -6,6 +6,7 @@ import { UserName, Avatar } from './ui.jsx'
 import { useAvatar } from '../dm.js'
 import { Link } from 'react-router-dom'
 import { STICKERS, REACTIONS, dur } from '../utils.js'
+import { STICKER_PACKS, packIds, isNewSticker, stickerUrl } from '../stickers.js'
 import { LudoInvite } from './LudoBits.jsx'
 import { usePerks, bubbleOf, myUid } from '../perks.js'
 import { SignupButtons } from './Signup.jsx'
@@ -108,8 +109,32 @@ function VoicePlayer({ m }) {
   )
 }
 
-function Sticker({ i, size }) {
+function Sticker({ i, size, lazy }) {
+  if (isNewSticker(i)) return <img className="stk-img" src={stickerUrl(i)} alt="" width={size} height={size} loading={lazy ? 'lazy' : undefined} draggable="false" />
   return <span className={`stk s${i}`} style={{ width: size, height: size }} />
+}
+
+// 🗿 لوحة الستيكرات: تابات (فراعنة، وشوش، حكايات...) والتاب الأخير اللي فتحته بيتفتكر
+const PACK_KEY = 'kemet-stk-pack'
+function StickerPanel({ onSend }) {
+  const [pk, setPk] = useState(() => { try { return Math.min(STICKER_PACKS.length - 1, Number(localStorage.getItem(PACK_KEY)) || 0) } catch { return 0 } })
+  const pick = (k) => { setPk(k); try { localStorage.setItem(PACK_KEY, String(k)) } catch { /* مش مهم */ } }
+  return (
+    <div className="sticker-panel">
+      <div className="stk-tabs" role="tablist">
+        {STICKER_PACKS.map((p, k) => (
+          <button key={p.name} type="button" role="tab" aria-selected={pk === k} className={pk === k ? 'on' : ''} onClick={() => pick(k)}>
+            <img src={stickerUrl(p.from)} alt="" /><span>{p.name}</span>
+          </button>
+        ))}
+      </div>
+      <div className="stk-grid">
+        {packIds(STICKER_PACKS[pk]).map((i) => (
+          <button key={i} type="button" onClick={() => onSend(i)} aria-label="ابعت الستيكر"><Sticker i={i} size={68} lazy /></button>
+        ))}
+      </div>
+    </div>
+  )
 }
 
 // قايمة الرسايل بتترسم من جديد بس لما الرسايل نفسها تتغيّر (مش مع كل حرف بتكتبه)
@@ -214,7 +239,7 @@ function MessageListInner({ chat, people = [], typingLabel, empty }) {
                 {m.kind === 'sticker' && (
                   <span className="sticker-msg">
                     <Sticker i={m.sticker} size={120} />
-                    <span className="sticker-cap">{STICKERS[m.sticker]}</span>
+                    {!isNewSticker(m.sticker) && <span className="sticker-cap">{STICKERS[m.sticker]}</span>}
                   </span>
                 )}
               </button>
@@ -305,19 +330,7 @@ export function Composer({ chat, onImage, onMic, mentionables = [], busy = '' })
         </div>
       )}
 
-      {chat.stickersOpen && (
-        <div className="sticker-panel">
-          <span className="sticker-title">ستيكرات كيمت</span>
-          <div className="sticker-grid">
-            {STICKERS.map((cap, i) => (
-              <button key={i} type="button" onClick={() => chat.sendSticker(i)}>
-                <Sticker i={i} size={72} />
-                <span>{cap}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {chat.stickersOpen && <StickerPanel onSend={chat.sendSticker} />}
 
       {chat.recording ? (
         <div className="composer-row rec-row">
