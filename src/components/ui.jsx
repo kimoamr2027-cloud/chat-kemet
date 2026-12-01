@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useWeekTop, WeekChip } from '../weektop.jsx'
 import { useVip, vipVars, vipInfo } from '../vip.js'
 import { useFrame } from '../perks.js'
 import { Framed, innerSize } from './Frames.jsx'
@@ -141,6 +142,8 @@ export function UserName({ name, role, color, badge = true, uid }) {
   const tribe = useTribeOf(uid)
   const sup = useSupportTier(uid)
   const streak = useStreak(uid)
+  const wtop = useWeekTop()
+  const weekChip = badge && uid && wtop?.uid === uid ? <WeekChip /> : null
   const streakChip = streak >= 2 && badge ? <span className="streak-chip" title={`كسب ${streak} تحديات ورا بعض`}>🔥{streak}</span> : null
   const supChip = sup && badge ? <span className={`sup-chip sup-${sup}`} title={SUPPORT_TIERS[sup].name}>{SUPPORT_TIERS[sup].icon}</span> : null
   const tribeChip = tribe && badge ? <span className="tribe-chip" title={`قبيلة ${tribe.name}`}>{tribe.icon}</span> : null
@@ -154,6 +157,7 @@ export function UserName({ name, role, color, badge = true, uid }) {
         <span className="name-admin">{name}</span>
         {badge && <span className="badge-admin">الأدمن</span>}
         {ring}
+        {weekChip}
         {tribeChip}
         {supChip}
         {streakChip}
@@ -172,6 +176,7 @@ export function UserName({ name, role, color, badge = true, uid }) {
       {title?.level === 4 && <span className="ankh" aria-hidden="true">☥</span>}
       <span className={title ? `name-t${title.level}` : vipColor ? 'name-vip' : undefined} style={vipColor ? { color: vipColor } : !title && color ? { color } : undefined}>{name}</span>
       {ring}
+      {weekChip}
       {tribeChip}
       {supChip}
       {streakChip}

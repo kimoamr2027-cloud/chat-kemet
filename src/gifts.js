@@ -29,7 +29,7 @@ export const GIFTS = [
 export const giftOf = (id) => GIFTS.find((g) => g.id === id)
 const giftMs = (id) => { const g = giftOf(id); return g?.ms || (g?.big ? 4600 : 3000) }
 
-export const sendGift = (room, to, gift, n = 1) => pb.send('/api/kemet/voice/gift', { method: 'POST', body: { room, to, gift, n } })
+export const sendGift = (room, to, gift, n = 1, anon = false) => pb.send('/api/kemet/voice/gift', { method: 'POST', body: { room, to, gift, n, anon } })
 export const GIFT_COMBOS = [1, 10, 99]
 
 // الهدايا اللي بتتبعت دلوقتي في الغرفة (من بعد ما دخلت)
