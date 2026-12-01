@@ -130,7 +130,7 @@ function tierOf(n) { for (const [min, t] of TIERS) if (n >= min) return t; retur
 // كل الداعمين اللي وصلوا لمستوى الشهر ده: { uid: tier }
 function supporters(app) {
   const rows = arrayOf(new DynamicModel({ uid: "", n: 0 }))
-  app.db().newQuery("SELECT [[from]] AS uid, SUM(price) AS n FROM gifts WHERE created >= {:m} GROUP BY [[from]] HAVING SUM(price) >= 1000").bind({ m: iso(monthStart()) }).all(rows)
+  app.db().newQuery("SELECT [[from]] AS uid, SUM(price) AS n FROM gifts WHERE created >= {:m} AND [[from]] != '' GROUP BY [[from]] HAVING SUM(price) >= 1000").bind({ m: iso(monthStart()) }).all(rows)
   const admins = lib.roles(app).admins
   const out = {}
   for (const r of rows) if (admins.indexOf(r.uid) < 0) out[r.uid] = tierOf(r.n)
@@ -139,14 +139,14 @@ function supporters(app) {
 // أكبر ٣ داعمين لعضو الشهر ده
 function supportersOf(app, uid) {
   const rows = arrayOf(new DynamicModel({ uid: "", name: "", n: 0 }))
-  app.db().newQuery("SELECT [[from]] AS uid, MAX(fromName) AS name, SUM(price) AS n FROM gifts WHERE [[to]] = {:u} AND created >= {:m} GROUP BY [[from]] ORDER BY n DESC LIMIT 3").bind({ u: uid, m: iso(monthStart()) }).all(rows)
+  app.db().newQuery("SELECT [[from]] AS uid, MAX(fromName) AS name, SUM(price) AS n FROM gifts WHERE [[to]] = {:u} AND created >= {:m} AND [[from]] != '' GROUP BY [[from]] ORDER BY n DESC LIMIT 3").bind({ u: uid, m: iso(monthStart()) }).all(rows)
   return rows.map((r) => ({ uid: r.uid, name: r.name, n: r.n }))
 }
 // لوحة الأسبوع: أكبر الداعمين وأكتر ناس اتدعموا
 function board(app) {
   const q = (col, name) => {
     const rows = arrayOf(new DynamicModel({ uid: "", name: "", n: 0 }))
-    app.db().newQuery("SELECT [[" + col + "]] AS uid, MAX(" + name + ") AS name, SUM(price) AS n FROM gifts WHERE created >= {:w} GROUP BY [[" + col + "]] ORDER BY n DESC LIMIT 10").bind({ w: iso(weekStart()) }).all(rows)
+    app.db().newQuery("SELECT [[" + col + "]] AS uid, MAX(" + name + ") AS name, SUM(price) AS n FROM gifts WHERE created >= {:w} AND [[" + col + "]] != '' GROUP BY [[" + col + "]] ORDER BY n DESC LIMIT 10").bind({ w: iso(weekStart()) }).all(rows)
     return rows.map((r) => ({ uid: r.uid, name: r.name, n: r.n }))
   }
   return { givers: q("from", "fromName"), takers: q("to", "toName") }

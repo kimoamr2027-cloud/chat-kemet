@@ -2,7 +2,8 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import BottomNav from '../components/BottomNav.jsx'
-import { useToast, WHATSAPP_URL } from '../components/ui.jsx'
+import { Avatar, useToast, WHATSAPP_URL } from '../components/ui.jsx'
+import { colorIndex } from '../rooms.js'
 import { useAuth } from '../auth.jsx'
 import { isAdminUid } from '../roles.js'
 import { ar } from '../utils.js'
@@ -10,7 +11,7 @@ import { useMyCoins, WalletSheet, Coin, fmtCoins } from '../components/Coins.jsx
 import { useVip, vipInfo } from '../vip.js'
 import { useTribeOf } from '../tribes.js'
 import { useFollowStats } from '../follow.js'
-import { useFriends, useNewVisits } from '../social.js'
+import { useFriends, useNewVisits, useVisitors } from '../social.js'
 import { useParties } from '../party.js'
 import { useIsGuest, SignupSheet } from '../components/Signup.jsx'
 import { FollowListSheet } from '../components/Follow.jsx'
@@ -31,6 +32,7 @@ export default function Me() {
   const [fs] = useFollowStats({ u: user.uid })
   const friends = (useFriends(user.uid) || []).filter((f) => f.status === 'ok').length
   const newVisits = useNewVisits(user.uid)
+  const visitors = useVisitors(user.uid)
   const myParty = (useParties() || []).find((p) => p.owner === user.uid)
   const [wallet0, setWalletTab] = useState(null) // تاب شاشة الكوينز اللي هتتفتح
   const [sheet, setSheet] = useState(null) // 'followers' | 'following' | 'tasks' | 'invite'
@@ -71,6 +73,14 @@ export default function Me() {
             [ar(newVisits || 0), 'زوار جداد', () => navigate('/visitors'), newVisits > 0],
           ]}
         />
+
+        {visitors?.length > 0 && (
+          <button type="button" className="me-visits" onClick={() => navigate('/visitors')}>
+            <small>👀 زاروك مؤخرًا</small>
+            <span>{visitors.slice(0, 10).map((x) => <Avatar key={x.uid} text={(x.name || '؟').charAt(0)} c={colorIndex(x.uid)} size={30} round />)}</span>
+            <em>‹</em>
+          </button>
+        )}
 
         <section className="me-cards">
           <button type="button" className="me-card me-wallet" onClick={() => openWallet('log')}>

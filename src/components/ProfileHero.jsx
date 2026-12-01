@@ -8,10 +8,14 @@ import { useCouple, ringInfo, frameOf, usePerks } from '../perks.js'
 import { frameInfo } from './Frames.jsx'
 import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
+import { useEffect, useState } from 'react'
+import { pb } from '../pb/client.js'
+import { useWeekTop, WeekChip } from '../weektop.jsx'
 
 export function ProfileHero({ uid, person, top, chips, extra, badge, stats, onFace, online, showToast, size = 112, className = '' }) {
   const name = person?.name || '...'
   const frame = frameInfo(frameOf(usePerks(), uid))
+  const wtop = useWeekTop()
   return (
     <section className={`me-head ${className}`}>
       {top && <div className="me-top-btns">{top}</div>}
@@ -20,6 +24,7 @@ export function ProfileHero({ uid, person, top, chips, extra, badge, stats, onFa
         <IdChip num={person?.num} vip={person?.numVip} onCopied={() => showToast?.('📋 اتنسخ الرقم')} />
         <div className="me-chips">
           {person?.gender && <span className="me-chip">{person.gender === 'female' ? '♀ أنثى' : '♂ ذكر'}</span>}
+          {wtop?.uid === uid && <WeekChip />}
           {chips}
         </div>
         {extra}
@@ -46,6 +51,12 @@ export function CoupleDuo({ uid, person, mine }) {
   const ring = couple && ringInfo(couple.ring)
   const partner = useUser(couple?.partner || null)
   const name = person?.name || ''
+  // 💞 عدّاد الكابل
+  const [meter, setMeter] = useState(null)
+  useEffect(() => {
+    if (!couple?.partner) { setMeter(null); return }
+    pb.send(`/api/kemet/couple/meter?uid=${encodeURIComponent(uid)}`, { method: 'GET', requestKey: null }).then((r) => setMeter(r?.level ? r : null)).catch(() => {})
+  }, [uid, couple?.partner])
   return (
     <section className="me-duo">
       {couple ? (
@@ -54,7 +65,15 @@ export function CoupleDuo({ uid, person, mine }) {
           <span className={`me-cp-mid me-ring-${couple.ring || 1}`}><small>💍 الكابل</small><i>{ring?.icon || '💍'}</i><em>{ring?.name || 'خاتم'}{couple.since ? ' · ' + (Math.floor((Date.now() - couple.since) / 86400000) >= 1 ? `${ar(Math.floor((Date.now() - couple.since) / 86400000))} يوم` : 'من النهارده') : ''}</em></span>
           <span className="me-cp-p"><Avatar text={(couple.partnerName || '؟').charAt(0)} c={colorIndex(couple.partner)} size={42} round src={partner?.avatar} /><b>{couple.partnerName}</b></span>
         </button>
-      ) : (
+      ) : null}
+      {couple && meter && (
+        <div className="me-meter">
+          <span className="me-meter-h"><b>💞 {meter.name}</b><small>مستوى {ar(meter.level)}</small></span>
+          <span className="me-meter-bar"><i style={{ width: `${meter.pct}%` }} /></span>
+          <small className="me-meter-sub">{meter.next ? `${ar(meter.pct)}% — فاضل ${ar(meter.next - meter.n)} 🪙 هدايا بينكم لـ«${meter.nextName}»` : 'وصلتوا لأعلى مستوى 👑'}</small>
+        </div>
+      )}
+      {couple ? null : (
         <span className="me-cp me-cp-off">
           <span className="me-cp-p"><Avatar text={(name || '؟').charAt(0)} c={colorIndex(uid)} size={42} round src={person?.avatar} /></span>
           <span className="me-cp-mid"><small>💍 الكابل</small><em>{mine ? 'ادخل بروفايل حد ودوس «اطلب الارتباط»' : 'لسه مش مرتبط'}</em></span>

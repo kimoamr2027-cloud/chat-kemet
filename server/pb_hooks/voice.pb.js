@@ -70,9 +70,14 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
     if (!royal && v.seats.locked.indexOf(i) >= 0) lib.forbid("الكرسي ده مقفول")
     if (v.seats[side][i] && v.seats[side][i].uid !== me.id) lib.fail("الكرسي ده عليه حد")
     vl.clearSeat(v.seats, me.id)
+    const wasSeated = !!vl.seatOf(v.seats, me.id)
     v.seats[side][i] = { uid: me.id, name, at: Date.now() }
     delete v.hands[me.id]
     after.push([me.id, !v.muted[me.id]])
+    // 🔔 المتابعين: «فلان على الكرسي دلوقتي» (مرة كل ساعتين بالكتير)
+    if (!wasSeated && !me.getBool("guest")) {
+      try { require(`${__hooks}/followlib.js`).notify(e.app, [me.id], me.id, name, "fseat", "قعد على كرسي في «" + v.rec.getString("name") + "» — ادخل اسمعه", "/voice/" + room, "🎤 " + name + " على الكرسي دلوقتي") } catch (err) { console.log("seat notify: " + err) }
+    }
   } else if (action === "leave") {
     vl.clearSeat(v.seats, me.id)
     after.push([me.id, false])
@@ -150,6 +155,11 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
       v.rec.set("topic", t)
     } else if (action === "clearhand") {
       delete v.hands[target]
+    } else if (action === "welcome" || action === "pin") {
+      // 📣 رسالة الترحيب / 📌 الرسالة المثبّتة
+      const t = String(b.text || "").trim().slice(0, 200)
+      if (t && !lib.clean(e.app, t)) lib.fail("فيها كلمة ممنوعة")
+      v.rec.set(action === "welcome" ? "welcome" : "pinned", t)
     } else if (action === "chatlock") {
       // 🔒 قفل الشات: الأعضاء مايكتبوش، والمشرفين بس
       v.rec.set("chatLock", !!b.on)
@@ -223,6 +233,9 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   if (!one) lib.fail("هدية غلط")
   // 🎁 كومبو: نفس الهدية كذا مرة في طلب واحد
   const count = [1, 10, 99].indexOf(parseInt(b.n, 10)) >= 0 ? parseInt(b.n, 10) : 1
+  // 🎭 هدية سرية: اسم اللي بعتها مايظهرش لأي حد (متخزّن في خانة مخفية)
+  const anon = !!b.anon
+  const fromName = anon ? "🎭 داعم سري" : me.getString("name")
   const price = one * count
   if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
   const to = String(b.to || "")
@@ -255,18 +268,19 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
       g.addCoins(tx, me.id, -price, "gift-sent", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " لـ " + toName)
       // اللي استلم الهدية بياخد ٢٠٪ من سعرها
       const back = Math.floor(price * 0.2)
-      if (back > 0) g.addCoins(tx, to, back, "gift-got", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " من " + me.getString("name"))
+      if (back > 0) g.addCoins(tx, to, back, "gift-got", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " من " + fromName)
     }
     const r = new Record(tx.findCollectionByNameOrId("gifts"))
     r.set("room", room); r.set("gift", gift); r.set("price", price); r.set("n", count); r.set("kind", kind)
-    r.set("from", me.id); r.set("fromName", me.getString("name")); r.set("to", to); r.set("toName", toName)
+    r.set("from", anon ? "" : me.id); r.set("fromName", fromName); r.set("by", me.id); r.set("to", to); r.set("toName", toName)
     tx.save(r)
     id = r.id
   })
   // ⚔️ لو فيه تحدي شغال (في الغرفة الصوتية أو بين لايفين) واللي استلم الهدية واحد من الاتنين: النقط بقيمة الهدية
   try {
     const K = require(`${__hooks}/pklib.js`)
-    if (!K.addPoints(e.app, room, to, me.id, me.getString("name"), price)) K.addLivePoints(e.app, room, to, me.id, me.getString("name"), price)
+    const sid = anon ? "anon" : me.id
+    if (!K.addPoints(e.app, room, to, sid, fromName, price)) K.addLivePoints(e.app, room, to, sid, fromName, price)
   } catch (_) {}
   // 🎯 أمنية الغرفة
   let wish = null
@@ -359,7 +373,7 @@ routerAdd("GET", "/api/kemet/voice/topsup", (e) => {
   const t = new Date(Date.now() + 7200000)
   const start = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) - 7200000).toISOString().replace("T", " ")
   const rows = arrayOf(new DynamicModel({ uid: "", name: "", n: 0 }))
-  e.app.db().newQuery("SELECT [[from]] AS uid, MAX(fromName) AS name, SUM(price) AS n FROM gifts WHERE room = {:r} AND created >= {:a} GROUP BY [[from]] ORDER BY n DESC LIMIT 1").bind({ r: room, a: start }).all(rows)
+  e.app.db().newQuery("SELECT [[from]] AS uid, MAX(fromName) AS name, SUM(price) AS n FROM gifts WHERE room = {:r} AND created >= {:a} AND [[from]] != '' GROUP BY [[from]] ORDER BY n DESC LIMIT 1").bind({ r: room, a: start }).all(rows)
   const admins = require(`${__hooks}/lib.js`).roles(e.app).admins
   const top = rows.find((x) => admins.indexOf(x.uid) < 0)
   return e.json(200, top ? { uid: top.uid, name: top.name, n: top.n } : {})

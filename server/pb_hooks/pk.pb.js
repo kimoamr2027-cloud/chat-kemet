@@ -179,7 +179,7 @@ routerAdd("GET", "/api/kemet/giftwall", (e) => {
 routerAdd("GET", "/api/kemet/giftwall/from", (e) => {
   const q = e.request.url.query()
   const rows = arrayOf(new DynamicModel({ uid: "", name: "", n: 0 }))
-  e.app.db().newQuery("SELECT [[from]] AS uid, MAX(fromName) AS name, SUM(CASE WHEN n > 0 THEN n ELSE 1 END) AS n FROM gifts WHERE [[to]] = {:u} AND gift = {:g} GROUP BY [[from]] ORDER BY n DESC LIMIT 10")
+  e.app.db().newQuery("SELECT [[from]] AS uid, MAX(fromName) AS name, SUM(CASE WHEN n > 0 THEN n ELSE 1 END) AS n FROM gifts WHERE [[to]] = {:u} AND gift = {:g} AND [[from]] != '' GROUP BY [[from]] ORDER BY n DESC LIMIT 10")
     .bind({ u: String(q.get("uid") || ""), g: String(q.get("gift") || "") }).all(rows)
   return e.json(200, rows.map((r) => ({ uid: r.uid, name: r.name, n: r.n })))
 }, $apis.requireAuth("users"))
