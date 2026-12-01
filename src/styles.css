@@ -2861,3 +2861,7 @@ html { touch-action: manipulation; }
   background: linear-gradient(var(--veil), var(--veil)), var(--skin-img) center 20% / cover no-repeat fixed, var(--bg) !important;
 }
 :root[data-skin]:not([data-skin='night']) .kemet-bg { background-blend-mode: normal !important; }
+:root[data-skin='sand'] .me-vip, :root[data-skin='white'] .me-vip { background: linear-gradient(135deg, #4A3410, #1E1636) padding-box, var(--gold-grad) border-box !important; color: #F7DC8C; }
+:root[data-skin='pink'] .me-vip { background: linear-gradient(135deg, #7A1E45, #3B0F24) padding-box, var(--gold-grad) border-box !important; color: #F7DC8C; }
+:root[data-skin='sand'] .nav-item .gold-ic, :root[data-skin='white'] .nav-item .gold-ic, :root[data-skin='pink'] .nav-item .gold-ic { opacity: .8; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35)); }
+:root[data-skin='sand'] .nav-on .gold-ic, :root[data-skin='white'] .nav-on .gold-ic, :root[data-skin='pink'] .nav-on .gold-ic { opacity: 1; filter: drop-shadow(0 0 4px rgba(138, 90, 18, .5)); }
