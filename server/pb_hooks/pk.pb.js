@@ -43,7 +43,7 @@ routerAdd("POST", "/api/kemet/pk", (e) => {
     const a = action === "invite" ? me.id : String(b.a || "")
     const bb = String(b.to || b.b || "")
     if (!a || !bb || a === bb) lib.fail("اختار اتنين مختلفين")
-    if (action === "start" && !royal) lib.forbid("المشرفين بس")
+    if (!royal) lib.forbid("التحدي للمشرف أو صاحب الغرفة بس")
     if (!seated(a) || !seated(bb)) lib.fail("الاتنين لازم يكونوا قاعدين على كراسي")
     if (cur) lib.fail("فيه تحدي شغال دلوقتي، استنى لما يخلص")
     const p = newPk(a, bb, mins, action === "invite" ? "invite" : "live")

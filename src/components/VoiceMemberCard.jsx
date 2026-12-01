@@ -13,7 +13,7 @@ function useTopGifts(uid) {
   return g
 }
 
-export function MemberCard({ uid, name, me, tag, showToast, onGift, onMention, onProfile, onDm }) {
+export function MemberCard({ uid, name, me, tag, showToast, onProfile, onDm }) {
   const u = useUser(uid)
   const [fs, setFs] = useFollowStats({ u: uid })
   const gifts = useTopGifts(uid)
@@ -32,7 +32,6 @@ export function MemberCard({ uid, name, me, tag, showToast, onGift, onMention, o
     <div className="mcard">
       <ProfileHero uid={uid} person={u || { name }} showToast={showToast} onFace={onProfile} size={96} className="mcard-hero"
         top={!me && <>
-          <button type="button" className="me-set" aria-label="منشن" onClick={onMention}><span>@</span>منشن</button>
           <button type="button" className="me-set" aria-label="بلاغ" onClick={report}><span>⚠️</span>بلاغ</button>
         </>}
         chips={tag && <span className="v-modtag">{tag}</span>}
@@ -53,7 +52,6 @@ export function MemberCard({ uid, name, me, tag, showToast, onGift, onMention, o
       {!me && (
         <div className="mcard-acts">
           <button type="button" className={`mcard-fol ${fs?.me ? 'on' : ''}`} onClick={follow} disabled={!fs}>{fs?.me ? '✓ متابَع' : '➕ تابِع'}</button>
-          {onGift && <button type="button" onClick={onGift}>🎁 هدية</button>}
           <button type="button" onClick={onDm}>💬 رسالة</button>
         </div>
       )}
