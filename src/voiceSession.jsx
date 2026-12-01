@@ -90,7 +90,7 @@ export function useLiveVoice(roomId, me, onSys) {
             refresh()
             // الداعم الدهبي والماسي: دخول مميز
             const t = tierOf(p.identity)
-            sysRef.current?.(t >= 3 ? `${SUPPORT_TIERS[t].icon} ${SUPPORT_TIERS[t].name} ${p.name || ''} نوّر القاعة ✨` : `👋 ${p.name || 'حد'} دخل القاعة`)
+            sysRef.current?.(t >= 3 ? `${SUPPORT_TIERS[t].icon} ${SUPPORT_TIERS[t].name} ${p.name || ''} نوّر القاعة ✨` : `👋 ${p.name || 'حد'} دخل القاعة`, { join: p.name || '', uid: p.identity })
           })
           .on(RoomEvent.ParticipantDisconnected, refresh)
           .on(RoomEvent.ActiveSpeakersChanged, (sp) => setSt((s) => ({ ...s, speakers: new Set(sp.map((p) => p.identity)) })))
@@ -177,7 +177,7 @@ export function VoiceProvider({ children }) {
   const { user } = useAuth()
   const [roomId, setRoomId] = useState(null)
   const [sys, setSys] = useState([])
-  const lk = useLiveVoice(user ? roomId : null, user?.uid, (text) => setSys((s) => [...s.slice(-3), { id: Math.random(), text }]))
+  const lk = useLiveVoice(user ? roomId : null, user?.uid, (text, x) => setSys((s) => [...s.slice(-3), { id: Math.random(), text, ...(x || {}) }]))
   // وانت في الغرفة الصوتية: أصوات الشات (الإشعارات والدوسات) بتسكت علشان صوت الغرفة يفضل واضح
   useEffect(() => { setVoiceActive(!!roomId); return () => setVoiceActive(false) }, [roomId])
   const music = useRoomMusic(lk.st.status === 'locked' ? null : roomId, lk)

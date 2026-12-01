@@ -150,6 +150,21 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
       v.rec.set("topic", t)
     } else if (action === "clearhand") {
       delete v.hands[target]
+    } else if (action === "chatlock") {
+      // 🔒 قفل الشات: الأعضاء مايكتبوش، والمشرفين بس
+      v.rec.set("chatLock", !!b.on)
+    } else if (action === "move") {
+      // 🔀 نقل حد من كرسي لكرسي فاضي
+      if (protectedTarget) lib.forbid("مش هتقدر تنقل مشرف")
+      const from = vl.seatOf(v.seats, target)
+      if (!from) lib.fail("العضو مش قاعد على كرسي")
+      const i = parseInt(b.seat, 10)
+      if (!(i >= 0 && i < v.seats.ring.length)) lib.fail("كرسي غلط")
+      if (v.seats.ring[i]) lib.fail("الكرسي ده عليه حد")
+      if (v.seats.locked.indexOf(i) >= 0) lib.fail("الكرسي ده مقفول")
+      const s = v.seats[from.side][from.i]
+      v.seats[from.side][from.i] = null
+      v.seats.ring[i] = s
     } else lib.fail("حركة غلط")
   }
   vl.save(e.app, v)
@@ -204,8 +219,11 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   const me = e.auth
   const b = e.requestInfo().body || {}
   const gift = String(b.gift || "")
-  const price = PRICES[gift]
-  if (!price) lib.fail("هدية غلط")
+  const one = PRICES[gift]
+  if (!one) lib.fail("هدية غلط")
+  // 🎁 كومبو: نفس الهدية كذا مرة في طلب واحد
+  const count = [1, 10, 99].indexOf(parseInt(b.n, 10)) >= 0 ? parseInt(b.n, 10) : 1
+  const price = one * count
   if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
   const to = String(b.to || "")
   if (!to || to === me.id) lib.fail("اختار حد تبعتله")
@@ -234,13 +252,13 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   e.app.runInTransaction((tx) => {
     // الأدمن رصيده مفتوح
     if (!admin) {
-      g.addCoins(tx, me.id, -price, "gift-sent", "هدية " + NAMES[gift] + " لـ " + toName)
+      g.addCoins(tx, me.id, -price, "gift-sent", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " لـ " + toName)
       // اللي استلم الهدية بياخد ٢٠٪ من سعرها
       const back = Math.floor(price * 0.2)
-      if (back > 0) g.addCoins(tx, to, back, "gift-got", "هدية " + NAMES[gift] + " من " + me.getString("name"))
+      if (back > 0) g.addCoins(tx, to, back, "gift-got", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " من " + me.getString("name"))
     }
     const r = new Record(tx.findCollectionByNameOrId("gifts"))
-    r.set("room", room); r.set("gift", gift); r.set("price", price); r.set("kind", kind)
+    r.set("room", room); r.set("gift", gift); r.set("price", price); r.set("n", count); r.set("kind", kind)
     r.set("from", me.id); r.set("fromName", me.getString("name")); r.set("to", to); r.set("toName", toName)
     tx.save(r)
     id = r.id
@@ -333,4 +351,16 @@ routerAdd("POST", "/api/kemet/voice/cover", (e) => {
   }
   e.app.save(v.rec)
   return e.json(200, { ok: true, cover: v.rec.getString("cover") })
+}, $apis.requireAuth("users"))
+
+// 👑 أكبر داعم في الغرفة النهارده (بتوقيت مصر)
+routerAdd("GET", "/api/kemet/voice/topsup", (e) => {
+  const room = String(e.request.url.query().get("room") || "")
+  const t = new Date(Date.now() + 7200000)
+  const start = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) - 7200000).toISOString().replace("T", " ")
+  const rows = arrayOf(new DynamicModel({ uid: "", name: "", n: 0 }))
+  e.app.db().newQuery("SELECT [[from]] AS uid, MAX(fromName) AS name, SUM(price) AS n FROM gifts WHERE room = {:r} AND created >= {:a} GROUP BY [[from]] ORDER BY n DESC LIMIT 1").bind({ r: room, a: start }).all(rows)
+  const admins = require(`${__hooks}/lib.js`).roles(e.app).admins
+  const top = rows.find((x) => admins.indexOf(x.uid) < 0)
+  return e.json(200, top ? { uid: top.uid, name: top.name, n: top.n } : {})
 }, $apis.requireAuth("users"))
