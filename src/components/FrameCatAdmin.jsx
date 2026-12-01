@@ -1,0 +1,39 @@
+// 👑 لوحة الأدمن: أسعار الندرة وتفعيل إطارات أساطير كيمت (من غير ما الأسعار القديمة تتغير)
+import { useEffect, useState } from 'react'
+import { useLegends, useFrameCat, saveFrameCat, RARITIES } from '../legends.js'
+
+export default function FrameCatAdmin({ showToast }) {
+  const legends = useLegends() || {}
+  const [cat, setCat] = useFrameCat()
+  const [rp, setRp] = useState({})
+  const [fr, setFr] = useState({})
+  useEffect(() => { if (cat) { setRp(cat.rarity || {}); setFr(cat.frames || {}) } }, [cat])
+  if (!cat) return <p className="empty">بيحمّل...</p>
+  const ids = [...new Set([...Object.keys(legends), ...Object.keys(fr)])]
+  const setF = (id, k, v) => setFr((x) => ({ ...x, [id]: { ...(x[id] || {}), [k]: v } }))
+  const save = () => saveFrameCat({ rarity: rp, frames: Object.fromEntries(ids.map((id) => [id, { rarity: fr[id]?.rarity || legends[id]?.rarity || 'rare', price: fr[id]?.ownPrice || 0, days: fr[id]?.days || 30, enabled: !!fr[id]?.enabled }])) })
+    .then((c) => { setCat(c); showToast('✅ اتحفظت الأسعار') }).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
+  return (
+    <div className="fca">
+      <p className="admin-hint">أسعار الندرة بتتطبق على كل إطار من الأساطير مالوش سعر خاص. الإطارات الفرعونية القديمة أسعارها زي ما هي.</p>
+      <div className="fca-rar">
+        {Object.entries(RARITIES).map(([k, r]) => (
+          <label key={k}><span style={{ background: r.c }}>{r.name}</span>
+            <input className="input" type="number" min="1" value={rp[k] ?? ''} onChange={(e) => setRp({ ...rp, [k]: e.target.value })} /></label>
+        ))}
+      </div>
+      {ids.map((id) => (
+        <div key={id} className="fca-row">
+          <b>{legends[id]?.name || id}{legends[id]?.status === 'prototype' ? ' 🧪' : ''}</b>
+          <select className="input" value={fr[id]?.rarity || legends[id]?.rarity || 'rare'} onChange={(e) => setF(id, 'rarity', e.target.value)}>
+            {Object.entries(RARITIES).map(([k, r]) => <option key={k} value={k}>{r.name}</option>)}
+          </select>
+          <input className="input" type="number" placeholder="سعر خاص (اختياري)" value={fr[id]?.ownPrice ?? ''} onChange={(e) => setF(id, 'ownPrice', e.target.value)} />
+          <input className="input" type="number" placeholder="أيام" value={fr[id]?.days ?? 30} onChange={(e) => setF(id, 'days', e.target.value)} />
+          <label className="fca-on"><input type="checkbox" checked={!!fr[id]?.enabled} onChange={(e) => setF(id, 'enabled', e.target.checked)} /> متاح للبيع</label>
+        </div>
+      ))}
+      <button type="button" className="btn-primary" onClick={save}>حفظ</button>
+    </div>
+  )
+}

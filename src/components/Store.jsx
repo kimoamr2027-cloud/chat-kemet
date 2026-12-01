@@ -5,6 +5,7 @@ import { checkId, buyId, ID_TIERS } from '../memberid.js'
 import { fmtCoins } from './Coins.jsx'
 import { Avatar } from './ui.jsx'
 import { FRAMES, FRAME_DAYS, Framed, frameInfo, innerSize } from './Frames.jsx'
+import { useLegends, useFrameCat, RARITIES } from '../legends.js'
 import { usePerks, myFrames, frameOf, buyFrame, wearFrame, bubbleOf, BUBBLES } from '../perks.js'
 import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
@@ -15,7 +16,7 @@ const daysLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000))
 function MyFace({ frame, size = 64 }) {
   const { user, profile } = useAuth()
   const face = (s) => <Avatar text={(profile?.name || '؟').charAt(0)} c={colorIndex(user?.uid || '')} size={s} round src={profile?.avatar} />
-  return frame ? <Framed id={frame} size={size}>{face(innerSize(size))}</Framed> : face(size)
+  return frame ? <Framed id={frame} size={size}>{face(innerSize(size, frame))}</Framed> : face(size)
 }
 
 export function FrameShop({ wallet, admin, showToast, Coin }) {
@@ -25,31 +26,42 @@ export function FrameShop({ wallet, admin, showToast, Coin }) {
   const wearing = frameOf(all, user.uid)
   const [pick, setPick] = useState(FRAMES[0].id)
   const [busy, setBusy] = useState(false)
-  const f = frameInfo(pick)
+  // 👑 أساطير كيمت: الرسومات من الكتالوج، والسعر والمدة والتفعيل من السيرفر
+  const legends = useLegends() || {}
+  const [cat] = useFrameCat()
+  const lg = Object.values(legends).map((x) => ({ ...x, ...(cat?.frames?.[x.id] || {}) })).filter((x) => cat && (x.enabled || admin || own[x.id]))
+  const f = { ...(frameInfo(pick) || {}), ...(cat?.frames?.[pick] || {}) }
+  const days = f.days || FRAME_DAYS
   async function buy() {
+    if (!f.price) return showToast('الإطار ده مش متاح للبيع دلوقتي')
     if (!admin && (wallet?.coins ?? 0) < f.price) return showToast('رصيدك مش مكفي 🪙')
     setBusy(true)
-    try { await buyFrame(pick); showToast(`🎉 لبست إطار «${f.name}» — ${ar(FRAME_DAYS)} يوم`) } catch (e) { showToast(e?.response?.message || 'حصلت مشكلة، جرب تاني') }
+    try { await buyFrame(pick); showToast(`🎉 لبست إطار «${f.name}» — ${ar(days)} يوم`) } catch (e) { showToast(e?.response?.message || 'حصلت مشكلة، جرب تاني') }
     setBusy(false)
   }
+  const Item = ({ x }) => (
+    <button type="button" className={`fr-item ${pick === x.id ? 'on' : ''} ${x.rarity ? `rar-${x.rarity}` : ''}`} onClick={() => setPick(x.id)}>
+      <MyFace frame={x.id} size={70} />
+      <b>{x.name}</b>
+      <span><Coin size="sm" /> {fmtCoins(x.price)}</span>
+      {wearing === x.id && <i className="fr-on">لابسه</i>}
+      {x.rarity ? <i className="fr-rar" style={{ background: RARITIES[x.rarity]?.c }}>{RARITIES[x.rarity]?.name}</i> : x.anim && <i className="fr-anim">✨ متحرك</i>}
+      {x.status === 'prototype' && <i className="fr-proto">🧪 نموذج</i>}
+    </button>
+  )
   return (
     <div className="store">
       <div className="fr-preview">
         <MyFace frame={pick} size={130} />
-        <span><b>{f.name}</b><small>{own[pick] ? `معاك — فاضل ${ar(daysLeft(own[pick]))} يوم` : `${ar(FRAME_DAYS)} يوم`}</small></span>
+        <span><small className="fr-try">👀 تجربة على صورتك</small><b>{f.name}</b>{f.rarity && <i className="fr-rar fr-rar-in" style={{ background: RARITIES[f.rarity]?.c }}>{RARITIES[f.rarity]?.name}</i>}<small>{own[pick] ? `معاك — فاضل ${ar(daysLeft(own[pick]))} يوم` : `${ar(days)} يوم`}</small></span>
       </div>
-      <div className="fr-grid">
-        {FRAMES.map((x) => (
-          <button key={x.id} type="button" className={`fr-item ${pick === x.id ? 'on' : ''}`} onClick={() => setPick(x.id)}>
-            <MyFace frame={x.id} size={70} />
-            <b>{x.name}</b>
-            <span><Coin size="sm" /> {fmtCoins(x.price)}</span>
-            {wearing === x.id && <i className="fr-on">لابسه</i>}
-            {x.anim && <i className="fr-anim">✨ متحرك</i>}
-          </button>
-        ))}
-      </div>
-      <button type="button" className="btn-primary" disabled={busy} onClick={buy}>{own[pick] ? `جدّده ${ar(FRAME_DAYS)} يوم` : 'اشتريه'} — <Coin size="sm" /> {admin ? 'ببلاش' : fmtCoins(f.price)}</button>
+      {lg.length > 0 && <>
+        <p className="store-h lg-h">👑 أساطير كيمت — إطارات متحركة</p>
+        <div className="fr-grid">{lg.map((x) => <Item key={x.id} x={x} />)}</div>
+        <p className="store-h">🖼 الإطارات الفرعونية</p>
+      </>}
+      <div className="fr-grid">{FRAMES.map((x) => <Item key={x.id} x={x} />)}</div>
+      <button type="button" className="btn-primary" disabled={busy} onClick={buy}>{own[pick] ? `جدّده ${ar(days)} يوم` : 'اشتريه'} — <Coin size="sm" /> {admin ? 'ببلاش' : fmtCoins(f.price)}</button>
       <small className="store-note">الإطار بيظهر حوالين صورتك في كل حتة: الغرف، والحفلات، والبروفايل، والرسايل. اللي بتشتريه بيروح الحقيبة 🎒 وتقدر تبدّل بينهم.</small>
     </div>
   )

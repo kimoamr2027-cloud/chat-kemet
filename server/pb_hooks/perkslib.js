@@ -25,4 +25,25 @@ function partnerOf(tx, uid) {
   try { return tx.findRecordById("perks", uid).getString("partner") } catch (_) { return "" }
 }
 
-module.exports = { FRAMES, FRAME_NAMES, FRAME_DAYS, COLOR_PRICE, COLORS, BUBBLES, BUBBLE_NAMES, RINGS, RING_NAMES, DAY, BUBBLE_DAYS, PROPOSAL_MS, rec, partnerOf }
+// 👑 أساطير كيمت: الأسعار والندرة من config «framecat» (الأدمن بيعدّلها من اللوحة)
+const RARITY_PRICES = { rare: 8000, epic: 15000, legendary: 25000, mythic: 40000, imperial: 60000 }
+const LEGENDS = { "lg-bennu": { name: "طائر بنو الأسطوري", rarity: "mythic", days: 30 } }
+function frameCat(app) {
+  let d = {}
+  try { d = JSON.parse(app.findRecordById("config", "framecat").getString("data") || "{}") || {} } catch (_) {}
+  const rp = Object.assign({}, RARITY_PRICES, d.rarity || {})
+  const frames = {}
+  for (const id in LEGENDS) frames[id] = Object.assign({ enabled: true }, LEGENDS[id], (d.frames || {})[id] || {})
+  for (const id in d.frames || {}) if (!frames[id] && /^lg-[a-z0-9-]{2,30}$/.test(id)) frames[id] = Object.assign({ enabled: false, days: 30, rarity: "rare" }, d.frames[id])
+  for (const id in frames) { const f = frames[id]; f.ownPrice = f.price > 0 ? f.price : 0; f.price = f.ownPrice || rp[f.rarity] || 0 }
+  return { rarity: rp, frames }
+}
+// سعر ومدة وأسم أي إطار (القديم أو الأساطير) — ٠ = مش للبيع
+function frameOffer(app, id) {
+  if (FRAMES[id]) return { price: FRAMES[id], days: FRAME_DAYS, name: FRAME_NAMES[id] }
+  if (!/^lg-/.test(id)) return null
+  const f = frameCat(app).frames[id]
+  if (!f || !f.enabled || !(f.price > 0)) return null
+  return { price: f.price, days: Math.max(1, Math.min(365, f.days || 30)), name: f.name || id }
+}
+module.exports = { RARITY_PRICES, frameCat, frameOffer, FRAMES, FRAME_NAMES, FRAME_DAYS, COLOR_PRICE, COLORS, BUBBLES, BUBBLE_NAMES, RINGS, RING_NAMES, DAY, BUBBLE_DAYS, PROPOSAL_MS, rec, partnerOf }

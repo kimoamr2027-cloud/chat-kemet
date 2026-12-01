@@ -1,4 +1,5 @@
-import { useId } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { isLegend, legendOf, useLegends, motionTier, takeSlot, freeSlot } from '../legends.js'
 // 🖼 إطارات الصور الفرعونية (بتتشترى بالكوينز من المتجر وبتظهر حوالين صورة العضو في كل حتة)
 // كل إطار صورة شفافة (public/frames/*.webp) فيها فتحة مدوّرة في النص، والصورة بتظهر من تحتها
 // والزخرفة اللي فوق (أنوبيس، الصقر، الكوبرا...) بتطلع فوق الصورة شوية زي التصميم
@@ -24,13 +25,15 @@ export const FRAMES = [
   { id: 'a-sun', name: 'بوابة رع', price: 30000, anim: true },
 ])
 export const FRAME_DAYS = 30
-export const frameInfo = (id) => FRAMES.find((f) => f.id === id) || null
+export const frameInfo = (id) => FRAMES.find((f) => f.id === id) || (isLegend(id) && legendOf(id)) || null
 
 // الإطار بياخد نفس مساحة الصورة تقريبًا: الصورة بتصغر جوه (INNER من المقاس)، والإطار حواليها
 // الفتحة في صورة الإطار: نص قطرها = ١٩٠÷٦٨٠ من عرض الصورة، ومركزها عند ٣٧٠÷٦٨٠ من فوق
 const HOLE = 190 / 680
 export const INNER = 0.72
-export const innerSize = (size) => Math.round(size * INNER)
+// الأساطير أكبر وفيها زخرفة طالعة برّه، فالصورة جواها أصغر شوية
+export const LEGEND_INNER = 0.6
+export const innerSize = (size, id) => Math.round(size * (isLegend(id) ? LEGEND_INNER : INNER))
 const GLYPHS = '☥✦'.repeat(15)
 // ✨ إطار متحرك: طبقات بتلف وتلمع حوالين الصورة (من غير صور، كله CSS)
 function AnimFrame({ id, size, children }) {
@@ -58,7 +61,37 @@ function AnimFrame({ id, size, children }) {
   )
 }
 
+// 👑 إطار أسطوري: WebP متحرك شفاف — بيتحرك بس وهو ظاهر على الشاشة، وفي حدود عدد معيّن، وحسب قدرة الجهاز
+function LegendFrame({ id, size, children }) {
+  useLegends()
+  const f = legendOf(id)
+  const ref = useRef(null)
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    if (!f || motionTier === 'off' || (motionTier === 'low' && size > 96)) return
+    const el = ref.current
+    let has = false
+    const io = new IntersectionObserver(([en]) => {
+      if (en.isIntersecting && !has && takeSlot()) { has = true; setOn(true) }
+      else if (!en.isIntersecting && has) { has = false; freeSlot(); setOn(false) }
+    }, { rootMargin: '40px' })
+    io.observe(el)
+    return () => { io.disconnect(); if (has) freeSlot() }
+  }, [f, size])
+  if (!f) return children
+  const W = Math.round((size * LEGEND_INNER) / (2 * f.hole))
+  const k = W > 160 ? 'lg' : 'sm'
+  return (
+    <span ref={ref} className="framed lgf" style={{ width: size, height: size }}>
+      {children}
+      <img className="frame-img lgf-img" src={on ? f.anim[k] : f.still[k]} alt="" aria-hidden="true" decoding="async"
+        style={{ width: W, height: W, left: size / 2 - W / 2, top: size / 2 - W / 2 }} />
+    </span>
+  )
+}
+
 export function Framed({ id, size, children }) {
+  if (isLegend(id)) return <LegendFrame id={id} size={size}>{children}</LegendFrame>
   const f = frameInfo(id)
   if (!f) return children
   if (f.anim) return <AnimFrame id={id} size={size}>{children}</AnimFrame>
