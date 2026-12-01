@@ -21,7 +21,8 @@ import { FollowListSheet } from '../components/Follow.jsx'
 import { FirstTasks } from '../components/Newcomers.jsx'
 import { InviteCard } from '../components/Invite.jsx'
 import { Sheet } from '../components/ui.jsx'
-import { GoldIcon, SkinHero } from '../components/SkinArt.jsx'
+import { GoldIcon } from '../components/SkinArt.jsx'
+import { useUser } from '../dm.js'
 
 export default function Me() {
   const { user, profile, roles } = useAuth()
@@ -35,6 +36,7 @@ export default function Me() {
   const perks = usePerks()
   const couple = coupleOf(perks, user.uid)
   const ring = couple && ringInfo(couple.ring)
+  const partner = useUser(couple?.partner || null)
   const frame = frameInfo(frameOf(perks, user.uid))
   const [fs] = useFollowStats({ u: user.uid })
   const friends = (useFriends(user.uid) || []).filter((f) => f.status === 'ok').length
@@ -63,23 +65,22 @@ export default function Me() {
   return (
     <main className="screen">
       <div className="scroll me-page">
-        <SkinHero title="أنا في كيمت" sub="كل حاجة تخصك هنا" height={120} />
         <section className="me-head">
-          <Link to="/profile" className="me-edit" aria-label="تعديل بياناتي">✏️</Link>
-          <Link to={`/u/${user.uid}`} className="me-face" aria-label="بروفايلي زي ما الناس شايفاه">
-            <Avatar text={(name || '؟').charAt(0)} c={colorIndex(user.uid)} size={96} round src={profile?.avatar} uid={user.uid} />
-          </Link>
+          <Link to="/settings" className="me-set" aria-label="الإعدادات"><span>⚙️</span>الإعدادات</Link>
           <div className="me-id">
             <b className="me-name">{admin ? '👑 ' : ''}{name}</b>
             {!guest && <IdChip num={profile?.num} vip={profile?.numVip} onCopied={() => showToast('📋 اتنسخ رقمك')} />}
             <div className="me-chips">
-              {vip && <span className="me-chip" style={{ background: vip.c, color: '#fff' }}>{vip.icon} VIP {ar(vip.level)}</span>}
+              {vip && <span className="me-chip me-chip-vip" style={{ background: vip.c, color: '#fff' }}>{vip.icon} VIP {ar(vip.level)}</span>}
               {profile?.gender && <span className="me-chip">{profile.gender === 'female' ? '♀ أنثى' : '♂ ذكر'}</span>}
-              {tribe && <span className="me-chip">{tribe.icon} {tribe.name}</span>}
-              {frame && <span className="me-chip">🖼 {frame.name}</span>}
               {guest && <button type="button" className="me-chip me-chip-cta" onClick={() => setSignup(true)}>🔓 سجّل حسابك</button>}
             </div>
+            {tribe && <button type="button" className="me-tribe" onClick={() => navigate('/tribes')}><span>{tribe.icon}</span><small>القبيلة<b>{tribe.name}</b></small></button>}
           </div>
+          <Link to={`/u/${user.uid}`} className="me-face" aria-label="بروفايلي زي ما الناس شايفاه">
+            <Avatar text={(name || '؟').charAt(0)} c={colorIndex(user.uid)} size={112} round src={profile?.avatar} uid={user.uid} />
+            {frame && <small className="me-frame-name">🖼 {frame.name}</small>}
+          </Link>
         </section>
 
         <section className="me-stats">
@@ -100,24 +101,26 @@ export default function Me() {
           </button>
         </section>
 
+        <section className={`me-love${couple ? '' : ' me-love-off'}`}>
+          {couple ? (
+            <button type="button" className="me-love-b" onClick={() => navigate(`/u/${couple.partner}`)}>
+              <span className="me-love-p"><Avatar text={(name || '؟').charAt(0)} c={colorIndex(user.uid)} size={66} round src={profile?.avatar} /><b>{name}</b></span>
+              <span className="me-love-mid"><small>الكابل</small><i>{ring?.icon || '💍'}</i><em>معًا إلى الأبد</em></span>
+              <span className="me-love-p"><Avatar text={(couple.partnerName || '؟').charAt(0)} c={colorIndex(couple.partner)} size={66} round src={partner?.avatar} /><b>{couple.partnerName}</b></span>
+            </button>
+          ) : (
+            <span className="me-love-empty">
+              <span className="me-love-p"><Avatar text={(name || '؟').charAt(0)} c={colorIndex(user.uid)} size={58} round src={profile?.avatar} /></span>
+              <span className="me-love-mid"><small>الكابل</small><i>💍</i><em>ادخل بروفايل حد ودوس «اطلب الارتباط»</em></span>
+              <span className="me-love-p"><i className="me-love-q">?</i></span>
+            </span>
+          )}
+        </section>
+
         <section className="me-grid">
           {tiles.map(([ic, label, go]) => (
             <button key={label} type="button" className="me-tile" onClick={go}><span><GoldIcon name={ic} size={40} /></span><small>{label}</small></button>
           ))}
-        </section>
-
-        <section className="me-love">
-          <span className="me-love-h">💍 ملتقى الأحبة</span>
-          {couple ? (
-            <button type="button" className="me-love-b" onClick={() => navigate(`/u/${couple.partner}`)}>
-              <Avatar text={(name || '؟').charAt(0)} c={colorIndex(user.uid)} size={44} round src={profile?.avatar} />
-              <i>{ring?.icon || '💍'}</i>
-              <Avatar text={(couple.partnerName || '؟').charAt(0)} c={colorIndex(couple.partner)} size={44} round />
-              <small>مرتبط بـ <b>{couple.partnerName}</b></small>
-            </button>
-          ) : (
-            <span className="me-love-empty"><i>?</i><i>💍</i><i>?</i><small>ادخل بروفايل حد ودوس «اطلب الارتباط»</small></span>
-          )}
         </section>
 
         <section className="me-list">
