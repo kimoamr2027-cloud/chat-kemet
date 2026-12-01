@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Avatar, Sheet, UserName, useToast } from '../components/ui.jsx'
 import { isAdminUid } from '../roles.js'
+import { pb } from '../pb/client.js'
 import { useAuth } from '../auth.jsx'
 import { useUser } from '../dm.js'
 import { colorIndex } from '../rooms.js'
@@ -21,7 +22,7 @@ import { useFollowStats, followParty } from '../follow.js'
 import { MemberCard } from '../components/VoiceMemberCard.jsx'
 import { useVoiceRoom, voiceAct, setVoiceBg, setVoiceCover, lockVoice, useSongs, uploadSong, deleteSong, musicAct, SONG_MAX_MB, seatOf, REACTS, THROWS_DAY } from '../voice.js'
 import { useVoiceSession } from '../voiceSession.jsx'
-import { GIFTS, GIFTS_ON, giftOf, sendGift, useGiftFeed, useGiftQueue } from '../gifts.js'
+import { GIFTS, GIFTS_ON, GIFT_COMBOS, giftOf, sendGift, useGiftFeed, useGiftQueue } from '../gifts.js'
 import GiftFX from '../components/GiftFX.jsx'
 import { VipEntry } from '../components/Vip.jsx'
 import { useWish, useWishDone, SeatGot } from '../components/Wish.jsx'
@@ -165,10 +166,15 @@ function VoiceRoomInner() {
   const gq = useGiftQueue()
   const wish = useWish(id)
   useWishDone(wish.w, showToast)
-  useGiftFeed(id, (r) => { gq.push(r); wish.tick() })
+  useGiftFeed(id, (r) => { gq.push(r); wish.tick(); setTimeout(loadTop, 800) })
   const { wallet, admin: iAdmin } = useMyCoins()
   const [giftTo, setGiftTo] = useState('')
   const [giftAll, setGiftAll] = useState(false) // 🪑 نفس الهدية لكل اللي قاعدين على الكراسي
+  const [giftN, setGiftN] = useState(1) // 🎁 كومبو ×١ ×١٠ ×٩٩
+  // 👑 أكبر داعم في الغرفة النهارده
+  const [topSup, setTopSup] = useState(null)
+  const loadTop = () => pb.send(`/api/kemet/voice/topsup?room=${encodeURIComponent(id)}`, { method: 'GET', requestKey: null }).then((r) => setTopSup(r?.uid ? r : null)).catch(() => {})
+  useEffect(() => { loadTop() }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
   const inpRef = useRef(null)
   // 👆 دوسة على اسم حد في الشات = منشن ليه في خانة الكتابة
   const mention = (name) => { if (!name) return; setDraft((d) => `${d && !d.endsWith(' ') ? `${d} ` : d}@${name} `); setTimeout(() => inpRef.current?.focus(), 0) }
@@ -209,7 +215,9 @@ function VoiceRoomInner() {
     if (v) for (const s of [...v.seats.center, ...v.seats.ring]) if (s && !m.has(s.uid)) m.set(s.uid, { uid: s.uid, name: s.name })
     return [...m.values()]
   }, [st.people, v])
-  const lines = [...sys.map((x) => ({ ...x, sys: true })), ...lk.chat].slice(-6)
+  // 🔒 الشات مقفول: بيظهر كلام المشرفين وصاحب الغرفة والأدمن بس
+  const canTalk = (uid) => !v?.chatLock || uid === v?.owner || isRoomMod(uid) || isAdminUid(roles, uid)
+  const lines = [...sys.map((x) => ({ ...x, sys: true })), ...lk.chat.filter((l) => l.mine || canTalk(l.uid))].slice(-6)
 
   const pk = usePk(id)
   // ورد وطماطم: ٣٠ رمية في اليوم لكل واحد
@@ -297,7 +305,7 @@ function VoiceRoomInner() {
   const seatedOthers = giftPeople.filter((p) => p.seat)
   function openGift(uid) {
     if (!GIFTS_ON) return showToast('🎁 الهدايا جاية قريب')
-    setGiftAll(false)
+    setGiftAll(false); setGiftN(1)
     setGiftTo(uid || (giftPeople.some((p) => p.uid === giftTo) ? giftTo : '') || giftPeople[0]?.uid || '')
     setSheet({ kind: 'gift' })
   }
@@ -305,11 +313,11 @@ function VoiceRoomInner() {
     const g = giftOf(giftId)
     const targets = giftAll ? seatedOthers.map((p) => p.uid) : giftTo ? [giftTo] : []
     if (!targets.length) return showToast(giftAll ? 'مفيش حد قاعد على الكراسي' : 'اختار تبعت لمين')
-    if (!iAdmin && (wallet?.coins ?? 0) < g.price * targets.length) return showToast(`رصيدك مش مكفي 🪙 محتاج ${fmtCoins(g.price * targets.length)}`)
+    if (!iAdmin && (wallet?.coins ?? 0) < g.price * giftN * targets.length) return showToast(`رصيدك مش مكفي 🪙 محتاج ${fmtCoins(g.price * giftN * targets.length)}`)
     setSending(true)
     let ok = 0
     for (const to of targets) {
-      try { await sendGift(id, to, giftId); ok++ } catch (e) { showToast(e?.response?.message || 'الهدية ماتبعتتش، جرب تاني'); break }
+      try { await sendGift(id, to, giftId, giftN); ok++ } catch (e) { showToast(e?.response?.message || 'الهدية ماتبعتتش، جرب تاني'); break }
     }
     if (targets.length > 1 && ok) showToast(`🎁 اتبعت ${g.name} لـ ${ar(ok)} ${ok === 1 ? 'كرسي' : 'كراسي'}`)
     setSending(false)
@@ -322,6 +330,7 @@ function VoiceRoomInner() {
   function sendText() {
     const t = draft.trim()
     if (!t) return
+    if (!canTalk(me)) return showToast('🔒 الشات مقفول دلوقتي — المشرفين بس اللي بيكتبوا')
     if (hasBadWord(t, badWords)) return showToast('فيها كلمة ممنوعة 🚫')
     lk.say(t.slice(0, 200)); setDraft('')
   }
@@ -446,13 +455,19 @@ function VoiceRoomInner() {
         </div>
       </section>
 
+      {topSup && (
+        <button type="button" className="v-topsup" onClick={() => navigate(`/u/${topSup.uid}`)}>
+          <span className="v-topsup-c">👑</span><Face uid={topSup.uid} name={topSup.name} size={26} /><b>{topSup.name}</b><small>أكبر داعم النهارده · <Coin size="sm" /> {fmtCoins(topSup.n)}</small>
+        </button>
+      )}
+      {v?.chatLock && <div className="v-locked-chat">🔒 الشات مقفول — المشرفين بس اللي بيكتبوا</div>}
       <div className="v-chat">
-        {lines.map((l) => <div key={l.id} className={`v-cm ${l.sys ? 'v-sys' : ''}`}>{l.sys ? l.text : <>{l.mine ? <b>{l.name}:</b> : <button type="button" className="v-cm-name" onClick={() => mention(l.name)} aria-label={`منشن ${l.name}`}>{l.name}:</button>} {l.text}</>}</div>)}
+        {lines.map((l) => <div key={l.id} className={`v-cm ${l.sys ? 'v-sys' : ''}`}>{l.sys ? <>{l.text}{l.join && l.uid !== me && <button type="button" className="v-welcome" onClick={() => { mention(l.join); setDraft((d) => d.includes('نورت') ? d : `${d}نورت 🌹`) }}>👋 رحّب بيه</button>}</> : <>{l.mine ? <b>{l.name}:</b> : <button type="button" className="v-cm-name" onClick={() => mention(l.name)} aria-label={`منشن ${l.name}`}>{l.name}:</button>} {l.text}</>}</div>)}
       </div>
 
       <footer className="v-bar">
         <form className="v-inp" onSubmit={(e) => { e.preventDefault(); sendText() }}>
-          <input ref={inpRef} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={200} placeholder="اكتب حاجة..." />
+          <input ref={inpRef} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={200} disabled={!canTalk(me)} placeholder={canTalk(me) ? 'اكتب حاجة...' : '🔒 الشات مقفول دلوقتي'} />
         </form>
         <button type="button" className="v-btn v-btn-games" aria-label="الألعاب" onClick={() => setSheet({ kind: 'games' })}><GoldIcon name="games" size={30} /></button>
         <button type="button" className="v-btn" aria-label="تفاعل" onClick={() => setSheet({ kind: 'react' })}>😀</button>
@@ -491,6 +506,24 @@ function VoiceRoomInner() {
             {royal && !pk.cur && <button type="button" className="v-qbtn" onClick={() => setSheet({ kind: 'teams' })}><span>⚔️</span>تحدي الفرق</button>}
           </div>
           {royal && <>
+          <button type="button" className={`v-chatlock ${v?.chatLock ? 'on' : ''}`} onClick={() => act('chatlock', { on: !v?.chatLock }, v?.chatLock ? '🔓 الشات اتفتح للكل' : '🔒 الشات اتقفل — المشرفين بس')}>
+            {v?.chatLock ? '🔓 افتح الشات للكل' : '🔒 اقفل الشات (المشرفين بس يكتبوا)'}
+          </button>
+          {canAppoint && (
+            <>
+              <p className="rename-lbl">🛡 مشرفين الغرفة <small>({ar(v?.mods?.length || 0)} من ١٠)</small></p>
+              {(v?.mods || []).length === 0 ? <small className="v-bgby">لسه مفيش مشرفين — دوس على أي حد في الغرفة واختار «خليه مشرف»</small> : (
+                <div className="v-mods">
+                  {v.mods.map((m) => (
+                    <div key={m.uid} className="v-mod">
+                      <Face uid={m.uid} name={m.name} size={34} /><b>{m.name}</b>
+                      <button type="button" onClick={() => { if (window.confirm(`تشيل الإشراف من ${m.name}؟`)) act('mod', { uid: m.uid, on: false }, `${m.name} مبقاش مشرف`) }}>شيل</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
           {v?.owner && <>
           <p className="rename-lbl">🎴 صورة الغلاف <small>(بتظهر في قايمة الحفلات)</small></p>
           <div className="v-bgrow">
@@ -587,6 +620,18 @@ function VoiceRoomInner() {
           <button type="button" className="menu-item" onClick={() => { act('lock', { seat: sheet.i, on: !sheet.locked }, sheet.locked ? 'الكرسي اتفتح' : 'الكرسي اتقفل 🔒'); setSheet(null) }}>{sheet.locked ? '🔓 افتح الكرسي' : '🔒 اقفل الكرسي'}</button>
         </Sheet>
       )}
+      {sheet?.kind === 'move' && (
+        <Sheet onClose={() => setSheet(null)}>
+          <h2 className="sheet-title">🔀 انقل {sheet.name} لكرسي</h2>
+          <div className="v-move">
+            {v.seats.ring.map((x, k) => (
+              <button key={k} type="button" disabled={!!x || v.seats.locked.includes(k)} onClick={() => { act('move', { uid: sheet.uid, seat: k }, `🔀 ${sheet.name} اتنقل لكرسي ${ar(k + 1)}`); setSheet(null) }}>
+                {x ? '👤' : v.seats.locked.includes(k) ? '🔒' : '🪑'}<small>{ar(k + 1)}</small>
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
       {sheet?.kind === 'games' && <MiniGamesSheet room={id} me={me} onClose={() => setSheet(null)} showToast={showToast} />}
       {sheet?.kind === 'person' && (
         <Sheet onClose={() => setSheet(null)}>
@@ -610,6 +655,7 @@ function VoiceRoomInner() {
                 : <button type="button" className="menu-item" onClick={() => { act('mod', { uid: sheet.uid, on: true }, `🛡 ${sheet.name} بقى مشرف في الغرفة`); setSheet(null) }}>🛡 خليه مشرف في الغرفة دي</button>)}
               {royal && sheet.seated && (
                 <>
+                  {v.seats.ring.some((x, k) => !x && !v.seats.locked.includes(k)) && <button type="button" className="menu-item" onClick={() => setSheet({ kind: 'move', uid: sheet.uid, name: sheet.name })}>🔀 انقله لكرسي تاني</button>}
                   <button type="button" className="menu-item" onClick={() => { act('mute', { uid: sheet.uid, on: !v.muted[sheet.uid] }, v.muted[sheet.uid] ? 'اتفك الكتم' : 'اتكتم 🔇'); setSheet(null) }}>{v.muted[sheet.uid] ? '🔊 فك الكتم' : '🔇 اكتم صوته'}</button>
                   <button type="button" className="menu-item danger" onClick={() => { act('kick', { uid: sheet.uid }, 'نزل من الكرسي'); setSheet(null) }}>⬇️ نزّله من الكرسي</button>
                 </>
@@ -647,10 +693,14 @@ function VoiceRoomInner() {
               </button>
             ))}
           </div>
+          <div className="gs-combo">
+            <span>العدد:</span>
+            {GIFT_COMBOS.map((n) => <button key={n} type="button" className={giftN === n ? 'on' : ''} onClick={() => setGiftN(n)}>×{ar(n)}</button>)}
+          </div>
           <div className="gs-bot">
             <span className="gs-bal">{iAdmin ? '👑 انت الأدمن: الهدايا ببلاش' : <>رصيدك: <Coin size="sm" /> {fmtCoins(wallet?.coins)}</>}</span>
             <button type="button" className="btn-primary" style={{ width: 'auto', padding: '0 20px' }} disabled={sending || (giftAll ? !seatedOthers.length : !giftTo)} onClick={doGift}>
-              {sending ? 'لحظة...' : giftAll ? `ابعت ${giftOf(giftId).name} ×${ar(seatedOthers.length)} (${fmtCoins(giftOf(giftId).price * seatedOthers.length)})` : `ابعت ${giftOf(giftId).name}`}
+              {sending ? 'لحظة...' : `ابعت ${giftOf(giftId).name}${giftN > 1 ? ` ×${ar(giftN)}` : ''}${giftAll ? ` لـ ${ar(seatedOthers.length)} كراسي` : ''}${giftN > 1 || giftAll ? ` (${fmtCoins(giftOf(giftId).price * giftN * (giftAll ? seatedOthers.length : 1))})` : ''}`}
             </button>
           </div>
         </Sheet>

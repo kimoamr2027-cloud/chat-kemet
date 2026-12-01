@@ -29,7 +29,8 @@ export const GIFTS = [
 export const giftOf = (id) => GIFTS.find((g) => g.id === id)
 const giftMs = (id) => { const g = giftOf(id); return g?.ms || (g?.big ? 4600 : 3000) }
 
-export const sendGift = (room, to, gift) => pb.send('/api/kemet/voice/gift', { method: 'POST', body: { room, to, gift } })
+export const sendGift = (room, to, gift, n = 1) => pb.send('/api/kemet/voice/gift', { method: 'POST', body: { room, to, gift, n } })
+export const GIFT_COMBOS = [1, 10, 99]
 
 // الهدايا اللي بتتبعت دلوقتي في الغرفة (من بعد ما دخلت)
 export function useGiftFeed(room, onGift) {
@@ -65,16 +66,16 @@ export function useGiftQueue() {
     const c = curRef.current
     // نفس الهدية شغالة دلوقتي: نزوّد العدّاد، ولو قربت تخلص نطوّلها شوية
     if (c && c.key === key) {
-      const g = { ...c, combo: c.combo + 1, bump: Date.now() }
+      const g = { ...c, combo: c.combo + (r.n || 1), bump: Date.now() }
       curRef.current = g
       setCur(g)
       if (endAt.current - Date.now() < 2200) arm(2200)
       return
     }
-    const item = { ...r, key, combo: 1, bump: Date.now() }
+    const item = { ...r, key, combo: r.n || 1, bump: Date.now() }
     if (!c) return show(item)
     const last = q.current[q.current.length - 1]
-    if (last && last.key === key) last.combo += 1
+    if (last && last.key === key) last.combo += r.n || 1
     else q.current.push(item)
   }
   return { cur, push, started }
