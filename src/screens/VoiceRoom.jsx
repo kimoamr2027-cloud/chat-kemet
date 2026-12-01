@@ -756,11 +756,10 @@ function VoiceRoomInner() {
             {GIFTS.map((g) => (
               <div key={g.id} role="button" tabIndex={0} className={`gs-g ${g.big ? 'big' : ''} ${giftId === g.id ? 'on' : ''} ${armed === g.id ? 'armed' : ''}`}
                 onClick={() => { setGiftId(g.id); setArmed(g.id) }} onKeyDown={(e) => { if (e.key === 'Enter') { setGiftId(g.id); setArmed(g.id) } }}>
-                <span className="ic">{g.img ? <img src={g.img} alt="" /> : g.e}</span><b>{g.name}</b><small><Coin size="sm" /> {fmtCoins(g.price)}</small>
+                <span className="ic">{g.img ? <img src={g.img} alt="" /> : g.e}</span><b>{g.name}</b><small><Coin size="sm" /> {fmtCoins(armed === g.id ? g.price * giftN * (giftAll ? Math.max(1, seatedOthers.length) : 1) : g.price)}</small>
                 {armed === g.id && (
                   <button type="button" className="gs-send" disabled={sending || (giftAll ? !seatedOthers.length : !giftTo)} onClick={(e) => { e.stopPropagation(); doGift() }}>
                     {sending ? '...' : <>ارسل{giftN > 1 ? ` ×${ar(giftN)}` : ''}</>}
-                    {(giftN > 1 || giftAll) && !sending && <i>{fmtCoins(g.price * giftN * (giftAll ? seatedOthers.length : 1))}</i>}
                   </button>
                 )}
               </div>

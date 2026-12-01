@@ -3211,3 +3211,9 @@ html { touch-action: manipulation; }
 .gs-send:disabled { opacity: .6; }
 @keyframes gs-send-in { from { transform: translateY(6px) scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
 .gs-tip { font-size: 11.5px; color: var(--sub); font-weight: 700; }
+/* «ارسل» تحت الاسم مكان السعر (مش فوق الاسم) */
+.gs-send { position: static !important; inset: auto !important; width: calc(100% - 8px); min-height: 26px !important; margin-top: 2px; padding: 2px 6px !important; border-radius: 10px !important; font-size: 12.5px !important; flex-direction: row !important; gap: 4px !important; box-shadow: 0 2px 8px rgba(0, 0, 0, .3) !important; }
+.gs-send i { font-size: 10px !important; }
+.gs-g.on b, .gs-g.armed b { color: #3B2A10 !important; }
+.gs-g.on small, .gs-g.armed small { color: #8A5A1C !important; }
+.gs-send { white-space: nowrap; font-size: 12px !important; }
