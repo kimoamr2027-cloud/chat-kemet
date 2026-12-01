@@ -45,6 +45,7 @@ export function FrameShop({ wallet, admin, showToast, Coin }) {
             <b>{x.name}</b>
             <span><Coin size="sm" /> {fmtCoins(x.price)}</span>
             {wearing === x.id && <i className="fr-on">لابسه</i>}
+            {x.anim && <i className="fr-anim">✨ متحرك</i>}
           </button>
         ))}
       </div>

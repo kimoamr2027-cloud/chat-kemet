@@ -1,3 +1,4 @@
+import { useId } from 'react'
 // 🖼 إطارات الصور الفرعونية (بتتشترى بالكوينز من المتجر وبتظهر حوالين صورة العضو في كل حتة)
 // كل إطار صورة شفافة (public/frames/*.webp) فيها فتحة مدوّرة في النص، والصورة بتظهر من تحتها
 // والزخرفة اللي فوق (أنوبيس، الصقر، الكوبرا...) بتطلع فوق الصورة شوية زي التصميم
@@ -15,7 +16,13 @@ export const FRAMES = [
   { id: 'horus', name: 'حورس الصقر', price: 14000 },
   { id: 'mask', name: 'قناع الفرعون', price: 15000 },
   { id: 'karnak', name: 'بوابة الكرنك', price: 16000 },
-].map((f) => ({ ...f, img: `${BASE}frames/${f.id}.webp?v=3` }))
+].map((f) => ({ ...f, img: `${BASE}frames/${f.id}.webp?v=3` })).concat([
+  // ✨ الإطارات المتحركة (مستوحاة من فيديوهات البروفايل الفرعوني)
+  { id: 'a-orbit', name: 'مدار الطاقة', price: 20000, anim: true },
+  { id: 'a-hiero', name: 'حلقة الهيروغليف', price: 22000, anim: true },
+  { id: 'a-crystal', name: 'كرة الكريستال', price: 25000, anim: true },
+  { id: 'a-sun', name: 'بوابة رع', price: 30000, anim: true },
+])
 export const FRAME_DAYS = 30
 export const frameInfo = (id) => FRAMES.find((f) => f.id === id) || null
 
@@ -24,9 +31,37 @@ export const frameInfo = (id) => FRAMES.find((f) => f.id === id) || null
 const HOLE = 190 / 680
 export const INNER = 0.72
 export const innerSize = (size) => Math.round(size * INNER)
+const GLYPHS = '☥✦'.repeat(15)
+// ✨ إطار متحرك: طبقات بتلف وتلمع حوالين الصورة (من غير صور، كله CSS)
+function AnimFrame({ id, size, children }) {
+  const uid = useId().replace(/:/g, '')
+  return (
+    <span className={`framed afr ${id}`} style={{ width: size, height: size, '--s': `${size}px` }}>
+      <i className="afr-back" aria-hidden="true" />
+      {children}
+      <i className="afr-ring" aria-hidden="true" />
+      {id === 'a-orbit' && <><i className="afr-orb o1" aria-hidden="true" /><i className="afr-orb o2" aria-hidden="true" /></>}
+      {id === 'a-hiero' && (
+        <svg className="afr-glyphs" viewBox="0 0 100 100" aria-hidden="true">
+          <defs><path id={`gp${uid}`} d="M50,50 m-42,0 a42,42 0 1,1 84,0 a42,42 0 1,1 -84,0" /></defs>
+          <text dy="3.5" direction="ltr" style={{ direction: 'ltr', unicodeBidi: 'bidi-override' }}><textPath href={`#gp${uid}`} textLength="262" lengthAdjust="spacing">{GLYPHS}</textPath></text>
+        </svg>
+      )}
+      {id === 'a-crystal' && <><i className="afr-shine" aria-hidden="true" /><i className="afr-spark k1" /><i className="afr-spark k2" /><i className="afr-spark k3" /></>}
+      {id === 'a-sun' && <><i className="afr-rays" aria-hidden="true" /><svg className="afr-wings" viewBox="0 0 120 40" aria-hidden="true">
+        <defs><linearGradient id={`wg${size}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFF1B8" /><stop offset=".5" stopColor="#E9B23A" /><stop offset="1" stopColor="#8A5A12" /></linearGradient></defs>
+        <path d="M60 22 C46 8 24 4 2 10 C16 12 22 16 26 20 C16 20 10 24 6 28 C22 26 40 28 52 30Z" fill={`url(#wg${size})`} stroke="#6B4300" strokeWidth=".8" />
+        <path d="M60 22 C74 8 96 4 118 10 C104 12 98 16 94 20 C104 20 110 24 114 28 C98 26 80 28 68 30Z" fill={`url(#wg${size})`} stroke="#6B4300" strokeWidth=".8" />
+        <circle cx="60" cy="20" r="9" fill="#D7261E" stroke={`url(#wg${size})`} strokeWidth="3" />
+      </svg></>}
+    </span>
+  )
+}
+
 export function Framed({ id, size, children }) {
   const f = frameInfo(id)
   if (!f) return children
+  if (f.anim) return <AnimFrame id={id} size={size}>{children}</AnimFrame>
   const s = innerSize(size)
   const W = s / (2 * HOLE)
   return (

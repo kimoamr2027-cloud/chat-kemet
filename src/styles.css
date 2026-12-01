@@ -2865,3 +2865,41 @@ html { touch-action: manipulation; }
 :root[data-skin='pink'] .me-vip { background: linear-gradient(135deg, #7A1E45, #3B0F24) padding-box, var(--gold-grad) border-box !important; color: #F7DC8C; }
 :root[data-skin='sand'] .nav-item .gold-ic, :root[data-skin='white'] .nav-item .gold-ic, :root[data-skin='pink'] .nav-item .gold-ic { opacity: .8; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35)); }
 :root[data-skin='sand'] .nav-on .gold-ic, :root[data-skin='white'] .nav-on .gold-ic, :root[data-skin='pink'] .nav-on .gold-ic { opacity: 1; filter: drop-shadow(0 0 4px rgba(138, 90, 18, .5)); }
+
+/* ✨ الإطارات المتحركة */
+.afr { position: relative; isolation: isolate; }
+.afr > .avatar, .afr > img.avatar-img-sm { position: relative; z-index: 2; border-radius: 50% !important; }
+.afr i { position: absolute; pointer-events: none; font-style: normal; }
+.afr-back { inset: 3%; border-radius: 50%; z-index: 1; }
+.afr-ring { inset: 4%; border-radius: 50%; z-index: 3; }
+@media (prefers-reduced-motion: reduce) { .afr * { animation: none !important; } }
+/* ⚡ مدار الطاقة: حلقة زرقا بتنبض وكوكبين نور بيلفوا */
+.a-orbit .afr-back { background: radial-gradient(circle, rgba(80, 170, 255, .55), transparent 70%); animation: afr-pulse 1.6s ease-in-out infinite; }
+.a-orbit .afr-ring { border: calc(var(--s) * .045) solid transparent; background: conic-gradient(from 0deg, #7FD3FF, #2D5BD6, #E9B23A, #7FD3FF) border-box; -webkit-mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); animation: afr-spin 3s linear infinite; filter: drop-shadow(0 0 4px #7FD3FF); }
+.afr-orb { inset: -8%; border-radius: 50%; border: calc(var(--s) * .018) solid rgba(127, 211, 255, .9); border-left-color: transparent; border-bottom-color: transparent; z-index: 4; filter: drop-shadow(0 0 5px #7FD3FF); }
+.afr-orb.o1 { transform: rotateX(70deg); animation: afr-orbit1 2.4s linear infinite; }
+.afr-orb.o2 { transform: rotateY(70deg); animation: afr-orbit2 3.2s linear infinite; border-color: rgba(247, 220, 140, .9); border-right-color: transparent; border-top-color: transparent; }
+@keyframes afr-orbit1 { from { transform: rotateX(70deg) rotateZ(0) } to { transform: rotateX(70deg) rotateZ(360deg) } }
+@keyframes afr-orbit2 { from { transform: rotateY(70deg) rotateZ(0) } to { transform: rotateY(70deg) rotateZ(-360deg) } }
+/* 𓂀 حلقة الهيروغليف: حروف دهب بتلف حوالين الصورة */
+.a-hiero .afr-back { inset: 0; background: radial-gradient(circle, rgba(142, 36, 170, .5) 60%, #2A0F45 62%, #3B1766 96%, transparent 98%); box-shadow: 0 0 8px rgba(199, 125, 255, .7); }
+.a-hiero .afr-ring { inset: 13%; border: calc(var(--s) * .025) solid #E9B23A; box-shadow: 0 0 6px #C77DFF; }
+.afr-glyphs { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; animation: afr-spin 12s linear infinite; overflow: visible; }
+.afr-glyphs text { font-size: 10px; font-weight: 900; fill: #F7DC8C; letter-spacing: 1px; filter: drop-shadow(0 0 2px #C77DFF); font-family: system-ui, sans-serif; }
+/* 🔮 كرة الكريستال: فقاعة زجاج بلمعة بتعدّي وشرر دهب */
+.a-crystal .afr-back { inset: -6%; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .55), rgba(190, 220, 255, .2) 45%, rgba(120, 160, 220, .35) 70%, transparent 72%); }
+.a-crystal .afr-ring { inset: -4%; border: calc(var(--s) * .035) solid rgba(255, 255, 255, .75); box-shadow: 0 0 10px rgba(190, 230, 255, .9), inset 0 0 10px rgba(255, 255, 255, .6); }
+.afr-shine { inset: -4%; border-radius: 50%; z-index: 4; overflow: hidden; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .75) 48%, transparent 60%) no-repeat; background-size: 250% 100%; animation: afr-shine 2.6s ease-in-out infinite; mix-blend-mode: screen; }
+@keyframes afr-shine { 0% { background-position: 130% 0 } 100% { background-position: -130% 0 } }
+.afr-spark { width: calc(var(--s) * .1); height: calc(var(--s) * .1); z-index: 5; background: radial-gradient(circle, #FFF6C8, #E9B23A 40%, transparent 70%); border-radius: 50%; animation: afr-twinkle 1.8s ease-in-out infinite; }
+.afr-spark.k1 { top: 2%; left: 14%; } .afr-spark.k2 { top: 58%; right: -2%; animation-delay: .6s; } .afr-spark.k3 { bottom: -2%; left: 30%; animation-delay: 1.2s; }
+@keyframes afr-twinkle { 0%, 100% { transform: scale(.3); opacity: 0 } 50% { transform: scale(1.2); opacity: 1 } }
+/* ☀️ بوابة رع: أشعة دهب بتلف وحلقة دهب سميكة وصقر فوق */
+.a-sun .afr-back { inset: -10%; background: radial-gradient(circle, rgba(255, 200, 80, .6) 40%, transparent 70%); animation: afr-pulse 2s ease-in-out infinite; }
+.afr-rays { inset: -22%; border-radius: 50%; z-index: 0; background: repeating-conic-gradient(rgba(255, 214, 90, .85) 0 6deg, transparent 6deg 18deg); -webkit-mask: radial-gradient(circle, transparent 40%, #000 46%, #000 60%, transparent 70%); mask: radial-gradient(circle, transparent 40%, #000 46%, #000 60%, transparent 70%); animation: afr-spin 8s linear infinite; }
+.a-sun .afr-ring { inset: 0; border: calc(var(--s) * .06) solid transparent; background: linear-gradient(135deg, #FFF1B8, #E9B23A 30%, #8A5A12 55%, #F7DC8C 80%, #B07A12) border-box; -webkit-mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); filter: drop-shadow(0 0 4px rgba(255, 200, 80, .9)); }
+.afr-wings { position: absolute; top: -22%; left: 50%; width: 110%; transform: translateX(-50%); z-index: 5; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)) drop-shadow(0 0 4px rgba(255, 200, 80, .6)); animation: afr-float 2.4s ease-in-out infinite; overflow: visible; }
+@keyframes afr-float { 0%, 100% { transform: translateX(-50%) translateY(0) } 50% { transform: translateX(-50%) translateY(-6%) } }
+@keyframes afr-spin { to { transform: rotate(360deg) } }
+@keyframes afr-pulse { 0%, 100% { opacity: .55; transform: scale(.95) } 50% { opacity: 1; transform: scale(1.06) } }
+.fr-item .fr-anim { position: absolute; top: 4px; right: 4px; font-size: 10px; font-weight: 900; background: linear-gradient(135deg, #7FD3FF, #8E24AA); color: #fff; border-radius: 8px; padding: 1px 6px; }
