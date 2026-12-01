@@ -6,6 +6,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from './auth.jsx'
 import { joinVoice, voiceAct, useVoiceRoom, seatOf, REACTS, THROWS, songUrl, musicAct } from './voice.js'
 import { tierOf, SUPPORT_TIERS } from './pk.js'
+import { useAvatar } from './dm.js'
 import { logDiag } from './diag.js'
 import { setVoiceActive } from './sound.js'
 
@@ -258,19 +259,56 @@ function useRoomMusic(roomId, lk) {
 }
 
 // الشريط اللي تحت: انت لسه في الغرفة الصوتية وانت بتتنقّل
+// 🫧 فقاعة عائمة وانت برّه الغرفة الصوتية: صورة الروم بدايرة بتنبض لما المايك مفتوح، وتتسحب لأي حتة
+const BUBBLE_KEY = 'kemet-vbubble'
 function VoiceMiniBar({ roomId, lk, exit, me }) {
   const navigate = useNavigate()
   const v = useVoiceRoom(roomId)
+  const ownerAvatar = useAvatar(v?.owner || null)
   const seated = !!seatOf(v, me)
   const { st } = lk
+  const cover = v?.cover || ownerAvatar || ''
+  const state = st.status === 'error' ? 'err' : st.status !== 'on' ? 'wait' : seated && st.mic ? 'mic' : seated ? 'seat' : 'listen'
+  const label = state === 'err' ? 'الصوت مش متصل — دوس ترجع' : state === 'wait' ? 'بيتصل...' : state === 'mic' ? 'المايك مفتوح — بيسمعوك' : state === 'seat' ? 'المايك مقفول' : 'بتسمع'
+  // المكان: محفوظ (يمين/شمال + الارتفاع)
+  const [pos, setPos] = useState(() => { try { return JSON.parse(localStorage.getItem(BUBBLE_KEY)) || { side: 'left', y: 0.68 } } catch { return { side: 'left', y: 0.68 } } })
+  const [drag, setDrag] = useState(null) // { x, y } أثناء السحب
+  const moved = useRef(false)
+  const start = useRef(null)
+  // الاسم والحالة بيظهروا شوية جنب الفقاعة لما تظهر أو المايك يتغير
+  const [tip, setTip] = useState(true)
+  useEffect(() => { setTip(true); const t = setTimeout(() => setTip(false), 3500); return () => clearTimeout(t) }, [state, roomId])
+  const clampY = (y) => Math.min(window.innerHeight - 170, Math.max(80, y))
+  const onDown = (e) => { start.current = { x: e.clientX, y: e.clientY }; moved.current = false; e.currentTarget.setPointerCapture?.(e.pointerId) }
+  const onMove = (e) => {
+    if (!start.current) return
+    if (!moved.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) < 8) return
+    moved.current = true
+    setDrag({ x: e.clientX, y: clampY(e.clientY) })
+  }
+  const onUp = (e) => {
+    if (!start.current) return
+    start.current = null
+    if (!moved.current) return
+    const np = { side: e.clientX < window.innerWidth / 2 ? 'left' : 'right', y: clampY(e.clientY) / window.innerHeight }
+    setPos(np); setDrag(null)
+    try { localStorage.setItem(BUBBLE_KEY, JSON.stringify(np)) } catch { /* مش مهم */ }
+  }
+  const S = 66
+  const style = drag
+    ? { left: drag.x - S / 2, top: drag.y - S / 2, transition: 'none' }
+    : { [pos.side]: 12, top: clampY(pos.y * window.innerHeight) - S / 2 }
   return (
-    <div className="vmini" role="region" aria-label="الغرفة الصوتية">
-      <button type="button" className="vmini-main" onClick={() => navigate(`/voice/${roomId}`)}>
-        <span className={`vmini-dot ${st.mic ? 'on' : ''}`} />
-        <span className="vmini-t"><b>🎙 {v?.name || 'الملوك القدماء'}</b><small>{st.status === 'error' ? 'الصوت مش متصل — دوس هنا ترجع للغرفة' : st.status !== 'on' ? 'بيتصل...' : seated ? (st.mic ? 'المايك مفتوح — بيسمعوك' : 'قاعد على الكرسي · المايك مقفول') : 'بتسمع'}</small></span>
+    <div className={`vbub vbub-s-${state} ${drag ? 'drag' : ''} vbub-${pos.side}`} style={style} role="region" aria-label={`الغرفة الصوتية: ${v?.name || ''} — ${label}`}>
+      <button type="button" className="vbub-face" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+        onClick={() => { if (!moved.current) navigate(`/voice/${roomId}`) }} aria-label="ارجع للغرفة">
+        {cover ? <img src={cover} alt="" draggable="false" /> : <span>{v?.owner ? '🎉' : '👑'}</span>}
       </button>
-      {seated && st.canPublish && <button type="button" className={`vmini-btn ${st.mic ? 'on' : ''}`} aria-label="المايك" onClick={() => lk.setMic(!st.mic).catch(() => {})}>{st.mic ? '🎤' : '🎙'}</button>}
-      <button type="button" className="vmini-btn vmini-x" aria-label="خروج من الغرفة الصوتية" onClick={exit}>✕</button>
+      {seated && st.canPublish && st.status === 'on' && (
+        <button type="button" className={`vbub-mic ${st.mic ? 'on' : ''}`} aria-label={st.mic ? 'اقفل المايك' : 'افتح المايك'} onClick={() => lk.setMic(!st.mic).catch(() => {})}>{st.mic ? '🎤' : '🔇'}</button>
+      )}
+      <button type="button" className="vbub-x" aria-label="خروج من الغرفة الصوتية" onClick={exit}>✕</button>
+      {tip && !drag && <span className="vbub-tip"><b>{v?.name || 'الملوك القدماء'}</b>{label}</span>}
     </div>
   )
 }
