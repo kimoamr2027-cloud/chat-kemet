@@ -3002,3 +3002,27 @@ html { touch-action: manipulation; }
 .me-list { border-radius: 15px !important; }
 .me-list > a, .me-list > button, .me-list .me-li { padding: 11px 12px; font-size: 13.5px; }
 .me-list span { font-size: 17px; }
+
+/* ⚙️✏️ زرارين فوق: الإعدادات وتعديل بياناتي */
+.me-top-btns { position: absolute; top: 8px; inset-inline-start: 10px; display: flex; gap: 6px; }
+.me-top-btns .me-set { position: static; }
+/* 👑 تاج بيتحرك فوق رقم ١ */
+.me-sup { position: relative; }
+.me-sup-crown { font-size: 22px; line-height: 1; margin-bottom: -4px; filter: drop-shadow(0 0 6px rgba(255, 200, 60, .8)); animation: me-crown 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes me-crown { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-4px) rotate(6deg); } }
+.me-sups-empty { margin: 8px 6px 0; text-align: center; font-size: 11.5px; font-weight: 800; color: var(--sub); }
+/* المربعات: ٥ في الصف والصف الأخير في النص */
+.me-grid { display: flex !important; flex-wrap: wrap; justify-content: center; }
+.me-grid .me-tile { width: calc(20% - 4px); }
+.me-grid .me-tile span, :root[data-skin]:not([data-skin='night']) .me-grid .me-tile span { width: 48px !important; height: 48px !important; }
+.me-grid .me-tile small { font-size: 10.5px; }
+/* 💍 قلب/خاتم الكابل بيلمع، ولونه حسب نوع الخاتم */
+.me-love-mid i { position: relative; }
+.me-love-mid i::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; background: radial-gradient(circle, var(--ring-glow, rgba(255, 90, 140, .55)), transparent 70%); z-index: -1; animation: me-glow 1.6s ease-in-out infinite; }
+@keyframes me-glow { 0%, 100% { opacity: .45; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.25); } }
+.me-ring-1 { --ring-glow: rgba(220, 228, 240, .7); }
+.me-ring-2 { --ring-glow: rgba(255, 196, 60, .75); }
+.me-ring-3 { --ring-glow: rgba(140, 220, 255, .85); }
+.me-ring-3 i { animation: me-beat 1.6s ease-in-out infinite, me-spark 2.2s linear infinite; }
+@keyframes me-spark { 0%, 100% { filter: drop-shadow(0 0 6px #8CDCFF); } 50% { filter: drop-shadow(0 0 14px #fff) drop-shadow(0 0 6px #8CDCFF); } }
+@media (prefers-reduced-motion: reduce) { .me-sup-crown, .me-love-mid i::after, .me-ring-3 i { animation: none; } }
