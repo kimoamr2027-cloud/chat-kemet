@@ -2970,3 +2970,37 @@ html { touch-action: manipulation; }
 .me-ring-3 i { animation: me-beat 1.6s ease-in-out infinite, me-spark 2.2s linear infinite; }
 @keyframes me-spark { 0%, 100% { filter: drop-shadow(0 0 6px #8CDCFF); } 50% { filter: drop-shadow(0 0 14px #fff) drop-shadow(0 0 6px #8CDCFF); } }
 @media (prefers-reduced-motion: reduce) { .me-sup-crown, .me-love-mid i::after, .me-ring-3 i { animation: none; } }
+
+/* 📏 «أنا» أقصر: الأرقام جوه الكارت اللي فوق، والكابل والداعمين كارت واحد */
+.me-head { flex-wrap: wrap; padding-bottom: 6px !important; row-gap: 4px; }
+.me-head > .me-id { flex: 1 1 0; }
+:root .me-head .me-stats-in, :root[data-skin]:not([data-skin='night']) .me-head .me-stats-in { flex: 1 1 100%; border: 0 !important; border-top: 1px solid rgba(212, 162, 60, .45) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; padding: 6px 0 0 !important; margin-top: 2px; }
+.me-stats-in b { font-size: 15px !important; }
+.me-stats-in small { font-size: 10px !important; }
+.me-card { height: 56px !important; padding: 6px 12px !important; }
+.me-card b { font-size: 16px !important; }
+.me-card small { font-size: 10.5px !important; }
+.me-card .coin-lg { width: 40px !important; height: 40px !important; }
+.me-duo { padding: 10px 8px; border-radius: 15px; border: 1.6px solid transparent; background: linear-gradient(160deg, #4A1238, #24102E 60%, #1A0F24) padding-box, var(--gold-grad, linear-gradient(135deg, #F7DC8C, #B07A12)) border-box; box-shadow: var(--glow, none); color: #fff; display: flex; flex-direction: column; gap: 8px; }
+.me-cp { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; border: 0; background: none; font: inherit; color: inherit; padding: 0 0 8px; border-bottom: 1px solid rgba(242, 193, 78, .35); cursor: pointer; width: 100%; }
+.me-cp-off { cursor: default; }
+.me-cp-p { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.me-cp-p:last-child { flex-direction: row-reverse; }
+.me-cp-p .avatar, .me-cp-p img { box-shadow: 0 0 0 2px #F2C14E, 0 0 10px rgba(255, 120, 170, .5); border-radius: 50%; flex: none; }
+.me-cp-p b { font-size: 12px; color: #FFE7A8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-cp-p .me-love-q { width: 42px; height: 42px; font-size: 18px; }
+.me-cp-mid { display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.2; }
+.me-cp-mid small { font-size: 12px; font-weight: 900; color: #F7DC8C; }
+.me-cp-mid i { position: relative; font-style: normal; font-size: 22px; animation: me-beat 1.6s ease-in-out infinite; }
+.me-cp-mid i::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; background: radial-gradient(circle, var(--ring-glow, rgba(255, 90, 140, .55)), transparent 70%); z-index: -1; animation: me-glow 1.6s ease-in-out infinite; }
+.me-cp-mid em { font-style: normal; font-size: 10px; color: #F9D3E2; max-width: 120px; }
+.me-duo .me-sups { padding: 0; border: 0; background: none !important; box-shadow: none; }
+.me-duo .me-sups-h { font-size: 12.5px; color: #F7DC8C; margin-bottom: 0; }
+.me-duo .me-sup b { font-size: 11px; color: #fff; }
+.me-duo .me-sup small { font-size: 10px; color: #E9D7F0; }
+.me-duo .me-sup-crown { font-size: 17px; }
+.me-duo .me-sup-n { width: 18px; height: 18px; font-size: 10.5px; }
+.me-duo .me-sup-1 .me-sup-n { width: 22px; height: 22px; font-size: 12px; }
+.me-duo .me-sups-empty { color: #E9D7F0; font-size: 10.5px; margin-top: 4px; }
+.me-duo .me-sup-face > i { background: rgba(255, 255, 255, .08); color: #E9D7F0; }
+@media (prefers-reduced-motion: reduce) { .me-cp-mid i, .me-cp-mid i::after { animation: none; } }
