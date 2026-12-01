@@ -6,7 +6,6 @@ import { giftOf } from '../gifts.js'
 import { pb } from '../pb/client.js'
 import { Sheet } from '../components/ui.jsx'
 import { setLiveBan } from '../live.js'
-import { toHiero, loadHieroFont } from '../hiero.js'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Back, Chat, User } from '../components/Icons.jsx'
 import { Avatar, UserName, useToast, IdChip } from '../components/ui.jsx'
@@ -79,18 +78,6 @@ function TopSupporters({ uid }) {
     <div className="card top-sups">
       <b>💪 أكبر الداعمين الشهر ده</b>
       {list.map((s, i) => <Link key={s.uid} to={`/u/${s.uid}`} className="top-member"><span className="top-rank">{['🥇', '🥈', '🥉'][i]}</span><span className="top-name">{s.name}</span><span className="hbar-val">{Number(s.n).toLocaleString('ar-EG')} 🪙</span></Link>)}
-    </div>
-  )
-}
-
-// الاسم بالهيروغليفي جوه خرطوش فرعوني
-function HieroName({ name }) {
-  useEffect(() => { loadHieroFont() }, [])
-  const h = toHiero(name)
-  return (
-    <div className="hiero-box">
-      <small className="hiero-label"><span className="hiero-eye">𓂀</span> اسمه بالهيروغليفي (لغة الفراعنة)</small>
-      <div className="hiero-name" dir="ltr" style={{ fontSize: h.length <= 7 ? 38 : h.length <= 11 ? 30 : h.length <= 15 ? 24 : 19 }}>{h}</div>
     </div>
   )
 }
@@ -177,7 +164,6 @@ export default function UserProfile() {
           <button type="button" className={`fol-btn ${fs.me ? 'on' : ''}`} disabled={folBusy} onClick={toggleFollow}>{fs.me ? '✓ بتتابعه' : '➕ تابِع'}</button>
         )}
         {folList && <FollowListSheet uid={uid} kind={folList} name={name} onClose={() => setFolList(null)} />}
-        {person?.name && toHiero(person.name) && <HieroName name={person.name} />}
         <span className={online ? 'status-on' : 'row-time'}>
           {online ? <><span className="green-dot" /> متصل الآن{seenRoom && <> · في <Link to={`/rooms/${seenRoom.id}`}>{seenRoom.name}</Link></>}</>
             : seen.at ? `آخر ظهور ${ago(new Date(seen.at))}` : 'مش متصل دلوقتي'}
