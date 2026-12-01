@@ -16,7 +16,7 @@ MARGIN = .05
 # ستيكرات اتشافت بالعين: الحتت الصغيرة على الحرف فيها بواقي جيران (مش زينة)
 JUNK = {412, 415, 436, 437, 438, 439, 442, 443, 607}
 
-def fix(img, flat_ok=False, junk=False):
+def fix(img, flat_ok=False, junk=False, strong=False):
     a = np.asarray(img.convert('RGBA')).astype(float)
     al = a[..., 3] / 255; rgb = a[..., :3]
     solid = al > .35
@@ -37,11 +37,14 @@ def fix(img, flat_ok=False, junk=False):
             al[ndimage.binary_dilation(m, iterations=2)] = 0; removed += 1
     # الهالة: بكسلات الحافة الفاتحة الباهتة → شفافة تدريجيًا (لفتين)
     halo = 0
-    for _ in range(2):
+    for _ in range(5 if strong else 2):
         solid = al > .35
         ring = solid & ~ndimage.binary_erosion(solid, iterations=1)
         mx = rgb.max(2); mn = rgb.min(2); sat = (mx - mn) / np.maximum(mx, 1)
         bad = ring & (mx > 205) & (sat < .16)
+        if strong:  # بقايا التوهج البيج/الوردي الفاتح على الحرف بس (الجوه مش بيتلمس)
+            r_, g_, b_ = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+            bad |= ring & (mx > 188) & (sat < .32) & (r_ >= g_) & (g_ >= b_ - 6)
         halo += int(bad.sum())
         al[bad] *= .1
     # تليين القص المستقيم تحت
@@ -70,7 +73,7 @@ if __name__ == '__main__':
     stats = {'removed': 0, 'halo': 0, 'soft': 0}
     for p in sorted(glob.glob(os.path.join(src, '*.webp'))):
         sid = int(os.path.basename(p)[:-5])
-        im, st = fix(Image.open(p), flat_ok=500 <= sid < 600, junk=sid in JUNK)  # الكلام شكله مستطيل أصلًا
+        im, st = fix(Image.open(p), flat_ok=500 <= sid < 600, junk=sid in JUNK, strong=400 <= sid < 460)  # الكلام شكله مستطيل أصلًا
         im.save(os.path.join(dst, f'{sid}.webp'), quality=84)
         stats['removed'] += st.get('removed', 0); stats['halo'] += 1 if st.get('halo_px', 0) > 20 else 0; stats['soft'] += 1 if st.get('softened') else 0
     print(stats)
