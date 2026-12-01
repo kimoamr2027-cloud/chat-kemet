@@ -6,7 +6,8 @@ import { UserName, Avatar } from './ui.jsx'
 import { useAvatar } from '../dm.js'
 import { Link } from 'react-router-dom'
 import { STICKERS, REACTIONS, dur } from '../utils.js'
-import { STICKER_PACKS, packIds, isNewSticker, stickerUrl } from '../stickers.js'
+import { useEmojis, CATEGORIES, PACKS } from '../emojis.jsx'
+import { AnimSticker } from '../stickerAnim.jsx'
 import { LudoInvite } from './LudoBits.jsx'
 import { usePerks, bubbleOf, myUid } from '../perks.js'
 import { SignupButtons } from './Signup.jsx'
@@ -109,28 +110,43 @@ function VoicePlayer({ m }) {
   )
 }
 
-function Sticker({ i, size, lazy }) {
-  if (isNewSticker(i)) return <img className="stk-img" src={stickerUrl(i)} alt="" width={size} height={size} loading={lazy ? 'lazy' : undefined} draggable="false" />
-  return <span className={`stk s${i}`} style={{ width: size, height: size }} />
+function Sticker({ i, size, still }) {
+  const cat = useEmojis()
+  const e = cat.get(i)
+  if (!e) return <span className={`stk s${i}`} style={{ width: size, height: size }} />
+  if (still) return <img className="stk-img" src={e.src} alt="" width={size} height={size} loading="lazy" draggable="false" />
+  return <AnimSticker sid={i} src={e.src} size={size} anim={e.anim} replaced={e.replaced} />
 }
 
-// 🗿 لوحة الستيكرات: تابات (فراعنة، وشوش، حكايات...) والتاب الأخير اللي فتحته بيتفتكر
-const PACK_KEY = 'kemet-stk-pack'
+// 🗿 لوحة الستيكرات: تابات الباقات + «تصنيفات» — بتعرض المنشور بس، وبتفتكر آخر تاب
+const PACK_KEY = 'kemet-stk-tab'
 function StickerPanel({ onSend }) {
-  const [pk, setPk] = useState(() => { try { return Math.min(STICKER_PACKS.length - 1, Number(localStorage.getItem(PACK_KEY)) || 0) } catch { return 0 } })
-  const pick = (k) => { setPk(k); try { localStorage.setItem(PACK_KEY, String(k)) } catch { /* مش مهم */ } }
+  const cat = useEmojis()
+  const tabs = [...PACKS.map((p) => ({ k: `p${p.p}`, name: p.name, test: (e) => e.pack === p.p, icon: p.p })), { k: 'new', name: 'جديد', test: (e) => e.sid >= 1000 }, { k: 'cat', name: 'تصنيفات', test: null }]
+  const [tk, setTk] = useState(() => { try { return localStorage.getItem(PACK_KEY) || 'p100' } catch { return 'p100' } })
+  const [cf, setCf] = useState('love')
+  const pick = (k) => { setTk(k); try { localStorage.setItem(PACK_KEY, k) } catch { /* مش مهم */ } }
+  const pub = [...cat.values()].filter((e) => e.status === 'published')
+  const hasNew = pub.some((e) => e.sid >= 1000)
+  const t = tabs.find((x) => x.k === tk && (x.k !== 'new' || hasNew)) || tabs[0]
+  const items = t.k === 'cat' ? pub.filter((e) => e.cats.includes(cf)) : pub.filter(t.test)
   return (
     <div className="sticker-panel">
       <div className="stk-tabs" role="tablist">
-        {STICKER_PACKS.map((p, k) => (
-          <button key={p.name} type="button" role="tab" aria-selected={pk === k} className={pk === k ? 'on' : ''} onClick={() => pick(k)}>
-            <img src={stickerUrl(p.from)} alt="" /><span>{p.name}</span>
+        {tabs.filter((x) => x.k !== 'new' || hasNew).map((x) => (
+          <button key={x.k} type="button" role="tab" aria-selected={t.k === x.k} className={t.k === x.k ? 'on' : ''} onClick={() => pick(x.k)}>
+            {x.icon ? <img src={cat.get(x.icon)?.src} alt="" /> : <span>{x.k === 'cat' ? '🏷' : '🆕'}</span>}<span>{x.name}</span>
           </button>
         ))}
       </div>
+      {t.k === 'cat' && (
+        <div className="stk-tabs stk-cats">
+          {CATEGORIES.map(([k, n, ic]) => <button key={k} type="button" className={cf === k ? 'on' : ''} onClick={() => setCf(k)}><span>{ic}</span><span>{n}</span></button>)}
+        </div>
+      )}
       <div className="stk-grid">
-        {packIds(STICKER_PACKS[pk]).map((i) => (
-          <button key={i} type="button" onClick={() => onSend(i)} aria-label="ابعت الستيكر"><Sticker i={i} size={68} lazy /></button>
+        {items.map((e) => (
+          <button key={e.sid} type="button" onClick={() => onSend(e.sid)} aria-label="ابعت الستيكر"><img className="stk-img" src={e.src} alt="" width={68} height={68} loading="lazy" draggable="false" /></button>
         ))}
       </div>
     </div>
@@ -238,8 +254,8 @@ function MessageListInner({ chat, people = [], typingLabel, empty }) {
                 {!KNOWN.includes(m.kind) && <span className="msg-unknown">حدّث التطبيق علشان تشوف الرسالة دي</span>}
                 {m.kind === 'sticker' && (
                   <span className="sticker-msg">
-                    <Sticker i={m.sticker} size={120} />
-                    {!isNewSticker(m.sticker) && <span className="sticker-cap">{STICKERS[m.sticker]}</span>}
+                    <Sticker i={m.sticker} size={130} />
+                    {m.sticker < 6 && <span className="sticker-cap">{STICKERS[m.sticker]}</span>}
                   </span>
                 )}
               </button>

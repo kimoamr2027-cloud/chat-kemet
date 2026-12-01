@@ -58,9 +58,12 @@ function content(app, r, scope) {
     for (const f of ["media", "thumb", "table"]) r.set(f, "")
   } else if (kind === "sticker") {
     const s = r.getInt("sticker")
-    // ٠–٥ القديمة + نطاقات ستيكرات كيمت الجديدة
-    const RANGES = [[0, 5], [100, 171], [200, 249], [300, 335], [400, 459], [500, 532], [600, 628]]
-    if (!RANGES.some(([a, b]) => s >= a && s <= b)) fail("ستيكر غلط")
+    // ٠–٥ القديمة + نطاقات الستيكرات المدمجة + اللي اتنشرت من الاستوديو (والمخفي ممنوع)
+    const RANGES = [[0, 5], [100, 171], [200, 249], [300, 335], [400, 459], [500, 532], [600, 628], [700, 745]]
+    let er = null
+    try { er = app.findFirstRecordByFilter("emojis", "sid = {:s}", { s }) } catch (_) {}
+    const builtin = RANGES.some(([a, b]) => s >= a && s <= b)
+    if (er ? er.getString("status") !== "published" : !builtin) fail("ستيكر غلط")
     for (const f of ["text", "media", "thumb", "table"]) r.set(f, "")
   } else if (kind === "image") {
     const w = r.getInt("w"), h = r.getInt("h")

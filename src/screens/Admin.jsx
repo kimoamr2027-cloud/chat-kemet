@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { TopupAdmin, Earnings } from '../components/Topup.jsx'
 import BannersAdmin from '../components/BannersAdmin.jsx'
 import { Link, Navigate } from 'react-router-dom'
@@ -15,6 +15,7 @@ import RoomPhotoButton from '../components/RoomPhotoButton.jsx'
 import { ar } from '../utils.js'
 import { pb } from '../pb/client.js'
 import { useLives, liveBanned, endLive, setLiveBan } from '../live.js'
+const EmojiStudio = lazy(() => import('../components/EmojiStudio.jsx'))
 
 function Name({ uid, fallback }) {
   const u = useUser(uid)
@@ -399,7 +400,7 @@ export default function Admin() {
           <h1 className="h-mid admin-title"><Crown size={22} />لوحة الأدمن</h1>
         </div>
         <div className="tabs-pad">
-          <Tabs tabs={[['stats', 'الإحصائيات'], ['topups', '💳 الشحن'], ['reports', 'البلاغات'], ['rooms', 'الغرف'], ['live', '🔴 اللايف'], ['banners', '🎉 البانرات'], ['mods', 'المشرفين'], ['words', 'الكلمات الممنوعة'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]} value={tab} onChange={setTab} />
+          <Tabs tabs={[['stats', 'الإحصائيات'], ['topups', '💳 الشحن'], ['reports', 'البلاغات'], ['rooms', 'الغرف'], ['live', '🔴 اللايف'], ['banners', '🎉 البانرات'], ['emoji', '🗿 الإيموشنات'], ['mods', 'المشرفين'], ['words', 'الكلمات الممنوعة'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]} value={tab} onChange={setTab} />
         </div>
       </header>
       <div className="kemet-bg list list-tight">
