@@ -59,7 +59,7 @@ function content(app, r, scope) {
   } else if (kind === "sticker") {
     const s = r.getInt("sticker")
     // ٠–٥ القديمة + نطاقات الستيكرات المدمجة + اللي اتنشرت من الاستوديو (والمخفي ممنوع)
-    const RANGES = [[0, 5], [100, 171], [200, 249], [300, 335], [400, 459], [500, 532], [600, 628], [700, 745]]
+    const RANGES = [[0, 5], [100, 171], [200, 249], [300, 335], [400, 459], [600, 628], [700, 745], [800, 849]]
     let er = null
     try { er = app.findFirstRecordByFilter("emojis", "sid = {:s}", { s }) } catch (_) {}
     const builtin = RANGES.some(([a, b]) => s >= a && s <= b)

@@ -6,11 +6,11 @@ import json, os, glob, sys
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
-from categories import SEQ, PACK_DEFAULT, EXTRA
+from categories import SEQ, PACK_DEFAULT, EXTRA, RETIRED
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DIR = os.path.join(ROOT, 'public/stickers')
-PACKS = {100: ('فراعنة', '🗿'), 200: ('وشوش', '😄'), 300: ('حكايات', '🐊'), 400: ('كيمت', '🐪'), 500: ('كلام', '💬'), 600: ('رموز', '👍'), 700: ('حب', '💞')}
+PACKS = {100: ('فراعنة', '🗿'), 200: ('وشوش', '😄'), 300: ('حكايات', '🐊'), 400: ('كيمت', '🐪'), 600: ('رموز', '👍'), 700: ('حب', '💞'), 800: ('كلام', '💬')}
 
 def flat(im):
     bg = Image.new('RGBA', im.size, (128, 128, 128, 255)); bg.alpha_composite(im.convert('RGBA')); return bg.convert('RGB')
@@ -31,12 +31,13 @@ for i in ids:
     col = np.asarray(im.resize((8, 8), Image.LANCZOS)).astype(float).flatten() / 255
     feats[i] = (dh, col)
     flags = audit.get(str(i), {}).get('flags', [])
-    items.append({'id': i, 'p': base, 'c': cats, 'h': ''.join('%x' % int(''.join('1' if b else '0' for b in dh[k:k + 4]).ljust(4, '0'), 2) for k in range(0, len(dh), 4)), **({'w': 1} if flags else {})})
+    items.append({'id': i, 'p': base, 'c': cats, 'h': ''.join('%x' % int(''.join('1' if b else '0' for b in dh[k:k + 4]).ljust(4, '0'), 2) for k in range(0, len(dh), 4)), **({'w': 1} if flags else {}), **({'x': 1} if i in RETIRED else {})})
 # المتشابهات: ترتيب بمسافة مركّبة
 pairs = []
-for a in range(len(ids)):
-    for b in range(a + 1, len(ids)):
-        i, j = ids[a], ids[b]
+live = [x for x in ids if x not in RETIRED]
+for a in range(len(live)):
+    for b in range(a + 1, len(live)):
+        i, j = live[a], live[b]
         dh = int((feats[i][0] != feats[j][0]).sum()) / 144
         dc = float(np.sqrt(((feats[i][1] - feats[j][1]) ** 2).mean()))
         score = dh * .6 + dc * 1.6
