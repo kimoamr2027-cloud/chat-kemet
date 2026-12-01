@@ -2847,3 +2847,17 @@ html { touch-action: manipulation; }
 :root[data-skin]:not([data-skin='night']) .head { border-bottom: 0 !important; box-shadow: 0 1.6px 0 #D4A23C, 0 6px 16px rgba(0, 0, 0, .12); position: relative; z-index: 2; }
 /* الأزرار المدوّرة اللي فوق */
 :root[data-skin]:not([data-skin='night']) .circle-btn { border: 1.6px solid transparent; background: var(--tile-fill) padding-box, var(--gold-grad) border-box; }
+
+/* 🖼 صورة الثيم خلفية للشات كله (باهتة علشان الكلام يفضل واضح) */
+:root[data-skin='white'] { --veil: rgba(250, 249, 245, .80); }
+:root[data-skin='pink'] { --veil: rgba(255, 246, 248, .78); }
+:root[data-skin='sand'] { --veil: rgba(250, 244, 232, .78); }
+:root[data-skin='blue'] { --veil: rgba(10, 21, 48, .62); }
+:root[data-skin='purple'] { --veil: rgba(23, 11, 43, .62); }
+:root[data-skin='green'] { --veil: rgba(6, 28, 21, .62); }
+:root[data-skin='black'] { --veil: rgba(10, 9, 8, .62); }
+:root[data-skin]:not([data-skin='night']) .kemet-bg,
+:root[data-skin]:not([data-skin='night']) .scroll.me-page {
+  background: linear-gradient(var(--veil), var(--veil)), var(--skin-img) center 20% / cover no-repeat fixed, var(--bg) !important;
+}
+:root[data-skin]:not([data-skin='night']) .kemet-bg { background-blend-mode: normal !important; }

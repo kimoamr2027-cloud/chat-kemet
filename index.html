@@ -8,6 +8,7 @@
         var ks = JSON.parse(localStorage.getItem('kemet-settings') || '{}')
         var sk = ks.skin || (ks.dark ? 'night' : 'sand')
         document.documentElement.dataset.skin = sk
+        if (['sand', 'white', 'pink', 'blue', 'purple', 'green', 'black'].indexOf(sk) >= 0) document.documentElement.style.setProperty('--skin-img', 'url("%BASE_URL%skins/' + sk + '.webp")')
         document.documentElement.dataset.theme = ['blue', 'purple', 'green', 'black', 'night'].indexOf(sk) >= 0 ? 'dark' : 'light'
       } catch (e) {}
     </script>
