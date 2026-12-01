@@ -328,8 +328,8 @@ function VoiceRoomInner() {
       v.seats.ring.forEach((s, i) => { if (s && s.uid !== me && !m.has(s.uid)) m.set(s.uid, { name: s.name, seat: ar(i + 1) }) })
     }
     for (const p of st.people) if (p.uid !== me && !m.has(p.uid)) m.set(p.uid, { name: p.name, seat: '' })
-    // 🎁 وكمان لنفسك (آخر واحد في القايمة)
-    return [...[...m].map(([uid, x]) => ({ uid, ...x })), { uid: me, name: 'لنفسي', seat: '', self: true }]
+    // 🎁 وكمان لنفسك (أول واحد في القايمة علشان يبان على طول)
+    return [{ uid: me, name: 'لنفسي', seat: '', self: true }, ...[...m].map(([uid, x]) => ({ uid, ...x }))]
   }, [v, st.people, me])
   const seatedOthers = giftPeople.filter((p) => p.seat && !p.self)
   function openGift(uid) {
@@ -698,7 +698,10 @@ function VoiceRoomInner() {
             showToast={showToast}
             onProfile={() => navigate(`/u/${sheet.uid}`)} onDm={() => navigate(`/dm/${sheet.uid}`)} />
           {sheet.uid === me ? (
-            sheet.seated && <button type="button" className="menu-item" onClick={() => { act('leave', {}, 'نزلت من الكرسي'); setSheet(null) }}>⬇️ انزل من الكرسي</button>
+            <>
+              {GIFTS_ON && <button type="button" className="menu-item" onClick={() => openGift(me)}>🎁 ابعت لنفسك هدية</button>}
+              {sheet.seated && <button type="button" className="menu-item" onClick={() => { act('leave', {}, 'نزلت من الكرسي'); setSheet(null) }}>⬇️ انزل من الكرسي</button>}
+            </>
           ) : (
             <>
               {royal && mySeat && sheet.seated && !pk.cur && (
