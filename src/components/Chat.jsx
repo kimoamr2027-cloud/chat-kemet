@@ -110,7 +110,7 @@ function VoicePlayer({ m }) {
   )
 }
 
-function Sticker({ i, size, still }) {
+export function Sticker({ i, size, still }) {
   const cat = useEmojis()
   const e = cat.get(i)
   if (!e) return <span className={`stk s${i}`} style={{ width: size, height: size }} />
@@ -120,7 +120,7 @@ function Sticker({ i, size, still }) {
 
 // 🗿 لوحة الستيكرات: تابات الباقات + «تصنيفات» — بتعرض المنشور بس، وبتفتكر آخر تاب
 const PACK_KEY = 'kemet-stk-tab'
-function StickerPanel({ onSend }) {
+export function StickerPanel({ onSend }) {
   const cat = useEmojis()
   const tabs = [...PACKS.map((p) => ({ k: `p${p.p}`, name: p.name, test: (e) => e.pack === p.p, icon: p.p })), { k: 'new', name: 'جديد', test: (e) => e.sid >= 1000 }, { k: 'cat', name: 'تصنيفات', test: null }]
   const [tk, setTk] = useState(() => { try { return localStorage.getItem(PACK_KEY) || 'p100' } catch { return 'p100' } })

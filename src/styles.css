@@ -3373,3 +3373,20 @@ html { touch-action: manipulation; }
 .sticker-msg .ka { filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .18)); }
 .stk-cats button { padding: 3px 10px !important; }
 .stk-tabs button > span:first-child:not(:only-child) { font-size: 15px; }
+
+/* ✨ إيموشنات متحركة طايرة في الغرفة الصوتية */
+.v-fly-stk { display: flex; flex-direction: column; align-items: center; gap: 2px; animation: vfly-stk 3.6s ease-out forwards; z-index: 6; }
+.v-fly-stk small { font-size: 11px; font-weight: 800; color: #fff; background: rgba(0, 0, 0, .45); padding: 0 8px; border-radius: 8px; white-space: nowrap; }
+@keyframes vfly-stk { 0% { transform: translateY(20px) scale(.4); opacity: 0 } 12% { opacity: 1; transform: translateY(-10px) scale(1.08) } 20% { transform: translateY(-20px) scale(1) } 80% { opacity: 1 } 100% { transform: translateY(-220px) scale(.95); opacity: 0 } }
+.v-react-sheet .sticker-panel { padding: 0 !important; }
+.v-react-sheet .stk-grid { max-height: 300px; }
+/* 🎁 صندوق الـ ٥ هدايا صغير وثابت في شريط الغرفة */
+.dc-mini { position: relative; flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; padding: 0; border: 1.4px solid #E9B23A; background: rgba(255, 255, 255, .08); color: #fff; font: inherit; }
+.dc-mini i { font-style: normal; font-size: 18px; line-height: 1; }
+.dc-mini b { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); font-size: 9px; font-weight: 900; padding: 0 4px; border-radius: 6px; background: #2A1A04; color: #FFE08A; white-space: nowrap; line-height: 1.5; }
+.dc-mini.wait { opacity: .8; pointer-events: none; }
+.dc-mini.wait i { filter: grayscale(.6); }
+.dc-mini.ready { cursor: pointer; background: linear-gradient(135deg, #FFF1B8, #E9B23A 55%, #C98A12); animation: dc-wiggle 1.4s ease-in-out infinite; box-shadow: 0 0 10px rgba(233, 178, 58, .7); }
+.dc-mini.ready b { background: #E5392F; color: #fff; }
+@keyframes dc-wiggle { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-12deg); } 84% { transform: rotate(12deg); } 92% { transform: rotate(-6deg); } }
+.v-fly.v-fly-stk { position: fixed; bottom: calc(150px + var(--safe-bottom)); z-index: 40; }
