@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { recordVisit, useFriends, friendState, friendAct } from '../social.js'
 import { isBot } from '../bots.js'
-import { supportersOf } from '../pk.js'
+import { SupPodium } from '../components/Supporters.jsx'
 import { giftOf } from '../gifts.js'
 import { pb } from '../pb/client.js'
 import { Sheet } from '../components/ui.jsx'
@@ -65,19 +65,6 @@ function GiftWall({ uid, name }) {
           ))}
         </Sheet>
       )}
-    </div>
-  )
-}
-
-// 💪 أكبر ٣ داعمين للعضو ده الشهر ده
-function TopSupporters({ uid }) {
-  const [list, setList] = useState(null)
-  useEffect(() => { supportersOf(uid).then(setList).catch(() => setList([])) }, [uid])
-  if (!list?.length) return null
-  return (
-    <div className="card top-sups">
-      <b>💪 أكبر الداعمين الشهر ده</b>
-      {list.map((s, i) => <Link key={s.uid} to={`/u/${s.uid}`} className="top-member"><span className="top-rank">{['🥇', '🥈', '🥉'][i]}</span><span className="top-name">{s.name}</span><span className="hbar-val">{Number(s.n).toLocaleString('ar-EG')} 🪙</span></Link>)}
     </div>
   )
 }
@@ -188,7 +175,7 @@ export default function UserProfile() {
         )}
 
         {person?.bio && <p className="profile-bio card">{person.bio}</p>}
-        <TopSupporters uid={uid} />
+        <SupPodium uid={uid} mine={me} />
         <GiftWall uid={uid} name={name} />
 
         <div className="profile-actions">

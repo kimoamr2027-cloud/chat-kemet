@@ -1,8 +1,8 @@
 // 👤 «أنا»: كل حاجة تخصك في صفحة واحدة — انت مين، وأرقامك، والمحفظة والـ VIP، والمتجر، والارتباط، والإعدادات
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import BottomNav from '../components/BottomNav.jsx'
-import { Avatar, IdChip, useToast, WHATSAPP_URL, WHATSAPP_NUMBER } from '../components/ui.jsx'
+import { Avatar, IdChip, useToast, WHATSAPP_URL } from '../components/ui.jsx'
 import { useAuth } from '../auth.jsx'
 import { isAdminUid } from '../roles.js'
 import { colorIndex } from '../rooms.js'
@@ -21,41 +21,7 @@ import { FirstTasks } from '../components/Newcomers.jsx'
 import { Sheet } from '../components/ui.jsx'
 import { GoldIcon } from '../components/SkinArt.jsx'
 import { useUser } from '../dm.js'
-import { supportersOf } from '../pk.js'
-
-// 💪 أكبر ٣ داعمين الشهر ده: الأول في النص وأكبر، التاني يمين، التالت شمال
-function SupSlot({ s, rank }) {
-  const u = useUser(s?.uid || null)
-  const size = rank === 1 ? 74 : 58
-  const body = (
-    <>
-      <span className="me-sup-n">{ar(rank)}</span>
-      <span className="me-sup-face">
-        {s ? <Avatar text={(s.name || '؟').charAt(0)} c={colorIndex(s.uid)} size={size} round src={u?.avatar} /> : <i style={{ width: size, height: size }}>?</i>}
-      </span>
-      <b>{s ? s.name : 'مكان فاضي'}</b>
-      {s && <small><Coin /> {fmtCoins(s.n)}</small>}
-    </>
-  )
-  return s
-    ? <Link to={`/u/${s.uid}`} className={`me-sup me-sup-${rank}`}>{body}</Link>
-    : <span className={`me-sup me-sup-${rank} me-sup-empty`}>{body}</span>
-}
-function TopSupporters({ uid }) {
-  const [list, setList] = useState(null)
-  useEffect(() => { supportersOf(uid).then(setList).catch(() => setList([])) }, [uid])
-  if (list === null) return null
-  return (
-    <section className="me-sups">
-      <span className="me-sups-h">💪 أكبر الداعمين الشهر ده</span>
-      <div className="me-sups-row">
-        <SupSlot s={list[1]} rank={2} />
-        <SupSlot s={list[0]} rank={1} />
-        <SupSlot s={list[2]} rank={3} />
-      </div>
-    </section>
-  )
-}
+import { SupPodium } from '../components/Supporters.jsx'
 
 export default function Me() {
   const { user, profile, roles } = useAuth()
@@ -94,12 +60,16 @@ export default function Me() {
     ['podium', 'لوحة الشرف', () => navigate('/honor')],
     ['members', tribe ? tribe.name : 'القبايل', () => navigate('/tribes')],
     ['live', myParty ? 'حفلتي' : 'افتح حفلة', goParty],
+    ['messages', 'الدعم', () => window.open(WHATSAPP_URL, '_blank', 'noopener')],
   ]
   return (
     <main className="screen">
       <div className="scroll me-page">
         <section className="me-head">
-          <Link to="/settings" className="me-set" aria-label="الإعدادات"><span>⚙️</span>الإعدادات</Link>
+          <div className="me-top-btns">
+            <Link to="/settings" className="me-set" aria-label="الإعدادات"><span>⚙️</span>الإعدادات</Link>
+            <Link to="/profile" className="me-set" aria-label="تعديل بياناتي وصوري"><span>✏️</span>تعديل</Link>
+          </div>
           <div className="me-id">
             <b className="me-name">{admin ? '👑 ' : ''}{name}</b>
             {!guest && <IdChip num={profile?.num} vip={profile?.numVip} onCopied={() => showToast('📋 اتنسخ رقمك')} />}
@@ -137,7 +107,7 @@ export default function Me() {
           {couple ? (
             <button type="button" className="me-love-b" onClick={() => navigate(`/u/${couple.partner}`)}>
               <span className="me-love-p"><Avatar text={(name || '؟').charAt(0)} c={colorIndex(user.uid)} size={66} round src={profile?.avatar} /><b>{name}</b></span>
-              <span className="me-love-mid"><small>الكابل</small><i>{ring?.icon || '💍'}</i><em>معًا إلى الأبد</em></span>
+              <span className={`me-love-mid me-ring-${couple.ring || 1}`}><small>الكابل</small><i>{ring?.icon || '💍'}</i><em>{ring?.name || 'خاتم'} · معًا إلى الأبد</em></span>
               <span className="me-love-p"><Avatar text={(couple.partnerName || '؟').charAt(0)} c={colorIndex(couple.partner)} size={66} round src={partner?.avatar} /><b>{couple.partnerName}</b></span>
             </button>
           ) : (
@@ -149,7 +119,7 @@ export default function Me() {
           )}
         </section>
 
-        <TopSupporters uid={user.uid} />
+        <SupPodium uid={user.uid} mine />
 
         <section className="me-grid">
           {tiles.map(([ic, label, go]) => (
@@ -157,11 +127,11 @@ export default function Me() {
           ))}
         </section>
 
-        <section className="me-list">
-          {admin && <Link to="/admin"><span>🛡</span>لوحة الأدمن<em>‹</em></Link>}
-          <Link to="/profile"><span>✏️</span>تعديل بياناتي وصوري<em>‹</em></Link>
-          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer"><span>💬</span>الدعم — كلّمنا واتساب<em dir="ltr">{WHATSAPP_NUMBER}</em></a>
-        </section>
+        {admin && (
+          <section className="me-list">
+            <Link to="/admin"><span>🛡</span>لوحة الأدمن<em>‹</em></Link>
+          </section>
+        )}
       </div>
 
       {wallet0 && <WalletSheet uid={user.uid} wallet={wallet} admin={admin} onClose={() => setWalletTab(null)} showToast={showToast} start={wallet0} />}
