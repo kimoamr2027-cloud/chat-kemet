@@ -407,6 +407,7 @@ export default function Admin() {
         {tab === 'stats' && <Stats roles={roles} />}
         {tab === 'topups' && <TopupAdmin showToast={showToast} />}
         {tab === 'reports' && <Reports me={user.uid} showToast={showToast} />}
+        {tab === 'emoji' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><EmojiStudio showToast={showToast} /></Suspense>}
         {tab === 'mods' && <Mods roles={roles} me={user.uid} myName={profile.name} showToast={showToast} />}
         {tab === 'rooms' && <Rooms showToast={showToast} />}
         {tab === 'live' && <LiveAdmin showToast={showToast} />}
