@@ -2955,3 +2955,50 @@ html { touch-action: manipulation; }
 /* المربعات بقت دواير دهب */
 .me-tile span, :root[data-skin]:not([data-skin='night']) .me-tile span { width: 60px !important; height: 60px !important; border-radius: 50% !important; }
 .me-tile span { border: 2px solid #D4A23C; }
+
+/* 💪 أكبر ٣ داعمين تحت الكابل */
+.me-sups { padding: 10px 8px 12px; border-radius: 18px; border: 1.6px solid transparent; background: var(--card-fill, var(--card)) padding-box, var(--gold-grad, linear-gradient(135deg, #F7DC8C, #B07A12)) border-box; box-shadow: var(--glow, none); }
+.me-sups-h { display: block; text-align: center; font-weight: 900; font-size: 13.5px; margin-bottom: 4px; }
+.me-sups-row { display: grid; grid-template-columns: 1fr 1.2fr 1fr; align-items: end; gap: 4px; }
+.me-sup { display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; color: inherit; min-width: 0; }
+.me-sup-n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 900; color: #3B2A10; background: linear-gradient(135deg, #FFF1B8, #E9B23A 50%, #B07A12); box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
+.me-sup-1 .me-sup-n { width: 28px; height: 28px; font-size: 15px; }
+.me-sup-2 .me-sup-n { background: linear-gradient(135deg, #FFFFFF, #C9CED6 50%, #8A929E); }
+.me-sup-3 .me-sup-n { background: linear-gradient(135deg, #FFD9B0, #C8803F 50%, #8A4F1E); }
+.me-sup-face { border-radius: 50%; padding: 2.5px; background: linear-gradient(135deg, #FFF1B8, #E9B23A 40%, #8A5A12 70%, #F7DC8C); box-shadow: 0 0 12px rgba(233, 178, 58, .35); }
+.me-sup-2 .me-sup-face { background: linear-gradient(135deg, #FFFFFF, #AEB5BF 60%, #E8ECF1); box-shadow: none; }
+.me-sup-3 .me-sup-face { background: linear-gradient(135deg, #FFD9B0, #B26F33 60%, #F0B98A); box-shadow: none; }
+.me-sup-face .avatar, .me-sup-face img { display: block; border-radius: 50%; }
+.me-sup-face > i { display: grid; place-items: center; border-radius: 50%; font-style: normal; font-weight: 900; font-size: 20px; color: var(--sub); background: var(--card); }
+.me-sup b { font-size: 12px; font-weight: 900; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-sup-1 b { font-size: 13px; }
+.me-sup small { display: flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 800; color: var(--sub); }
+.me-sup small .coin { width: 13px; height: 13px; }
+.me-sup-empty { opacity: .55; }
+
+/* 🔎 «أنا» أصغر شوية: الكلام والكروت والإطارات (الصورة زي ما هي) */
+.me-page { gap: 9px !important; padding-left: 11px !important; padding-right: 11px !important; }
+.me-head { padding: 40px 12px 12px !important; border-radius: 18px !important; }
+.me-set { top: 8px; font-size: 11.5px; padding: 4px 9px 4px 5px; }
+.me-set span { width: 21px; height: 21px; font-size: 12px; }
+.me-name { font-size: 22px !important; }
+.me-chip { font-size: 10.5px; padding: 2px 8px; }
+.me-stats { padding: 7px 2px !important; border-radius: 15px !important; }
+.me-stats b { font-size: 16px; }
+.me-stats small { font-size: 10.5px; }
+.me-card { height: 68px; border-radius: 15px; padding: 9px 12px; }
+.me-card small { font-size: 11.5px; }
+.me-card b { font-size: 18px; }
+.me-card .coin-lg { width: 50px; height: 50px; }
+.me-vip em { font-size: 10.5px; }
+.me-love { padding: 9px 8px !important; border-radius: 16px !important; }
+.me-love-mid small { font-size: 16px !important; }
+.me-love-mid i { font-size: 24px; }
+.me-love-mid em { font-size: 10px; }
+.me-love-p b { font-size: 11.5px; }
+.me-grid { padding: 9px 4px !important; border-radius: 15px !important; gap: 8px 4px !important; }
+.me-tile span, :root[data-skin]:not([data-skin='night']) .me-tile span { width: 50px !important; height: 50px !important; }
+.me-tile small { font-size: 11px; }
+.me-list { border-radius: 15px !important; }
+.me-list > a, .me-list > button, .me-list .me-li { padding: 11px 12px; font-size: 13.5px; }
+.me-list span { font-size: 17px; }

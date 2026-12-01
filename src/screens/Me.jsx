@@ -1,5 +1,5 @@
 // 👤 «أنا»: كل حاجة تخصك في صفحة واحدة — انت مين، وأرقامك، والمحفظة والـ VIP، والمتجر، والارتباط، والإعدادات
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import BottomNav from '../components/BottomNav.jsx'
 import { Avatar, IdChip, useToast, WHATSAPP_URL, WHATSAPP_NUMBER } from '../components/ui.jsx'
@@ -16,13 +16,46 @@ import { useFollowStats } from '../follow.js'
 import { useFriends, useNewVisits } from '../social.js'
 import { useParties } from '../party.js'
 import { useIsGuest, SignupSheet } from '../components/Signup.jsx'
-import { MemberCardButton } from '../components/MemberCard.jsx'
 import { FollowListSheet } from '../components/Follow.jsx'
 import { FirstTasks } from '../components/Newcomers.jsx'
-import { InviteCard } from '../components/Invite.jsx'
 import { Sheet } from '../components/ui.jsx'
 import { GoldIcon } from '../components/SkinArt.jsx'
 import { useUser } from '../dm.js'
+import { supportersOf } from '../pk.js'
+
+// 💪 أكبر ٣ داعمين الشهر ده: الأول في النص وأكبر، التاني يمين، التالت شمال
+function SupSlot({ s, rank }) {
+  const u = useUser(s?.uid || null)
+  const size = rank === 1 ? 74 : 58
+  const body = (
+    <>
+      <span className="me-sup-n">{ar(rank)}</span>
+      <span className="me-sup-face">
+        {s ? <Avatar text={(s.name || '؟').charAt(0)} c={colorIndex(s.uid)} size={size} round src={u?.avatar} /> : <i style={{ width: size, height: size }}>?</i>}
+      </span>
+      <b>{s ? s.name : 'مكان فاضي'}</b>
+      {s && <small><Coin /> {fmtCoins(s.n)}</small>}
+    </>
+  )
+  return s
+    ? <Link to={`/u/${s.uid}`} className={`me-sup me-sup-${rank}`}>{body}</Link>
+    : <span className={`me-sup me-sup-${rank} me-sup-empty`}>{body}</span>
+}
+function TopSupporters({ uid }) {
+  const [list, setList] = useState(null)
+  useEffect(() => { supportersOf(uid).then(setList).catch(() => setList([])) }, [uid])
+  if (list === null) return null
+  return (
+    <section className="me-sups">
+      <span className="me-sups-h">💪 أكبر الداعمين الشهر ده</span>
+      <div className="me-sups-row">
+        <SupSlot s={list[1]} rank={2} />
+        <SupSlot s={list[0]} rank={1} />
+        <SupSlot s={list[2]} rank={3} />
+      </div>
+    </section>
+  )
+}
 
 export default function Me() {
   const { user, profile, roles } = useAuth()
@@ -71,7 +104,6 @@ export default function Me() {
             <b className="me-name">{admin ? '👑 ' : ''}{name}</b>
             {!guest && <IdChip num={profile?.num} vip={profile?.numVip} onCopied={() => showToast('📋 اتنسخ رقمك')} />}
             <div className="me-chips">
-              {vip && <span className="me-chip me-chip-vip" style={{ background: vip.c, color: '#fff' }}>{vip.icon} VIP {ar(vip.level)}</span>}
               {profile?.gender && <span className="me-chip">{profile.gender === 'female' ? '♀ أنثى' : '♂ ذكر'}</span>}
               {guest && <button type="button" className="me-chip me-chip-cta" onClick={() => setSignup(true)}>🔓 سجّل حسابك</button>}
             </div>
@@ -117,18 +149,17 @@ export default function Me() {
           )}
         </section>
 
+        <TopSupporters uid={user.uid} />
+
         <section className="me-grid">
           {tiles.map(([ic, label, go]) => (
-            <button key={label} type="button" className="me-tile" onClick={go}><span><GoldIcon name={ic} size={40} /></span><small>{label}</small></button>
+            <button key={label} type="button" className="me-tile" onClick={go}><span><GoldIcon name={ic} size={34} /></span><small>{label}</small></button>
           ))}
         </section>
 
         <section className="me-list">
-          {!guest && <button type="button" onClick={() => setSheet('invite')}><span>🎁</span>ادعي صحابك واكسب كوينز<em>‹</em></button>}
-          <MemberCardButton className="me-li" />
           {admin && <Link to="/admin"><span>🛡</span>لوحة الأدمن<em>‹</em></Link>}
           <Link to="/profile"><span>✏️</span>تعديل بياناتي وصوري<em>‹</em></Link>
-          <Link to="/settings"><span>⚙️</span>الإعدادات<em>‹</em></Link>
           <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer"><span>💬</span>الدعم — كلّمنا واتساب<em dir="ltr">{WHATSAPP_NUMBER}</em></a>
         </section>
       </div>
@@ -136,7 +167,6 @@ export default function Me() {
       {wallet0 && <WalletSheet uid={user.uid} wallet={wallet} admin={admin} onClose={() => setWalletTab(null)} showToast={showToast} start={wallet0} />}
       {(sheet === 'followers' || sheet === 'following') && <FollowListSheet uid={user.uid} kind={sheet} name={name} onClose={() => setSheet(null)} />}
       {sheet === 'tasks' && <Sheet onClose={() => setSheet(null)}><span className="grabber" aria-hidden="true" /><FirstTasks showToast={showToast} inSheet /></Sheet>}
-      {sheet === 'invite' && <Sheet onClose={() => setSheet(null)}><span className="grabber" aria-hidden="true" /><InviteCard showToast={showToast} /></Sheet>}
       {signup && <SignupSheet onClose={() => setSignup(false)} showToast={showToast} icon="🔒" title="سجّل حسابك ببلاش" why="علشان تشتري من المتجر، وتلبس إطارات، وتاخد ID، وتتابع الناس" />}
       {toast}
       <BottomNav />
