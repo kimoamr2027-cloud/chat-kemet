@@ -33,7 +33,7 @@ function start() { if (started) return; started = true; load() }
 let catalog = new Map()
 function build() {
   const m = new Map()
-  for (const [sid, x] of BUILTIN) m.set(sid, { sid, cats: x.c, pack: x.p, weak: !!x.w, hash: x.h, src: staticUrl(sid), orig: staticUrl(sid), status: 'published', anim: null, builtin: true })
+  for (const [sid, x] of BUILTIN) m.set(sid, { sid, cats: x.c, pack: x.p, weak: !!x.w, hash: x.h, src: staticUrl(sid), orig: staticUrl(sid), status: x.x ? 'hidden' : 'published', retired: !!x.x, anim: null, builtin: true })
   for (const r of rows) {
     const b = m.get(r.sid)
     const file = r.file ? pb.files.getURL(r, r.file) : ''
