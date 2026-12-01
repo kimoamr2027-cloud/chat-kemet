@@ -19,6 +19,7 @@ import { FirstTasks } from '../components/Newcomers.jsx'
 import { Sheet } from '../components/ui.jsx'
 import { GoldIcon } from '../components/SkinArt.jsx'
 import { ProfileHero, CoupleDuo } from '../components/ProfileHero.jsx'
+import { LevelBar } from '../levels.jsx'
 
 export default function Me() {
   const { user, profile, roles } = useAuth()
@@ -65,7 +66,10 @@ export default function Me() {
             <Link to="/profile" className="me-set" aria-label="تعديل بياناتي وصوري"><span>✏️</span>تعديل</Link>
           </>}
           chips={guest && <button type="button" className="me-chip me-chip-cta" onClick={() => setSignup(true)}>🔓 سجّل حسابك</button>}
-          extra={tribe && <button type="button" className="me-tribe" onClick={() => navigate('/tribes')}><span>{tribe.icon}</span><small>القبيلة<b>{tribe.name}</b></small></button>}
+          extra={<>
+            <LevelBar uid={user.uid} onInfo={() => setSheet('level')} />
+            {tribe && <button type="button" className="me-tribe" onClick={() => navigate('/tribes')}><span>{tribe.icon}</span><small>القبيلة<b>{tribe.name}</b></small></button>}
+          </>}
           stats={[
             [fs ? ar(fs.followers) : '…', 'المتابعين', () => setSheet('followers')],
             [fs ? ar(fs.following) : '…', 'بتتابع', () => setSheet('following')],
@@ -111,6 +115,23 @@ export default function Me() {
       {wallet0 && <WalletSheet uid={user.uid} wallet={wallet} admin={admin} onClose={() => setWalletTab(null)} showToast={showToast} start={wallet0} />}
       {(sheet === 'followers' || sheet === 'following') && <FollowListSheet uid={user.uid} kind={sheet} name={name} onClose={() => setSheet(null)} />}
       {sheet === 'tasks' && <Sheet onClose={() => setSheet(null)}><span className="grabber" aria-hidden="true" /><FirstTasks showToast={showToast} inSheet /></Sheet>}
+      {sheet === 'level' && (
+        <Sheet onClose={() => setSheet(null)}>
+          <span className="grabber" aria-hidden="true" />
+          <h2 className="sheet-title">⭐ مستواك في كيمت</h2>
+          <p className="sheet-sub">المستوى بيظهر جنب اسمك في كل حتة، وكل ما تتفاعل أكتر بيعلى.</p>
+          <ul className="lv-how">
+            <li><span>🎙</span>كل دقيقة في غرفة صوتية<b>+١</b></li>
+            <li><span>💬</span>كل رسالة في غرفة دردشة<b>+١</b></li>
+            <li><small>(الاتنين لحد ٣٠٠ نقطة في اليوم)</small></li>
+            <li><span>🎁</span>كل ١٠ كوينز هدايا بتبعتها<b>+١</b></li>
+            <li><span>💝</span>كل ٢٠ كوين هدايا بتجيلك<b>+١</b></li>
+          </ul>
+          <div className="lv-tiers">
+            {[[1, 'برونزي'], [10, 'فضي'], [20, 'دهبي'], [30, 'ملكي'], [50, 'أسطوري']].map(([l, n], i) => <span key={l} className="lv-tier"><span className={`lv-chip lv-t${i + 1}`}>Lv{ar(l)}+</span>{n}</span>)}
+          </div>
+        </Sheet>
+      )}
       {signup && <SignupSheet onClose={() => setSignup(false)} showToast={showToast} icon="🔒" title="سجّل حسابك ببلاش" why="علشان تشتري من المتجر، وتلبس إطارات، وتاخد ID، وتتابع الناس" />}
       {toast}
       <BottomNav />
