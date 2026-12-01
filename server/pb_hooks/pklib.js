@@ -139,7 +139,7 @@ function supporters(app) {
 // أكبر ٣ داعمين لعضو الشهر ده
 function supportersOf(app, uid) {
   const rows = arrayOf(new DynamicModel({ uid: "", name: "", n: 0 }))
-  app.db().newQuery("SELECT [[from]] AS uid, MAX(fromName) AS name, SUM(price) AS n FROM gifts WHERE [[to]] = {:u} AND created >= {:m} AND [[from]] != '' GROUP BY [[from]] ORDER BY n DESC LIMIT 3").bind({ u: uid, m: iso(monthStart()) }).all(rows)
+  app.db().newQuery("SELECT [[from]] AS uid, MAX(fromName) AS name, SUM(price) AS n FROM gifts WHERE [[to]] = {:u} AND created >= {:m} AND [[from]] != '' AND [[from]] != {:u} GROUP BY [[from]] ORDER BY n DESC LIMIT 3").bind({ u: uid, m: iso(monthStart()) }).all(rows)
   return rows.map((r) => ({ uid: r.uid, name: r.name, n: r.n }))
 }
 // لوحة الأسبوع: أكبر الداعمين وأكتر ناس اتدعموا

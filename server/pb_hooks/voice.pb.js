@@ -261,7 +261,9 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   const price = one * count
   if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
   const to = String(b.to || "")
-  if (!to || to === me.id) lib.fail("اختار حد تبعتله")
+  if (!to) lib.fail("اختار حد تبعتله")
+  // 🎁 لنفسك: مسموح في الغرفة الصوتية بس (من غير الـ ٢٠٪ اللي بترجع، ومن غير نقط تحدي)
+  const self = to === me.id
   let toName = ""
   try { toName = e.app.findRecordById("users", to).getString("name") } catch (_) { lib.fail("العضو مش موجود") }
   let room, kind = "voice"
@@ -282,6 +284,7 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
       room = tr.id; kind = "room"
     }
   }
+  if (self && kind !== "voice") lib.fail("اختار حد تبعتله")
   const admin = lib.isAdmin(e.app, me.id)
   let id = ""
   e.app.runInTransaction((tx) => {
@@ -290,7 +293,7 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
       g.addCoins(tx, me.id, -price, "gift-sent", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " لـ " + toName)
       // اللي استلم الهدية بياخد ٢٠٪ من سعرها
       const back = Math.floor(price * 0.2)
-      if (back > 0) g.addCoins(tx, to, back, "gift-got", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " من " + fromName)
+      if (back > 0 && !self) g.addCoins(tx, to, back, "gift-got", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " من " + fromName)
     }
     const r = new Record(tx.findCollectionByNameOrId("gifts"))
     r.set("room", room); r.set("gift", gift); r.set("price", price); r.set("n", count); r.set("kind", kind)
@@ -302,7 +305,7 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   try {
     const K = require(`${__hooks}/pklib.js`)
     const sid = anon ? "anon" : me.id
-    if (!K.addPoints(e.app, room, to, sid, fromName, price)) K.addLivePoints(e.app, room, to, sid, fromName, price)
+    if (!self && !K.addPoints(e.app, room, to, sid, fromName, price)) K.addLivePoints(e.app, room, to, sid, fromName, price)
   } catch (_) {}
   // 🎯 أمنية الغرفة
   let wish = null
