@@ -241,3 +241,6 @@ export async function quickPlay({ uid, name, kind = 'ludo', size = 4, mode = 'cl
   if (kind === 'domino') { const { createDomino } = await import('./domino.js'); return createDomino({ uid, name, size, fee, admin }) }
   return createTable({ uid, name, size, kind, mode, fee, admin })
 }
+
+// الكيرم شغال على سيرفر PocketBase بس
+export const game = () => Promise.reject(new Error('pb-only'))

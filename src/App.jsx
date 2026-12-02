@@ -36,6 +36,7 @@ const Games = lazy(() => import('./screens/Games.jsx'))
 const LudoTable = lazy(() => import('./screens/LudoTable.jsx'))
 const SnakesTable = lazy(() => import('./screens/SnakesTable.jsx'))
 const DominoTable = lazy(() => import('./screens/DominoTable.jsx'))
+const CarromTable = lazy(() => import('./screens/CarromTable.jsx'))
 import { AuthProvider, useAuth } from './auth.jsx'
 import pyramids from './assets/pyramids.png'
 import NotifBanner from './components/NotifBanner.jsx'
@@ -94,6 +95,7 @@ function AppRoutes() {
       <Route path="/ludo/:id" element={<Private><LudoTable /></Private>} />
       <Route path="/snakes/:id" element={<Private><SnakesTable /></Private>} />
       <Route path="/domino/:id" element={<Private><DominoTable /></Private>} />
+      <Route path="/carrom/:id" element={<Private><CarromTable /></Private>} />
       <Route path="/u/:uid" element={<Private><UserProfile /></Private>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

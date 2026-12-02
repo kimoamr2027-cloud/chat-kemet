@@ -24,7 +24,7 @@ function WhoFace({ uid, name, c }) {
   )
 }
 
-const KNOWN = ['text', 'sticker', 'image', 'voice', 'ludo', 'snakes', 'domino', 'signup']
+const KNOWN = ['text', 'sticker', 'image', 'voice', 'ludo', 'snakes', 'domino', 'carrom', 'signup']
 const COLORS = ['#7A4E14', '#1F5A75', '#6A3A7E', '#2F6B3A', '#8A3B1E']
 
 // صورة في المحادثة (بتتحمّل لما تظهر)
@@ -205,7 +205,7 @@ function MessageListInner({ chat, people = [], typingLabel, empty }) {
         const showDay = m.dayLabel && m.dayLabel !== chat.msgs[i - 1]?.dayLabel
         // فقاعة مميزة (اشتراها صاحب الرسالة): للكلام والفويس بس
         const sty = (m.kind === 'text' || m.kind === 'voice') ? bubbleOf(perks, m.me ? meId : (m.dmUid || p.dm)) : null
-        const bubbleCls = sty ? `bubble bub bub-${sty} ${m.me ? 'bubble-me' : 'bubble-other'}` : m.kind === 'ludo' || m.kind === 'snakes' || m.kind === 'domino' ? 'bubble bubble-ludo' : m.kind === 'sticker' ? 'bubble bubble-sticker' : m.kind === 'image' ? `bubble bubble-image ${m.me ? 'bubble-me' : 'bubble-other'}` : m.me ? 'bubble bubble-me' : 'bubble bubble-other'
+        const bubbleCls = sty ? `bubble bub bub-${sty} ${m.me ? 'bubble-me' : 'bubble-other'}` : m.kind === 'ludo' || m.kind === 'snakes' || m.kind === 'domino' || m.kind === 'carrom' ? 'bubble bubble-ludo' : m.kind === 'sticker' ? 'bubble bubble-sticker' : m.kind === 'image' ? `bubble bubble-image ${m.me ? 'bubble-me' : 'bubble-other'}` : m.me ? 'bubble bubble-me' : 'bubble bubble-other'
         return (
           <Fragment key={m.id}>
             {showDay && <div className="day-chip">{m.dayLabel}</div>}
@@ -248,7 +248,7 @@ function MessageListInner({ chat, people = [], typingLabel, empty }) {
                 )}
                 {(m.kind === 'text' || m.kind === 'signup') && <span className="msg-text">{m.text}</span>}
                 {m.kind === 'signup' && <><SignupButtons /><WelcomeButtons /></>}
-                {(m.kind === 'ludo' || m.kind === 'snakes' || m.kind === 'domino') && <LudoInvite table={m.table} kind={m.kind} />}
+                {(m.kind === 'ludo' || m.kind === 'snakes' || m.kind === 'domino' || m.kind === 'carrom') && <LudoInvite table={m.table} kind={m.kind} />}
                 {m.kind === 'voice' && <VoicePlayer m={m} />}
                 {m.kind === 'image' && <ChatImage m={m} onOpen={(v) => { setViewerDel(false); setViewer(v) }} wasLongPress={wasLongPress} />}
                 {!KNOWN.includes(m.kind) && <span className="msg-unknown">حدّث التطبيق علشان تشوف الرسالة دي</span>}
