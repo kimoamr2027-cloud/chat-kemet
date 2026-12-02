@@ -65,8 +65,8 @@ routerAdd("POST", "/api/kemet/game", (e) => {
     // (كده لما ٤ يكملوا، اللي بعدهم بيتجمعوا على ترابيزة تانية من غير دعوات)
     if (action === "quick") {
       const kind = String(b.kind || "")
-      if (["ludo", "snakes", "domino"].indexOf(kind) < 0) lib.fail("لعبة غلط")
-      const size = parseInt(b.size, 10)
+      if (["ludo", "snakes", "domino", "carrom"].indexOf(kind) < 0) lib.fail("لعبة غلط")
+      const size = kind === "carrom" ? 2 : parseInt(b.size, 10)
       if ([2, 4].indexOf(size) < 0) lib.fail("عدد غلط")
       const fee = parseInt(b.fee || 0, 10)
       if (g.FEES.indexOf(fee) < 0) lib.fail("دخولية غلط")
@@ -88,8 +88,8 @@ routerAdd("POST", "/api/kemet/game", (e) => {
     // ترابيزة جديدة
     if (action === "create") {
       const kind = String(b.kind || "")
-      if (["ludo", "snakes", "domino"].indexOf(kind) < 0) lib.fail("لعبة غلط")
-      const size = parseInt(b.size, 10)
+      if (["ludo", "snakes", "domino", "carrom"].indexOf(kind) < 0) lib.fail("لعبة غلط")
+      const size = kind === "carrom" ? 2 : parseInt(b.size, 10)
       if ([2, 3, 4].indexOf(size) < 0) lib.fail("عدد غلط")
       const fee = parseInt(b.fee || 0, 10)
       if (g.FEES.indexOf(fee) < 0) lib.fail("دخولية غلط")
@@ -101,7 +101,9 @@ routerAdd("POST", "/api/kemet/game", (e) => {
       tx.save(rec) // علشان ياخد رقم
       const t = { id: rec.id, kind, host: uid, seats: [uid], status: "waiting", hostName: name, room, roomName, size, names: {}, left: {}, refunded: {}, paid: {}, turn: 0 }
       t.names[uid] = name
-      if (kind === "domino") { t.chain = []; t.passes = 0 } else { t.colors = g.colorsFor(size); t.p0 = g.startPos(kind, mode); t.phase = "roll"; t.rollN = 0 }
+      if (kind === "domino") { t.chain = []; t.passes = 0 }
+      else if (kind === "carrom") { t.coins = require(`${__hooks}/carromlib.js`).initialCoins(); t.shotN = 0; t.colors = [0, 1] }
+      else { t.colors = g.colorsFor(size); t.p0 = g.startPos(kind, mode); t.phase = "roll"; t.rollN = 0 }
       if (kind === "ludo" && mode !== "classic") t.mode = mode
       if (fee) {
         t.fee = fee
@@ -121,7 +123,7 @@ routerAdd("POST", "/api/kemet/game", (e) => {
       const n = t.seats.length
       t.seats.push(uid)
       t.names[uid] = name
-      if (t.kind !== "domino") t["p" + n] = g.startPos(t.kind, t.mode)
+      if (t.kind !== "domino" && t.kind !== "carrom") t["p" + n] = g.startPos(t.kind, t.mode)
       if (t.seats.length === t.size) {
         if (t.kind === "domino") g.deal(tx, rec, t)
         else { t.status = "playing"; t.turnAt = Date.now() }
@@ -239,6 +241,51 @@ routerAdd("POST", "/api/kemet/game", (e) => {
         g.save(tx, rec, t); return
       }
       lib.fail("لعبة غلط")
+    }
+
+    // ===== الكيرم: السيرفر بيحسب الضربة بالفيزيا (نفس ملف التطبيق) =====
+    if (action === "shot") {
+      const s = g.myTurn(t, uid)
+      if (t.kind !== "carrom") lib.fail("لعبة غلط")
+      const C = require(`${__hooks}/carromlib.js`)
+      const num = (v) => { const n = Number(v); if (!isFinite(n)) lib.fail("ضربة غلط"); return n }
+      const x = Math.max(C.BASE_X[0], Math.min(C.BASE_X[1], num(b.x)))
+      const y = C.BASE_Y[s]
+      const dx = num(b.dx), dy = num(b.dy), p = num(b.p)
+      if (Math.abs(dx) + Math.abs(dy) < 1e-6 || !(p > 0 && p <= 1)) lib.fail("ضربة غلط")
+      if (!C.strikerFree(t.coins, x, y)) lib.fail("حط الحجر في مكان فاضي")
+      const before = t.coins
+      const res = C.simulate(before, { x, y, dx, dy, p })
+      const mine = s === 0 ? "w" : "b"
+      const colors = res.potted.map((i) => before[i].c)
+      const ownN = colors.filter((c) => c === mine).length
+      const qNow = colors.indexOf("q") >= 0
+      const prevPending = t.queenPending === s
+      const coins = res.coins
+      const backToCenter = (pred) => { const k = coins.findIndex(pred); if (k >= 0) { const [fx, fy] = C.freeSpot(coins); coins[k] = { c: coins[k].c, x: fx, y: fy, in: false } } return k >= 0 }
+      let extra = false, note = ""
+      const foul = res.strikerIn
+      if (foul) {
+        if (qNow || prevPending) backToCenter((c) => c.c === "q" && c.in)
+        t.queenPending = -1
+        if (backToCenter((c) => c.c === mine && c.in)) note = "foul-back"
+        else note = "foul"
+      } else {
+        if (qNow) { if (ownN > 0) { t.queenBy = s; t.queenPending = -1; note = "queen" } else { t.queenPending = s; note = "queen-pending" } extra = true }
+        else if (prevPending) { if (ownN > 0) { t.queenBy = s; note = "queen" } else { backToCenter((c) => c.c === "q" && c.in); note = "queen-back" } t.queenPending = -1 }
+        if (ownN > 0) extra = true
+      }
+      t.coins = coins
+      t.shotN = (t.shotN || 0) + 1
+      t.last = { seat: s, x, y, dx, dy, p, before, potted: colors, foul, note, n: t.shotN, at: Date.now() }
+      t.w = coins.filter((c) => c.c === "w" && c.in).length
+      t.b = coins.filter((c) => c.c === "b" && c.in).length
+      // الكسبان: اللي يدخّل حجارته التسعة الأول
+      const winSeat = t.w >= 9 ? 0 : t.b >= 9 ? 1 : -1
+      if (winSeat >= 0) { g.finish(tx, rec, t, t.seats[winSeat]); return }
+      t.turn = extra ? s : g.nextSeat(t, s)
+      t.turnAt = Date.now()
+      g.save(tx, rec, t); return
     }
 
     // ===== الدومينو =====

@@ -3334,3 +3334,23 @@ html { touch-action: manipulation; }
 .dc-mini.ready b { background: #E5392F; color: #fff; }
 @keyframes dc-wiggle { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-12deg); } 84% { transform: rotate(12deg); } 92% { transform: rotate(-6deg); } }
 .v-fly.v-fly-stk { position: fixed; bottom: calc(150px + var(--safe-bottom)); z-index: 40; }
+
+/* 🎯 كيرم كيمت */
+.cr-screen { display: flex; flex-direction: column; gap: 6px; }
+.cr-wrap { position: relative; display: flex; justify-content: center; padding: 0 10px; }
+.cr-board { display: block; border-radius: 14px; box-shadow: 0 8px 26px rgba(0, 0, 0, .45), 0 0 0 2px #E9B23A; touch-action: none; }
+.cr-pl { display: flex; align-items: center; gap: 8px; margin: 0 12px; padding: 6px 10px; border-radius: 14px; background: rgba(255, 255, 255, .06); border: 1.4px solid transparent; }
+.cr-pl.on { border-color: #E9B23A; box-shadow: 0 0 12px rgba(233, 178, 58, .45); }
+.cr-pl-b { display: flex; flex-direction: column; min-width: 0; }
+.cr-pl-b b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cr-pl-b small { font-size: 11.5px; opacity: .85; }
+.cr-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; border: 1.5px solid #C9932A; }
+.cr-dot.w { background: #FFFDF5; } .cr-dot.b { background: #1A1A20; }
+.cr-empty { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 2px dashed #C9932A; font-weight: 900; }
+.cr-wait { position: absolute; inset: 0; margin: auto; height: fit-content; width: fit-content; }
+.cr-slide { display: flex; align-items: center; gap: 8px; margin: 0 14px; font-size: 12px; font-weight: 800; }
+.cr-slide input { flex: 1; accent-color: #E9B23A; }
+.cr-pow { width: 60px; height: 8px; border-radius: 6px; background: rgba(255, 255, 255, .15); overflow: hidden; }
+.cr-pow b { display: block; height: 100%; background: linear-gradient(90deg, #7CE38B, #E9B23A, #E5392F); }
+.cr-last { opacity: .8; font-weight: 700; }
+.g-logo-cr b span:nth-child(odd) { color: #E9B23A; } .g-logo-cr b span:nth-child(even) { color: #B3261E; }
