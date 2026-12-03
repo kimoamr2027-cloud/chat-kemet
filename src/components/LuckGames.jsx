@@ -239,13 +239,22 @@ function Roulette(p) {
   const R = useRound({ ...p, game: 'roulette', ms: 3200 })
   const [pick, setPick] = useState('red')
   const [rot, setRot] = useState(0)
+  const [ball, setBall] = useState(180)
+  const [drop, setDrop] = useState(true)
   const base = useRef(0)
+  const bBase = useRef(180)
+  // العجلة بتلف مع عقارب الساعة والكورة عكسها، والاتنين بيقفوا والرقم الكسبان قدامك (تحت)
   useEffect(() => {
     if (!R.out) return
     const i = ORDER.indexOf(R.out.r.n)
-    base.current += 360 * 5 + ((360 - (i * 360) / 37 - (base.current % 360)) + 360) % 360
+    base.current += 360 * 5 + (((180 - (i * 360) / 37 - (base.current % 360)) % 360) + 720) % 360
     setRot(base.current)
-  }, [R.out?.k])
+    const b0 = bBase.current - 360 * 7
+    bBase.current = b0 - ((((b0 - 180) % 360) + 360) % 360)
+    setBall(bBase.current); setDrop(false)
+    const t = setTimeout(() => setDrop(true), 2300)
+    return () => clearTimeout(t)
+  }, [R.out?.k]) // eslint-disable-line react-hooks/exhaustive-deps
   const seg = 360 / 37
   // الخانة رقم i من (i×seg − نص خانة) لـ (i×seg + نص خانة)، فبنبدأ الدايرة من −نص خانة علشان خانة الصفر تبقى كاملة
   const grad = `conic-gradient(from ${-seg / 2}deg, ${ORDER.map((n, i) => `${n === 0 ? '#1c9a5a' : REDS.includes(n) ? '#c8323c' : '#1a1a22'} ${i * seg}deg ${(i + 1) * seg}deg`).join(',')})`
@@ -253,12 +262,23 @@ function Roulette(p) {
   const label = { red: '🔴 أحمر ×٢', black: '⚫ أسود ×٢', odd: 'فردي ×٢', even: 'زوجي ×٢' }
   return (
     <div className="mg-game">
-      <div className="lk-rl">
-        <i className="lk-rl-ptr" /><i className="lk-rl-gloss" aria-hidden="true" />
-        <div className="lk-rl-wheel" style={{ background: `repeating-conic-gradient(from ${-seg / 2}deg, rgba(255,215,120,.85) 0 .7deg, transparent .7deg ${seg}deg), ${grad}`, transform: `rotate(${rot}deg)` }}>
-          {ORDER.map((x, i) => <span key={x} style={{ transform: `rotate(${i * seg}deg)` }}>{x}</span>)}
+      {/* 🎯 روليت 3D: طبق إزاز مايل، عجلة الأرقام، البرج النحاس في النص، والكورة البيضا */}
+      <div className="lk-rl3">
+        <div className="lk-rl3-tilt">
+          {[5, 4, 3, 2, 1].map((z) => <i key={z} className="lk-rl3-side" style={{ transform: `translateZ(${-z * 4}px)` }} aria-hidden="true" />)}
+          <i className="lk-rl3-bowl" aria-hidden="true" />
+          <i className="lk-rl3-track" aria-hidden="true" />
+          <div className="lk-rl3-wheel" style={{ transform: `rotate(${rot}deg)` }}>
+            <div className="lk-rl3-pockets" style={{ background: `repeating-conic-gradient(from ${-seg / 2}deg, rgba(255,215,120,.9) 0 .8deg, transparent .8deg ${seg}deg), ${grad}` }} />
+            {ORDER.map((x, i) => <span key={x} style={{ transform: `rotate(${i * seg}deg)` }}>{x}</span>)}
+            <i className="lk-rl3-cone" />
+          </div>
+          <div className="lk-rl3-orbit" style={{ transform: `rotate(${ball}deg)` }}>
+            <i className={`lk-rl3-ball ${drop ? 'in' : ''}`} />
+          </div>
+          <img className="lk-rl3-turret" src={ART('rl-turret')} alt="" />
         </div>
-        <b className={`lk-rl-n ${n != null ? colOf(n) : ''}`}>{n != null ? n : <img src={import.meta.env.BASE_URL + 'games/roulette.webp'} alt="" />}</b>
+        {n != null && <b className={`lk-rl3-n ${colOf(n)}`}>{n}</b>}
       </div>
       <Result res={R.res} />
       <div className="lk-rbets">
