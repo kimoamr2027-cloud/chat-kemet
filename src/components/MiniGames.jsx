@@ -9,6 +9,7 @@ import { LUCK_GAMES, LuckGame, useLuck } from './LuckGames.jsx'
 
 const post = (p, body) => pb.send(`/api/kemet/mini/${p}`, { method: 'POST', body, requestKey: null })
 const HANDS = { rock: '✊', paper: '✋', scissors: '✌️' }
+const HAND_IMG = (h) => `${import.meta.env.BASE_URL}games/art/h-${h}.webp`
 const HAND_AR = { rock: 'حجر', paper: 'ورقة', scissors: 'مقص' }
 // 🎲 زهر 3D حقيقي: مكعّب بيلف ويقف على الرقم
 const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }
@@ -98,11 +99,11 @@ function Wheel({ room, mine, reload, showToast }) {
         <i className="mg-pin" aria-hidden="true">▼</i>
         <div className="mg-wheel" style={{ background: `conic-gradient(${grad})`, transform: `rotate(${rot}deg)` }}>
           {labels.map((l, i) => <span key={l} style={{ transform: `rotate(${i * seg + seg / 2}deg) translateY(-72px)` }}>{l}</span>)}
-          <b className="mg-hub">☥</b>
+          <b className="mg-hub"><img src={`${import.meta.env.BASE_URL}games/art/s-ankh.webp`} alt="" /></b>
         </div>
       </div>
       {res && <p className={`mg-res ${res.win > (mine?.wheelCost || 50) ? 'win' : res.win ? '' : 'lose'}`}>{res.win ? `🎉 ${labels[res.slot]} — خدت ${ar(res.win)} 🪙` : '😅 حظ أوفر المرة الجاية'}</p>}
-      <button type="button" className="btn-primary" disabled={busy} onClick={spin}>{busy ? 'بتلف...' : `🎡 لِف — ${ar(mine?.wheelCost || 50)} 🪙`}</button>
+      <button type="button" className="btn-primary lk-go" disabled={busy} onClick={spin}>{busy ? 'بتلف...' : `🎡 لِف — ${ar(mine?.wheelCost || 50)} 🪙`}</button>
     </div>
   )
 }
@@ -122,7 +123,7 @@ function Mora({ room, me, mine, reload, showToast }) {
     <div className="mg-game">
       <p className="mg-lbl">اختار إيدك</p>
       <div className="mg-hands">
-        {Object.keys(HANDS).map((h) => <button key={h} type="button" className={hand === h ? 'on' : ''} onClick={() => setHand(h)}><span>{HANDS[h]}</span>{HAND_AR[h]}</button>)}
+        {Object.keys(HANDS).map((h) => <button key={h} type="button" className={hand === h ? 'on' : ''} onClick={() => setHand(h)}><img className="mg-hand3d" src={HAND_IMG(h)} alt="" />{HAND_AR[h]}</button>)}
       </div>
       {last && <p className={`mg-res ${last.winner === me ? 'win' : last.winner === 'tie' ? '' : 'lose'}`}>انت {HANDS[last.b]} ضد {last.vs} {HANDS[last.a]} — {last.winner === me ? `🎉 كسبت ${ar(last.bet * 2)} 🪙` : last.winner === 'tie' ? '🤝 تعادل، رجعتلك الكوينز' : 'خسرت المرة دي'}</p>}
       {open.filter((m) => m.a !== me).length > 0 && (
@@ -138,7 +139,7 @@ function Mora({ room, me, mine, reload, showToast }) {
       ) : (
         <>
           <Bets bets={mine?.bets} bet={bet} setBet={setBet} />
-          <button type="button" className="btn-primary" onClick={start}>✊✋✌️ افتح تحدي بـ {ar(bet)} 🪙</button>
+          <button type="button" className="btn-primary lk-go" onClick={start}>✊✋✌️ افتح تحدي بـ {ar(bet)} 🪙</button>
         </>
       )}
       <small className="mg-note">اختيارك مستخبي لحد ما حد يقبل. الكسبان ياخد الرهانين، والتعادل بيرجّع لكل واحد فلوسه. لو محدش قبل في نص ساعة الكوينز بترجعلك.</small>
@@ -173,9 +174,9 @@ function Chest({ showToast }) {
       {!st ? <p className="mg-note">بيحمّل...</p> : st.left <= 0 ? (
         <p className="mg-res">خلّصت صناديق النهارده 🌙 تعالى بكرة</p>
       ) : wait > 0 ? (
-        <button type="button" className="btn-primary" disabled>⏳ الصندوق الجاي بعد {mm(wait)}</button>
+        <button type="button" className="btn-primary lk-go" disabled>⏳ الصندوق الجاي بعد {mm(wait)}</button>
       ) : (
-        <button type="button" className="btn-primary" disabled={busy} onClick={open}>🎁 افتح الصندوق ببلاش</button>
+        <button type="button" className="btn-primary lk-go" disabled={busy} onClick={open}>🎁 افتح الصندوق ببلاش</button>
       )}
       {st && st.max > 0 && <small className="mg-note">صناديق النهارده: {ar(st.max - st.left)} من {ar(st.max)} — كل صندوق فيه كوينز ببلاش</small>}
     </div>
@@ -219,7 +220,7 @@ export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '' }
         <>
           <h2 className="sheet-title lk-head">
             <button type="button" className="lk-back" onClick={() => { setTab(''); both() }} aria-label="رجوع">→</button>
-            {cur.e} {cur.name}
+            {cur.img ? <img className="lk-head-ic" src={import.meta.env.BASE_URL + cur.img} alt="" /> : cur.e} {cur.name}
           </h2>
           {isLuck && luck && <p className="lk-bal">🪙 {ar(luck.coins)} · 🍀 {ar(luck.lucky)}</p>}
           {tab === 'chest' && <Chest showToast={showToast} />}
