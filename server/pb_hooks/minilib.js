@@ -17,11 +17,12 @@ const WHEEL = [
 ]
 
 function dayStart() { return require(`${__hooks}/partylib.js`).dayStart() }
-// صافي اللعب النهارده (خسارة = سالب) وعدد اللعبات
+// صافي اللعب النهارده (خسارة = سالب) من كل الألعاب، وعدد لعبات الألعاب القديمة بس
+// (ألعاب الحظ ليها عدّاد لوحدها في lucklib، فماينفعش تقفل الزهر والعجلة)
 function today(app, uid) {
   const rows = arrayOf(new DynamicModel({ net: 0, n: 0 }))
   const t = new Date(dayStart()).toISOString().replace("T", " ")
-  app.db().newQuery("SELECT COALESCE(SUM(win - bet), 0) AS net, COUNT(*) AS n FROM miniplays WHERE uid = {:u} AND created >= {:t} AND game != 'lgift'").bind({ u: uid, t }).all(rows)
+  app.db().newQuery("SELECT COALESCE(SUM(win - bet), 0) AS net, COALESCE(SUM(CASE WHEN game IN ('dice', 'wheel', 'mora') THEN 1 ELSE 0 END), 0) AS n FROM miniplays WHERE uid = {:u} AND created >= {:t} AND game != 'lgift'").bind({ u: uid, t }).all(rows)
   return { net: rows[0].net, n: rows[0].n }
 }
 function check(app, uid, bet) {

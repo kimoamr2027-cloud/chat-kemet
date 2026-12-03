@@ -32,7 +32,7 @@ sl = Image.open(src / "slots.jpg").convert("RGB")
 for n, (cx, cy) in {"s-scarab": (745, 990), "s-ankh": (905, 965), "s-eye": (1120, 950)}.items():
     c = remove(sl.crop(box(cx - 92, cy - 80, cx + 92, cy + 80)), session=S).convert("RGBA")
     save(biggest(c), n, 200)
-sc = cut("slots"); save(sc.crop(box(780, 60, 960, 420)), "s-pharaoh", 200)
+sc = cut("slots")  # s-pharaoh ليه سكريبت لوحده: tools/pharaoh.py
 save(sc, "slots-machine", 560)
 # رموز السلوت الباقية + التمساح
 for n, out_name, size in [("a-pyramid", "s-pyramid", 200), ("a-cat", "s-cat", 200), ("a-vase", "s-vase", 200), ("a-croc", "croc", 260)]:
