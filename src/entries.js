@@ -16,5 +16,11 @@ export const ENTRIES = [
     plate: { x: 50.1, y: 71.3, w: 34.7, at: [4350, 6100], box: true },
     face: { x: 50.2, y: 63.8, w: 44.6, at: [4350, 6100] },
   },
+  {
+    id: 'panther-queen', name: 'ملكة النمر الأسود', price: 30000, days: 30,
+    video: `${B}entries/panther-queen.mp4`, poster: `${B}entries/panther-queen.jpg`, ms: 6100,
+    // من غير اسم — الصورة بس جوه دايرة العرش، والكاميرا بتقرّب فالصورة بتكبر معاها (to)
+    face: { x: 49.95, y: 33.35, w: 26.4, at: [3900, 6300], to: { x: 50.35, y: 31.75, w: 30.6 } },
+  },
 ]
 export const entryInfo = (id) => ENTRIES.find((x) => x.id === id) || null
