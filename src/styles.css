@@ -3614,3 +3614,17 @@ html { touch-action: manipulation; }
 .lk-rl3-n { position: absolute; right: 2px; top: 0; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 900; color: #fff; box-shadow: 0 0 0 3px #fff0b0, 0 0 0 5px #8a5a1c, 0 6px 14px rgba(0,0,0,.6), inset 0 -4px 8px rgba(0,0,0,.35); animation: lkPop .4s ease-out; }
 .lk-rl3-n.r { background: radial-gradient(circle at 35% 30%, #ff7a7a, #c8202c 60%, #7a0c14); } .lk-rl3-n.b { background: radial-gradient(circle at 35% 30%, #666, #1a1a22 60%, #000); } .lk-rl3-n.g { background: radial-gradient(circle at 35% 30%, #6de0a0, #1c9a5a 60%, #0a4a28); }
 @keyframes lkPop { from { transform: scale(.3); opacity: 0 } }
+/* 🎯 الروليت الإزاز (زي الصورة): طبق كريستال شفاف، معينات كريستال، نص فضي، وخلفية فاتحة */
+.lk-rl3 { border-radius: 22px; background: radial-gradient(ellipse 75% 70% at 50% 55%, #ffffff, #eceef2 55%, #c9ccd4 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.5), 0 8px 20px rgba(0,0,0,.35); width: 100%; height: calc(var(--w) * .74); --w: min(300px, 84vw); overflow: hidden; }
+.lk-rl3-tilt { left: calc(50% - var(--w) / 2); top: calc(var(--w) * -.15); }
+.lk-rl3-side { background: linear-gradient(90deg, rgba(200,206,214,.55), rgba(255,255,255,.95) 30%, rgba(225,230,236,.6) 50%, rgba(255,255,255,.9) 72%, rgba(190,196,204,.55)); box-shadow: inset 0 0 0 1px rgba(160,168,178,.5); }
+.lk-rl3-side:first-child { box-shadow: 0 26px 30px rgba(60,70,90,.28), inset 0 0 0 1px rgba(160,168,178,.5); }
+.lk-rl3-bowl { background: radial-gradient(circle, rgba(232,236,242,.95) 0 59%, transparent 59.5%), radial-gradient(circle, rgba(255,255,255,.9) 60%, rgba(214,220,228,.85) 75%, rgba(255,255,255,.95) 90%, rgba(190,198,208,.9) 100%); box-shadow: inset 0 0 0 2px rgba(255,255,255,.95), inset 0 0 0 4px rgba(170,178,190,.45), inset 0 0 22px rgba(120,130,150,.35); }
+.lk-rl3-bowl::before { inset: 3%; background: repeating-conic-gradient(from 8deg, rgba(255,255,255,1) 0 1.2deg, rgba(150,160,175,.9) 1.2deg 2.2deg, transparent 2.2deg 22.5deg); -webkit-mask: radial-gradient(circle, transparent 86%, #000 87%, #000 93%, transparent 94%); mask: radial-gradient(circle, transparent 86%, #000 87%, #000 93%, transparent 94%); }
+.lk-rl3-track { background: radial-gradient(circle, transparent 0 84%, rgba(160,168,180,.6) 84.5%, rgba(246,248,250,.95) 91%, rgba(200,206,214,.8) 100%); box-shadow: inset 0 0 10px rgba(110,120,140,.35); }
+.lk-rl3-pockets { box-shadow: 0 0 0 2px #c9a24a, 0 0 0 4px #8a6a2a, 0 0 0 5px rgba(255,255,255,.8); }
+.lk-rl3-cone { background: repeating-conic-gradient(rgba(255,255,255,.7) 0 1deg, transparent 1deg 45deg), radial-gradient(circle at 45% 40%, #ffffff, #e9edf2 35%, #b9c0c9 70%, #8b939e); box-shadow: 0 0 0 2px #c9a24a, 0 0 0 4px #8a6a2a, inset 0 0 14px rgba(80,90,110,.4); }
+.lk-rl3-turret { filter: drop-shadow(0 6px 6px rgba(40,40,60,.35)); }
+.lk-rl3-ball { background: radial-gradient(circle at 35% 30%, #fff, #f4efe2 45%, #b8b0a0); }
+.lk-rl3-n { right: 10px; top: 10px; }
+.lk-rl3-turret { transform: translate(-50%, -80%) rotateX(-56deg); }
