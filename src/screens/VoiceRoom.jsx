@@ -59,7 +59,7 @@ function MicIcon({ off }) {
   )
 }
 
-function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, team, got, mod, dense, love }) {
+function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, team, got, mod, dense, love, emo }) {
   const talking = s && speaking && !muted
   const wtop = useWeekTop()
   return (
@@ -75,6 +75,8 @@ function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, 
         {mark === 'win' && <i className="vs-pkwin" aria-label="بطل التحدي">⚔️👑</i>}
         {mark === 'lose' && <i className="vs-pklose" aria-hidden="true">🍅</i>}
         {love && <i key={love} className="vs-love" aria-hidden="true">💞</i>}
+        {/* 😀 الإيموشن اللي صاحب الكرسي داسه: بيظهر على كرسيه هو بس */}
+        {s && emo && <i key={emo.id} className={`vs-emo ${emo.s ? 'stk' : ''}`} aria-hidden="true">{emo.s ? <Sticker i={emo.s} size={big ? 92 : 66} /> : emo.emoji}</i>}
         {(hits || []).map((h) => <i key={h.id} className={`vs-hit ${h.e === '🍅' ? 'vs-splat' : 'vs-rose'}`} aria-hidden="true">{h.e}</i>)}
       </span>
       <span className="vs-nm">{s && wtop?.uid === s.uid ? '👑 ' : ''}{s && mod ? '🛡 ' : ''}{s ? s.name : locked ? 'مقفول' : side === 'center' ? 'للمشرفين' : 'فاضي'}</span>
@@ -226,6 +228,8 @@ function VoiceRoomInner() {
   const royal = (st.staff ?? st.royal) || isRoomMod(me)
   const canAppoint = iAdmin || (!!v?.owner && v.owner === me)
   const mySeat = seatOf(v, me)
+  // آخر إيموشن بعته كل عضو (بيظهر على كرسيه)
+  const emoOf = (uid) => { for (let i = lk.flies.length - 1; i >= 0; i--) if (lk.flies[i].uid === uid) return lk.flies[i]; return null }
   const iMuted = !!v?.muted?.[me]
 
   // اتنزّلت من الكرسي أو اتكتمت: المايك يتقفل
@@ -473,13 +477,10 @@ function VoiceRoomInner() {
           <div className={`v-grid ${ring.length > 15 ? 'v-grid-dense' : ''}`}>
             {ring.map((s, i) => (
               <div key={i} className="v-pos">
-                <Seat s={s} dense={ring.length > 15} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} side="ring" got={s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} love={s && loveOf(s.uid)} onTap={() => tapSeat('ring', i)} />
+                <Seat s={s} dense={ring.length > 15} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} emo={s && emoOf(s.uid)} side="ring" got={s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} love={s && loveOf(s.uid)} onTap={() => tapSeat('ring', i)} />
               </div>
             ))}
           </div>
-          {lk.flies.map((f) => (f.s
-            ? <span key={f.id} className="v-fly v-fly-stk" style={{ left: `${f.x}%` }}><Sticker i={f.s} size={86} />{f.name && <small>{f.name}</small>}</span>
-            : <span key={f.id} className="v-fly" style={{ left: `${f.x}%` }}>{f.emoji}</span>))}
         </div>
       ) : (
         /* 👑 الملوك القدماء: الدايرة زي ما هي — النص لمجلس العرش، وحواليه كراسي الأعضاء */
@@ -489,19 +490,16 @@ function VoiceRoomInner() {
             <span className="v-ankh">☥</span>
             <div className="v-throne">
               {[1, 0, 2].map((i) => (
-                <Seat key={i} s={center[i]} mark={center[i] && pkMark(pk.last, center[i].uid)} hits={center[i] && lk.hits[center[i].uid]} side="center" big={i === 0} speaking={center[i] && speaking(center[i].uid)}
+                <Seat key={i} s={center[i]} mark={center[i] && pkMark(pk.last, center[i].uid)} hits={center[i] && lk.hits[center[i].uid]} emo={center[i] && emoOf(center[i].uid)} side="center" big={i === 0} speaking={center[i] && speaking(center[i].uid)}
                   got={center[i] && wish.w?.received?.[center[i].uid]} muted={center[i] && v?.muted?.[center[i].uid]} love={center[i] && loveOf(center[i].uid)} onTap={() => v && tapSeat('center', i)} />
               ))}
             </div>
           </div>
           {ring.map((s, i) => (
             <div key={i} className="v-pos" style={RING_POS[i]}>
-              <Seat s={s} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} side="ring" got={s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} love={s && loveOf(s.uid)} onTap={() => tapSeat('ring', i)} />
+              <Seat s={s} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} emo={s && emoOf(s.uid)} side="ring" got={s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} love={s && loveOf(s.uid)} onTap={() => tapSeat('ring', i)} />
             </div>
           ))}
-          {lk.flies.map((f) => (f.s
-            ? <span key={f.id} className="v-fly v-fly-stk" style={{ left: `${f.x}%` }}><Sticker i={f.s} size={86} />{f.name && <small>{f.name}</small>}</span>
-            : <span key={f.id} className="v-fly" style={{ left: `${f.x}%` }}>{f.emoji}</span>))}
         </div>
       )}
 
@@ -538,7 +536,7 @@ function VoiceRoomInner() {
           <input ref={inpRef} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={200} disabled={!canTalk(me)} placeholder={canTalk(me) ? 'اكتب حاجة...' : '🔒 الشات مقفول دلوقتي'} />
         </form>
         <button type="button" className="v-btn v-btn-games" aria-label="الألعاب" onClick={() => setSheet({ kind: 'games' })}><GoldIcon name="games" size={30} /></button>
-        <button type="button" className="v-btn" aria-label="تفاعل" onClick={() => setSheet({ kind: 'react' })}>😀</button>
+        <button type="button" className="v-btn" aria-label="تفاعل" onClick={() => (mySeat ? setSheet({ kind: 'react' }) : showToast('اطلع على كرسي الأول علشان الإيموشن يظهر عليه'))}>😀</button>
         <button type="button" className="v-btn" aria-label="هدية" onClick={() => openGift()}><GoldIcon name="gift" size={28} /></button>
         <button type="button" className={`v-btn v-mic-btn ${st.mic ? 'v-mic-on' : 'v-mic-off'}`} aria-label={st.mic ? 'اقفل المايك' : 'افتح المايك'} onClick={toggleMic}><MicIcon off={!st.mic} /></button>
       </footer>
@@ -564,7 +562,7 @@ function VoiceRoomInner() {
       {sheet?.kind === 'react' && (
         <Sheet className="v-react-sheet" onClose={() => setSheet(null)}>
           <div className="v-reacts">{REACTS.map((e) => <button key={e} type="button" onClick={() => { lk.react(e); setSheet(null) }}>{e}</button>)}</div>
-          <p className="gs-lbl">✨ إيموشنات كيمت المتحركة — بتطير قدام الكل</p>
+          <p className="gs-lbl">✨ إيموشنات كيمت المتحركة — بتظهر على كرسيك</p>
           <StickerPanel onSend={(sid) => { lk.react(sid); setSheet(null) }} />
         </Sheet>
       )}
