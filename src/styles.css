@@ -3648,3 +3648,16 @@ html { touch-action: manipulation; }
 @keyframes lkLand { from { transform: translate3d(0, -60%, 0); } to { transform: translate3d(0, 0, 0); } }
 .lk-reel:has(.land)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: lkFlash .6s ease-out; }
 @keyframes lkFlash { from { box-shadow: inset 0 0 0 3px #ffd36a, inset 0 0 18px rgba(255,211,106,.9); } to { box-shadow: inset 0 0 0 0 transparent; } }
+/* 🎯 صفحة الروليت أقصر: العجلة أصغر شوية، والأزرار والمسافات أصغر */
+.lk-roul { gap: 6px; padding-top: 0; }
+.lk-roul .lk-rl3 { --w: min(250px, 70vw); height: calc(var(--w) * .66); border-radius: 18px; }
+.lk-roul .lk-rl3-tilt { top: calc(var(--w) * -.19); }
+.lk-roul .lk-rl3-n { width: 38px; height: 38px; font-size: 18px; right: 8px; top: 8px; }
+.lk-roul .lk-rbets { margin: 0; gap: 4px; }
+.lk-roul .lk-rbets button { padding: 5px 2px; font-size: 11.5px; }
+.lk-roul .lk-rgrid { gap: 2px; }
+.lk-roul .lk-rgrid button { padding: 3px 0; font-size: 10.5px; border-radius: 7px; }
+.lk-roul .mg-lbl { margin: 0; font-size: 11.5px; }
+.lk-roul .mg-bets button { height: 30px; }
+.lk-roul .mg-res { margin: 0; padding: 6px 10px; }
+.lk-roul .lk-go { min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
