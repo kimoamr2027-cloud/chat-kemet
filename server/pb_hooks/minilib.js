@@ -2,7 +2,7 @@
 // حدود علشان محدش يخسر كتير: أقصى رهان، وأقصى خسارة في اليوم، وأقصى عدد لعبات في اليوم
 const BETS = [10, 50, 100, 200, 500]
 const MAX_BET = 500
-const DAY_LOSS = 2000
+const DAY_LOSS = 100000
 const DAY_PLAYS = 60
 const WHEEL_COST = 50
 // العجلة: [الجايزة × تمن اللفّة، الوزن] — المتوسط حوالي ٩٠٪ من التمن
@@ -30,7 +30,7 @@ function check(app, uid, bet) {
   if (!(bet > 0 && bet <= MAX_BET)) lib.fail("الرهان من ١٠ لـ ٥٠٠ كوين")
   const d = today(app, uid)
   if (d.n >= DAY_PLAYS) lib.fail("لعبت كتير النهارده 😅 تعالى بكرة")
-  if (-d.net + bet > DAY_LOSS) lib.fail("وصلت لأقصى خسارة النهارده (٢٠٠٠ كوين) — ارتاح وتعالى بكرة 🌙")
+  if (-d.net + bet > DAY_LOSS) lib.fail("وصلت لأقصى خسارة النهارده (١٠٠٬٠٠٠ كوين) — ارتاح وتعالى بكرة 🌙")
 }
 function log(tx, uid, name, room, game, bet, win, detail) {
   const r = new Record(tx.findCollectionByNameOrId("miniplays"))
