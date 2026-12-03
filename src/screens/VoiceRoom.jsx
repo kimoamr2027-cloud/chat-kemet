@@ -795,7 +795,7 @@ function VoiceRoomInner() {
               ))}
             </div>
           )}
-          <CoupleGiftPick room={id} wallet={wallet} admin={iAdmin} showToast={showToast} Coin={Coin} onSent={() => setSheet(null)} />
+          <CoupleGiftPick room={id} to={!giftAll && giftTo && giftTo !== me ? giftTo : ''} toName={giftPeople.find((p) => p.uid === giftTo)?.name || ''} wallet={wallet} admin={iAdmin} showToast={showToast} Coin={Coin} onSent={() => setSheet(null)} />
           <p className="gs-lbl">اختار الهدية</p>
           <div className="gs-grid">
             {GIFTS.map((g) => (
