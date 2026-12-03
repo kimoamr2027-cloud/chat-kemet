@@ -10,29 +10,39 @@ import { colorIndex } from '../rooms.js'
 
 const daysLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000))
 
-// الفيديو نفسه (ملء الشاشة) واسم العضو بيظهر على اللوحة في آخره
+// الفيديو نفسه (ملء الشاشة): صورة العضو في الدايرة واسمه على اللوحة، كل واحد في وقته
 export function EntryVideo({ id, uid, name, avatar, onDone }) {
   const e = entryInfo(id)
   const u = useUser(avatar ? null : uid || null)
   const src = avatar || u?.avatar
   const [bg, fg] = tint(colorIndex(uid || ''))
-  const [go, setGo] = useState(false)
+  const [face, setFace] = useState(false)
+  const [plate, setPlate] = useState(false)
+  const [start, setStart] = useState(0)
   useEffect(() => {
     if (!e) return onDone?.()
     const t = setTimeout(() => onDone?.(), e.ms + 1500) // لو الفيديو علّق مانفضلش مستنيين
     return () => clearTimeout(t)
   }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
+  // الوقت بيتحسب من أول ما الفيديو يبدأ فعلًا
+  useEffect(() => {
+    if (!start || !e) return
+    const ts = []
+    const win = (w, set) => { if (!w) return; ts.push(setTimeout(() => set(true), w.at[0]), setTimeout(() => set(false), w.at[1])) }
+    win(e.face, setFace); win(e.plate, setPlate)
+    return () => ts.forEach(clearTimeout)
+  }, [start]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!e) return null
   return (
     <div className="ent-fx" aria-hidden="true">
       <div className="ent-box">
-        <video src={e.video} autoPlay muted playsInline preload="auto" onPlaying={() => setGo(true)} onEnded={() => onDone?.()} onError={() => onDone?.()} />
-        {go && e.face && (
-          <span className="ent-face" style={{ left: `${e.face.x}%`, top: `${e.face.y}%`, width: `${e.face.w}%`, animationDuration: `${e.ms}ms`, background: src ? undefined : bg, color: fg }}>
+        <video src={e.video} autoPlay muted playsInline preload="auto" onPlaying={() => setStart((x) => x || Date.now())} onEnded={() => onDone?.()} onError={() => onDone?.()} />
+        {e.face && (
+          <span className={`ent-face ${face ? 'on' : ''}`} style={{ left: `${e.face.x}%`, top: `${e.face.y}%`, width: `${e.face.w}%`, background: src ? undefined : bg, color: fg }}>
             {src ? <img src={src} alt="" /> : String(name || '؟').charAt(0)}
           </span>
         )}
-        {go && <b className="ent-name" style={{ left: `${e.plate.x}%`, top: `${e.plate.y}%`, width: `${e.plate.w}%`, animationDuration: `${e.ms}ms` }}>{String(name || '').slice(0, 18)}</b>}
+        <b className={`ent-name ${e.plate.box ? 'box' : ''} ${plate ? 'on' : ''}`} style={{ left: `${e.plate.x}%`, top: `${e.plate.y}%`, width: `${e.plate.w}%` }}>{String(name || '').slice(0, 18)}</b>
       </div>
     </div>
   )

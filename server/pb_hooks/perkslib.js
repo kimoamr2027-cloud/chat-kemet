@@ -11,7 +11,7 @@ const FRAMES = { boat: 6500, bastet: 8000, maat: 8500, obelisk: 9000, cobra: 950
 const FRAME_NAMES = { boat: "المركب المقدس", bastet: "باستت المقدسة", maat: "ميزان ماعت", obelisk: "المسلة العظمى", cobra: "الكوبرا الملكية", throne: "العرش الملكي", isis: "أجنحة إيزيس", sphinx: "حارس الأهرام", anubis: "تميمة أنوبيس", horus: "حورس الصقر", mask: "قناع الفرعون", karnak: "بوابة الكرنك", "a-orbit": "مدار الطاقة ✨", "a-hiero": "حلقة الهيروغليف ✨", "a-crystal": "كرة الكريستال ✨", "a-sun": "بوابة رع ✨" }
 const FRAME_DAYS = 30
 // 🎬 الدخلات (فيديو بيشتغل لما العضو يدخل الغرفة واسمه مكتوب في آخره) — نفس اللي في src/entries.js
-const ENTRIES = { "sun-king": { price: 30000, days: 30, name: "ملك الشمس" } }
+const ENTRIES = { "sun-king": { price: 30000, days: 30, name: "ملك الشمس" }, "lotus-queen": { price: 30000, days: 30, name: "ملكة اللوتس" } }
 const DAY = 86400000
 const BUBBLE_DAYS = 30
 const PROPOSAL_MS = 2 * DAY // الطلب بيستنى يومين وبعدين بيتلغى والكوينز بترجع

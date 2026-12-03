@@ -3774,8 +3774,9 @@ html { touch-action: manipulation; }
 @keyframes entIn { from { opacity: 0 } }
 .ent-box { position: relative; height: min(100vh, 178vw); height: min(100dvh, 178vw); aspect-ratio: 478 / 850; container-type: inline-size; }
 .ent-box video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 14px; }
-.ent-name { position: absolute; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 17px; font-size: 5.6cqw; font-weight: 900; line-height: 1.2; color: #f6d98c; text-shadow: 0 0 6px rgba(255,190,80,.7), 0 1px 0 #5a3a08; opacity: 0; animation: entName linear forwards; }
-@keyframes entName { 0%, 68% { opacity: 0; filter: blur(4px) } 72% { opacity: 1; filter: blur(0) } 87% { opacity: 1 } 92%, 100% { opacity: 0 } }
+.ent-name { position: absolute; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 17px; font-size: 5.6cqw; font-weight: 900; line-height: 1.2; color: #f6d98c; text-shadow: 0 0 6px rgba(255,190,80,.7), 0 1px 0 #5a3a08; opacity: 0; filter: blur(4px); transition: opacity .3s, filter .3s; }
+.ent-name.on { opacity: 1; filter: none; }
+.ent-name.box { padding: 1.4cqw 2cqw; border-radius: 999px; background: linear-gradient(180deg, rgba(40,20,22,.92), rgba(20,8,10,.95)); border: .6cqw solid #e2b49a; box-shadow: 0 0 3cqw rgba(255,200,170,.45); color: #ffe6d6; text-shadow: 0 0 6px rgba(255,170,150,.8); font-size: 5cqw; }
 .ent-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .ent-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 4px 8px; border-radius: 14px; border: 1.5px solid var(--line, #e5ddd0); background: var(--card); color: inherit; font: inherit; cursor: pointer; }
 .ent-item.on { border-color: #E9B23A; background: rgba(233, 178, 58, .1); }
@@ -3784,6 +3785,6 @@ html { touch-action: manipulation; }
 .ent-item span { font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 3px; }
 .ent-try { height: 42px; border-radius: 12px; border: 1.5px solid #E9B23A; background: rgba(233, 178, 58, .12); color: inherit; font: inherit; font-weight: 800; }
 .ent-bag-ic { width: 44px; height: 58px; object-fit: cover; border-radius: 8px; flex: none; }
-.ent-face { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 12cqw; font-weight: 900; opacity: 0; animation: entFace linear forwards; box-shadow: inset 0 0 18px rgba(0,0,0,.7); }
+.ent-face { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%) scale(.6); border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 12cqw; font-weight: 900; opacity: 0; transition: opacity .3s, transform .35s cubic-bezier(.2,.8,.3,1.2); box-shadow: inset 0 0 18px rgba(0,0,0,.7); }
+.ent-face.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 .ent-face img { width: 100%; height: 100%; object-fit: cover; }
-@keyframes entFace { 0%, 63% { opacity: 0; transform: translate(-50%, -50%) scale(.6) } 68% { opacity: 1; transform: translate(-50%, -50%) scale(1) } 83% { opacity: 1 } 89%, 100% { opacity: 0 } }
