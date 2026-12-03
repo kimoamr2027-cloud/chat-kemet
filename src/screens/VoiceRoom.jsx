@@ -16,6 +16,7 @@ import { Sticker, StickerPanel } from '../components/Chat.jsx'
 import { DayChest } from '../components/Fun.jsx'
 import { usePerks, coupleOf, itemOn } from '../perks.js'
 import { EnvelopeLayer, EnvIcon } from '../components/Envelope.jsx'
+import { RoomCoupleGifts, CoupleGiftPick } from '../components/CoupleGifts.jsx'
 import { useWeekTop } from '../weektop.jsx'
 import { useAuth } from '../auth.jsx'
 import { useUser } from '../dm.js'
@@ -794,6 +795,7 @@ function VoiceRoomInner() {
               ))}
             </div>
           )}
+          <CoupleGiftPick room={id} wallet={wallet} admin={iAdmin} showToast={showToast} Coin={Coin} onSent={() => setSheet(null)} />
           <p className="gs-lbl">اختار الهدية</p>
           <div className="gs-grid">
             {GIFTS.map((g) => (
@@ -821,6 +823,7 @@ function VoiceRoomInner() {
         </Sheet>
       )}
       <GiftFX cur={gq.cur} onStart={gq.started} />
+      <RoomCoupleGifts room={id} me={me} />
       <VipEntry people={roomPeople} Face={Face} />
       {toast}
     </main>

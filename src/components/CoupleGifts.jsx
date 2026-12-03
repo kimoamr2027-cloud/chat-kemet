@@ -12,6 +12,9 @@ import { track } from './Entries.jsx'
 
 const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
 const errMsg = (e) => e?.response?.message || 'حصلت مشكلة، جرب تاني'
+// الهدايا اللي اشتغلت خلاص جوه غرفة — علشان ماتشتغلش تاني للي اتبعتتله
+const shown = new Set()
+const markSeen = (id) => pb.send('/api/kemet/cgift/seen', { method: 'POST', body: { id }, requestKey: null }).catch(() => {})
 
 // مين في الدايرة الشمال (الراجل في الفيديو) ومين في اليمين
 export function seatPair(a, b) {
@@ -136,12 +139,12 @@ export function CoupleGiftKeeper() {
     pb.collection('cgifts').subscribe('*', (ev) => { if (ev.record?.to === uid) load() }).then((u) => { if (dead) u(); else un = u }).catch(() => {})
     return () => { dead = true; if (un) un() }
   }, [uid])
-  const cur = q[0]
+  const cur = q.find((x) => !shown.has(x.id))
   const from = useUser(cur?.from || null)
   if (!cur || !uid) return null
   const done = () => {
-    pb.send('/api/kemet/cgift/seen', { method: 'POST', body: { id: cur.id }, requestKey: null }).catch(() => {})
-    setQ((l) => l.slice(1))
+    shown.add(cur.id); markSeen(cur.id)
+    setQ((l) => l.filter((x) => x.id !== cur.id))
   }
   // نستنى بيانات اللي بعت (صورته) قبل ما نشغّل
   if (!from) return null
@@ -150,4 +153,63 @@ export function CoupleGiftKeeper() {
     { uid, name: profile?.name || '', avatar: profile?.avatar, gender: profile?.gender },
   )
   return <CoupleVideo key={cur.id} id={cur.gift} people={people} onDone={done} />
+}
+
+// 🎙 جوه الغرفة الصوتية: أي هدية كابلز بتتبعت في الغرفة بتشتغل قدام الكل بصورهم وأساميهم
+export function RoomCoupleGifts({ room, me }) {
+  const [q, setQ] = useState([])
+  useEffect(() => {
+    if (!IS_PB || !room) return undefined
+    let dead = false, un = null
+    pb.collection('cgifts').subscribe('*', (ev) => {
+      const r = ev.record
+      if (ev.action !== 'create' || r?.room !== room) return
+      // اللي اتبعتتله وهو في الغرفة: بتشتغل هنا بس (مش تاني لوحدها)
+      if (r.to === me) { shown.add(r.id); markSeen(r.id) }
+      setQ((l) => [...l, { id: r.id, gift: r.gift, from: r.from, fromName: r.fromName, to: r.to, toName: r.toName }])
+    }, { filter: pb.filter('room = {:r}', { r: room }) }).then((u) => { if (dead) u(); else un = u }).catch(() => {})
+    return () => { dead = true; if (un) un() }
+  }, [room, me])
+  const cur = q[0]
+  const a = useUser(cur?.from || null)
+  const b = useUser(cur?.to || null)
+  if (!cur || !a || !b) return null
+  const people = seatPair(
+    { uid: cur.from, name: a.name || cur.fromName, avatar: a.avatar, gender: a.gender },
+    { uid: cur.to, name: b.name || cur.toName, avatar: b.avatar, gender: b.gender },
+  )
+  return <CoupleVideo key={cur.id} id={cur.gift} people={people} onDone={() => setQ((l) => l.slice(1))} />
+}
+
+// 🎁 جوه شيت الهدايا في الغرفة: هدايا الكابلز للي انت مرتبط بيه
+export function CoupleGiftPick({ room, wallet, admin, showToast, Coin, onSent }) {
+  const { user } = useAuth()
+  const couple = useCouple(user.uid)
+  const partner = useUser(couple?.partner || null)
+  const [armed, setArmed] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const name = partner?.name || couple?.partnerName || ''
+  async function send(g) {
+    if (!admin && (wallet?.coins ?? 0) < g.price) return showToast('رصيدك مش مكفي 🪙')
+    setBusy(true)
+    try { await pb.send('/api/kemet/cgift/send', { method: 'POST', body: { id: g.id, room } }); setArmed(null); onSent?.() } catch (e) { showToast(errMsg(e)) }
+    setBusy(false)
+  }
+  return (
+    <div className="cg-pick">
+      <p className="gs-lbl">💞 هدايا الكابلز {couple ? <b className="gs-who">لـ {name}</b> : null}</p>
+      {!couple ? <small className="cg-none">لازم تكون مرتبط بحد 💍 علشان تبعت هدية كابلز — بتشتغل قدام الغرفة كلها بصورتكم وأساميكم</small> : (
+        <div className="cg-row">
+          {CGIFTS.map((g) => (
+            <div key={g.id} role="button" tabIndex={0} className={`cg-g ${armed === g.id ? 'armed' : ''}`} onClick={() => setArmed((x) => (x === g.id ? null : g.id))}>
+              <img src={g.poster} alt="" loading="lazy" />
+              <b>{g.name}</b>
+              <small><Coin size="sm" /> {fmtCoins(g.price)}</small>
+              {armed === g.id && <button type="button" className="gs-send" disabled={busy} onClick={(e) => { e.stopPropagation(); send(g) }}>{busy ? '...' : 'ارسل 💞'}</button>}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
 }

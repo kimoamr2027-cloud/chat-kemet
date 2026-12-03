@@ -1,7 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 // 💞 هدايا الكابلز: بتتبعت للي انت مرتبط بيه بس (خاتم)، والفيديو بيشتغل عند الاتنين بصورهم وأساميهم
 
-// ابعت هدية: { id }
+// ابعت هدية: { id, room? }
 routerAdd("POST", "/api/kemet/cgift/send", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const g = require(`${__hooks}/gamelib.js`)
@@ -9,7 +9,11 @@ routerAdd("POST", "/api/kemet/cgift/send", (e) => {
   const me = e.auth
   if (me.getBool("guest")) lib.forbid("سجّل حسابك الأول")
   if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
-  const id = String((e.requestInfo().body || {}).id || "")
+  const body = e.requestInfo().body || {}
+  const id = String(body.id || "")
+  // من جوه غرفة صوتية: بتشتغل قدام كل اللي في الغرفة
+  const room = String(body.room || "")
+  if (room) { try { e.app.findRecordById("voice", room) } catch (_) { lib.fail("الغرفة مش موجودة") } }
   const gift = Object.prototype.hasOwnProperty.call(P.CGIFTS, id) ? P.CGIFTS[id] : null // السعر من السيرفر بس
   if (!gift) lib.fail("الهدية دي مش موجودة")
   const pid = P.partnerOf(e.app, me.id)
@@ -22,7 +26,7 @@ routerAdd("POST", "/api/kemet/cgift/send", (e) => {
     if (!admin) g.addCoins(tx, me.id, -gift.price, "cgift", "💞 هدية كابلز لـ " + to.getString("name") + ": " + gift.name)
     const r = new Record(tx.findCollectionByNameOrId("cgifts"))
     r.set("gift", id); r.set("from", me.id); r.set("fromName", me.getString("name").slice(0, 40))
-    r.set("to", to.id); r.set("toName", to.getString("name").slice(0, 40)); r.set("price", gift.price); r.set("seen", false)
+    r.set("to", to.id); r.set("toName", to.getString("name").slice(0, 40)); r.set("price", gift.price); r.set("seen", false); r.set("room", room)
     tx.save(r)
     out = { id: r.id, gift: id, to: to.id }
   })
