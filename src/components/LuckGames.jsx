@@ -13,8 +13,8 @@ export const LUCK_GAMES = [
   { k: 'horus', img: 'games/horus.webp', e: '🦅', name: 'حورس ولا أنوبيس', c: '#3c8fe0' },
   { k: 'lion', img: 'games/lion.webp', e: '🦁', name: 'عجلة الأسد', c: '#f08a24' },
   { k: 'roulette', img: 'games/roulette.webp', e: '🎯', name: 'روليت كيمت', c: '#2fa86a' },
-  { k: 'slots', e: '🎰', name: 'سلوت الكنوز', c: '#a04ce0' },
-  { k: 'fish', e: '🐟', name: 'صيد النيل', c: '#18a0b8' },
+  { k: 'slots', img: 'games/slots.webp', e: '🎰', name: 'سلوت الكنوز', c: '#a04ce0' },
+  { k: 'fish', img: 'games/fish.webp', e: '🐟', name: 'صيد النيل', c: '#18a0b8' },
 ]
 
 export function useLuck() {
