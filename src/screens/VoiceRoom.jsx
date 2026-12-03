@@ -380,6 +380,14 @@ function VoiceRoomInner() {
     exit()
     navigate('/rooms')
   }
+  // 😀 قاعد على كرسي: الإيموشن بيظهر على كرسيك — مش قاعد: بيتبعت رسالة في الشات
+  function sendReact(e) {
+    setSheet(null)
+    if (mySeat) return lk.react(e)
+    if (!canTalk(me)) return showToast('🔒 الشات مقفول دلوقتي — المشرفين بس اللي بيكتبوا')
+    if (typeof e === 'number') lk.saySticker(e)
+    else lk.say(e)
+  }
   function sendText() {
     const t = draft.trim()
     if (!t) return
@@ -528,7 +536,7 @@ function VoiceRoomInner() {
       {v?.pinned && <div className="v-pinned"><span>📌</span>{v.pinned}</div>}
       {v?.chatLock && <div className="v-locked-chat">🔒 الشات مقفول — المشرفين بس اللي بيكتبوا</div>}
       <div className="v-chat">
-        {lines.map((l) => <div key={l.id} className={`v-cm ${l.sys ? 'v-sys' : ''}`}>{l.sys ? <>{l.text}{l.join && l.uid !== me && <button type="button" className="v-welcome" onClick={() => { mention(l.join); setDraft((d) => d.includes('نورت') ? d : `${d}نورت 🌹`) }}>👋 رحّب بيه</button>}</> : <>{l.mine ? <b>{l.name}:</b> : <button type="button" className="v-cm-name" onClick={() => mention(l.name)} aria-label={`منشن ${l.name}`}>{l.name}:</button>} {l.text}</>}</div>)}
+        {lines.map((l) => <div key={l.id} className={`v-cm ${l.sys ? 'v-sys' : ''}`}>{l.sys ? <>{l.text}{l.join && l.uid !== me && <button type="button" className="v-welcome" onClick={() => { mention(l.join); setDraft((d) => d.includes('نورت') ? d : `${d}نورت 🌹`) }}>👋 رحّب بيه</button>}</> : <>{l.mine ? <b>{l.name}:</b> : <button type="button" className="v-cm-name" onClick={() => mention(l.name)} aria-label={`منشن ${l.name}`}>{l.name}:</button>} {l.s ? <Sticker i={l.s} size={56} /> : l.text}</>}</div>)}
       </div>
 
       <footer className="v-bar">
@@ -536,7 +544,7 @@ function VoiceRoomInner() {
           <input ref={inpRef} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={200} disabled={!canTalk(me)} placeholder={canTalk(me) ? 'اكتب حاجة...' : '🔒 الشات مقفول دلوقتي'} />
         </form>
         <button type="button" className="v-btn v-btn-games" aria-label="الألعاب" onClick={() => setSheet({ kind: 'games' })}><GoldIcon name="games" size={30} /></button>
-        <button type="button" className="v-btn" aria-label="تفاعل" onClick={() => (mySeat ? setSheet({ kind: 'react' }) : showToast('اطلع على كرسي الأول علشان الإيموشن يظهر عليه'))}>😀</button>
+        <button type="button" className="v-btn" aria-label="تفاعل" onClick={() => setSheet({ kind: 'react' })}>😀</button>
         <button type="button" className="v-btn" aria-label="هدية" onClick={() => openGift()}><GoldIcon name="gift" size={28} /></button>
         <button type="button" className={`v-btn v-mic-btn ${st.mic ? 'v-mic-on' : 'v-mic-off'}`} aria-label={st.mic ? 'اقفل المايك' : 'افتح المايك'} onClick={toggleMic}><MicIcon off={!st.mic} /></button>
       </footer>
@@ -561,9 +569,9 @@ function VoiceRoomInner() {
       )}
       {sheet?.kind === 'react' && (
         <Sheet className="v-react-sheet" onClose={() => setSheet(null)}>
-          <div className="v-reacts">{REACTS.map((e) => <button key={e} type="button" onClick={() => { lk.react(e); setSheet(null) }}>{e}</button>)}</div>
-          <p className="gs-lbl">✨ إيموشنات كيمت المتحركة — بتظهر على كرسيك</p>
-          <StickerPanel onSend={(sid) => { lk.react(sid); setSheet(null) }} />
+          <div className="v-reacts">{REACTS.map((e) => <button key={e} type="button" onClick={() => sendReact(e)}>{e}</button>)}</div>
+          <p className="gs-lbl">{mySeat ? '✨ إيموشنات كيمت المتحركة — بتظهر على كرسيك' : '✨ إيموشنات كيمت المتحركة — بتتبعت في الشات'}</p>
+          <StickerPanel onSend={(sid) => sendReact(sid)} />
         </Sheet>
       )}
       {sheet?.kind === 'topic' && (
