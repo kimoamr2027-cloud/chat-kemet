@@ -265,3 +265,47 @@ routerAdd("POST", "/api/kemet/framecat", (e) => {
   e.app.save(rec)
   return e.json(200, P.frameCat(e.app))
 }, $apis.requireAuth("users"))
+
+// ===== 🎬 الدخلات: شراء (٣٠ يوم، ولو عندك نفس الدخلة بتتجدّد) =====
+routerAdd("POST", "/api/kemet/entry/buy", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const g = require(`${__hooks}/gamelib.js`)
+  const P = require(`${__hooks}/perkslib.js`)
+  const me = e.auth
+  if (me.getBool("guest")) lib.forbid("سجّل حسابك الأول")
+  if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
+  const id = String((e.requestInfo().body || {}).id || "")
+  const offer = P.ENTRIES[id] // السعر من السيرفر بس
+  if (!offer) lib.fail("دخلة غلط أو مش متاحة دلوقتي")
+  const admin = lib.isAdmin(e.app, me.id)
+  let out = {}
+  e.app.runInTransaction((tx) => {
+    const r = P.rec(tx, me.id)
+    const now = Date.now()
+    const own = lib.readJSON(r, "entries") || {}
+    const from = own[id] > now ? own[id] : now
+    if (!admin) g.addCoins(tx, me.id, -offer.price, "entry", "دخلة " + offer.name + " (" + offer.days + " يوم)")
+    own[id] = from + offer.days * P.DAY
+    for (const k in own) if (own[k] <= now) delete own[k]
+    r.set("entries", own); r.set("entry", id)
+    tx.save(r)
+    out = { entry: id, until: own[id] }
+  })
+  return e.json(200, out)
+}, $apis.requireAuth("users"))
+
+// ===== 🎒 شغّل دخلة من الحقيبة (أو وقّفها: id فاضي) =====
+routerAdd("POST", "/api/kemet/entry/wear", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const P = require(`${__hooks}/perkslib.js`)
+  const me = e.auth
+  const id = String((e.requestInfo().body || {}).id || "")
+  e.app.runInTransaction((tx) => {
+    const r = P.rec(tx, me.id)
+    const own = lib.readJSON(r, "entries") || {}
+    if (id && !(own[id] > Date.now())) lib.fail("الدخلة دي مش معاك أو خلصت")
+    r.set("entry", id)
+    tx.save(r)
+  })
+  return e.json(200, { entry: id })
+}, $apis.requireAuth("users"))

@@ -9,6 +9,7 @@ import { useLegends, useFrameCat, RARITIES } from '../legends.js'
 import { usePerks, myFrames, frameOf, buyFrame, wearFrame, bubbleOf, BUBBLES } from '../perks.js'
 import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
+import { EntryBag } from './Entries.jsx'
 
 const daysLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000))
 
@@ -93,6 +94,7 @@ export function Bag({ showToast }) {
           ))}
         </div>
       )}
+      <EntryBag showToast={showToast} />
       <p className="store-h">💬 فقاعة الكلام</p>
       <small className="store-note">{bub ? `«${bub.name}» — فاضل ${ar(daysLeft(all[user.uid].bubbleUntil))} يوم` : 'مفيش — شوفها في «💬 فقاعات».'}</small>
       <p className="store-h">🆔 رقمي</p>

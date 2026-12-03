@@ -10,6 +10,8 @@ const RING_NAMES = ["خاتم فضة", "خاتم دهب", "خاتم ألماظ"]
 const FRAMES = { boat: 6500, bastet: 8000, maat: 8500, obelisk: 9000, cobra: 9500, throne: 10000, isis: 11000, sphinx: 12000, anubis: 13500, horus: 14000, mask: 15000, karnak: 16000, "a-orbit": 20000, "a-hiero": 22000, "a-crystal": 25000, "a-sun": 30000 }
 const FRAME_NAMES = { boat: "المركب المقدس", bastet: "باستت المقدسة", maat: "ميزان ماعت", obelisk: "المسلة العظمى", cobra: "الكوبرا الملكية", throne: "العرش الملكي", isis: "أجنحة إيزيس", sphinx: "حارس الأهرام", anubis: "تميمة أنوبيس", horus: "حورس الصقر", mask: "قناع الفرعون", karnak: "بوابة الكرنك", "a-orbit": "مدار الطاقة ✨", "a-hiero": "حلقة الهيروغليف ✨", "a-crystal": "كرة الكريستال ✨", "a-sun": "بوابة رع ✨" }
 const FRAME_DAYS = 30
+// 🎬 الدخلات (فيديو بيشتغل لما العضو يدخل الغرفة واسمه مكتوب في آخره) — نفس اللي في src/entries.js
+const ENTRIES = { "sun-king": { price: 30000, days: 30, name: "ملك الشمس" } }
 const DAY = 86400000
 const BUBBLE_DAYS = 30
 const PROPOSAL_MS = 2 * DAY // الطلب بيستنى يومين وبعدين بيتلغى والكوينز بترجع
@@ -46,4 +48,4 @@ function frameOffer(app, id) {
   if (!f || !f.enabled || !(f.price > 0)) return null
   return { price: f.price, days: Math.max(1, Math.min(365, f.days || 30)), name: f.name || id }
 }
-module.exports = { RARITY_PRICES, frameCat, frameOffer, FRAMES, FRAME_NAMES, FRAME_DAYS, COLOR_PRICE, COLORS, BUBBLES, BUBBLE_NAMES, RINGS, RING_NAMES, DAY, BUBBLE_DAYS, PROPOSAL_MS, rec, partnerOf }
+module.exports = { ENTRIES, RARITY_PRICES, frameCat, frameOffer, FRAMES, FRAME_NAMES, FRAME_DAYS, COLOR_PRICE, COLORS, BUBBLES, BUBBLE_NAMES, RINGS, RING_NAMES, DAY, BUBBLE_DAYS, PROPOSAL_MS, rec, partnerOf }

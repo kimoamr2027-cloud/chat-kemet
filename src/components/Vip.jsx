@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { VIP_LEVELS, vipVars, buyVip, useVips, vipLevelOf } from '../vip.js'
 import { ar } from '../utils.js'
 import { VipBadge } from './ui.jsx'
+import { usePerks, entryOf } from '../perks.js'
+import { EntryVideo } from './Entries.jsx'
 
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG')
 const daysLeft = (until) => Math.max(0, Math.ceil((until - Date.now()) / 86400000))
@@ -69,6 +71,7 @@ function chime() {
 // شريط «منوّر» لما عضو VIP يدخل الغرفة (٤ ثواني). الفرعون: عربة الفرعون فوقه
 export function VipEntry({ people, Face }) {
   const all = useVips()
+  const perks = usePerks()
   const seen = useRef(null)
   const [q, setQ] = useState([])
   const [cur, setCur] = useState(null)
@@ -76,21 +79,23 @@ export function VipEntry({ people, Face }) {
   useEffect(() => {
     const ids = people.map((p) => p.uid)
     if (seen.current) {
-      const fresh = people.filter((p) => !seen.current.has(p.uid) && vipLevelOf(all, p.uid) > 0)
-      if (fresh.length) setQ((x) => [...x, ...fresh.map((p) => ({ ...p, level: vipLevelOf(all, p.uid), key: `${p.uid}-${Date.now()}` }))])
+      // VIP أو عنده دخلة 🎬
+      const fresh = people.filter((p) => !seen.current.has(p.uid) && (vipLevelOf(all, p.uid) > 0 || entryOf(perks, p.uid)))
+      if (fresh.length) setQ((x) => [...x, ...fresh.map((p) => ({ ...p, level: vipLevelOf(all, p.uid), ent: entryOf(perks, p.uid), key: `${p.uid}-${Date.now()}` }))])
     }
     seen.current = new Set(ids)
-  }, [people, all])
+  }, [people, all, perks])
   // اللي عليه الدور في الطابور
   useEffect(() => {
     if (cur || !q.length) return
     const [n, ...rest] = q
     setCur(n); setQ(rest)
-    if (n.level >= 4) chime()
+    if (n.level >= 4 || n.ent) chime()
   }, [q, cur])
   // كل شريط ٤ ثواني وبعدين يختفي
   useEffect(() => {
     if (!cur) return
+    if (cur.ent) return // الدخلة بتقفل نفسها لما الفيديو يخلص
     const t = setTimeout(() => setCur(null), cur.level === 6 ? 4600 : 4000)
     return () => clearTimeout(t)
   }, [cur])
@@ -98,12 +103,13 @@ export function VipEntry({ people, Face }) {
   const l = VIP_LEVELS[cur.level - 1]
   return (
     <>
-      {cur.level === 6 && <video key={cur.key} className="vip-chariot" src={`${import.meta.env.BASE_URL}gifts/chariot.mp4`} autoPlay muted playsInline />}
-      <div key={cur.key} className="vip-entry" style={vipVars(cur.level)}>
+      {cur.ent && <EntryVideo key={cur.key + 'e'} id={cur.ent} name={cur.name} onDone={() => setCur(null)} />}
+      {cur.level === 6 && !cur.ent && <video key={cur.key} className="vip-chariot" src={`${import.meta.env.BASE_URL}gifts/chariot.mp4`} autoPlay muted playsInline />}
+      {l && <div key={cur.key} className="vip-entry" style={vipVars(cur.level)}>
         <span className="vip-entry-av"><Face uid={cur.uid} name={cur.name} size={44} /><i>VIP</i></span>
         <span className="vip-entry-tx"><b>{cur.name}</b><small>{l.icon} {l.name} منوّر الغرفة ✨</small></span>
         {l.badge ? <VipBadge className="vip-entry-badge" src={l.badgeL} /> : <span className="vip-entry-crown">{cur.level === 6 ? '👑' : l.icon}</span>}
-      </div>
+      </div>}
     </>
   )
 }
@@ -112,6 +118,7 @@ export function VipEntry({ people, Face }) {
 // joins: [{ uid, name, at }] الأحدث الأول (من useRoomJoins)
 export function RoomEntry({ joins, Face }) {
   const all = useVips()
+  const perks = usePerks()
   const seen = useRef(new Set())
   const [q, setQ] = useState([])
   const [cur, setCur] = useState(null)
@@ -123,18 +130,20 @@ export function RoomEntry({ joins, Face }) {
       seen.current.add(k)
       // العضو العادي: الجملة الصغيرة اللي جوه الرسايل كفاية — الشريط اللي فوق للـ VIP بس
       const level = vipLevelOf(all, j.uid)
-      if (level) fresh.push({ uid: j.uid, name: j.name, level, key: k })
+      const ent = entryOf(perks, j.uid)
+      if (level || ent) fresh.push({ uid: j.uid, name: j.name, level, ent, key: k })
     }
     if (fresh.length) setQ((x) => [...x, ...fresh].slice(-6))
-  }, [joins, all])
+  }, [joins, all, perks])
   useEffect(() => {
     if (cur || !q.length) return
     const [n, ...rest] = q
     setCur(n); setQ(rest)
-    if (n.level >= 4) chime()
+    if (n.level >= 4 || n.ent) chime()
   }, [q, cur])
   useEffect(() => {
     if (!cur) return
+    if (cur.ent) return // الدخلة بتقفل نفسها لما الفيديو يخلص
     const t = setTimeout(() => setCur(null), cur.level === 6 ? 4600 : 4000)
     return () => clearTimeout(t)
   }, [cur])
@@ -142,13 +151,14 @@ export function RoomEntry({ joins, Face }) {
   const l = VIP_LEVELS[cur.level - 1]
   return (
     <>
-      {cur.level === 6 && <div key={cur.key + 'd'} className="vip-dim" />}
-      {cur.level === 6 && <video key={cur.key + 'v'} className="vip-chariot" src={`${import.meta.env.BASE_URL}gifts/chariot.mp4`} autoPlay muted playsInline />}
-      <div key={cur.key} className="vip-entry" style={vipVars(cur.level)}>
+      {cur.ent && <EntryVideo key={cur.key + 'e'} id={cur.ent} name={cur.name} onDone={() => setCur(null)} />}
+      {cur.level === 6 && !cur.ent && <div key={cur.key + 'd'} className="vip-dim" />}
+      {cur.level === 6 && !cur.ent && <video key={cur.key + 'v'} className="vip-chariot" src={`${import.meta.env.BASE_URL}gifts/chariot.mp4`} autoPlay muted playsInline />}
+      {l && <div key={cur.key} className="vip-entry" style={vipVars(cur.level)}>
         <span className="vip-entry-av"><Face uid={cur.uid} name={cur.name} size={44} /><i>VIP</i></span>
         <span className="vip-entry-tx"><b>{cur.name}</b><small>{l.icon} {l.name} منوّر الغرفة ✨</small></span>
         {l.badge ? <VipBadge className="vip-entry-badge" src={l.badgeL} /> : <span className="vip-entry-crown">{cur.level === 6 ? '👑' : l.icon}</span>}
-      </div>
+      </div>}
     </>
   )
 }
