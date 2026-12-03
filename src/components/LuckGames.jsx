@@ -1,5 +1,6 @@
 // 🍀 مركز النشاط: ألعاب الحظ الجديدة. النتيجة بتيجي من السيرفر، والتطبيق بيحرّكها بس
 // المكسب «كوينز حظ» مقفولة: بتتصرف في الألعاب والهدايا بس
+import { E3 } from './E3.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { pb } from '../pb/client.js'
 import { ar } from '../utils.js'
@@ -29,13 +30,13 @@ const playLuck = (game, bet, pick, room) => pb.send('/api/kemet/luck/play', { me
 function Bets({ bet, setBet, off }) {
   return (
     <div className="mg-bets">
-      {BETS.map((b) => <button key={b} type="button" disabled={off} className={bet === b ? 'on' : ''} onClick={() => setBet(b)}>{ar(b)} 🪙</button>)}
+      {BETS.map((b) => <button key={b} type="button" disabled={off} className={bet === b ? 'on' : ''} onClick={() => setBet(b)}><E3 t={`${ar(b)} 🪙`} /></button>)}
     </div>
   )
 }
 function Result({ res }) {
   if (!res) return null
-  return <p className={`mg-res ${res.win > 0 ? 'win' : 'lose'}`}>{res.win > 0 ? `🎉 كسبت ${ar(res.win)} 🍀` : res.msg || 'حظ أوفر المرة الجاية'}</p>
+  return <p className={`mg-res ${res.win > 0 ? 'win' : 'lose'}`}><E3 t={res.win > 0 ? `🎉 كسبت ${ar(res.win)} 🍀` : res.msg || 'حظ أوفر المرة الجاية'} /></p>
 }
 // كل لعبة: بتبعت الرهان، وبتستنى الحركة تخلص قبل ما تظهر النتيجة
 function useRound({ game, room, reload, showToast, ms }) {
@@ -79,7 +80,7 @@ function Chariot(p) {
             <button key={n} type="button" className={`lk-lane ${pick === n ? 'on' : ''}`} style={{ '--c': CH_COL[n - 1] }} disabled={R.busy} onClick={() => setPick(n)}>
               <span className="lk-num">{ar(n)}</span>
                <span className="lk-car" style={style}><img src={ART('chariot')} alt="" /></span>
-              {R.res && rank === 0 && <span className="lk-flag">🏆</span>}
+              {R.res && rank === 0 && <span className="lk-flag"><E3 t="🏆" /></span>}
             </button>
           )
         })}
@@ -88,7 +89,7 @@ function Chariot(p) {
       <p className="mg-lbl">اختار عربيتك ({ar(pick)}) — لو كسبت تاخد ×٤٫٥</p>
       <Result res={R.res} />
       <Bets bet={R.bet} setBet={R.setBet} off={R.busy} />
-      <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go(pick)}>{R.busy ? '🏁 السباق شغّال...' : `🏁 ابدأ السباق بـ ${ar(R.bet)} 🪙`}</button>
+      <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go(pick)}>{<E3 t={R.busy ? '🏁 السباق شغّال...' : `🏁 ابدأ السباق بـ ${ar(R.bet)} 🪙`} />}</button>
     </div>
   )
 }
@@ -129,7 +130,7 @@ function NumberGame(p) {
       <p className="mg-lbl">٣ زي بعض = ×٥٠ · ٧٧٧ = ×١٠٠ · اتنين زي بعض = ×١٫٣</p>
       <Result res={R.res} />
       <Bets bet={R.bet} setBet={R.setBet} off={R.busy} />
-      <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go('')}>{R.busy ? '...' : `🎰 لف بـ ${ar(R.bet)} 🪙`}</button>
+      <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go('')}>{<E3 t={R.busy ? '...' : `🎰 لف بـ ${ar(R.bet)} 🪙`} />}</button>
     </div>
   )
 }
@@ -154,7 +155,7 @@ function Slots(p) {
       <p className="mg-lbl">ولو اتنين جنب بعض زي بعض بترجعلك فلوسك أو أكتر</p>
       <Result res={R.res} />
       <Bets bet={R.bet} setBet={R.setBet} off={R.busy} />
-      <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go('')}>{R.busy ? '...' : `🎰 لف بـ ${ar(R.bet)} 🪙`}</button>
+      <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go('')}>{<E3 t={R.busy ? '...' : `🎰 لف بـ ${ar(R.bet)} 🪙`} />}</button>
     </div>
   )
 }
@@ -223,9 +224,9 @@ function Lion(p) {
           </button>
         ))}
       </div>
-      {R.res && R.out?.r?.slot < 0 ? <p className="mg-res lose">🦁 الأسد زأر وأكل كل حاجة!</p> : <Result res={R.res} />}
+      {R.res && R.out?.r?.slot < 0 ? <p className="mg-res lose"><E3 t="🦁 الأسد زأر وأكل كل حاجة!" /></p> : <Result res={R.res} />}
       <Bets bet={R.bet} setBet={R.setBet} off={R.busy} />
-      <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go(pick)}>{R.busy ? '...' : `راهن على ${FOOD_AR[pick]} ${FOOD[pick]} بـ ${ar(R.bet)} 🪙`}</button>
+      <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go(pick)}>{<E3 t={R.busy ? '...' : `راهن على ${FOOD_AR[pick]} ${FOOD[pick]} بـ ${ar(R.bet)} 🪙`} />}</button>
     </div>
   )
 }
@@ -260,14 +261,14 @@ function Roulette(p) {
       </div>
       <Result res={R.res} />
       <div className="lk-rbets">
-        {Object.keys(label).map((k) => <button key={k} type="button" disabled={R.busy} className={pick === k ? 'on' : ''} onClick={() => setPick(k)}>{label[k]}</button>)}
+        {Object.keys(label).map((k) => <button key={k} type="button" disabled={R.busy} className={pick === k ? 'on' : ''} onClick={() => setPick(k)}><E3 t={label[k]} /></button>)}
       </div>
       <div className="lk-rgrid">
         {Array.from({ length: 37 }, (_, i) => <button key={i} type="button" disabled={R.busy} className={`${colOf(i)} ${pick === `n${i}` ? 'on' : ''}`} onClick={() => setPick(`n${i}`)}>{i}</button>)}
       </div>
       <p className="mg-lbl">رقم واحد بالظبط = ×٣٦</p>
       <Bets bet={R.bet} setBet={R.setBet} off={R.busy} />
-      <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go(pick)}>{R.busy ? '...' : `🎯 لف على ${pick.startsWith('n') ? pick.slice(1) : label[pick]} بـ ${ar(R.bet)} 🪙`}</button>
+      <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go(pick)}>{<E3 t={R.busy ? '...' : `🎯 لف على ${pick.startsWith('n') ? pick.slice(1) : label[pick]} بـ ${ar(R.bet)} 🪙`} />}</button>
     </div>
   )
 }
@@ -306,7 +307,7 @@ function Fish(p) {
     setPops((a) => a.concat({ id: pid, x, y, t: '🕸️' }))
     try {
       const r = await playLuck('fish', bet, f.k, p.room)
-      setPops((a) => a.map((q) => (q.id === pid ? { ...q, t: r.win ? `+${ar(r.win)}` : '💨', win: !!r.win } : q)))
+      setPops((a) => a.map((q) => (q.id === pid ? { ...q, t: r.win ? `+${ar(r.win)}` : 'هربت', win: !!r.win } : q)))
       if (r.win) setFish((a) => a.filter((q) => q.id !== f.id))
       setRes(r.win ? { win: r.win } : { win: 0, msg: 'السمكة هربت 💨' })
       p.reload()
@@ -322,11 +323,11 @@ function Fish(p) {
             {f.e ? <span>{f.e}</span> : <img src={ART(f.img || 'fish')} alt="" style={{ width: f.w, filter: f.hue ? `hue-rotate(${f.hue}deg)` : undefined }} />}<small>×{ar(f.x)}</small>
           </button>
         ))}
-        {pops.map((q) => <span key={q.id} className={`lk-pop ${q.win ? 'win' : ''}`} style={{ left: `${q.x}%`, top: `${q.y}%` }}>{q.t}</span>)}
+        {pops.map((q) => <span key={q.id} className={`lk-pop ${q.win ? 'win' : ''}`} style={{ left: `${q.x}%`, top: `${q.y}%` }}><E3 t={q.t} /></span>)}
       </div>
       <Result res={res} />
       <Bets bet={bet} setBet={setBet} />
-      <small className="mg-note">كل شبكة بـ {ar(bet)} 🪙. السمكة الأكبر مضاعفها أعلى بس أصعب تتصاد: الصغيرة ×٢ · الخضرا ×٥ · البنفسجي الكبيرة ×١٠ · التمساح ×٣٠ · السمكة الدهب ×١٠٠</small>
+      <small className="mg-note">كل شبكة بـ {ar(bet)} <E3 t="🪙" />. السمكة الأكبر مضاعفها أعلى بس أصعب تتصاد: الصغيرة ×٢ · الخضرا ×٥ · البنفسجي الكبيرة ×١٠ · التمساح ×٣٠ · السمكة الدهب ×١٠٠</small>
     </div>
   )
 }

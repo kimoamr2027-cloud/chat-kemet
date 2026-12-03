@@ -5,6 +5,7 @@ import { Sheet } from './ui.jsx'
 import { GoldIcon } from './SkinArt.jsx'
 import { ar } from '../utils.js'
 import { isPlay } from '../browser.js'
+import { E3 } from './E3.jsx'
 import { LUCK_GAMES, LuckGame, useLuck } from './LuckGames.jsx'
 
 const post = (p, body) => pb.send(`/api/kemet/mini/${p}`, { method: 'POST', body, requestKey: null })
@@ -41,7 +42,7 @@ function Bets({ bets, bet, setBet }) {
   return (
     <div className="mg-bets">
       {(bets || [10, 50, 100, 200, 500]).map((b) => (
-        <button key={b} type="button" className={bet === b ? 'on' : ''} onClick={() => setBet(b)}>{ar(b)} 🪙</button>
+        <button key={b} type="button" className={bet === b ? 'on' : ''} onClick={() => setBet(b)}><E3 t={`${ar(b)} 🪙`} /></button>
       ))}
     </div>
   )
@@ -64,11 +65,11 @@ function Dice({ room, mine, reload, showToast }) {
         <Die3D n={res?.d?.[0] || 6} rolling={res?.rolling} k={res?.d ? res.d.join() : 'a'} />
         <Die3D n={res?.d?.[1] || 1} rolling={res?.rolling} k={res?.d ? res.d.join() + 'b' : 'b'} />
       </div>
-      {res?.d && <p className={`mg-res ${res.won ? 'win' : 'lose'}`}>المجموع {ar(res.sum)} — {res.won ? `🎉 كسبت ${ar(res.win)} 🪙` : res.sum === 7 ? '٧ — البيت كسب 😅' : 'خسرت المرة دي'}</p>}
+      {res?.d && <p className={`mg-res ${res.won ? 'win' : 'lose'}`}>المجموع {ar(res.sum)} — <E3 t={res.won ? `🎉 كسبت ${ar(res.win)} 🪙` : res.sum === 7 ? '٧ — البيت كسب' : 'خسرت المرة دي'} /></p>}
       <Bets bets={mine?.bets} bet={bet} setBet={setBet} />
       <div className="mg-two">
-        <button type="button" className="mg-btn" disabled={busy} onClick={() => play('small')}>⬇️ صغير<small>٢ لـ ٦</small></button>
-        <button type="button" className="mg-btn" disabled={busy} onClick={() => play('big')}>⬆️ كبير<small>٨ لـ ١٢</small></button>
+        <button type="button" className="mg-btn" disabled={busy} onClick={() => play('small')}>صغير<small>٢ لـ ٦</small></button>
+        <button type="button" className="mg-btn" disabled={busy} onClick={() => play('big')}>كبير<small>٨ لـ ١٢</small></button>
       </div>
       <small className="mg-note">زهرتين: لو طلع اللي اخترته تاخد الضعف. لو طلع ٧ البيت بيكسب.</small>
     </div>
@@ -102,8 +103,8 @@ function Wheel({ room, mine, reload, showToast }) {
           <b className="mg-hub"><img src={`${import.meta.env.BASE_URL}games/art/s-ankh.webp`} alt="" /></b>
         </div>
       </div>
-      {res && <p className={`mg-res ${res.win > (mine?.wheelCost || 50) ? 'win' : res.win ? '' : 'lose'}`}>{res.win ? `🎉 ${labels[res.slot]} — خدت ${ar(res.win)} 🪙` : '😅 حظ أوفر المرة الجاية'}</p>}
-      <button type="button" className="btn-primary lk-go" disabled={busy} onClick={spin}>{busy ? 'بتلف...' : `🎡 لِف — ${ar(mine?.wheelCost || 50)} 🪙`}</button>
+      {res && <p className={`mg-res ${res.win > (mine?.wheelCost || 50) ? 'win' : res.win ? '' : 'lose'}`}><E3 t={res.win ? `🎉 ${labels[res.slot]} — خدت ${ar(res.win)} 🪙` : 'حظ أوفر المرة الجاية'} /></p>}
+      <button type="button" className="btn-primary lk-go" disabled={busy} onClick={spin}>{<E3 t={busy ? 'بتلف...' : `🎡 لِف — ${ar(mine?.wheelCost || 50)} 🪙`} />}</button>
     </div>
   )
 }
@@ -125,21 +126,21 @@ function Mora({ room, me, mine, reload, showToast }) {
       <div className="mg-hands">
         {Object.keys(HANDS).map((h) => <button key={h} type="button" className={hand === h ? 'on' : ''} onClick={() => setHand(h)}><img className="mg-hand3d" src={HAND_IMG(h)} alt="" />{HAND_AR[h]}</button>)}
       </div>
-      {last && <p className={`mg-res ${last.winner === me ? 'win' : last.winner === 'tie' ? '' : 'lose'}`}>انت {HANDS[last.b]} ضد {last.vs} {HANDS[last.a]} — {last.winner === me ? `🎉 كسبت ${ar(last.bet * 2)} 🪙` : last.winner === 'tie' ? '🤝 تعادل، رجعتلك الكوينز' : 'خسرت المرة دي'}</p>}
+      {last && <p className={`mg-res ${last.winner === me ? 'win' : last.winner === 'tie' ? '' : 'lose'}`}><E3 t={`انت ${HANDS[last.b]} ضد ${last.vs} ${HANDS[last.a]} — `} /><E3 t={last.winner === me ? `🎉 كسبت ${ar(last.bet * 2)} 🪙` : last.winner === 'tie' ? '🤝 تعادل، رجعتلك الكوينز' : 'خسرت المرة دي'} /></p>}
       {open.filter((m) => m.a !== me).length > 0 && (
         <div className="mg-open">
           <p className="mg-lbl">تحديات مستنية حد يقبلها</p>
           {open.filter((m) => m.a !== me).map((m) => (
-            <div key={m.id} className="mg-ch"><span><b>{m.aName}</b> متحدي بـ {ar(m.bet)} 🪙</span><button type="button" className="pill-btn pill-gold" onClick={() => accept(m)}>اقبل بـ {HANDS[hand]}</button></div>
+            <div key={m.id} className="mg-ch"><span><b>{m.aName}</b> متحدي بـ {ar(m.bet)} <E3 t="🪙" /></span><button type="button" className="pill-btn pill-gold" onClick={() => accept(m)}>اقبل بـ <E3 t={HANDS[hand]} /></button></div>
           ))}
         </div>
       )}
       {mineOpen ? (
-        <div className="mg-ch mine"><span>تحديك بـ {ar(mineOpen.bet)} 🪙 مستني حد يقبل…</span><button type="button" className="pill-btn" onClick={() => cancel(mineOpen.id)}>إلغاء</button></div>
+        <div className="mg-ch mine"><span>تحديك بـ {ar(mineOpen.bet)} <E3 t="🪙" /> مستني حد يقبل…</span><button type="button" className="pill-btn" onClick={() => cancel(mineOpen.id)}>إلغاء</button></div>
       ) : (
         <>
           <Bets bets={mine?.bets} bet={bet} setBet={setBet} />
-          <button type="button" className="btn-primary lk-go" onClick={start}>✊✋✌️ افتح تحدي بـ {ar(bet)} 🪙</button>
+          <button type="button" className="btn-primary lk-go" onClick={start}><E3 t={`✊✋✌️ افتح تحدي بـ ${ar(bet)} 🪙`} /></button>
         </>
       )}
       <small className="mg-note">اختيارك مستخبي لحد ما حد يقبل. الكسبان ياخد الرهانين، والتعادل بيرجّع لكل واحد فلوسه. لو محدش قبل في نص ساعة الكوينز بترجعلك.</small>
@@ -170,13 +171,13 @@ function Chest({ showToast }) {
   return (
     <div className="mg-game mg-chest">
       <div className={`mg-chest-ic ${st && st.left > 0 && !wait ? 'ready' : ''}`}><GoldIcon name="gift" size={120} /></div>
-      {got != null && <p className="mg-res win">🎉 خدت {ar(got)} 🪙 من الصندوق!</p>}
+      {got != null && <p className="mg-res win"><E3 t={`🎉 خدت ${ar(got)} 🪙 من الصندوق!`} /></p>}
       {!st ? <p className="mg-note">بيحمّل...</p> : st.left <= 0 ? (
-        <p className="mg-res">خلّصت صناديق النهارده 🌙 تعالى بكرة</p>
+        <p className="mg-res">خلّصت صناديق النهارده، تعالى بكرة</p>
       ) : wait > 0 ? (
-        <button type="button" className="btn-primary lk-go" disabled>⏳ الصندوق الجاي بعد {mm(wait)}</button>
+        <button type="button" className="btn-primary lk-go" disabled>الصندوق الجاي بعد {mm(wait)}</button>
       ) : (
-        <button type="button" className="btn-primary lk-go" disabled={busy} onClick={open}>🎁 افتح الصندوق ببلاش</button>
+        <button type="button" className="btn-primary lk-go" disabled={busy} onClick={open}><E3 t="🎁 افتح الصندوق ببلاش" /></button>
       )}
       {st && st.max > 0 && <small className="mg-note">صناديق النهارده: {ar(st.max - st.left)} من {ar(st.max)} — كل صندوق فيه كوينز ببلاش</small>}
     </div>
@@ -205,8 +206,8 @@ export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '' }
       <span className="grabber" aria-hidden="true" />
       {!cur ? (
         <>
-          <h2 className="sheet-title">🕹 مركز النشاط</h2>
-          {!play && luck && <p className="lk-bal">رصيدك: {ar(luck.coins)} 🪙 · كوينز الحظ: {ar(luck.lucky)} 🍀</p>}
+          <h2 className="sheet-title"><E3 t="🕹" size={34} /> مركز النشاط</h2>
+          {!play && luck && <p className="lk-bal"><E3 t={`رصيدك: ${ar(luck.coins)} 🪙 · كوينز الحظ: ${ar(luck.lucky)} 🍀`} /></p>}
           <div className="lk-grid">
             {games.map((g) => (
               <button key={g.k} type="button" className="lk-tile" style={{ '--c': g.c }} onClick={() => setTab(g.k)}>
@@ -214,21 +215,21 @@ export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '' }
               </button>
             ))}
           </div>
-          {!play && <small className="mg-note">🍀 اللي بتكسبه من ألعاب الحظ «كوينز حظ»: بتتصرف في الألعاب والهدايا بس، وبتتصرف قبل الكوينز العادية.</small>}
+          {!play && <small className="mg-note"><E3 t="🍀" /> اللي بتكسبه من ألعاب الحظ «كوينز حظ»: بتتصرف في الألعاب والهدايا بس، وبتتصرف قبل الكوينز العادية.</small>}
         </>
       ) : (
         <>
           <h2 className="sheet-title lk-head">
             <button type="button" className="lk-back" onClick={() => { setTab(''); both() }} aria-label="رجوع">→</button>
-            {cur.img ? <img className="lk-head-ic" src={import.meta.env.BASE_URL + cur.img} alt="" /> : cur.e} {cur.name}
+            {cur.img ? <img className="lk-head-ic" src={import.meta.env.BASE_URL + cur.img} alt="" /> : <E3 t={cur.e} size={34} />} {cur.name}
           </h2>
-          {isLuck && luck && <p className="lk-bal">🪙 {ar(luck.coins)} · 🍀 {ar(luck.lucky)}</p>}
+          {isLuck && luck && <p className="lk-bal"><E3 t={`🪙 ${ar(luck.coins)} · 🍀 ${ar(luck.lucky)}`} /></p>}
           {tab === 'chest' && <Chest showToast={showToast} />}
           {tab === 'dice' && <Dice room={room} mine={mine} reload={both} showToast={showToast} />}
           {tab === 'wheel' && <Wheel room={room} mine={mine} reload={both} showToast={showToast} />}
           {tab === 'mora' && <Mora room={room} me={me} mine={mine} reload={both} showToast={showToast} />}
           {isLuck && <LuckGame k={tab} room={room} mine={luck} reload={both} showToast={showToast} />}
-          {mine && tab !== 'chest' && <small className="mg-limit">🛡 النهارده: تقدر تخسر لسه {ar(left)} 🪙 بالكتير{isLuck && luck ? ` · لعبت ${ar(luck.plays)} من ${ar(luck.maxPlays)}` : ` · لعبت ${ar(mine.plays)} من ${ar(mine.maxPlays)}`}</small>}
+          {mine && tab !== 'chest' && <small className="mg-limit">النهارده: تقدر تخسر لسه {ar(left)} <E3 t="🪙" /> بالكتير{isLuck && luck ? ` · لعبت ${ar(luck.plays)} من ${ar(luck.maxPlays)}` : ` · لعبت ${ar(mine.plays)} من ${ar(mine.maxPlays)}`}</small>}
         </>
       )}
     </Sheet>
