@@ -3829,3 +3829,12 @@ html { touch-action: manipulation; }
 .store .ent-ask p { margin: 0; font-weight: 800; }
 .store .ent-ask > div { display: flex; flex-direction: column; gap: 6px; }
 .coin-tabs button.cg-tab { font-size: 11px; padding: 0 2px; letter-spacing: -.2px; white-space: nowrap; overflow: visible; text-overflow: clip; }
+.cg-pick { margin-bottom: 4px; }
+.cg-none { display: block; font-size: 12px; color: var(--sub); line-height: 1.5; padding: 6px 2px; }
+.cg-row { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
+.cg-g { position: relative; flex: none; width: 84px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px; border-radius: 12px; border: 1.5px solid rgba(194, 24, 91, .35); background: rgba(194, 24, 91, .08); cursor: pointer; }
+.cg-g.armed { border-color: #E9B23A; background: rgba(233, 178, 58, .14); }
+.cg-g img { width: 100%; aspect-ratio: 9 / 13; object-fit: cover; border-radius: 9px; }
+.cg-g b { font-size: 11px; text-align: center; line-height: 1.2; }
+.cg-g small { font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 2px; }
+.cg-g .gs-send { position: absolute; left: 6px; right: 6px; bottom: 44px; }
