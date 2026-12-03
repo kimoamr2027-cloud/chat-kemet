@@ -200,7 +200,7 @@ export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '' }
   const left = mine ? Math.max(0, mine.maxLoss + Math.min(0, mine.net)) : null
   const both = () => { reload(); reloadLuck() }
   return (
-    <Sheet onClose={onClose} className="mg-sheet">
+    <Sheet onClose={onClose} className="mg-sheet lk-dark">
       <span className="grabber" aria-hidden="true" />
       {!cur ? (
         <>

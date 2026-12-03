@@ -3495,3 +3495,64 @@ html { touch-action: manipulation; }
 .btn-primary.lk-go:disabled { opacity: .7; }
 .lk-ic.img { width: 76px; height: 76px; margin-bottom: 2px; background: radial-gradient(circle, color-mix(in srgb, var(--c) 35%, transparent) 0%, transparent 70%); box-shadow: none; }
 .lk-ic.img img { width: 76px; height: 76px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,.35)); }
+
+/* 🕹 مركز النشاط بشكل كازينو غامق (مهما كان ثيم الأبلكيشن) */
+.sheet.lk-dark {
+  --card: rgba(255,255,255,.06); --line: rgba(255,211,106,.28); --text: #fff4d6; --sub: rgba(255,240,210,.72);
+  --soft: rgba(255,255,255,.07); --sel: rgba(255,211,106,.18); --accent-text: #ffd36a;
+  background: radial-gradient(120% 70% at 50% 0%, #4a1f78 0%, #24103e 55%, #12081f 100%) !important;
+  color: var(--text); border-top: 1.5px solid rgba(255,211,106,.55); box-shadow: 0 -10px 40px rgba(120,60,200,.35);
+}
+.sheet.lk-dark .grabber { background: rgba(255,211,106,.5); }
+.sheet.lk-dark .sheet-title { color: #ffd36a; text-shadow: 0 2px 10px rgba(255,180,60,.35); }
+.sheet.lk-dark .lk-back { background: rgba(255,211,106,.15); color: #ffd36a; }
+.sheet.lk-dark .lk-tile b { color: #fff4d6; }
+.sheet.lk-dark .mg-bets button { color: #ffe6a0; }
+.sheet.lk-dark .mg-bets .on { background: linear-gradient(#f3c650, #b8862a); color: #2a1600; border-color: #ffe6a0; }
+.sheet.lk-dark .mg-res.win { background: rgba(75,224,138,.16); color: #7cf0aa; }
+.sheet.lk-dark .mg-hands button, .sheet.lk-dark .mg-ch { background: rgba(255,255,255,.06); color: var(--text); border-color: var(--line); }
+.sheet.lk-dark .mg-hands .on { background: rgba(255,211,106,.2); border-color: #ffd36a; }
+/* السباق: عربية حقيقية */
+.lk-track { background: linear-gradient(#c79a5c, #a87a40); box-shadow: inset 0 0 0 3px #e6b34a, 0 8px 20px rgba(0,0,0,.4); }
+.lk-lane { height: 50px; }
+.lk-car { font-size: 0; filter: drop-shadow(0 0 4px var(--c)); top: 1px; }
+.lk-car img { height: 46px; transform: scaleX(-1); display: block; }
+/* العجل: أرقام مظبوطة على الآيفون */
+.lk-reel { display: block; position: relative; }
+.lk-strip { display: block; }
+.lk-strip span { display: flex; align-items: center; justify-content: center; height: 80px; line-height: 1; font-family: 'Arial Black', 'Helvetica Neue', Arial, sans-serif; font-variant-numeric: lining-nums; }
+.lk-sym { width: 54px; height: 54px; object-fit: contain; font-style: normal; font-size: 40px; display: inline-flex; align-items: center; justify-content: center; filter: drop-shadow(0 2px 3px rgba(0,0,0,.3)); }
+.lk-pay .lk-sym { width: 18px; height: 18px; font-size: 13px; filter: none; }
+.lk-pay { color: var(--sub); }
+.lk-pay span { display: inline-flex; align-items: center; gap: 1px; }
+/* حورس وأنوبيس: كروت حقيقية */
+.lk-duel b { color: #ffd36a; font-size: 15px; }
+.lk-card { width: 118px; height: 160px; }
+.lk-card .back { background: none; box-shadow: none; }
+.lk-card .back img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0,0,0,.5)); }
+.lk-card .front { flex-direction: column; gap: 4px; background: linear-gradient(160deg, #fff8e6, #f0dcae); box-shadow: inset 0 0 0 4px #c9962e, 0 6px 14px rgba(0,0,0,.45); font-size: 46px; }
+.lk-card .front.h b { color: #1f3f9a; } .lk-card .front.a b { color: #9a1f2a; }
+.lk-card .front small { font-size: 13px; color: #6a4a10; font-weight: 800; }
+.lk-card.won .front { box-shadow: inset 0 0 0 4px #4be08a, 0 0 24px #ffd36a; }
+/* الأسد: اللوحة الحقيقية */
+.lk-lion { width: min(320px, 86vw); background: none center / contain no-repeat; border-radius: 50%; filter: drop-shadow(0 10px 24px rgba(0,0,0,.5)); }
+.lk-lion.roar { animation: lkRoar2 .45s 3; }
+@keyframes lkRoar2 { 50% { transform: scale(1.04) rotate(-2deg) } }
+.lk-food { width: 21%; height: 21%; border: 3px solid transparent; background: transparent; border-radius: 50%; }
+.lk-food small { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); background: #2a1240; border: 1.5px solid #e6b34a; color: #ffd36a; border-radius: 8px; padding: 0 5px; font-size: 10.5px; white-space: nowrap; }
+.lk-food.on { border-color: #4be08a; box-shadow: 0 0 14px #4be08a; background: rgba(75,224,138,.12); }
+.lk-food.hl { background: rgba(255,211,106,.35); box-shadow: 0 0 22px 6px #ffd36a; border-color: #fff2b0; }
+.lk-food.hl small { color: #ffd36a; }
+/* الروليت */
+.lk-rl { width: min(210px, 62vw); }
+.lk-rl-n { background: radial-gradient(#f7d77a, #b8862a); color: #2a1600; box-shadow: 0 0 0 3px #fff0b0, 0 4px 10px rgba(0,0,0,.5); }
+.lk-rgrid button, .lk-rbets button { color: #fff !important; }
+.lk-rgrid button:disabled, .lk-rbets button:disabled { opacity: .75; }
+/* النيل */
+.lk-nile { background: linear-gradient(#3ab0d8 0%, #1279a8 45%, #07476e 100%); box-shadow: inset 0 0 0 3px #e6b34a, inset 0 0 30px rgba(0,0,0,.4); }
+.lk-nile::after { content: '🌿 🪷 🌿'; position: absolute; bottom: 2px; left: 8px; font-size: 22px; opacity: .8; pointer-events: none; }
+.lk-fish img { display: block; transform: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); }
+.lk-fish.rtl img { transform: scaleX(-1); }
+.lk-fish.gold img { filter: sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.25) drop-shadow(0 0 8px #ffd36a); }
+.lk-fish span { font-size: 44px; }
+.lk-card .front b { font-size: 58px; line-height: 1; font-family: Georgia, 'Times New Roman', serif; }
