@@ -3838,3 +3838,4 @@ html { touch-action: manipulation; }
 .cg-g b { font-size: 11px; text-align: center; line-height: 1.2; }
 .cg-g small { font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 2px; }
 .cg-g .gs-send { position: absolute; left: 6px; right: 6px; bottom: 44px; }
+.cg-row.off { opacity: .5; }

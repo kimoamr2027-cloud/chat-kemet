@@ -181,35 +181,31 @@ export function RoomCoupleGifts({ room, me }) {
   return <CoupleVideo key={cur.id} id={cur.gift} people={people} onDone={() => setQ((l) => l.slice(1))} />
 }
 
-// 🎁 جوه شيت الهدايا في الغرفة: هدايا الكابلز للي انت مرتبط بيه
-export function CoupleGiftPick({ room, wallet, admin, showToast, Coin, onSent }) {
-  const { user } = useAuth()
-  const couple = useCouple(user.uid)
-  const partner = useUser(couple?.partner || null)
+// 🎁 جوه شيت الهدايا في الغرفة: هدايا الكابلز لأي حد تختاره من «لمين؟» — بتشتغل قدام الغرفة بصورتكم وأساميكم
+export function CoupleGiftPick({ room, to, toName, wallet, admin, showToast, Coin, onSent }) {
   const [armed, setArmed] = useState(null)
   const [busy, setBusy] = useState(false)
-  const name = partner?.name || couple?.partnerName || ''
   async function send(g) {
+    if (!to) return showToast('اختار شخص واحد من فوق تبعتله هدية الكابلز')
     if (!admin && (wallet?.coins ?? 0) < g.price) return showToast('رصيدك مش مكفي 🪙')
     setBusy(true)
-    try { await pb.send('/api/kemet/cgift/send', { method: 'POST', body: { id: g.id, room } }); setArmed(null); onSent?.() } catch (e) { showToast(errMsg(e)) }
+    try { await pb.send('/api/kemet/cgift/send', { method: 'POST', body: { id: g.id, room, to } }); setArmed(null); onSent?.() } catch (e) { showToast(errMsg(e)) }
     setBusy(false)
   }
   return (
     <div className="cg-pick">
-      <p className="gs-lbl">💞 هدايا الكابلز {couple ? <b className="gs-who">لـ {name}</b> : null}</p>
-      {!couple ? <small className="cg-none">لازم تكون مرتبط بحد 💍 علشان تبعت هدية كابلز — بتشتغل قدام الغرفة كلها بصورتكم وأساميكم</small> : (
-        <div className="cg-row">
-          {CGIFTS.map((g) => (
-            <div key={g.id} role="button" tabIndex={0} className={`cg-g ${armed === g.id ? 'armed' : ''}`} onClick={() => setArmed((x) => (x === g.id ? null : g.id))}>
-              <img src={g.poster} alt="" loading="lazy" />
-              <b>{g.name}</b>
-              <small><Coin size="sm" /> {fmtCoins(g.price)}</small>
-              {armed === g.id && <button type="button" className="gs-send" disabled={busy} onClick={(e) => { e.stopPropagation(); send(g) }}>{busy ? '...' : 'ارسل 💞'}</button>}
-            </div>
-          ))}
-        </div>
-      )}
+      <p className="gs-lbl">💞 هدايا الكابلز {to ? <b className="gs-who">لـ {toName}</b> : null}</p>
+      {!to && <small className="cg-none">اختار شخص واحد من فوق (مش الكل ولا نفسك) — الهدية بتشتغل قدام الغرفة كلها بصورتكم وأساميكم</small>}
+      <div className={`cg-row ${to ? '' : 'off'}`}>
+        {CGIFTS.map((g) => (
+          <div key={g.id} role="button" tabIndex={0} className={`cg-g ${armed === g.id ? 'armed' : ''}`} onClick={() => setArmed((x) => (x === g.id ? null : g.id))}>
+            <img src={g.poster} alt="" loading="lazy" />
+            <b>{g.name}</b>
+            <small><Coin size="sm" /> {fmtCoins(g.price)}</small>
+            {armed === g.id && <button type="button" className="gs-send" disabled={busy || !to} onClick={(e) => { e.stopPropagation(); send(g) }}>{busy ? '...' : 'ارسل 💞'}</button>}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
