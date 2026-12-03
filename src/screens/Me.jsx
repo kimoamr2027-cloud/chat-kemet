@@ -40,8 +40,6 @@ export default function Me() {
   const tiles = [
     ['shop', 'المتجر', () => openWallet('frame')],
     ['bag', 'حقيبتي', () => openWallet('bag')],
-    ['crown', 'ID مميز', () => openWallet('id')],
-    ['rooms', 'الفقاعات', () => openWallet('bub')],
     ['calendar', 'مهامي', () => setSheet('tasks')],
   ]
   return (
