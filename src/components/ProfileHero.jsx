@@ -49,7 +49,7 @@ export function ProfileHero({ uid, person, top, chips, extra, badge, stats, mine
   )
 }
 
-export function CoupleDuo({ uid, person, mine, children }) {
+export function CoupleDuo({ uid, person, mine, children, compact }) {
   const navigate = useNavigate()
   const couple = useCouple(uid)
   const ring = couple && ringInfo(couple.ring)
@@ -85,7 +85,7 @@ export function CoupleDuo({ uid, person, mine, children }) {
         </span>
       )}
       {children}
-      <SupPodium uid={uid} mine={mine} small />
+      <SupPodium uid={uid} mine={mine} small compact={compact} />
     </section>
   )
 }
