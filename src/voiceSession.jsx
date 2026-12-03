@@ -113,7 +113,7 @@ export function useLiveVoice(roomId, me, onSys) {
           .on(RoomEvent.DataReceived, (payload, p) => {
             try {
               const d = JSON.parse(new TextDecoder().decode(payload))
-              if (d.t === 'chat' && typeof d.text === 'string') setChat((c) => [...c.slice(-40), { id: Math.random(), name: p?.name || '', uid: p?.identity, text: d.text.slice(0, 200) }])
+              if (d.t === 'chat' && typeof d.text === 'string') setChat((c) => [...c.slice(-40), { id: Math.random(), name: p?.name || '', uid: p?.identity, text: d.text.slice(0, 200), s: Number.isInteger(d.s) && d.s >= 100 && d.s < 100000 ? d.s : null }])
               if (d.t === 'react' && REACTS.includes(d.e)) fly(d.e, p?.name, p?.identity)
               if (d.t === 'react' && Number.isInteger(d.s) && d.s >= 100 && d.s < 100000) fly(d.s, p?.name, p?.identity)
               if (d.t === 'throw' && THROWS[d.e] && typeof d.to === 'string') {
@@ -171,6 +171,8 @@ export function useLiveVoice(roomId, me, onSys) {
     startAudio: () => room()?.startAudio().then(() => setSt((s) => ({ ...s, canPlay: true }))).catch(() => {}),
     setMic: (on) => room()?.localParticipant.setMicrophoneEnabled(on).then(() => setSt((s) => ({ ...s, mic: on }))),
     say: (text) => { send({ t: 'chat', text }); setChat((c) => [...c.slice(-40), { id: Math.random(), name: 'انت', uid: me, text, mine: true }]) },
+    // إيموشن كيمت كرسالة في الشات (للي مش قاعد على كرسي) — النسخ القديمة بتشوف ✨
+    saySticker: (sid) => { send({ t: 'chat', text: '✨', s: sid }); setChat((c) => [...c.slice(-40), { id: Math.random(), name: 'انت', uid: me, text: '', s: sid, mine: true }]) },
     react: (e) => { send(typeof e === 'number' ? { t: 'react', s: e } : { t: 'react', e }); room()?.fly?.(e, 'انت', me) },
     throwAt: (to, toName, e) => { send({ t: 'throw', e, to, toName }); hitRef.current?.(to, e); sysRef.current?.(`${e} انت رميت ${THROWS[e]} على ${toName}`) },
   }
