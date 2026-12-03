@@ -10,6 +10,7 @@ k = im.width / 1932
 B = [("corn", (355, 330, 660, 640)), ("tomato", (835, 180, 1095, 435)), ("carrot", (1275, 325, 1565, 625)), ("eggplant", (1495, 725, 1765, 1055)),
      ("fish", (1265, 1165, 1685, 1455)), ("steak", (750, 1420, 1150, 1780)), ("drumstick", (315, 1120, 660, 1460)), ("honey", (175, 765, 425, 1045))]
 for name, b in B:
+    if Path(f"assets/games-src/a-f-{name}.jpg").exists(): continue  # ليه صورة جيميناي: tools/foodart2.py
     if name == "eggplant": continue  # ليه سكريبت لوحده: tools/eggplant.py
     c = im.crop(tuple(int(v * k) for v in b))
     hsv = np.array(c.convert("HSV")).astype(int); h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
