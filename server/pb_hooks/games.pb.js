@@ -65,8 +65,8 @@ routerAdd("POST", "/api/kemet/game", (e) => {
     // (كده لما ٤ يكملوا، اللي بعدهم بيتجمعوا على ترابيزة تانية من غير دعوات)
     if (action === "quick") {
       const kind = String(b.kind || "")
-      if (["ludo", "snakes", "domino", "carrom", "cards"].indexOf(kind) < 0) lib.fail("لعبة غلط")
-      const size = kind === "carrom" ? 2 : parseInt(b.size, 10)
+      if (["ludo", "snakes", "domino", "carrom", "cards", "pool"].indexOf(kind) < 0) lib.fail("لعبة غلط")
+      const size = kind === "carrom" || kind === "pool" ? 2 : parseInt(b.size, 10)
       if ([2, 4].indexOf(size) < 0) lib.fail("عدد غلط")
       const fee = parseInt(b.fee || 0, 10)
       if (g.FEES.indexOf(fee) < 0) lib.fail("دخولية غلط")
@@ -88,8 +88,8 @@ routerAdd("POST", "/api/kemet/game", (e) => {
     // ترابيزة جديدة
     if (action === "create") {
       const kind = String(b.kind || "")
-      if (["ludo", "snakes", "domino", "carrom", "cards"].indexOf(kind) < 0) lib.fail("لعبة غلط")
-      const size = kind === "carrom" ? 2 : parseInt(b.size, 10)
+      if (["ludo", "snakes", "domino", "carrom", "cards", "pool"].indexOf(kind) < 0) lib.fail("لعبة غلط")
+      const size = kind === "carrom" || kind === "pool" ? 2 : parseInt(b.size, 10)
       if ([2, 3, 4].indexOf(size) < 0) lib.fail("عدد غلط")
       const fee = parseInt(b.fee || 0, 10)
       if (g.FEES.indexOf(fee) < 0) lib.fail("دخولية غلط")
@@ -103,6 +103,7 @@ routerAdd("POST", "/api/kemet/game", (e) => {
       t.names[uid] = name
       if (kind === "domino") { t.chain = []; t.passes = 0 }
       else if (kind === "cards") { t.dir = 1 }
+      else if (kind === "pool") require(`${__hooks}/poolgame.js`).init(t, g.rand)
       else if (kind === "carrom") { t.coins = require(`${__hooks}/carromlib.js`).initialCoins(); t.shotN = 0; t.colors = [0, 1] }
       else { t.colors = g.colorsFor(size); t.p0 = g.startPos(kind, mode); t.phase = "roll"; t.rollN = 0 }
       if (kind === "ludo" && mode !== "classic") t.mode = mode
@@ -124,7 +125,7 @@ routerAdd("POST", "/api/kemet/game", (e) => {
       const n = t.seats.length
       t.seats.push(uid)
       t.names[uid] = name
-      if (t.kind !== "domino" && t.kind !== "carrom" && t.kind !== "cards") t["p" + n] = g.startPos(t.kind, t.mode)
+      if (t.kind !== "domino" && t.kind !== "carrom" && t.kind !== "cards" && t.kind !== "pool") t["p" + n] = g.startPos(t.kind, t.mode)
       if (t.seats.length === t.size) {
         if (t.kind === "domino") g.deal(tx, rec, t)
         else if (t.kind === "cards") require(`${__hooks}/cardsgame.js`).deal(tx, rec, t)
@@ -219,6 +220,7 @@ routerAdd("POST", "/api/kemet/game", (e) => {
         }
         t.turn = g.nextSeat(t, t.turn)
       } else {
+        if (t.kind === "pool") t.hand = g.nextSeat(t, t.turn)
         t.turn = g.nextSeat(t, t.turn); t.phase = "roll"; t.turnAt = Date.now()
       }
       g.save(tx, rec, t); return
@@ -253,6 +255,16 @@ routerAdd("POST", "/api/kemet/game", (e) => {
         g.save(tx, rec, t); return
       }
       lib.fail("لعبة غلط")
+    }
+
+    // ===== البلياردو =====
+    if (action === "pshot") {
+      const s = g.myTurn(t, uid)
+      if (t.kind !== "pool") lib.fail("لعبة غلط")
+      const r = require(`${__hooks}/poolgame.js`).shot(t, s, b)
+      if (r.win !== undefined) { g.finish(tx, rec, t, t.seats[r.win]); return }
+      t.turn = r.next; t.turnAt = Date.now()
+      g.save(tx, rec, t); return
     }
 
     // ===== ورق كيمت =====

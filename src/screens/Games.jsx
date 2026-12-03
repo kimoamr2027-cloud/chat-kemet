@@ -53,7 +53,7 @@ export default function Games() {
   const { user, profile } = useAuth()
   const navigate = useNavigate()
   // اللعبة المختارة (لودو أو السلم والتعبان) بتتفتكر
-  const [game, setGameRaw] = useState(() => { try { return ['snakes', 'domino', 'carrom', 'cards'].includes(localStorage.getItem('kemet-game')) ? localStorage.getItem('kemet-game') : 'ludo' } catch { return 'ludo' } })
+  const [game, setGameRaw] = useState(() => { try { return ['snakes', 'domino', 'carrom', 'cards', 'pool'].includes(localStorage.getItem('kemet-game')) ? localStorage.getItem('kemet-game') : 'ludo' } catch { return 'ludo' } })
   const setGame = (g) => { setGameRaw(g); try { localStorage.setItem('kemet-game', g) } catch {} }
   const open = useOpenTables(game)
   const mineL = useMyTables(user.uid, 'ludo')
@@ -61,7 +61,8 @@ export default function Games() {
   const mineD = useMyTables(user.uid, 'domino')
   const mineC = useMyTables(user.uid, 'carrom')
   const mineK = useMyTables(user.uid, 'cards')
-  const mine = [...mineL, ...mineS, ...mineD, ...mineC, ...mineK]
+  const mineP = useMyTables(user.uid, 'pool')
+  const mine = [...mineL, ...mineS, ...mineD, ...mineC, ...mineK, ...mineP]
   const board = useLudoBoard(true, game)
   const { rooms } = useRooms()
   const { chats } = useChats(user.uid)
@@ -70,8 +71,9 @@ export default function Games() {
   const [luck, setLuck] = useState(null) // 🎮 ألعاب الحظ
   const [size, setSize] = useState(4)
   // الكيرم ١ ضد ١ بس
-  const SIZES = game === 'carrom' ? [[2, '١ ضد ١']] : game === 'cards' ? [[2, '١ ضد ١'], [3, '٣ لاعبين'], [4, '٤ لاعبين']] : [[2, '١ ضد ١'], [4, '٤ لاعبين']]
-  const n = game === 'carrom' ? 2 : size
+  const DUEL = game === 'carrom' || game === 'pool'
+  const SIZES = DUEL ? [[2, '١ ضد ١']] : game === 'cards' ? [[2, '١ ضد ١'], [3, '٣ لاعبين'], [4, '٤ لاعبين']] : [[2, '١ ضد ١'], [4, '٤ لاعبين']]
+  const n = DUEL ? 2 : size
   const [room, setRoom] = useState('')
   const [mode, setMode] = useState('classic')
   const [fee, setFee] = useState(0)
@@ -155,6 +157,8 @@ export default function Games() {
           ? <div className="g-logo" aria-label="لودو كيمت"><b><span>L</span><span>U</span><span>D</span><span>O</span></b><small>لودو كيمت</small></div>
           : game === 'snakes'
             ? <div className="g-logo g-logo-sn" aria-label="السلم والتعبان"><b>🐍🪜</b><small>السلم والتعبان</small></div>
+            : game === 'pool'
+              ? <div className="g-logo g-logo-kc" aria-label="بلياردو"><b>🎱</b><small>بلياردو كيمت</small></div>
             : game === 'cards'
               ? <div className="g-logo g-logo-kc" aria-label="ورق كيمت"><b>🃏</b><small>ورق كيمت</small></div>
             : game === 'carrom'
@@ -168,14 +172,14 @@ export default function Games() {
         <div className="g-cards">
           <button type="button" className="g-card g-c1" onClick={() => setSheet('new')}>
             <span className="g-art"><span className="g-bigdice">{[0, 2, 3, 5, 6, 8].map((i) => <i key={i} style={{ gridArea: `${Math.floor(i / 3) + 1}/${(i % 3) + 1}` }} />)}</span></span>
-            <b>{game === 'carrom' ? '١ ضد ١' : game === 'cards' ? 'من ٢ لـ ٤ لاعبين' : '٢ و ٤ لاعبين'}</b>
+            <b>{DUEL ? '١ ضد ١' : game === 'cards' ? 'من ٢ لـ ٤ لاعبين' : '٢ و ٤ لاعبين'}</b>
           </button>
           <button type="button" className="g-card g-c2" onClick={() => setSheet('friend')}>
             <span className="g-art g-vs"><Pin uid={user.uid} name={profile.name} off={0} /><em>VS</em><span className="g-q">?</span></span>
             <b>تحدّي صاحبك</b>
           </button>
         </div>
-        {game !== 'carrom' && game !== 'cards' && <div className="g-cards g-local">
+        {game !== 'carrom' && game !== 'cards' && game !== 'pool' && <div className="g-cards g-local">
           <button type="button" className="g-card g-c6" onClick={() => { setSolo('bot'); setSheet('local') }}><span className="g-emo"><GoldIcon name="games" size={44} /></span><b>ضد الكمبيوتر</b></button>
           <button type="button" className="g-card g-c7" onClick={() => { setSolo('hot'); setSheet('local') }}><span className="g-emo"><GoldIcon name="members" size={44} /></span><b>على موبايل واحد</b></button>
         </div>}
@@ -196,6 +200,7 @@ export default function Games() {
           <span className={game === 'domino' ? 'on' : ''} role="button" onClick={() => setGame('domino')}><i>🁫</i>دومينو</span>
           <span className={game === 'carrom' ? 'on' : ''} role="button" onClick={() => setGame('carrom')}><i>🎯</i>كيرم</span>
           <span className={game === 'cards' ? 'on' : ''} role="button" onClick={() => setGame('cards')}><i>🃏</i>ورق كيمت</span>
+          <span className={game === 'pool' ? 'on' : ''} role="button" onClick={() => setGame('pool')}><i>🎱</i>بلياردو</span>
           <span role="button" onClick={() => setSheet('quiz')}><i>🎬</i>مسابقة كيمت</span>
         </div>
 
@@ -380,6 +385,20 @@ export default function Games() {
             <li>6️⃣ الـ٦ بتديك دور كمان.</li>
             <li>🎯 لازم توصل ١٠٠ بالظبط، لو الرقم أكبر بتفضل مكانك.</li>
             <li>⏱ لكل دور ٤٥ ثانية، ولو اتأخرت دورك بيعدّي.</li>
+          </ul>
+        </Sheet>
+      )}
+      {sheet === 'rules' && game === 'pool' && (
+        <Sheet onClose={() => setSheet(null)}>
+          <span className="grabber" aria-hidden="true" />
+          <h2 className="sheet-title">📜 قواعد البلياردو (٨ كور)</h2>
+          <ul className="g-rules">
+            <li>🎱 ١٥ كورة: <b>سادة ١–٧</b>، <b>مقلّمة ٩–١٥</b>، والـ<b>٨</b> السودا.</li>
+            <li>⚪ أول ضربة: حط البيضا قبل الخط واكسر. <b>اسحب لورا من البيضا واسيب</b> — الخط بيوريك هتخبط فين.</li>
+            <li>✅ أول كورة تدخل بعد الكسر بتحدد مجموعتك. لو دخّلت من مجموعتك بتلعب تاني.</li>
+            <li>❌ <b>فاول</b>: البيضا دخلت، أو مالمستش ولا كورة، أو أول كورة لمستها مش من مجموعتك → الخصم ياخد البيضا في إيده ويحطها مكان ما يحب.</li>
+            <li>🏆 خلّص مجموعتك وبعدين دخّل الـ٨ = كسبت. لو الـ٨ دخلت قبل كده أو مع فاول = خسرت.</li>
+            <li>⏱ لكل دور ٤٥ ثانية. السيرفر هو اللي بيحسب كل ضربة.</li>
           </ul>
         </Sheet>
       )}

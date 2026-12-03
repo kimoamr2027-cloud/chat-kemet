@@ -3398,3 +3398,16 @@ html { touch-action: manipulation; }
 .kc-pick button { height: 64px; border-radius: 16px; border: 2px solid #F2C14E; color: #fff; font: inherit; font-size: 18px; font-weight: 900; cursor: pointer; }
 .kc-mini { display: flex; gap: 2px; flex-wrap: wrap; margin-top: 2px; }
 .g-logo-kc b { font-size: 46px; }
+
+/* 🎱 بلياردو كيمت */
+.pool-screen .cr-board { border-radius: 18px; box-shadow: 0 8px 26px rgba(0, 0, 0, .5), 0 0 0 3px #7A4A12, 0 0 0 5px #E9B23A; }
+.pl-left { display: flex; gap: 2px; margin-inline-start: auto; flex-wrap: wrap; max-width: 120px; justify-content: flex-end; }
+.pl-left i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset -1px -1px 2px rgba(0, 0, 0, .4); }
+.pl-left .pl-eight { background: #121212; box-shadow: 0 0 0 1.5px #E9B23A; }
+.pl-mode { display: flex; gap: 8px; justify-content: center; }
+.pl-pow { display: flex; justify-content: center; }
+.pl-pow .cr-pow { width: 160px; }
+/* صف أسامي الألعاب: بيتسحب بالعرض بدل ما يتزنق */
+.g-tabs { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; gap: 4px; justify-content: flex-start !important; }
+.g-tabs::-webkit-scrollbar { display: none; }
+.g-tabs > span { flex: none !important; white-space: nowrap; padding-inline: 8px; }
