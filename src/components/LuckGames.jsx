@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { pb } from '../pb/client.js'
 import { ar } from '../utils.js'
 
+const ART = (n) => `${import.meta.env.BASE_URL}games/art/${n}.webp`
 const err = (e) => e?.response?.message || 'حصلت مشكلة، جرب تاني'
 const BETS = [10, 50, 100, 200, 500]
 
@@ -77,7 +78,7 @@ function Chariot(p) {
           return (
             <button key={n} type="button" className={`lk-lane ${pick === n ? 'on' : ''}`} style={{ '--c': CH_COL[n - 1] }} disabled={R.busy} onClick={() => setPick(n)}>
               <span className="lk-num">{ar(n)}</span>
-               <span className="lk-car" style={style}>🏇</span>
+               <span className="lk-car" style={style}><img src={ART('chariot')} alt="" /></span>
               {R.res && rank === 0 && <span className="lk-flag">🏆</span>}
             </button>
           )
@@ -98,7 +99,7 @@ function Reel({ v, spin, delay, sym }) {
   return (
     <div className="lk-reel">
       <div className={`lk-strip ${spin ? 'spin' : ''}`} style={{ animationDelay: `${delay}s` }}>
-        {spin ? items.concat(items).map((x, i) => <span key={i}>{x}</span>) : <span>{v == null ? '?' : items[v]}</span>}
+        {spin ? items.concat(items).map((x, i) => <span key={i}>{sym ? <SymIc s={x} /> : x}</span>) : <span>{v == null ? (sym ? <SymIc s={items[6]} /> : '7') : sym ? <SymIc s={items[v]} /> : items[v]}</span>}
       </div>
     </div>
   )
@@ -133,8 +134,11 @@ function NumberGame(p) {
   )
 }
 
-// 🎰 سلوت الكنوز
-const SYM = ['🪲', '☥', '👁️', '🔺', '🐈', '🏺', '👑']
+// 🎰 سلوت الكنوز: الجعران، العنخ، عين حورس، الهرم، القطة، الجرة، الفرعون
+const SYM = [{ img: 's-scarab' }, { img: 's-ankh' }, { img: 's-eye' }, '🔺', '🐈', '🏺', { img: 's-pharaoh' }]
+function SymIc({ s }) {
+  return typeof s === 'string' ? <i className="lk-sym">{s}</i> : <img className="lk-sym" src={ART(s.img)} alt="" />
+}
 function Slots(p) {
   const R = useRound({ ...p, game: 'slots', ms: 2200 })
   const spinning = useReels(R, 3, 2200)
@@ -145,7 +149,7 @@ function Slots(p) {
         {[0, 1, 2].map((i) => <Reel key={i} v={s?.[i]} spin={spinning(i)} delay={i * 0.05} sym={SYM} />)}
       </div>
       <div className="lk-pay">
-        {SYM.map((x, i) => <span key={i}>{x}{x}{x} ×{ar([5, 10, 15, 25, 50, 120, 400][i])}</span>)}
+        {SYM.map((x, i) => <span key={i}><SymIc s={x} /><SymIc s={x} /><SymIc s={x} /> ×{ar([5, 10, 15, 25, 50, 120, 400][i])}</span>)}
       </div>
       <p className="mg-lbl">ولو اتنين جنب بعض زي بعض بترجعلك فلوسك أو أكتر</p>
       <Result res={R.res} />
@@ -163,22 +167,22 @@ function Horus(p) {
   const open = !!R.res
   const card = (side, v) => (
     <div className={`lk-card ${open ? 'open' : ''} ${open && r && ((side === 'h' && r.h > r.a) || (side === 'a' && r.a > r.h)) ? 'won' : ''}`}>
-      <div className="lk-card-in"><span className="back">{side === 'h' ? '🦅' : '🐺'}</span><span className="front">{FACE[v] || ''}</span></div>
+      <div className="lk-card-in"><span className="back"><img src={ART(side === 'h' ? 'horus-card' : 'anubis-card')} alt="" /></span><span className={`front ${side}`}><b>{FACE[v] || ''}</b><small>{side === 'h' ? 'حورس' : 'أنوبيس'}</small></span></div>
     </div>
   )
   return (
     <div className="mg-game">
       <div className="lk-duel">
-        <div><b>🦅 حورس</b>{card('h', r?.h)}</div>
+        <div><b>حورس</b>{card('h', r?.h)}</div>
         <span className="lk-vs">ضد</span>
-        <div><b>🐺 أنوبيس</b>{card('a', r?.a)}</div>
+        <div><b>أنوبيس</b>{card('a', r?.a)}</div>
       </div>
       <Result res={R.res} />
       <Bets bet={R.bet} setBet={R.setBet} off={R.busy} />
       <div className="lk-picks">
-        <button type="button" disabled={R.busy} onClick={() => R.go('h')}>🦅 حورس<small>×٢</small></button>
-        <button type="button" disabled={R.busy} onClick={() => R.go('t')}>🤝 تعادل<small>×١١</small></button>
-        <button type="button" disabled={R.busy} onClick={() => R.go('a')}>🐺 أنوبيس<small>×٢</small></button>
+        <button type="button" disabled={R.busy} onClick={() => R.go('h')}>حورس<small>×٢</small></button>
+        <button type="button" disabled={R.busy} onClick={() => R.go('t')}>تعادل<small>×١١</small></button>
+        <button type="button" disabled={R.busy} onClick={() => R.go('a')}>أنوبيس<small>×٢</small></button>
       </div>
       <small className="mg-note">لو الورقتين زي بعض واخترت حورس أو أنوبيس، بيرجعلك نص رهانك.</small>
     </div>
@@ -187,6 +191,9 @@ function Horus(p) {
 
 // 🦁 عجلة الأسد: ٨ أكلات حوالين الأسد
 const FOOD = ['🌽', '🍅', '🥕', '🍆', '🐟', '🥩', '🍗', '🍯']
+const FOOD_AR = ['الدرة', 'الطماطم', 'الجزر', 'الباذنجان', 'السمكة', 'الستيك', 'الفرخة', 'العسل']
+// أماكن الأكلات على صورة اللوحة (نسبة من العرض والطول)
+const FOOD_POS = [[23.2, 22], [49.9, 12.3], [75.4, 22], [88, 45.4], [79.4, 67.7], [49.9, 76.9], [22.1, 67.7], [11.7, 45.4]]
 function Lion(p) {
   const R = useRound({ ...p, game: 'lion', ms: 2600 })
   const [pick, setPick] = useState(0)
@@ -209,20 +216,16 @@ function Lion(p) {
   }, [R.out?.k]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="mg-game">
-      <div className="lk-lion">
-        {FOOD.map((f, i) => {
-          const a = (i / 8) * Math.PI * 2 - Math.PI / 2
-          return (
-            <button key={i} type="button" disabled={R.busy} className={`lk-food ${pick === i ? 'on' : ''} ${hl === i ? 'hl' : ''}`} style={{ left: `${50 + Math.cos(a) * 38}%`, top: `${50 + Math.sin(a) * 38}%` }} onClick={() => setPick(i)}>
-              <span>{f}</span><small>×{ar(X[i])}</small>
-            </button>
-          )
-        })}
-        <span className={`lk-lion-c ${R.res && R.out?.r?.slot < 0 ? 'roar' : ''}`}>🦁</span>
+      <div className={`lk-lion ${R.res && R.out?.r?.slot < 0 ? 'roar' : ''}`} style={{ backgroundImage: `url(${ART('lion-board')})` }}>
+        {FOOD.map((f, i) => (
+          <button key={i} type="button" disabled={R.busy} aria-label={FOOD_AR[i]} className={`lk-food ${pick === i ? 'on' : ''} ${hl === i ? 'hl' : ''}`} style={{ left: `${FOOD_POS[i][0]}%`, top: `${FOOD_POS[i][1]}%` }} onClick={() => setPick(i)}>
+            <small>×{ar(X[i])}</small>
+          </button>
+        ))}
       </div>
       {R.res && R.out?.r?.slot < 0 ? <p className="mg-res lose">🦁 الأسد زأر وأكل كل حاجة!</p> : <Result res={R.res} />}
       <Bets bet={R.bet} setBet={R.setBet} off={R.busy} />
-      <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go(pick)}>{R.busy ? '...' : `🦁 راهن على ${FOOD[pick]} بـ ${ar(R.bet)} 🪙`}</button>
+      <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go(pick)}>{R.busy ? '...' : `راهن على ${FOOD_AR[pick]} ${FOOD[pick]} بـ ${ar(R.bet)} 🪙`}</button>
     </div>
   )
 }
@@ -271,8 +274,8 @@ function Roulette(p) {
 
 // 🐟 صيد النيل: السمك بيعوم، دوس على سمكة ترمي الشبكة
 const FISH = [
-  { k: 's', e: '🐟', x: 2, d: 7 }, { k: 'm', e: '🐠', x: 5, d: 8 }, { k: 'l', e: '🐡', x: 10, d: 9 },
-  { k: 'c', e: '🐊', x: 30, d: 11 }, { k: 'g', e: '🐟', x: 100, d: 6, gold: true },
+  { k: 's', x: 2, d: 7, w: 46, hue: 0 }, { k: 'm', x: 5, d: 8, w: 58, hue: 140 }, { k: 'l', x: 10, d: 9, w: 72, hue: 250 },
+  { k: 'c', e: '🐊', x: 30, d: 11 }, { k: 'g', x: 100, d: 6, w: 56, gold: true },
 ]
 let fid = 0
 function Fish(p) {
@@ -316,14 +319,14 @@ function Fish(p) {
       <div className="lk-nile">
         {fish.map((f) => (
           <button key={f.id} type="button" className={`lk-fish ${f.rtl ? 'rtl' : ''} ${f.gold ? 'gold' : ''}`} style={{ top: `${f.y}%`, animationDuration: `${f.d}s` }} onPointerDown={(ev) => shoot(f, ev)}>
-            <span>{f.e}</span><small>×{ar(f.x)}</small>
+            {f.e ? <span>{f.e}</span> : <img src={ART('fish')} alt="" style={{ width: f.w, filter: f.hue ? `hue-rotate(${f.hue}deg)` : undefined }} />}<small>×{ar(f.x)}</small>
           </button>
         ))}
         {pops.map((q) => <span key={q.id} className={`lk-pop ${q.win ? 'win' : ''}`} style={{ left: `${q.x}%`, top: `${q.y}%` }}>{q.t}</span>)}
       </div>
       <Result res={res} />
       <Bets bet={bet} setBet={setBet} />
-      <small className="mg-note">كل شبكة بـ {ar(bet)} 🪙. السمكة الكبيرة مضاعفها أعلى بس أصعب تتصاد: 🐟×٢ · 🐠×٥ · 🐡×١٠ · 🐊×٣٠ · السمكة الدهب ×١٠٠</small>
+      <small className="mg-note">كل شبكة بـ {ar(bet)} 🪙. السمكة الأكبر مضاعفها أعلى بس أصعب تتصاد: الصغيرة ×٢ · الخضرا ×٥ · البنفسجي الكبيرة ×١٠ · التمساح ×٣٠ · السمكة الدهب ×١٠٠</small>
     </div>
   )
 }
