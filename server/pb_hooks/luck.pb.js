@@ -15,7 +15,7 @@ routerAdd("POST", "/api/kemet/luck/play", (e) => {
   if (!(bet > 0 && bet <= M.MAX_BET)) lib.fail("الرهان من ١٠ لـ ٥٠٠ كوين")
   if (L.playsToday(e.app, me.id) >= L.DAY_PLAYS) lib.fail("لعبت كتير النهارده 😅 تعالى بكرة")
   const d = M.today(e.app, me.id)
-  if (-d.net + bet > M.DAY_LOSS) lib.fail("وصلت لأقصى خسارة النهارده (٢٠٠٠ كوين) — ارتاح وتعالى بكرة 🌙")
+  if (-d.net + bet > M.DAY_LOSS) lib.fail("وصلت لأقصى خسارة النهارده (١٠٠٬٠٠٠ كوين) — ارتاح وتعالى بكرة 🌙")
   let res
   try { res = L.play(game, String(b.pick == null ? "" : b.pick)) } catch (err) { lib.fail(String(err.message || err)) }
   const x = game === "fish" ? (res.r.caught ? res.fx : 0) : res.x
