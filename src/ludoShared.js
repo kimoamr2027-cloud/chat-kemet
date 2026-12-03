@@ -1,8 +1,8 @@
 // قواعد لودو والسلم والتعبان المشتركة (Firebase وسيرفر PocketBase)
 export const TURN_MS = 30 * 1000
 // نوع اللعبة: 'ludo' أو 'snakes' (السلم والتعبان) — كل واحدة في مكان لوحدها
-export const GAME_NAMES = { ludo: 'لودو', snakes: 'السلم والتعبان', domino: 'دومينو', carrom: 'كيرم', cards: 'ورق كيمت' }
-export const GAME_ICONS = { ludo: '🎲', snakes: '🐍', domino: '🁫', carrom: '🎯', cards: '🃏' }
+export const GAME_NAMES = { ludo: 'لودو', snakes: 'السلم والتعبان', domino: 'دومينو', carrom: 'كيرم', cards: 'ورق كيمت', pool: 'بلياردو' }
+export const GAME_ICONS = { ludo: '🎲', snakes: '🐍', domino: '🁫', carrom: '🎯', cards: '🃏', pool: '🎱' }
 // أنواع اللودو
 export const MODES = {
   classic: { name: 'كلاسيك', icon: '🎲', hint: 'اللودو العادي' },
