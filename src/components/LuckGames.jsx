@@ -256,7 +256,7 @@ function Roulette(p) {
         <div className="lk-rl-wheel" style={{ background: `${grad.replace('conic-gradient(', 'conic-gradient(from 0deg,')}`, transform: `rotate(${rot}deg)` }}>
           {ORDER.map((x, i) => <span key={x} style={{ transform: `rotate(${i * seg}deg)` }}>{x}</span>)}
         </div>
-        <b className={`lk-rl-n ${n != null ? colOf(n) : ''}`}>{n != null ? n : '🎯'}</b>
+        <b className={`lk-rl-n ${n != null ? colOf(n) : ''}`}>{n != null ? n : <img src={import.meta.env.BASE_URL + 'games/roulette.webp'} alt="" />}</b>
       </div>
       <Result res={R.res} />
       <div className="lk-rbets">
