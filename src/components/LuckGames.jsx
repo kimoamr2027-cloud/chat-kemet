@@ -135,7 +135,7 @@ function NumberGame(p) {
 }
 
 // 🎰 سلوت الكنوز: الجعران، العنخ، عين حورس، الهرم، القطة، الجرة، الفرعون
-const SYM = [{ img: 's-scarab' }, { img: 's-ankh' }, { img: 's-eye' }, '🔺', '🐈', '🏺', { img: 's-pharaoh' }]
+const SYM = [{ img: 's-scarab' }, { img: 's-ankh' }, { img: 's-eye' }, { img: 's-pyramid' }, { img: 's-cat' }, { img: 's-vase' }, { img: 's-pharaoh' }]
 function SymIc({ s }) {
   return typeof s === 'string' ? <i className="lk-sym">{s}</i> : <img className="lk-sym" src={ART(s.img)} alt="" />
 }
@@ -275,7 +275,7 @@ function Roulette(p) {
 // 🐟 صيد النيل: السمك بيعوم، دوس على سمكة ترمي الشبكة
 const FISH = [
   { k: 's', x: 2, d: 7, w: 46, hue: 0 }, { k: 'm', x: 5, d: 8, w: 58, hue: 140 }, { k: 'l', x: 10, d: 9, w: 72, hue: 250 },
-  { k: 'c', e: '🐊', x: 30, d: 11 }, { k: 'g', x: 100, d: 6, w: 56, gold: true },
+  { k: 'c', img: 'croc', x: 30, d: 11, w: 84 }, { k: 'g', x: 100, d: 6, w: 56, gold: true },
 ]
 let fid = 0
 function Fish(p) {
@@ -319,7 +319,7 @@ function Fish(p) {
       <div className="lk-nile">
         {fish.map((f) => (
           <button key={f.id} type="button" className={`lk-fish ${f.rtl ? 'rtl' : ''} ${f.gold ? 'gold' : ''}`} style={{ top: `${f.y}%`, animationDuration: `${f.d}s` }} onPointerDown={(ev) => shoot(f, ev)}>
-            {f.e ? <span>{f.e}</span> : <img src={ART('fish')} alt="" style={{ width: f.w, filter: f.hue ? `hue-rotate(${f.hue}deg)` : undefined }} />}<small>×{ar(f.x)}</small>
+            {f.e ? <span>{f.e}</span> : <img src={ART(f.img || 'fish')} alt="" style={{ width: f.w, filter: f.hue ? `hue-rotate(${f.hue}deg)` : undefined }} />}<small>×{ar(f.x)}</small>
           </button>
         ))}
         {pops.map((q) => <span key={q.id} className={`lk-pop ${q.win ? 'win' : ''}`} style={{ left: `${q.x}%`, top: `${q.y}%` }}>{q.t}</span>)}

@@ -6,7 +6,7 @@ from rembg import remove, new_session
 S = new_session("isnet-general-use")
 src, out = Path("assets/games-src"), Path("public/games")
 for f in sorted(src.glob("*.jpg")) + sorted(src.glob("*.png")):
-    if len(sys.argv) > 1 and f.stem not in sys.argv[1:]: continue
+    if f.stem.startswith("a-") or (len(sys.argv) > 1 and f.stem not in sys.argv[1:]): continue
     im = Image.open(f).convert("RGB")
     cut = remove(im, session=S).convert("RGBA")
     # الشفافية الضعيفة (هالة الخلفية) بتتشال

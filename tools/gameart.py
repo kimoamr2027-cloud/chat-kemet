@@ -34,3 +34,6 @@ for n, (cx, cy) in {"s-scarab": (745, 990), "s-ankh": (905, 965), "s-eye": (1120
     save(biggest(c), n, 200)
 sc = cut("slots"); save(sc.crop(box(780, 60, 960, 420)), "s-pharaoh", 200)
 save(sc, "slots-machine", 560)
+# رموز السلوت الباقية + التمساح
+for n, out_name, size in [("a-pyramid", "s-pyramid", 200), ("a-cat", "s-cat", 200), ("a-vase", "s-vase", 200), ("a-croc", "croc", 260)]:
+    save(biggest(cut(n)), out_name, size)
