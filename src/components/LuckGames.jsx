@@ -4,6 +4,9 @@ import { E3 } from './E3.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { pb } from '../pb/client.js'
 import { ar } from '../utils.js'
+import { Avatar } from './ui.jsx'
+import { useUser } from '../dm.js'
+import { colorIndex } from '../rooms.js'
 
 const ART = (n) => `${import.meta.env.BASE_URL}games/art/${n}.webp`
 const err = (e) => e?.response?.message || 'حصلت مشكلة، جرب تاني'
@@ -25,7 +28,7 @@ export function useLuck() {
   useEffect(() => { load() }, [])
   return [m, load]
 }
-const playLuck = (game, bet, pick, room) => pb.send('/api/kemet/luck/play', { method: 'POST', body: { game, bet, pick, room }, requestKey: null })
+const playLuck = (game, bet, pick, room, extra) => pb.send('/api/kemet/luck/play', { method: 'POST', body: { game, bet, pick, room, ...extra }, requestKey: null })
 
 function Bets({ bet, setBet, off }) {
   return (
@@ -44,11 +47,11 @@ function useRound({ game, room, reload, showToast, ms }) {
   const [busy, setBusy] = useState(false)
   const [out, setOut] = useState(null) // نتيجة السيرفر (الحركة بتبدأ عليها)
   const [res, setRes] = useState(null) // النتيجة اللي بتظهر بعد الحركة
-  const go = async (pick) => {
+  const go = async (pick, extra) => {
     if (busy) return
     setBusy(true); setRes(null)
     try {
-      const r = await playLuck(game, bet, pick, room)
+      const r = await playLuck(game, bet, pick, room, extra)
       setOut({ ...r, pick, k: Date.now() })
       setTimeout(() => { setRes(r); setBusy(false); reload() }, ms)
     } catch (e) { setBusy(false); showToast(err(e)) }
@@ -195,11 +198,49 @@ const FOOD = ['🌽', '🍅', '🥕', '🍆', '🐟', '🥩', '🍗', '🍯']
 const FOOD_AR = ['الدرة', 'الطماطم', 'الجزر', 'الباذنجان', 'السمكة', 'الستيك', 'الفرخة', 'العسل']
 // أماكن الأكلات على صورة اللوحة (نسبة من العرض والطول)
 const FOOD_POS = [[23.2, 22], [49.9, 12.3], [75.4, 22], [88, 45.4], [79.4, 67.7], [49.9, 76.9], [22.1, 67.7], [11.7, 45.4]]
+const LION_CHIPS = [10, 50, 100, 500]
+const lionInfo = () => pb.send('/api/kemet/luck/lion', { requestKey: null })
+function LionTop({ top, onClose }) {
+  return (
+    <div className="lk-ltop" onClick={onClose}>
+      <div className="lk-ltop-card">
+        <b className="lk-ltop-h">حظ سعيد</b>
+        <small>أكتر ٣ كسبوا في عجلة الأسد النهارده</small>
+        <div className="lk-ltop-row">
+          {[1, 0, 2].map((i) => {
+            const t = top[i]
+            return (
+              <div key={i} className={`lk-ltop-p p${i}`}>
+                <span className="lk-ltop-crown"><E3 t="🏆" /></span>
+                {t ? <LionFace t={t} /> : <i className="lk-ltop-empty">؟</i>}
+                <em>{t ? t.name : '—'}</em>
+                <span className="lk-ltop-won">{t ? <E3 t={`${ar(t.won)} 🍀`} /> : ''}</span>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+function LionFace({ t }) {
+  const u = useUser(t.uid)
+  return <Avatar text={(t.name || '؟').charAt(0)} c={colorIndex(t.uid)} size={52} round src={u?.avatar} uid={t.uid} />
+}
 function Lion(p) {
   const R = useRound({ ...p, game: 'lion', ms: 2600 })
-  const [pick, setPick] = useState(0)
+  const [chip, setChip] = useState(50)
+  const [stake, setStake] = useState({}) // { رقم الأكلة: المبلغ }
+  const [lastStake, setLastStake] = useState(null)
   const [hl, setHl] = useState(-1)
+  const [count, setCount] = useState(0) // العد التنازلي ٣ ٢ ١
+  const [info, setInfo] = useState({ last: [], top: [] })
+  const [showTop, setShowTop] = useState(false)
   const X = p.mine?.lion || [5, 5, 5, 5, 10, 15, 25, 45]
+  const total = Object.values(stake).reduce((a, v) => a + v, 0)
+  const busy = R.busy || count > 0
+  const loadInfo = () => lionInfo().then(setInfo).catch(() => {})
+  useEffect(() => { loadInfo() }, [])
   useEffect(() => {
     if (!R.out) return
     const end = R.out.r.slot
@@ -215,18 +256,56 @@ function Lion(p) {
     step()
     return () => clearTimeout(t)
   }, [R.out?.k]) // eslint-disable-line react-hooks/exhaustive-deps
+  // بعد ما اللفة تخلص: نحدّث آخر النتايج، ونطلّع شاشة الكسبانين شوية
+  useEffect(() => {
+    if (!R.res) return
+    let t
+    setStake({}) // الجولة خلصت: الترابيزة تفضى (وزرار «كرّر» بيرجّع نفس الرهان)
+    lionInfo().then((d) => { setInfo(d); if (d.top.length) { setShowTop(true); t = setTimeout(() => setShowTop(false), 3500) } }).catch(() => {})
+    return () => clearTimeout(t)
+  }, [R.res]) // eslint-disable-line react-hooks/exhaustive-deps
+  const add = (i) => {
+    if (busy) return
+    if (total + chip > 500) { p.showToast('مجموع الرهان في اللفة لحد ٥٠٠ كوين'); return }
+    setStake((s) => ({ ...s, [i]: (s[i] || 0) + chip }))
+  }
+  const spin = (bets) => {
+    if (busy || !Object.keys(bets).length) return
+    setLastStake(bets); setHl(-1); setShowTop(false)
+    setCount(3)
+    setTimeout(() => setCount(2), 450)
+    setTimeout(() => setCount(1), 900)
+    setTimeout(() => { setCount(0); R.go(null, { bets }) }, 1350)
+  }
+  const done = R.res && !R.busy
   return (
     <div className="mg-game">
+      {/* آخر النتايج (الأحدث على اليمين) */}
+      <div className="lk-lhist" aria-label="آخر النتايج">
+        <span className="lk-lhist-new">جديد</span>
+        {info.last.length ? info.last.map((s, i) => <span key={i} className="lk-lhist-i">{s < 0 ? <E3 t="🦁" /> : <E3 t={FOOD[s]} />}</span>) : <small>لسه مالعبتش</small>}
+      </div>
       <div className={`lk-lion ${R.res && R.out?.r?.slot < 0 ? 'roar' : ''}`} style={{ backgroundImage: `url(${ART('lion-board')})` }}>
         {FOOD.map((f, i) => (
-          <button key={i} type="button" disabled={R.busy} aria-label={FOOD_AR[i]} className={`lk-food ${pick === i ? 'on' : ''} ${hl === i ? 'hl' : ''}`} style={{ left: `${FOOD_POS[i][0]}%`, top: `${FOOD_POS[i][1]}%` }} onClick={() => setPick(i)}>
+          <button key={i} type="button" disabled={busy} aria-label={FOOD_AR[i]} className={`lk-food ${stake[i] ? 'on' : ''} ${hl === i ? 'hl' : ''} ${done && hl === i && stake[i] ? 'won' : ''}`} style={{ left: `${FOOD_POS[i][0]}%`, top: `${FOOD_POS[i][1]}%` }} onClick={() => add(i)}>
+            {stake[i] ? <b className="lk-stake">{ar(stake[i])}</b> : null}
             <small>×{ar(X[i])}</small>
           </button>
         ))}
+        {count > 0 && <span key={count} className="lk-count">{ar(count)}</span>}
+        {showTop && <LionTop top={info.top} onClose={() => setShowTop(false)} />}
       </div>
       {R.res && R.out?.r?.slot < 0 ? <p className="mg-res lose"><E3 t="🦁 الأسد زأر وأكل كل حاجة!" /></p> : <Result res={R.res} />}
-      <Bets bet={R.bet} setBet={R.setBet} off={R.busy} />
-      <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go(pick)}>{<E3 t={R.busy ? '...' : `راهن على ${FOOD_AR[pick]} ${FOOD[pick]} بـ ${ar(R.bet)} 🪙`} />}</button>
+      <p className="mg-lbl">اختار الفيشة ودوس على الأكلات — تقدر تراهن على كذا أكلة (المجموع لحد ٥٠٠)</p>
+      <div className="lk-chips">
+        {LION_CHIPS.map((c) => <button key={c} type="button" disabled={busy} className={`lk-chip c${c} ${chip === c ? 'on' : ''}`} onClick={() => setChip(c)}>{ar(c)}</button>)}
+      </div>
+      <div className="lk-lact">
+        <button type="button" className="lk-lbtn" disabled={busy || !total} onClick={() => setStake({})}>مسح</button>
+        <button type="button" className="lk-lbtn" disabled={busy || !lastStake} onClick={() => { setStake(lastStake); spin(lastStake) }}>كرّر</button>
+        <button type="button" className="lk-lbtn" onClick={() => { loadInfo(); setShowTop((v) => !v) }}><E3 t="🏆" /></button>
+      </div>
+      <button type="button" className="btn-primary lk-go" disabled={busy || !total} onClick={() => spin(stake)}>{<E3 t={busy ? '🦁 الأسد بيلف...' : total ? `لِف بـ ${ar(total)} 🪙` : 'حط رهانك على أكلة الأول'} />}</button>
     </div>
   )
 }

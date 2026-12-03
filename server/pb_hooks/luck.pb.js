@@ -11,22 +11,39 @@ routerAdd("POST", "/api/kemet/luck/play", (e) => {
   const b = e.requestInfo().body || {}
   const game = String(b.game || "")
   if (L.GAMES.indexOf(game) < 0) lib.fail("لعبة مش موجودة")
-  const bet = parseInt(b.bet, 10)
-  if (!(bet > 0 && bet <= M.MAX_BET)) lib.fail("الرهان من ١٠ لـ ٥٠٠ كوين")
+  // 🦁 عجلة الأسد: ممكن تراهن على كذا أكلة في نفس اللفة { bets: { "رقم الأكلة": المبلغ } } والمجموع لحد ٥٠٠
+  let lionBets = null
+  if (game === "lion" && b.bets && typeof b.bets === "object") {
+    lionBets = {}
+    for (const k in b.bets) {
+      const i = parseInt(k, 10), v = parseInt(b.bets[k], 10)
+      if (!(i >= 0 && i < L.LION_X.length) || String(i) !== String(k)) lib.fail("اختار أكلة")
+      if (!(v > 0)) lib.fail("الرهان غلط")
+      lionBets[i] = v
+    }
+    if (!Object.keys(lionBets).length) lib.fail("حط رهانك على أكلة")
+  }
+  const bet = lionBets ? Object.keys(lionBets).reduce((a, k) => a + lionBets[k], 0) : parseInt(b.bet, 10)
+  if (!(bet > 0 && bet <= M.MAX_BET)) lib.fail(lionBets ? "مجموع الرهان في اللفة لحد ٥٠٠ كوين" : "الرهان من ١٠ لـ ٥٠٠ كوين")
   if (L.playsToday(e.app, me.id) >= L.DAY_PLAYS) lib.fail("لعبت كتير النهارده 😅 تعالى بكرة")
   const d = M.today(e.app, me.id)
   if (-d.net + bet > M.DAY_LOSS) lib.fail("وصلت لأقصى خسارة النهارده (١٠٠٬٠٠٠ كوين) — ارتاح وتعالى بكرة 🌙")
   let res
-  try { res = L.play(game, String(b.pick == null ? "" : b.pick)) } catch (err) { lib.fail(String(err.message || err)) }
-  const x = game === "fish" ? (res.r.caught ? res.fx : 0) : res.x
-  const won = Math.floor(bet * x)
+  try { res = L.play(game, lionBets ? "0" : String(b.pick == null ? "" : b.pick)) } catch (err) { lib.fail(String(err.message || err)) }
+  let x = game === "fish" ? (res.r.caught ? res.fx : 0) : res.x
+  let won = Math.floor(bet * x)
+  if (lionBets) {
+    const s = res.r.slot
+    won = s >= 0 && lionBets[s] ? Math.floor(lionBets[s] * L.LION_X[s]) : 0
+    x = won / bet
+  }
   let out = {}
   e.app.runInTransaction((tx) => {
     const g = require(`${__hooks}/gamelib.js`)
     L.spend(tx, me.id, bet, "luck", L.AR[game])
     if (won > 0) L.win(tx, me.id, won)
     const w = g.wallet(tx, me.id)
-    M.log(tx, me.id, me.getString("name"), String(b.room || "").slice(0, 40), game, bet, won, { r: res.r, pick: b.pick, x })
+    M.log(tx, me.id, me.getString("name"), String(b.room || "").slice(0, 40), game, bet, won, { r: res.r, pick: lionBets || b.pick, x })
     out = { r: res.r, x, win: won, coins: w.getInt("coins"), lucky: w.getInt("lucky") }
   })
   return e.json(200, out)
@@ -44,4 +61,15 @@ routerAdd("GET", "/api/kemet/luck/me", (e) => {
     maxPlays: L.DAY_PLAYS, maxLoss: M.DAY_LOSS, bets: M.BETS, lion: L.LION_X, chariotX: L.CHARIOT_X,
     lgiftLeft: Math.max(0, L.LGIFT_DAY - L.lgiftToday(e.app, e.auth.id)),
   })
+}, $apis.requireAuth("users"))
+
+// 🦁 عجلة الأسد: آخر ١٠ لفات ليك + أكتر ٣ كسبوا فيها النهارده
+routerAdd("GET", "/api/kemet/luck/lion", (e) => {
+  const t = new Date(require(`${__hooks}/partylib.js`).dayStart()).toISOString().replace("T", " ")
+  const last = arrayOf(new DynamicModel({ detail: "" }))
+  e.app.db().newQuery("SELECT detail FROM miniplays WHERE uid = {:u} AND game = 'lion' ORDER BY created DESC LIMIT 10").bind({ u: e.auth.id }).all(last)
+  const top = arrayOf(new DynamicModel({ uid: "", name: "", won: 0, bet: 0 }))
+  e.app.db().newQuery("SELECT uid, MAX(name) AS name, SUM(win) AS won, SUM(bet) AS bet FROM miniplays WHERE game = 'lion' AND created >= {:t} AND win > 0 GROUP BY uid ORDER BY won DESC LIMIT 3").bind({ t }).all(top)
+  const slots = last.map((r) => { try { const d = JSON.parse(r.detail); return d && d.r ? d.r.slot : null } catch (_) { return null } }).filter((v) => v != null)
+  return e.json(200, { last: slots, top: top.map((r) => ({ uid: r.uid, name: r.name, won: r.won, bet: r.bet })) })
 }, $apis.requireAuth("users"))
