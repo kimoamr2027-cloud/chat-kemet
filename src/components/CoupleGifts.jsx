@@ -1,0 +1,153 @@
+// 💞 هدايا الكابلز: العضو بيبعت فيديو للي مرتبط بيه، والفيديو فيه صورة واسم الاتنين
+import { useEffect, useRef, useState } from 'react'
+import { useAuth } from '../auth.jsx'
+import { pb } from '../pb/client.js'
+import { useUser } from '../dm.js'
+import { useCouple } from '../perks.js'
+import { CGIFTS, cgiftInfo } from '../couplegifts.js'
+import { fmtCoins } from './Coins.jsx'
+import { colorIndex } from '../rooms.js'
+import { tint } from '../utils.js'
+import { track } from './Entries.jsx'
+
+const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
+const errMsg = (e) => e?.response?.message || 'حصلت مشكلة، جرب تاني'
+
+// مين في الدايرة الشمال (الراجل في الفيديو) ومين في اليمين
+export function seatPair(a, b) {
+  if (a?.gender === 'female' && b?.gender !== 'female') return [b, a]
+  if (b?.gender === 'male' && a?.gender !== 'male') return [b, a]
+  return [a, b]
+}
+
+function Face({ p, ar, elRef }) {
+  const [bg, fg] = tint(colorIndex(p?.uid || ''))
+  return (
+    <span ref={elRef} className="ent-face trk" style={{ aspectRatio: ar ? String(ar) : undefined, background: p?.avatar ? undefined : bg, color: fg }}>
+      {p?.avatar ? <img src={p.avatar} alt="" /> : String(p?.name || '؟').charAt(0)}
+    </span>
+  )
+}
+
+// الفيديو بصورتين واسمين — people: [شمال, يمين] كل واحد { uid, name, avatar }
+export function CoupleVideo({ id, people, onDone }) {
+  const g = cgiftInfo(id)
+  const vid = useRef(null)
+  const f0 = useRef(null), f1 = useRef(null), p0 = useRef(null), p1 = useRef(null)
+  useEffect(() => {
+    if (!g) { onDone?.(); return undefined }
+    const v = vid.current
+    if (v) { v.muted = false; v.volume = 0.9; v.play().catch(() => { v.muted = true; v.play().catch(() => onDone?.()) }) }
+    const t = setTimeout(() => onDone?.(), g.ms + 2500) // لو الفيديو علّق
+    let raf = 0
+    const tick = () => {
+      const x = vid.current
+      if (x && !x.paused) {
+        const ms = x.currentTime * 1000
+        track(f0.current, g.faces[0].path, ms); track(f1.current, g.faces[1].path, ms)
+        track(p0.current, g.plates[0].path, ms, g.plates[0].fs || 0.15); track(p1.current, g.plates[1].path, ms, g.plates[1].fs || 0.15)
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => { clearTimeout(t); cancelAnimationFrame(raf) }
+  }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!g) return null
+  return (
+    <div className="ent-fx cg-fx" onClick={() => onDone?.()}>
+      <div className="ent-box">
+        <video ref={vid} src={g.video} playsInline preload="auto" onEnded={() => onDone?.()} onError={() => onDone?.()} />
+        <Face p={people[0]} ar={g.faces[0].ar} elRef={f0} />
+        <Face p={people[1]} ar={g.faces[1].ar} elRef={f1} />
+        {[0, 1].map((i) => (
+          <b key={i} ref={i ? p1 : p0} className={`ent-name trk ${g.plates[i].ink ? `ink-${g.plates[i].ink}` : ''}`}>{String(people[i]?.name || '').slice(0, 16)}</b>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// 🛍 خانة «هدايا الكابلز» في المتجر
+export function CoupleShop({ wallet, admin, showToast, Coin }) {
+  const { user, profile } = useAuth()
+  const couple = useCouple(user.uid)
+  const partner = useUser(couple?.partner || null)
+  const [pick, setPick] = useState(CGIFTS[0].id)
+  const [show, setShow] = useState(false)
+  const [ask, setAsk] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const g = cgiftInfo(pick)
+  const me = { uid: user.uid, name: profile?.name || 'انت', avatar: profile?.avatar, gender: profile?.gender }
+  const him = couple ? { uid: couple.partner, name: partner?.name || couple.partnerName || '؟', avatar: partner?.avatar, gender: partner?.gender } : { uid: 'x', name: 'حبيبك', gender: me.gender === 'female' ? 'male' : 'female' }
+  const people = seatPair(me, him)
+  async function send() {
+    if (!admin && (wallet?.coins ?? 0) < g.price) { setAsk(false); return showToast('رصيدك مش مكفي 🪙') }
+    setBusy(true)
+    try {
+      await pb.send('/api/kemet/cgift/send', { method: 'POST', body: { id: pick } })
+      setAsk(false); setShow(true)
+      showToast(`💞 وصلت «${g.name}» لـ ${him.name}`)
+    } catch (e) { showToast(errMsg(e)) }
+    setBusy(false)
+  }
+  return (
+    <div className="store">
+      <div className="cg-head">
+        <b>💞 هدايا الكابلز</b>
+        <small>{couple ? `هدية فيها صورتك وصورة ${him.name} وأساميكم، بتشتغل عندكم انتو الاتنين` : 'لازم تكون مرتبط بحد 💍 علشان تبعت هدية كابلز — تقدر تجرّب شكلها دلوقتي'}</small>
+      </div>
+      <div className="ent-grid">
+        {CGIFTS.map((x) => (
+          <button key={x.id} type="button" className={`ent-item ${pick === x.id ? 'on' : ''}`} onClick={() => setPick(x.id)}>
+            <img src={x.poster} alt="" loading="lazy" />
+            <b>{x.name}</b>
+            <span><Coin size="sm" /> {fmtCoins(x.price)}</span>
+          </button>
+        ))}
+      </div>
+      <button type="button" className="ent-try" onClick={() => setShow(true)}>▶️ شوف الهدية بصوركم</button>
+      {couple
+        ? <button type="button" className="btn-primary" disabled={busy} onClick={() => setAsk(true)}>💞 ابعتها لـ {him.name} — <Coin size="sm" /> {admin ? 'ببلاش' : fmtCoins(g.price)}</button>
+        : <small className="store-note">اربط مع حد من «💍 خواتم» الأول، وبعدها تقدر تبعتله الهدايا دي.</small>}
+      {ask && (
+        <div className="ent-ask" role="dialog">
+          <p>تبعت «{g.name}» لـ {him.name} بـ {admin ? 'ببلاش' : `${fmtCoins(g.price)} كوين`}؟</p>
+          <div><button type="button" className="btn-primary" disabled={busy} onClick={send}>أيوه ابعت 💞</button><button type="button" className="gift-cancel" onClick={() => setAsk(false)}>لأ</button></div>
+        </div>
+      )}
+      <small className="store-note">الهدية بتشتغل عندك أول ما تبعتها، وعند {couple ? him.name : 'اللي انت مرتبط بيه'} أول ما يفتح كيمت، وبيوصله إشعار.</small>
+      {show && <CoupleVideo key={pick + Date.now()} id={pick} people={people} onDone={() => setShow(false)} />}
+    </div>
+  )
+}
+
+// 📬 لما توصلك هدية كابلز: بتشتغل لوحدها مرة واحدة (أول ما تفتح أو لحظة ما توصل)
+export function CoupleGiftKeeper() {
+  const { user, profile } = useAuth()
+  const [q, setQ] = useState([])
+  const uid = user?.uid
+  useEffect(() => {
+    if (!IS_PB || !uid) return undefined
+    let dead = false
+    const load = () => pb.collection('cgifts').getFullList({ filter: pb.filter('to = {:u} && seen = false', { u: uid }), sort: 'created', requestKey: null })
+      .then((rs) => { if (!dead) setQ(rs.map((r) => ({ id: r.id, gift: r.gift, from: r.from, fromName: r.fromName }))) }).catch(() => {})
+    load()
+    let un = null
+    pb.collection('cgifts').subscribe('*', (ev) => { if (ev.record?.to === uid) load() }).then((u) => { if (dead) u(); else un = u }).catch(() => {})
+    return () => { dead = true; if (un) un() }
+  }, [uid])
+  const cur = q[0]
+  const from = useUser(cur?.from || null)
+  if (!cur || !uid) return null
+  const done = () => {
+    pb.send('/api/kemet/cgift/seen', { method: 'POST', body: { id: cur.id }, requestKey: null }).catch(() => {})
+    setQ((l) => l.slice(1))
+  }
+  // نستنى بيانات اللي بعت (صورته) قبل ما نشغّل
+  if (!from) return null
+  const people = seatPair(
+    { uid: cur.from, name: from.name || cur.fromName, avatar: from.avatar, gender: from.gender },
+    { uid, name: profile?.name || '', avatar: profile?.avatar, gender: profile?.gender },
+  )
+  return <CoupleVideo key={cur.id} id={cur.gift} people={people} onDone={done} />
+}

@@ -12,6 +12,8 @@ const FRAME_NAMES = { boat: "المركب المقدس", bastet: "باستت ا�
 const FRAME_DAYS = 30
 // 🎬 الدخلات (فيديو بيشتغل لما العضو يدخل الغرفة واسمه مكتوب في آخره) — نفس اللي في src/entries.js
 const ENTRIES = { "sun-king": { price: 30000, days: 30, name: "ملك الشمس" }, "lotus-queen": { price: 30000, days: 30, name: "ملكة اللوتس" }, "panther-queen": { price: 30000, days: 30, name: "ملكة النمر الأسود" }, "night-queen": { price: 30000, days: 30, name: "ملكة الليل" }, "diamond-angel": { price: 30000, days: 30, name: "ملاك الألماس" }, "ice-king": { price: 30000, days: 30, name: "ملك الجليد" }, "rose-queen": { price: 30000, days: 30, name: "ملكة الذهب الوردي" } }
+// 💞 هدايا الكابلز — نفس اللي في src/couplegifts.js
+const CGIFTS = { "royal-wedding": { price: 10000, name: "الزفاف الملكي" }, "throne-of-love": { price: 10000, name: "عرش الحب" }, "sun-moon": { price: 10000, name: "الشمس والقمر" }, "nile-boat": { price: 10000, name: "مركب النيل" } }
 // 🎙 موجات الصوت حوالين الكرسي وانت بتتكلم — نفس اللي في src/shop2.js
 const WAVES = { gold: { price: 6000, days: 30, name: "هالة الدهب" }, nile: { price: 7000, days: 30, name: "موج النيل" }, stars: { price: 8000, days: 30, name: "نجوم الليل" }, lotus: { price: 9000, days: 30, name: "لوتس وردي" }, fire: { price: 12000, days: 30, name: "نار رع" } }
 // 🏛 خلفيات متحركة لحفلتك — نفس اللي في src/shop2.js
@@ -38,4 +40,4 @@ function partnerOf(tx, uid) {
   try { return tx.findRecordById("perks", uid).getString("partner") } catch (_) { return "" }
 }
 
-module.exports = { ENTRIES, WAVES, THEMES, KINDS, itemOffer, FRAMES, FRAME_NAMES, FRAME_DAYS, COLOR_PRICE, COLORS, BUBBLES, BUBBLE_NAMES, RINGS, RING_NAMES, DAY, BUBBLE_DAYS, PROPOSAL_MS, rec, partnerOf }
+module.exports = { ENTRIES, CGIFTS, WAVES, THEMES, KINDS, itemOffer, FRAMES, FRAME_NAMES, FRAME_DAYS, COLOR_PRICE, COLORS, BUBBLES, BUBBLE_NAMES, RINGS, RING_NAMES, DAY, BUBBLE_DAYS, PROPOSAL_MS, rec, partnerOf }

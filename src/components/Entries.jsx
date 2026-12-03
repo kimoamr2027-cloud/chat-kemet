@@ -14,7 +14,7 @@ const daysLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000))
 // الفيديو نفسه (ملء الشاشة): صورة العضو في الدايرة واسمه على اللوحة، كل واحد في وقته
 // 🎯 «path»: مكان الحاجة (x, y, عرض — نسبة من الفيديو) في كذا لحظة، وبين اللحظات بنحسبها —
 // ماشية على وقت الفيديو نفسه، فلو الكاميرا قرّبت أو بعدت الصورة والاسم بيمشوا معاها بالظبط
-function track(el, path, ms, fs) {
+export function track(el, path, ms, fs) {
   if (!el || !path) return
   const n = path.length - 1
   if (ms < path[0][0] || ms > path[n][0]) { el.style.opacity = '0'; return }

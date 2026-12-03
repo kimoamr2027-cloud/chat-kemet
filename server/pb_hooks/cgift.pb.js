@@ -1,0 +1,50 @@
+/// <reference path="../pb_data/types.d.ts" />
+// 💞 هدايا الكابلز: بتتبعت للي انت مرتبط بيه بس (خاتم)، والفيديو بيشتغل عند الاتنين بصورهم وأساميهم
+
+// ابعت هدية: { id }
+routerAdd("POST", "/api/kemet/cgift/send", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const g = require(`${__hooks}/gamelib.js`)
+  const P = require(`${__hooks}/perkslib.js`)
+  const me = e.auth
+  if (me.getBool("guest")) lib.forbid("سجّل حسابك الأول")
+  if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
+  const id = String((e.requestInfo().body || {}).id || "")
+  const gift = Object.prototype.hasOwnProperty.call(P.CGIFTS, id) ? P.CGIFTS[id] : null // السعر من السيرفر بس
+  if (!gift) lib.fail("الهدية دي مش موجودة")
+  const pid = P.partnerOf(e.app, me.id)
+  if (!pid) lib.fail("لازم تكون مرتبط بحد الأول 💍 — هدايا الكابلز بتتبعت للي انت مرتبط بيه")
+  let to
+  try { to = e.app.findRecordById("users", pid) } catch (_) { lib.fail("مش لاقيين اللي انت مرتبط بيه") }
+  const admin = lib.isAdmin(e.app, me.id)
+  let out = {}
+  e.app.runInTransaction((tx) => {
+    if (!admin) g.addCoins(tx, me.id, -gift.price, "cgift", "💞 هدية كابلز لـ " + to.getString("name") + ": " + gift.name)
+    const r = new Record(tx.findCollectionByNameOrId("cgifts"))
+    r.set("gift", id); r.set("from", me.id); r.set("fromName", me.getString("name").slice(0, 40))
+    r.set("to", to.id); r.set("toName", to.getString("name").slice(0, 40)); r.set("price", gift.price); r.set("seen", false)
+    tx.save(r)
+    out = { id: r.id, gift: id, to: to.id }
+  })
+  try {
+    const n = new Record(e.app.findCollectionByNameOrId("notifications"))
+    n.set("owner", to.id); n.set("type", "cgift"); n.set("from", me.id); n.set("fromName", me.getString("name"))
+    n.set("text", "«" + gift.name + "» 💞 — افتحها وشوفها بصوركم")
+    n.set("roomId", ""); n.set("roomName", ""); n.set("msgId", out.id); n.set("emoji", "💞"); n.set("read", false); n.set("at", new DateTime())
+    e.app.save(n)
+    require(`${__hooks}/pushlib.js`).send(e.app, to.id, { title: "💞 " + me.getString("name") + " بعتلك هدية", body: "«" + gift.name + "» — افتح كيمت وشوفها بصوركم", url: "#/me", tag: "cgift_" + out.id })
+  } catch (_) {}
+  return e.json(200, out)
+}, $apis.requireAuth("users"))
+
+// اتفرّجت عليها (علشان ماتشتغلش تاني لوحدها)
+routerAdd("POST", "/api/kemet/cgift/seen", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const id = String((e.requestInfo().body || {}).id || "")
+  let r
+  try { r = e.app.findRecordById("cgifts", id) } catch (_) { lib.fail("مش موجودة") }
+  if (r.getString("to") !== e.auth.id) lib.forbid("دي مش ليك")
+  r.set("seen", true)
+  e.app.save(r)
+  return e.json(200, { ok: true })
+}, $apis.requireAuth("users"))
