@@ -1,5 +1,5 @@
 // Service worker: بيخلي التطبيق يفتح بسرعة ويشتغل لو النت ضعيف
-const CACHE = 'kemet-v28' // v28: أيقونة جديدة (v27: بنمسح ملفات التصميم اللي اتخزنت غلط)
+const CACHE = 'kemet-v29' // v29: الصور ماتتخزنش لو جات صفحة HTML بدلها (v28: أيقونة جديدة (v27: بنمسح ملفات التصميم اللي اتخزنت غلط)
 const FONTS = 'kemet-fonts-v1'
 
 // الصفحة الرئيسية بتتخزن مع ملفاتها (CSS و JS) مع بعض: مانبدّلش النسخة المتخزنة غير لما ملفاتها كلها تكون اتخزنت
@@ -43,7 +43,7 @@ function clean(res) {
 function okAsset(req, res) {
   if (!res || !res.ok) return false
   const type = (res.headers.get('content-type') || '').toLowerCase()
-  if (type.includes('text/html')) return !/\/assets\//.test(new URL(req.url).pathname)
+  if (type.includes('text/html')) return !/\/assets\/|\.(webp|png|jpe?g|gif|svg)$/.test(new URL(req.url).pathname)
   return true
 }
 

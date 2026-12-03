@@ -78,6 +78,17 @@ function Dice({ room, mine, reload, showToast }) {
 
 // أماكن اللمبات في صورة العجلة (١٢٦٤×٨٤٨)
 const W3_BULBS = [[447, 85], [805, 90], [296, 150], [960, 157], [180, 253], [1081, 262], [133, 383], [1138, 388], [174, 515], [1124, 512], [295, 632], [1038, 622], [475, 708], [683, 733], [883, 702]]
+// شريحة من الدايرة (الزاوية من فوق ومع عقارب الساعة زي conic-gradient)
+function w3Wedge(a0, a1, r = 438) {
+  const p = (d) => `${(r * Math.sin((d * Math.PI) / 180)).toFixed(1)} ${(-r * Math.cos((d * Math.PI) / 180)).toFixed(1)}`
+  return `M0 0 L${p(a0)} A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${p(a1)} Z`
+}
+// صورة العجلة: webp، ولو الموبايل مابيعرفش يفتحها نجرّب png، ولو برضه لأ تختفي (والرسمة اللي تحتها تبان)
+function W3Img({ cls, name }) {
+  const [k, setK] = useState(0)
+  if (k > 1) return null
+  return <img className={cls} src={`${import.meta.env.BASE_URL}games/art/${name}.${k ? 'png' : 'webp'}?v=3`} alt="" aria-hidden="true" onError={() => setK((x) => x + 1)} />
+}
 function Wheel({ room, mine, reload, showToast }) {
   const labels = mine?.wheel || ['حظ أوفر', 'نص', 'رجّعت', '×١٫٥', '×٢', '×٣', 'كنز الفرعون ×١٠']
   const [rot, setRot] = useState(0)
@@ -99,19 +110,39 @@ function Wheel({ room, mine, reload, showToast }) {
   return (
     <div className="mg-game">
       {/* 🎡 العجلة الدهب 3D: الإطار واللمبات والسهم والعنخ صور ثابتة، والوش الملون بيلف من تحتهم */}
+      {/* 🎡 العجلة الدهب 3D: الوش الملون مرسوم SVG (بيشتغل على كل الموبايلات حتى الآيفون القديم)،
+          والإطار والعنخ صور فوقه. لو الصور ماحمّلتش، فيه إطار دهب مرسوم تحتها فالعجلة عمرها ما تبان ناقصة */}
       <div className="mg-w3">
-        <div className="mg-w3-face">
-          <div className="mg-w3-disc" style={{ background: `repeating-conic-gradient(rgba(240,205,120,.95) 0 .9deg, transparent .9deg ${seg}deg), conic-gradient(${grad})`, transform: `rotate(${rot}deg)` }}>
-            {labels.map((l, i) => {
-              const a = ((i * seg + seg / 2) * Math.PI) / 180
-              // الكلام بيلف عكس العجلة علشان يفضل معدول زي الصورة
-              return <span key={l} className={i === n - 1 ? 'dark' : ''} style={{ left: `${50 + 36 * Math.sin(a)}%`, top: `${50 - 36 * Math.cos(a)}%`, transform: `translate(-50%, -50%) rotate(${-rot}deg)` }}>{l}</span>
-            })}
-          </div>
-        </div>
-        <img className="mg-w3-frame" src={`${import.meta.env.BASE_URL}games/art/wheel-frame.webp`} alt="" />
+        <svg className="mg-w3-svg" viewBox="0 0 1264 848" aria-hidden="true">
+          <defs>
+            <radialGradient id="w3sh"><stop offset="70%" stopColor="#000" stopOpacity="0" /><stop offset="100%" stopColor="#000" stopOpacity=".45" /></radialGradient>
+            <linearGradient id="w3gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fbe3a0" /><stop offset=".5" stopColor="#c9952e" /><stop offset="1" stopColor="#7a5414" /></linearGradient>
+          </defs>
+          <ellipse cx="635" cy="397" rx="470" ry="300" fill="url(#w3gold)" />
+          <g transform="translate(635 397) scale(1 .612)">
+            <g className="mg-w3-rot" style={{ transform: `rotate(${rot}deg)` }}>
+              {labels.map((_, i) => <path key={i} d={w3Wedge(i * seg, (i + 1) * seg)} fill={colors[i % colors.length]} stroke="#f0cd78" strokeWidth="7" />)}
+              {labels.map((l, i) => {
+                const a = ((i * seg + seg / 2) * Math.PI) / 180
+                const w = l.split(' ')
+                const lines = w.length > 2 ? [w.slice(0, 2).join(' '), w.slice(2).join(' ')] : w.length === 2 && l.length > 8 ? w : [l]
+                // الكلام بيلف عكس العجلة علشان يفضل معدول
+                return (
+                  <g key={l} className="mg-w3-rot" style={{ transform: `translate(${300 * Math.sin(a)}px, ${-300 * Math.cos(a)}px) rotate(${-rot}deg) scale(1, 1.35)` }}>
+                    <text className={`mg-w3-lbl ${i === n - 1 ? 'dark' : ''}`} textAnchor="middle" y={(1 - lines.length) * 24 + 16}>
+                      {lines.map((t, k) => <tspan key={k} x="0" dy={k ? 48 : 0}>{t}</tspan>)}
+                    </text>
+                  </g>
+                )
+              })}
+            </g>
+            <circle r="438" fill="url(#w3sh)" />
+          </g>
+          <circle cx="634" cy="387" r="62" fill="url(#w3gold)" />
+        </svg>
+        <W3Img cls="mg-w3-frame" name="wheel-frame" />
         {W3_BULBS.map(([x, y], i) => <i key={i} className="mg-w3-bulb" style={{ left: `${(x / 12.64).toFixed(2)}%`, top: `${(y / 8.48).toFixed(2)}%`, animationDelay: `${(i % 2) * 0.5}s` }} aria-hidden="true" />)}
-        <img className="mg-w3-hub" src={`${import.meta.env.BASE_URL}games/art/wheel-hub.webp`} alt="" />
+        <W3Img cls="mg-w3-hub" name="wheel-hub" />
       </div>
       {res && <p className={`mg-res ${res.win > (mine?.wheelCost || 50) ? 'win' : res.win ? '' : 'lose'}`}><E3 t={res.win ? `🎉 ${labels[res.slot]} — خدت ${ar(res.win)} 🪙` : 'حظ أوفر المرة الجاية'} /></p>}
       <button type="button" className="btn-primary lk-go" disabled={busy} onClick={spin}>{<E3 t={busy ? 'بتلف...' : `🎡 لِف — ${ar(mine?.wheelCost || 50)} 🪙`} />}</button>
