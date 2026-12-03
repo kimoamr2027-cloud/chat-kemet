@@ -1,0 +1,335 @@
+// 🍀 مركز النشاط: ألعاب الحظ الجديدة. النتيجة بتيجي من السيرفر، والتطبيق بيحرّكها بس
+// المكسب «كوينز حظ» مقفولة: بتتصرف في الألعاب والهدايا بس
+import { useEffect, useRef, useState } from 'react'
+import { pb } from '../pb/client.js'
+import { ar } from '../utils.js'
+
+const err = (e) => e?.response?.message || 'حصلت مشكلة، جرب تاني'
+const BETS = [10, 50, 100, 200, 500]
+
+export const LUCK_GAMES = [
+  { k: 'chariot', e: '🏇', name: 'سباق العربات', c: '#e0a030' },
+  { k: 'number', e: '7️⃣', name: 'رقم الحظ', c: '#d8505a' },
+  { k: 'horus', e: '🦅', name: 'حورس ولا أنوبيس', c: '#3c8fe0' },
+  { k: 'lion', e: '🦁', name: 'عجلة الأسد', c: '#f08a24' },
+  { k: 'roulette', e: '🎯', name: 'روليت كيمت', c: '#2fa86a' },
+  { k: 'slots', e: '🎰', name: 'سلوت الكنوز', c: '#a04ce0' },
+  { k: 'fish', e: '🐟', name: 'صيد النيل', c: '#18a0b8' },
+]
+
+export function useLuck() {
+  const [m, setM] = useState(null)
+  const load = () => pb.send('/api/kemet/luck/me', { requestKey: null }).then(setM).catch(() => {})
+  useEffect(() => { load() }, [])
+  return [m, load]
+}
+const playLuck = (game, bet, pick, room) => pb.send('/api/kemet/luck/play', { method: 'POST', body: { game, bet, pick, room }, requestKey: null })
+
+function Bets({ bet, setBet, off }) {
+  return (
+    <div className="mg-bets">
+      {BETS.map((b) => <button key={b} type="button" disabled={off} className={bet === b ? 'on' : ''} onClick={() => setBet(b)}>{ar(b)} 🪙</button>)}
+    </div>
+  )
+}
+function Result({ res }) {
+  if (!res) return null
+  return <p className={`mg-res ${res.win > 0 ? 'win' : 'lose'}`}>{res.win > 0 ? `🎉 كسبت ${ar(res.win)} 🍀` : res.msg || 'حظ أوفر المرة الجاية'}</p>
+}
+// كل لعبة: بتبعت الرهان، وبتستنى الحركة تخلص قبل ما تظهر النتيجة
+function useRound({ game, room, reload, showToast, ms }) {
+  const [bet, setBet] = useState(50)
+  const [busy, setBusy] = useState(false)
+  const [out, setOut] = useState(null) // نتيجة السيرفر (الحركة بتبدأ عليها)
+  const [res, setRes] = useState(null) // النتيجة اللي بتظهر بعد الحركة
+  const go = async (pick) => {
+    if (busy) return
+    setBusy(true); setRes(null)
+    try {
+      const r = await playLuck(game, bet, pick, room)
+      setOut({ ...r, pick, k: Date.now() })
+      setTimeout(() => { setRes(r); setBusy(false); reload() }, ms)
+    } catch (e) { setBusy(false); showToast(err(e)) }
+  }
+  return { bet, setBet, busy, out, res, go }
+}
+
+// 🏇 سباق العربات
+const CH_COL = ['#e0a030', '#d8505a', '#3c8fe0', '#2fa86a', '#a04ce0']
+function Chariot(p) {
+  const R = useRound({ ...p, game: 'chariot', ms: 3400 })
+  const [pick, setPick] = useState(1)
+  const order = R.out?.r?.order
+  // العربيات بترجع لخط البداية، وبعدها بلحظة السباق يبدأ
+  const [run, setRun] = useState(0)
+  useEffect(() => {
+    if (!R.out) return
+    setRun(0)
+    const t = setTimeout(() => setRun(R.out.k), 60)
+    return () => clearTimeout(t)
+  }, [R.out?.k]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="mg-game">
+      <div className="lk-track">
+        {[1, 2, 3, 4, 5].map((n) => {
+          const rank = order ? order.indexOf(n) : -1
+          const style = order && run === R.out.k ? { right: `calc(${86 - rank * 11}% - 10px)`, transitionDuration: `${3 + rank * 0.12}s`, transitionTimingFunction: ['cubic-bezier(.6,0,.4,1)', 'cubic-bezier(.2,.6,.6,1)', 'cubic-bezier(.5,.2,.7,.9)', 'cubic-bezier(.1,.8,.6,1)', 'linear'][(n + rank) % 5] } : { transitionDuration: '0s' }
+          return (
+            <button key={n} type="button" className={`lk-lane ${pick === n ? 'on' : ''}`} style={{ '--c': CH_COL[n - 1] }} disabled={R.busy} onClick={() => setPick(n)}>
+              <span className="lk-num">{ar(n)}</span>
+               <span className="lk-car" style={style}>🏇</span>
+              {R.res && rank === 0 && <span className="lk-flag">🏆</span>}
+            </button>
+          )
+        })}
+        <i className="lk-finish" />
+      </div>
+      <p className="mg-lbl">اختار عربيتك ({ar(pick)}) — لو كسبت تاخد ×٤٫٥</p>
+      <Result res={R.res} />
+      <Bets bet={R.bet} setBet={R.setBet} off={R.busy} />
+      <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go(pick)}>{R.busy ? '🏁 السباق شغّال...' : `🏁 ابدأ السباق بـ ${ar(R.bet)} 🪙`}</button>
+    </div>
+  )
+}
+
+// 🔢 رقم الحظ: ٣ عجلات أرقام
+function Reel({ v, spin, delay, sym }) {
+  const items = sym || ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+  return (
+    <div className="lk-reel">
+      <div className={`lk-strip ${spin ? 'spin' : ''}`} style={{ animationDelay: `${delay}s` }}>
+        {spin ? items.concat(items).map((x, i) => <span key={i}>{x}</span>) : <span>{v == null ? '?' : items[v]}</span>}
+      </div>
+    </div>
+  )
+}
+function useReels(R, n, ms) {
+  const [spin, setSpin] = useState(false)
+  const [shown, setShown] = useState(null)
+  const [stop, setStop] = useState(n)
+  useEffect(() => {
+    if (!R.out) return
+    setSpin(true); setStop(0); setShown(null)
+    const ts = Array.from({ length: n }, (_, i) => setTimeout(() => setStop(i + 1), ms - (n - 1 - i) * 400))
+    return () => ts.forEach(clearTimeout)
+  }, [R.out?.k]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (stop >= n) setSpin(false) }, [stop, n])
+  return (i) => spin && stop <= i
+}
+function NumberGame(p) {
+  const R = useRound({ ...p, game: 'number', ms: 2200 })
+  const spinning = useReels(R, 3, 2200)
+  const d = R.out?.r?.d
+  return (
+    <div className="mg-game">
+      <div className="lk-machine">
+        {[0, 1, 2].map((i) => <Reel key={i} v={d?.[i]} spin={spinning(i)} delay={i * 0.05} />)}
+      </div>
+      <p className="mg-lbl">٣ زي بعض = ×٥٠ · ٧٧٧ = ×١٠٠ · اتنين زي بعض = ×١٫٣</p>
+      <Result res={R.res} />
+      <Bets bet={R.bet} setBet={R.setBet} off={R.busy} />
+      <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go('')}>{R.busy ? '...' : `🎰 لف بـ ${ar(R.bet)} 🪙`}</button>
+    </div>
+  )
+}
+
+// 🎰 سلوت الكنوز
+const SYM = ['🪲', '☥', '👁️', '🔺', '🐈', '🏺', '👑']
+function Slots(p) {
+  const R = useRound({ ...p, game: 'slots', ms: 2200 })
+  const spinning = useReels(R, 3, 2200)
+  const s = R.out?.r?.s
+  return (
+    <div className="mg-game">
+      <div className="lk-machine gold">
+        {[0, 1, 2].map((i) => <Reel key={i} v={s?.[i]} spin={spinning(i)} delay={i * 0.05} sym={SYM} />)}
+      </div>
+      <div className="lk-pay">
+        {SYM.map((x, i) => <span key={i}>{x}{x}{x} ×{ar([5, 10, 15, 25, 50, 120, 400][i])}</span>)}
+      </div>
+      <p className="mg-lbl">ولو اتنين جنب بعض زي بعض بترجعلك فلوسك أو أكتر</p>
+      <Result res={R.res} />
+      <Bets bet={R.bet} setBet={R.setBet} off={R.busy} />
+      <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go('')}>{R.busy ? '...' : `🎰 لف بـ ${ar(R.bet)} 🪙`}</button>
+    </div>
+  )
+}
+
+// 🦅 حورس ولا أنوبيس: ورقتين، الأعلى يكسب
+const FACE = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
+function Horus(p) {
+  const R = useRound({ ...p, game: 'horus', ms: 1500 })
+  const r = R.out?.r
+  const open = !!R.res
+  const card = (side, v) => (
+    <div className={`lk-card ${open ? 'open' : ''} ${open && r && ((side === 'h' && r.h > r.a) || (side === 'a' && r.a > r.h)) ? 'won' : ''}`}>
+      <div className="lk-card-in"><span className="back">{side === 'h' ? '🦅' : '🐺'}</span><span className="front">{FACE[v] || ''}</span></div>
+    </div>
+  )
+  return (
+    <div className="mg-game">
+      <div className="lk-duel">
+        <div><b>🦅 حورس</b>{card('h', r?.h)}</div>
+        <span className="lk-vs">ضد</span>
+        <div><b>🐺 أنوبيس</b>{card('a', r?.a)}</div>
+      </div>
+      <Result res={R.res} />
+      <Bets bet={R.bet} setBet={R.setBet} off={R.busy} />
+      <div className="lk-picks">
+        <button type="button" disabled={R.busy} onClick={() => R.go('h')}>🦅 حورس<small>×٢</small></button>
+        <button type="button" disabled={R.busy} onClick={() => R.go('t')}>🤝 تعادل<small>×١١</small></button>
+        <button type="button" disabled={R.busy} onClick={() => R.go('a')}>🐺 أنوبيس<small>×٢</small></button>
+      </div>
+      <small className="mg-note">لو الورقتين زي بعض واخترت حورس أو أنوبيس، بيرجعلك نص رهانك.</small>
+    </div>
+  )
+}
+
+// 🦁 عجلة الأسد: ٨ أكلات حوالين الأسد
+const FOOD = ['🌽', '🍅', '🥕', '🍆', '🐟', '🥩', '🍗', '🍯']
+function Lion(p) {
+  const R = useRound({ ...p, game: 'lion', ms: 2600 })
+  const [pick, setPick] = useState(0)
+  const [hl, setHl] = useState(-1)
+  const X = p.mine?.lion || [5, 5, 5, 5, 10, 15, 25, 45]
+  useEffect(() => {
+    if (!R.out) return
+    const end = R.out.r.slot
+    const steps = 24 + (end < 0 ? 4 : end)
+    let i = 0
+    let t
+    const step = () => {
+      setHl(i % 8)
+      i++
+      if (i > steps) { setHl(end); return }
+      t = setTimeout(step, 40 + (i / steps) ** 3 * 260)
+    }
+    step()
+    return () => clearTimeout(t)
+  }, [R.out?.k]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="mg-game">
+      <div className="lk-lion">
+        {FOOD.map((f, i) => {
+          const a = (i / 8) * Math.PI * 2 - Math.PI / 2
+          return (
+            <button key={i} type="button" disabled={R.busy} className={`lk-food ${pick === i ? 'on' : ''} ${hl === i ? 'hl' : ''}`} style={{ left: `${50 + Math.cos(a) * 38}%`, top: `${50 + Math.sin(a) * 38}%` }} onClick={() => setPick(i)}>
+              <span>{f}</span><small>×{ar(X[i])}</small>
+            </button>
+          )
+        })}
+        <span className={`lk-lion-c ${R.res && R.out?.r?.slot < 0 ? 'roar' : ''}`}>🦁</span>
+      </div>
+      {R.res && R.out?.r?.slot < 0 ? <p className="mg-res lose">🦁 الأسد زأر وأكل كل حاجة!</p> : <Result res={R.res} />}
+      <Bets bet={R.bet} setBet={R.setBet} off={R.busy} />
+      <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go(pick)}>{R.busy ? '...' : `🦁 راهن على ${FOOD[pick]} بـ ${ar(R.bet)} 🪙`}</button>
+    </div>
+  )
+}
+
+// 🎯 روليت كيمت
+const REDS = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]
+const ORDER = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26]
+const colOf = (n) => (n === 0 ? 'g' : REDS.includes(n) ? 'r' : 'b')
+function Roulette(p) {
+  const R = useRound({ ...p, game: 'roulette', ms: 3200 })
+  const [pick, setPick] = useState('red')
+  const [rot, setRot] = useState(0)
+  const base = useRef(0)
+  useEffect(() => {
+    if (!R.out) return
+    const i = ORDER.indexOf(R.out.r.n)
+    base.current += 360 * 5 + ((360 - (i * 360) / 37 - (base.current % 360)) + 360) % 360
+    setRot(base.current)
+  }, [R.out?.k])
+  const seg = 360 / 37
+  const grad = `conic-gradient(${ORDER.map((n, i) => `${n === 0 ? '#1c9a5a' : REDS.includes(n) ? '#c8323c' : '#1a1a22'} ${i * seg - seg / 2}deg ${i * seg + seg / 2}deg`).join(',')})`
+  const n = R.res ? R.out.r.n : null
+  const label = { red: '🔴 أحمر ×٢', black: '⚫ أسود ×٢', odd: 'فردي ×٢', even: 'زوجي ×٢' }
+  return (
+    <div className="mg-game">
+      <div className="lk-rl">
+        <i className="lk-rl-ptr" />
+        <div className="lk-rl-wheel" style={{ background: `${grad.replace('conic-gradient(', 'conic-gradient(from 0deg,')}`, transform: `rotate(${rot}deg)` }}>
+          {ORDER.map((x, i) => <span key={x} style={{ transform: `rotate(${i * seg}deg)` }}>{x}</span>)}
+        </div>
+        <b className={`lk-rl-n ${n != null ? colOf(n) : ''}`}>{n != null ? n : '🎯'}</b>
+      </div>
+      <Result res={R.res} />
+      <div className="lk-rbets">
+        {Object.keys(label).map((k) => <button key={k} type="button" disabled={R.busy} className={pick === k ? 'on' : ''} onClick={() => setPick(k)}>{label[k]}</button>)}
+      </div>
+      <div className="lk-rgrid">
+        {Array.from({ length: 37 }, (_, i) => <button key={i} type="button" disabled={R.busy} className={`${colOf(i)} ${pick === `n${i}` ? 'on' : ''}`} onClick={() => setPick(`n${i}`)}>{i}</button>)}
+      </div>
+      <p className="mg-lbl">رقم واحد بالظبط = ×٣٦</p>
+      <Bets bet={R.bet} setBet={R.setBet} off={R.busy} />
+      <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go(pick)}>{R.busy ? '...' : `🎯 لف على ${pick.startsWith('n') ? pick.slice(1) : label[pick]} بـ ${ar(R.bet)} 🪙`}</button>
+    </div>
+  )
+}
+
+// 🐟 صيد النيل: السمك بيعوم، دوس على سمكة ترمي الشبكة
+const FISH = [
+  { k: 's', e: '🐟', x: 2, d: 7 }, { k: 'm', e: '🐠', x: 5, d: 8 }, { k: 'l', e: '🐡', x: 10, d: 9 },
+  { k: 'c', e: '🐊', x: 30, d: 11 }, { k: 'g', e: '🐟', x: 100, d: 6, gold: true },
+]
+let fid = 0
+function Fish(p) {
+  const [bet, setBet] = useState(10)
+  const [fish, setFish] = useState([])
+  const [pops, setPops] = useState([])
+  const [busy, setBusy] = useState(false)
+  const [res, setRes] = useState(null)
+  useEffect(() => {
+    const spawn = () => {
+      const w = [40, 25, 18, 10, 3]
+      let r = Math.random() * 96, i = 0
+      while (r >= w[i]) { r -= w[i]; i++ }
+      const f = { ...FISH[i], id: ++fid, y: 8 + Math.random() * 74, rtl: Math.random() < 0.5 }
+      setFish((a) => a.concat(f).slice(-9))
+      setTimeout(() => setFish((a) => a.filter((x) => x.id !== f.id)), f.d * 1000)
+    }
+    for (let i = 0; i < 4; i++) setTimeout(spawn, i * 500)
+    const t = setInterval(spawn, 1300)
+    return () => clearInterval(t)
+  }, [])
+  const shoot = async (f, ev) => {
+    if (busy) return
+    const box = ev.currentTarget.parentElement.getBoundingClientRect()
+    const x = ((ev.clientX - box.left) / box.width) * 100, y = ((ev.clientY - box.top) / box.height) * 100
+    setBusy(true)
+    const pid = ++fid
+    setPops((a) => a.concat({ id: pid, x, y, t: '🕸️' }))
+    try {
+      const r = await playLuck('fish', bet, f.k, p.room)
+      setPops((a) => a.map((q) => (q.id === pid ? { ...q, t: r.win ? `+${ar(r.win)}` : '💨', win: !!r.win } : q)))
+      if (r.win) setFish((a) => a.filter((q) => q.id !== f.id))
+      setRes(r.win ? { win: r.win } : { win: 0, msg: 'السمكة هربت 💨' })
+      p.reload()
+    } catch (e) { p.showToast(err(e)) }
+    setTimeout(() => setPops((a) => a.filter((q) => q.id !== pid)), 1100)
+    setBusy(false)
+  }
+  return (
+    <div className="mg-game">
+      <div className="lk-nile">
+        {fish.map((f) => (
+          <button key={f.id} type="button" className={`lk-fish ${f.rtl ? 'rtl' : ''} ${f.gold ? 'gold' : ''}`} style={{ top: `${f.y}%`, animationDuration: `${f.d}s` }} onPointerDown={(ev) => shoot(f, ev)}>
+            <span>{f.e}</span><small>×{ar(f.x)}</small>
+          </button>
+        ))}
+        {pops.map((q) => <span key={q.id} className={`lk-pop ${q.win ? 'win' : ''}`} style={{ left: `${q.x}%`, top: `${q.y}%` }}>{q.t}</span>)}
+      </div>
+      <Result res={res} />
+      <Bets bet={bet} setBet={setBet} />
+      <small className="mg-note">كل شبكة بـ {ar(bet)} 🪙. السمكة الكبيرة مضاعفها أعلى بس أصعب تتصاد: 🐟×٢ · 🐠×٥ · 🐡×١٠ · 🐊×٣٠ · السمكة الدهب ×١٠٠</small>
+    </div>
+  )
+}
+
+const VIEWS = { chariot: Chariot, number: NumberGame, horus: Horus, lion: Lion, roulette: Roulette, slots: Slots, fish: Fish }
+export function LuckGame({ k, ...p }) {
+  const V = VIEWS[k]
+  return V ? <V {...p} /> : null
+}

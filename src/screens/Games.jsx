@@ -184,6 +184,7 @@ export default function Games() {
           <button type="button" className="g-card g-c7" onClick={() => { setSolo('hot'); setSheet('local') }}><span className="g-emo"><GoldIcon name="members" size={44} /></span><b>على موبايل واحد</b></button>
         </div>}
         <div className="g-cards g-luck">
+          <button type="button" className="g-card g-c9" onClick={() => setLuck('hub')}><span className="g-emo">🕹</span><b>مركز النشاط</b></button>
           <button type="button" className="g-card g-c11" onClick={() => setLuck('chest')}><span className="g-emo">🎁</span><b>الصندوق</b></button>
           <button type="button" className="g-card g-c8" onClick={() => setLuck('dice')}><span className="g-emo">🎲</span><b>الزهر</b></button>
           <button type="button" className="g-card g-c9" onClick={() => setLuck('wheel')}><span className="g-emo">🎡</span><b>عجلة الحظ</b></button>

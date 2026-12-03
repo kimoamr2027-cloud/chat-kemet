@@ -8,7 +8,7 @@ export { WELCOME, FEES, DAILY, FREE_WIN, QUIZ_COINS, dayNum, GAME_AR, potOf, nee
 export const dailyState = (w) => dailyOf(w, pb.authStore.record?.created)
 
 const stamp = (s) => { const d = toDate(s); return d ? { toMillis: () => d.getTime(), toDate: () => d } : null }
-const toWallet = (r) => ({ coins: r.coins, day: r.day, streak: r.streak })
+const toWallet = (r) => ({ coins: r.coins, day: r.day, streak: r.streak, lucky: r.lucky || 0 })
 
 // المحفظة (ولو مش موجودة السيرفر بيعملها بهدية البداية)
 export function useWallet(uid) {

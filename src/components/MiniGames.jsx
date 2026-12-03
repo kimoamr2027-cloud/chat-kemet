@@ -4,6 +4,8 @@ import { pb, live } from '../pb/client.js'
 import { Sheet } from './ui.jsx'
 import { GoldIcon } from './SkinArt.jsx'
 import { ar } from '../utils.js'
+import { isPlay } from '../browser.js'
+import { LUCK_GAMES, LuckGame, useLuck } from './LuckGames.jsx'
 
 const post = (p, body) => pb.send(`/api/kemet/mini/${p}`, { method: 'POST', body, requestKey: null })
 const HANDS = { rock: '✊', paper: '✋', scissors: '✌️' }
@@ -180,28 +182,59 @@ function Chest({ showToast }) {
   )
 }
 
-export function MiniGamesSheet({ room = '', me, onClose, showToast, start = 'chest' }) {
+const OLD_GAMES = [
+  { k: 'chest', e: '🎁', name: 'صندوق محظوظ', c: '#c8902a' },
+  { k: 'dice', e: '🎲', name: 'الزهر', c: '#b8862a' },
+  { k: 'wheel', e: '🎡', name: 'عجلة الحظ', c: '#c05a8a' },
+  { k: 'mora', e: '✊', name: 'حجر ورقة مقص', c: '#5a7ad0' },
+]
+// 🕹 مركز النشاط: شبكة الألعاب، ودوسة على أي لعبة تفتحها
+export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '' }) {
   const [tab, setTab] = useState(start)
   const [mine, reload] = useMine()
+  const [luck, reloadLuck] = useLuck()
+  const play = isPlay()
+  const games = play ? OLD_GAMES : OLD_GAMES.concat(LUCK_GAMES)
+  const cur = games.find((g) => g.k === tab)
+  const isLuck = LUCK_GAMES.some((g) => g.k === tab)
   const left = mine ? Math.max(0, mine.maxLoss + Math.min(0, mine.net)) : null
+  const both = () => { reload(); reloadLuck() }
   return (
     <Sheet onClose={onClose} className="mg-sheet">
       <span className="grabber" aria-hidden="true" />
-      <h2 className="sheet-title"><GoldIcon name="games" size={28} /> ألعاب كيمت</h2>
-      <div className="mg-tabs">
-        {[['chest', '🎁 الصندوق'], ['dice', '🎲 الزهر'], ['wheel', '🎡 العجلة'], ['mora', '✊ حجر ورقة']].map(([k, l]) => (
-          <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
-        ))}
-      </div>
-      {tab === 'chest' && <Chest showToast={showToast} />}
-      {tab === 'dice' && <Dice room={room} mine={mine} reload={reload} showToast={showToast} />}
-      {tab === 'wheel' && <Wheel room={room} mine={mine} reload={reload} showToast={showToast} />}
-      {tab === 'mora' && <Mora room={room} me={me} mine={mine} reload={reload} showToast={showToast} />}
-      {mine && <small className="mg-limit">🛡 النهارده: لعبت {ar(mine.plays)} من {ar(mine.maxPlays)} · تقدر تخسر لسه {ar(left)} 🪙 بالكتير</small>}
+      {!cur ? (
+        <>
+          <h2 className="sheet-title">🕹 مركز النشاط</h2>
+          {!play && luck && <p className="lk-bal">رصيدك: {ar(luck.coins)} 🪙 · كوينز الحظ: {ar(luck.lucky)} 🍀</p>}
+          <div className="lk-grid">
+            {games.map((g) => (
+              <button key={g.k} type="button" className="lk-tile" style={{ '--c': g.c }} onClick={() => setTab(g.k)}>
+                <span className="lk-ic">{g.e}</span><b>{g.name}</b>
+              </button>
+            ))}
+          </div>
+          {!play && <small className="mg-note">🍀 اللي بتكسبه من ألعاب الحظ «كوينز حظ»: بتتصرف في الألعاب والهدايا بس، وبتتصرف قبل الكوينز العادية.</small>}
+        </>
+      ) : (
+        <>
+          <h2 className="sheet-title lk-head">
+            <button type="button" className="lk-back" onClick={() => { setTab(''); both() }} aria-label="رجوع">→</button>
+            {cur.e} {cur.name}
+          </h2>
+          {isLuck && luck && <p className="lk-bal">🪙 {ar(luck.coins)} · 🍀 {ar(luck.lucky)}</p>}
+          {tab === 'chest' && <Chest showToast={showToast} />}
+          {tab === 'dice' && <Dice room={room} mine={mine} reload={both} showToast={showToast} />}
+          {tab === 'wheel' && <Wheel room={room} mine={mine} reload={both} showToast={showToast} />}
+          {tab === 'mora' && <Mora room={room} me={me} mine={mine} reload={both} showToast={showToast} />}
+          {isLuck && <LuckGame k={tab} room={room} mine={luck} reload={both} showToast={showToast} />}
+          {mine && tab !== 'chest' && <small className="mg-limit">🛡 النهارده: تقدر تخسر لسه {ar(left)} 🪙 بالكتير{isLuck && luck ? ` · لعبت ${ar(luck.plays)} من ${ar(luck.maxPlays)}` : ` · لعبت ${ar(mine.plays)} من ${ar(mine.maxPlays)}`}</small>}
+        </>
+      )}
     </Sheet>
   )
 }
 
+const LUCK_NAMES = { lgift: '🍀 الهدية المحظوظة', ...Object.fromEntries(LUCK_GAMES.map((g) => [g.k, `${g.e} ${g.name}`])) }
 // اللي بيكسب في الغرفة بيظهر للكل
 export function useRoomWins(room, onWin) {
   useEffect(() => {
@@ -209,8 +242,11 @@ export function useRoomWins(room, onWin) {
     return live('miniplays', '*', (ev) => {
       const r = ev.record
       if (ev.action !== 'create' || r.room !== room || r.win <= r.bet) return
-      const g = r.game === 'dice' ? '🎲 الزهر' : r.game === 'wheel' ? '🎡 عجلة الحظ' : '✊ حجر ورقة مقص'
-      onWin(`🎉 ${r.name} كسب ${ar(r.win)} 🪙 في ${g}`)
+      const lk = LUCK_NAMES[r.game]
+      // ألعاب الحظ: بيظهر بس المكسب الكبير (×٥ وأكتر) علشان الشات مايتملاش
+      if (lk && (r.game === 'lgift' ? r.detail?.x < 5 : r.win < r.bet * 5)) return
+      const g = lk || (r.game === 'dice' ? '🎲 الزهر' : r.game === 'wheel' ? '🎡 عجلة الحظ' : '✊ حجر ورقة مقص')
+      onWin(`🎉 ${r.name} كسب ${ar(r.win)} ${lk ? "🍀" : "🪙"} في ${g}`)
     })
   }, [room]) // eslint-disable-line react-hooks/exhaustive-deps
 }

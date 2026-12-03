@@ -21,7 +21,7 @@ function dayStart() { return require(`${__hooks}/partylib.js`).dayStart() }
 function today(app, uid) {
   const rows = arrayOf(new DynamicModel({ net: 0, n: 0 }))
   const t = new Date(dayStart()).toISOString().replace("T", " ")
-  app.db().newQuery("SELECT COALESCE(SUM(win - bet), 0) AS net, COUNT(*) AS n FROM miniplays WHERE uid = {:u} AND created >= {:t}").bind({ u: uid, t }).all(rows)
+  app.db().newQuery("SELECT COALESCE(SUM(win - bet), 0) AS net, COUNT(*) AS n FROM miniplays WHERE uid = {:u} AND created >= {:t} AND game != 'lgift'").bind({ u: uid, t }).all(rows)
   return { net: rows[0].net, n: rows[0].n }
 }
 function check(app, uid, bet) {
