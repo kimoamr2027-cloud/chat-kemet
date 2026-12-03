@@ -1,5 +1,5 @@
 // 🎬 الدخلات: المتجر، والحقيبة، والفيديو اللي بيشتغل لما العضو يدخل (واسمه على اللوحة في الآخر)
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth.jsx'
 import { ENTRIES, entryInfo } from '../entries.js'
 import { usePerks, myEntries, entryOf, buyEntry, wearEntry } from '../perks.js'
@@ -18,6 +18,14 @@ export function EntryVideo({ id, uid, name, avatar, onDone }) {
   const src = avatar || u?.avatar
   const [bg, fg] = tint(colorIndex(uid || ''))
   const [face, setFace] = useState(false)
+  // 🔊 الدخلة بصوتها — ولو المتصفح منع الصوت (مفيش لمسة قبلها) بتشتغل من غير صوت بدل ما تقف
+  const vid = useRef(null)
+  useEffect(() => {
+    const v = vid.current
+    if (!v) return
+    v.muted = false; v.volume = 0.9
+    v.play().catch(() => { v.muted = true; v.play().catch(() => onDone?.()) })
+  }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
   const [plate, setPlate] = useState(false)
   const [start, setStart] = useState(0)
   useEffect(() => {
@@ -37,7 +45,7 @@ export function EntryVideo({ id, uid, name, avatar, onDone }) {
   return (
     <div className="ent-fx" aria-hidden="true">
       <div className="ent-box">
-        <video src={e.video} autoPlay muted playsInline preload="auto" onPlaying={() => setStart((x) => x || Date.now())} onEnded={() => onDone?.()} onError={() => onDone?.()} />
+        <video ref={vid} src={e.video} playsInline preload="auto" onPlaying={() => setStart((x) => x || Date.now())} onEnded={() => onDone?.()} onError={() => onDone?.()} />
         {e.face && (
           <span className={`ent-face ${face ? 'on' : ''}`} style={{ left: `${e.face.x}%`, top: `${e.face.y}%`, width: `${e.face.w}%`, background: src ? undefined : bg, color: fg }}>
             {src ? <img src={src} alt="" /> : String(name || '؟').charAt(0)}
