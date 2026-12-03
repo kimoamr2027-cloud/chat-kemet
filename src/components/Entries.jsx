@@ -1,0 +1,94 @@
+// 🎬 الدخلات: المتجر، والحقيبة، والفيديو اللي بيشتغل لما العضو يدخل (واسمه على اللوحة في الآخر)
+import { useEffect, useState } from 'react'
+import { useAuth } from '../auth.jsx'
+import { ENTRIES, entryInfo } from '../entries.js'
+import { usePerks, myEntries, entryOf, buyEntry, wearEntry } from '../perks.js'
+import { fmtCoins } from './Coins.jsx'
+import { ar } from '../utils.js'
+
+const daysLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000))
+
+// الفيديو نفسه (ملء الشاشة) واسم العضو بيظهر على اللوحة في آخره
+export function EntryVideo({ id, name, onDone }) {
+  const e = entryInfo(id)
+  const [go, setGo] = useState(false)
+  useEffect(() => {
+    if (!e) return onDone?.()
+    const t = setTimeout(() => onDone?.(), e.ms + 1500) // لو الفيديو علّق مانفضلش مستنيين
+    return () => clearTimeout(t)
+  }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!e) return null
+  return (
+    <div className="ent-fx" aria-hidden="true">
+      <div className="ent-box">
+        <video src={e.video} autoPlay muted playsInline preload="auto" onPlaying={() => setGo(true)} onEnded={() => onDone?.()} onError={() => onDone?.()} />
+        {go && <b className="ent-name" style={{ left: `${e.plate.x}%`, top: `${e.plate.y}%`, width: `${e.plate.w}%`, animationDuration: `${e.ms}ms` }}>{String(name || '').slice(0, 18)}</b>}
+      </div>
+    </div>
+  )
+}
+
+export function EntryShop({ wallet, admin, showToast, Coin }) {
+  const { user, profile } = useAuth()
+  const all = usePerks()
+  const own = myEntries(all, user.uid)
+  const on = entryOf(all, user.uid)
+  const [pick, setPick] = useState(ENTRIES[0].id)
+  const [busy, setBusy] = useState(false)
+  const [show, setShow] = useState(null)
+  const e = entryInfo(pick)
+  async function buy() {
+    if (!admin && (wallet?.coins ?? 0) < e.price) return showToast('رصيدك مش مكفي 🪙')
+    if (!window.confirm(`تشتري دخلة «${e.name}» بـ ${fmtCoins(e.price)} كوين لمدة ${ar(e.days)} يوم؟`)) return
+    setBusy(true)
+    try { await buyEntry(pick); showToast(`🎉 دخلة «${e.name}» بقت بتاعتك — هتشتغل كل ما تدخل غرفة`) } catch (err) { showToast(err?.response?.message || 'حصلت مشكلة، جرب تاني') }
+    setBusy(false)
+  }
+  return (
+    <div className="store">
+      <div className="ent-grid">
+        {ENTRIES.map((x) => (
+          <button key={x.id} type="button" className={`ent-item ${pick === x.id ? 'on' : ''}`} onClick={() => setPick(x.id)}>
+            <img src={x.poster} alt="" />
+            <b>{x.name}</b>
+            <span><Coin size="sm" /> {fmtCoins(x.price)}</span>
+            {on === x.id && <i className="fr-on">شغّالة</i>}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="ent-try" onClick={() => setShow(pick)}>▶️ شوف الدخلة باسمك</button>
+      <small className="store-note">{own[pick] ? `معاك — فاضل ${ar(daysLeft(own[pick]))} يوم` : `${ar(e.days)} يوم`}</small>
+      <button type="button" className="btn-primary" disabled={busy} onClick={buy}>{own[pick] ? `جدّدها ${ar(e.days)} يوم` : 'اشتريها'} — <Coin size="sm" /> {admin ? 'ببلاش' : fmtCoins(e.price)}</button>
+      <small className="store-note">الدخلة بتشتغل قدام كل اللي في الغرفة لما تدخل (الغرف الصوتية وغرف الدردشة)، واسمك بيتكتب على اللوحة في آخرها. اللي بتشتريه بيروح الحقيبة 🎒 وتقدر توقفه أو تشغّله.</small>
+      {show && <EntryVideo id={show} name={profile?.name || 'اسمك'} onDone={() => setShow(null)} />}
+    </div>
+  )
+}
+
+// 🎒 دخلاتي (جوه الحقيبة)
+export function EntryBag({ showToast }) {
+  const { user } = useAuth()
+  const all = usePerks()
+  const own = myEntries(all, user.uid)
+  const on = entryOf(all, user.uid)
+  const ids = Object.keys(own).filter((id) => entryInfo(id))
+  const set = (id) => wearEntry(id).then(() => showToast(id ? `🎬 شغّلت دخلة «${entryInfo(id).name}»` : 'وقّفت الدخلة')).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
+  return (
+    <>
+      <p className="store-h">🎬 دخلاتي</p>
+      {ids.length === 0 ? <small className="store-note">لسه ماشتريتش دخلات — شوفها في «🎬 دخلات».</small> : (
+        <div className="bag-list">
+          {ids.map((id) => (
+            <div key={id} className={`bag-row ${on === id ? 'on' : ''}`}>
+              <img className="ent-bag-ic" src={entryInfo(id).poster} alt="" />
+              <span><b>{entryInfo(id).name}</b><small>فاضل {ar(daysLeft(own[id]))} يوم</small></span>
+              {on === id
+                ? <button type="button" className="pill-btn" onClick={() => set('')}>وقّفها</button>
+                : <button type="button" className="pill-btn pill-gold" onClick={() => set(id)}>شغّلها</button>}
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}

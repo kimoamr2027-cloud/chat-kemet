@@ -3712,3 +3712,19 @@ html { touch-action: manipulation; }
 .vs-emo { position: absolute; left: 50%; top: 50%; z-index: 4; font-style: normal; font-size: 40px; line-height: 1; pointer-events: none; transform: translate(-50%, -50%); animation: vsEmo 2.6s ease-out forwards; filter: drop-shadow(0 3px 6px rgba(0,0,0,.5)); }
 .vs-emo.stk { animation-duration: 3.6s; }
 @keyframes vsEmo { 0% { transform: translate(-50%, -50%) scale(.2); opacity: 0 } 12% { transform: translate(-50%, -50%) scale(1.15); opacity: 1 } 22% { transform: translate(-50%, -50%) scale(1) } 85% { opacity: 1 } 100% { transform: translate(-50%, -60%) scale(.9); opacity: 0 } }
+
+/* 🎬 الدخلات */
+.ent-fx { position: fixed; inset: 0; z-index: 63; display: grid; place-items: center; background: rgba(0,0,0,.8); pointer-events: none; animation: entIn .3s ease-out; }
+@keyframes entIn { from { opacity: 0 } }
+.ent-box { position: relative; height: min(100vh, 178vw); height: min(100dvh, 178vw); aspect-ratio: 478 / 850; container-type: inline-size; }
+.ent-box video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 14px; }
+.ent-name { position: absolute; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 17px; font-size: 5.6cqw; font-weight: 900; line-height: 1.2; color: #f6d98c; text-shadow: 0 0 6px rgba(255,190,80,.7), 0 1px 0 #5a3a08; opacity: 0; animation: entName linear forwards; }
+@keyframes entName { 0%, 68% { opacity: 0; filter: blur(4px) } 72% { opacity: 1; filter: blur(0) } 87% { opacity: 1 } 92%, 100% { opacity: 0 } }
+.ent-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ent-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 4px 8px; border-radius: 14px; border: 1.5px solid var(--line, #e5ddd0); background: var(--card); color: inherit; font: inherit; cursor: pointer; }
+.ent-item.on { border-color: #E9B23A; background: rgba(233, 178, 58, .1); }
+.ent-item img { width: 100%; aspect-ratio: 9 / 14; object-fit: cover; border-radius: 10px; }
+.ent-item b { font-size: 12px; }
+.ent-item span { font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 3px; }
+.ent-try { height: 42px; border-radius: 12px; border: 1.5px solid #E9B23A; background: rgba(233, 178, 58, .12); color: inherit; font: inherit; font-weight: 800; }
+.ent-bag-ic { width: 44px; height: 58px; object-fit: cover; border-radius: 8px; flex: none; }
