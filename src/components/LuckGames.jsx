@@ -99,8 +99,8 @@ function Reel({ v, spin, delay, sym }) {
   const items = sym || ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
   return (
     <div className="lk-reel">
-      <div className={`lk-strip ${spin ? 'spin' : ''}`} style={{ animationDelay: `${delay}s` }}>
-        {spin ? items.concat(items).map((x, i) => <span key={i}>{sym ? <SymIc s={x} /> : x}</span>) : <span>{v == null ? (sym ? <SymIc s={items[6]} /> : '7') : sym ? <SymIc s={items[v]} /> : items[v]}</span>}
+      <div className={`lk-strip ${spin ? 'lk-spin' : ''}`} style={{ animationDelay: `${delay}s` }}>
+        {spin ? items.concat(items).map((x, i) => <span key={i}>{sym ? <SymIc s={x} /> : x}</span>) : <span key="stop" className={v == null ? '' : 'land'}>{v == null ? (sym ? <SymIc s={items[6]} /> : '7') : sym ? <SymIc s={items[v]} /> : items[v]}</span>}
       </div>
     </div>
   )
@@ -112,15 +112,15 @@ function useReels(R, n, ms) {
   useEffect(() => {
     if (!R.out) return
     setSpin(true); setStop(0); setShown(null)
-    const ts = Array.from({ length: n }, (_, i) => setTimeout(() => setStop(i + 1), ms - (n - 1 - i) * 400))
+    const ts = Array.from({ length: n }, (_, i) => setTimeout(() => setStop(i + 1), ms - (n - 1 - i) * 550))
     return () => ts.forEach(clearTimeout)
   }, [R.out?.k]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (stop >= n) setSpin(false) }, [stop, n])
   return (i) => spin && stop <= i
 }
 function NumberGame(p) {
-  const R = useRound({ ...p, game: 'number', ms: 2200 })
-  const spinning = useReels(R, 3, 2200)
+  const R = useRound({ ...p, game: 'number', ms: 3000 })
+  const spinning = useReels(R, 3, 3000)
   const d = R.out?.r?.d
   return (
     <div className="mg-game">
@@ -141,8 +141,8 @@ function SymIc({ s }) {
   return typeof s === 'string' ? <i className="lk-sym">{s}</i> : <img className="lk-sym" src={ART(s.img)} alt="" />
 }
 function Slots(p) {
-  const R = useRound({ ...p, game: 'slots', ms: 2200 })
-  const spinning = useReels(R, 3, 2200)
+  const R = useRound({ ...p, game: 'slots', ms: 3000 })
+  const spinning = useReels(R, 3, 3000)
   const s = R.out?.r?.s
   return (
     <div className="mg-game">

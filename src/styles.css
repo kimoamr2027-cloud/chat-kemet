@@ -3435,7 +3435,7 @@ html { touch-action: manipulation; }
 .lk-reel { width: 70px; height: 80px; border-radius: 12px; background: linear-gradient(#fff, #e9e3d4 50%, #fff); overflow: hidden; display: grid; place-items: center; box-shadow: inset 0 6px 10px rgba(0,0,0,.25), inset 0 -6px 10px rgba(0,0,0,.25); }
 .lk-strip { display: flex; flex-direction: column; align-items: center; }
 .lk-strip span { height: 80px; line-height: 80px; font-size: 46px; font-weight: 900; color: #7a1020; }
-.lk-strip.spin { animation: lkSpin .45s linear infinite; }
+.lk-strip.lk-spin { animation: lkSpin .45s linear infinite; }
 @keyframes lkSpin { from { transform: translateY(0) } to { transform: translateY(-50%) } }
 .lk-pay { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; font-size: 11.5px; margin-top: 8px; opacity: .85; }
 /* 🦅 الورق */
@@ -3559,7 +3559,7 @@ html { touch-action: manipulation; }
 /* 🎰 iPhone: العجلات كانت بتتزق يمين — مقاسات ثابتة من غير flex ولا اتجاه عربي جوه العجلة */
 .lk-reel { direction: ltr; position: relative; display: block; width: 70px; min-width: 70px; height: 80px; flex: 0 0 70px; overflow: hidden; -webkit-mask-image: -webkit-radial-gradient(white, black); }
 .lk-strip { position: absolute; top: 0; left: 0; width: 70px; display: block; -webkit-transform: translate3d(0,0,0); transform: translate3d(0,0,0); }
-.lk-strip.spin { -webkit-animation: lkSpin2 .45s linear infinite; animation: lkSpin2 .45s linear infinite; }
+.lk-strip.lk-spin { -webkit-animation: lkSpin2 .45s linear infinite; animation: lkSpin2 .45s linear infinite; }
 @-webkit-keyframes lkSpin2 { from { -webkit-transform: translate3d(0,0,0) } to { -webkit-transform: translate3d(0,-50%,0) } }
 @keyframes lkSpin2 { from { transform: translate3d(0,0,0) } to { transform: translate3d(0,-50%,0) } }
 .lk-strip span { display: block; width: 70px; height: 80px; line-height: 80px; margin: 0; padding: 0; text-align: center; overflow: hidden; }
@@ -3641,3 +3641,10 @@ html { touch-action: manipulation; }
 @keyframes mgW3Bulb { 50% { opacity: .15 } }
 .mg-w3 { width: min(400px, 100%); }
 .mg-w3-disc span { white-space: normal; width: 24%; text-align: center; line-height: 1.05; font-size: clamp(12px, 3.9vw, 16px); }
+/* 🎰 لفة العجلات أقوى: أسرع ومغبّشة من السرعة، وكل عجلة بتقف بخبطة ونطة */
+.lk-strip.lk-spin { -webkit-animation: lkSpin2 .16s linear infinite; animation: lkSpin2 .16s linear infinite; filter: blur(1.4px) brightness(1.08); }
+.lk-strip span.land { -webkit-animation: lkLand .5s cubic-bezier(.25, 1.7, .45, 1); animation: lkLand .5s cubic-bezier(.25, 1.7, .45, 1); }
+@-webkit-keyframes lkLand { from { -webkit-transform: translate3d(0, -60%, 0); } to { -webkit-transform: translate3d(0, 0, 0); } }
+@keyframes lkLand { from { transform: translate3d(0, -60%, 0); } to { transform: translate3d(0, 0, 0); } }
+.lk-reel:has(.land)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: lkFlash .6s ease-out; }
+@keyframes lkFlash { from { box-shadow: inset 0 0 0 3px #ffd36a, inset 0 0 18px rgba(255,211,106,.9); } to { box-shadow: inset 0 0 0 0 transparent; } }
