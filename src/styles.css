@@ -3784,3 +3784,6 @@ html { touch-action: manipulation; }
 .ent-item span { font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 3px; }
 .ent-try { height: 42px; border-radius: 12px; border: 1.5px solid #E9B23A; background: rgba(233, 178, 58, .12); color: inherit; font: inherit; font-weight: 800; }
 .ent-bag-ic { width: 44px; height: 58px; object-fit: cover; border-radius: 8px; flex: none; }
+.ent-face { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 12cqw; font-weight: 900; opacity: 0; animation: entFace linear forwards; box-shadow: inset 0 0 18px rgba(0,0,0,.7); }
+.ent-face img { width: 100%; height: 100%; object-fit: cover; }
+@keyframes entFace { 0%, 63% { opacity: 0; transform: translate(-50%, -50%) scale(.6) } 68% { opacity: 1; transform: translate(-50%, -50%) scale(1) } 83% { opacity: 1 } 89%, 100% { opacity: 0 } }

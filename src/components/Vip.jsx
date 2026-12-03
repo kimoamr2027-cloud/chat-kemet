@@ -103,7 +103,7 @@ export function VipEntry({ people, Face }) {
   const l = VIP_LEVELS[cur.level - 1]
   return (
     <>
-      {cur.ent && <EntryVideo key={cur.key + 'e'} id={cur.ent} name={cur.name} onDone={() => setCur(null)} />}
+      {cur.ent && <EntryVideo key={cur.key + 'e'} id={cur.ent} uid={cur.uid} name={cur.name} onDone={() => setCur(null)} />}
       {cur.level === 6 && !cur.ent && <video key={cur.key} className="vip-chariot" src={`${import.meta.env.BASE_URL}gifts/chariot.mp4`} autoPlay muted playsInline />}
       {l && <div key={cur.key} className="vip-entry" style={vipVars(cur.level)}>
         <span className="vip-entry-av"><Face uid={cur.uid} name={cur.name} size={44} /><i>VIP</i></span>
@@ -151,7 +151,7 @@ export function RoomEntry({ joins, Face }) {
   const l = VIP_LEVELS[cur.level - 1]
   return (
     <>
-      {cur.ent && <EntryVideo key={cur.key + 'e'} id={cur.ent} name={cur.name} onDone={() => setCur(null)} />}
+      {cur.ent && <EntryVideo key={cur.key + 'e'} id={cur.ent} uid={cur.uid} name={cur.name} onDone={() => setCur(null)} />}
       {cur.level === 6 && !cur.ent && <div key={cur.key + 'd'} className="vip-dim" />}
       {cur.level === 6 && !cur.ent && <video key={cur.key + 'v'} className="vip-chariot" src={`${import.meta.env.BASE_URL}gifts/chariot.mp4`} autoPlay muted playsInline />}
       {l && <div key={cur.key} className="vip-entry" style={vipVars(cur.level)}>

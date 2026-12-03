@@ -4,13 +4,18 @@ import { useAuth } from '../auth.jsx'
 import { ENTRIES, entryInfo } from '../entries.js'
 import { usePerks, myEntries, entryOf, buyEntry, wearEntry } from '../perks.js'
 import { fmtCoins } from './Coins.jsx'
-import { ar } from '../utils.js'
+import { ar, tint } from '../utils.js'
+import { useUser } from '../dm.js'
+import { colorIndex } from '../rooms.js'
 
 const daysLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000))
 
 // الفيديو نفسه (ملء الشاشة) واسم العضو بيظهر على اللوحة في آخره
-export function EntryVideo({ id, name, onDone }) {
+export function EntryVideo({ id, uid, name, avatar, onDone }) {
   const e = entryInfo(id)
+  const u = useUser(avatar ? null : uid || null)
+  const src = avatar || u?.avatar
+  const [bg, fg] = tint(colorIndex(uid || ''))
   const [go, setGo] = useState(false)
   useEffect(() => {
     if (!e) return onDone?.()
@@ -22,6 +27,11 @@ export function EntryVideo({ id, name, onDone }) {
     <div className="ent-fx" aria-hidden="true">
       <div className="ent-box">
         <video src={e.video} autoPlay muted playsInline preload="auto" onPlaying={() => setGo(true)} onEnded={() => onDone?.()} onError={() => onDone?.()} />
+        {go && e.face && (
+          <span className="ent-face" style={{ left: `${e.face.x}%`, top: `${e.face.y}%`, width: `${e.face.w}%`, animationDuration: `${e.ms}ms`, background: src ? undefined : bg, color: fg }}>
+            {src ? <img src={src} alt="" /> : String(name || '؟').charAt(0)}
+          </span>
+        )}
         {go && <b className="ent-name" style={{ left: `${e.plate.x}%`, top: `${e.plate.y}%`, width: `${e.plate.w}%`, animationDuration: `${e.ms}ms` }}>{String(name || '').slice(0, 18)}</b>}
       </div>
     </div>
@@ -60,7 +70,7 @@ export function EntryShop({ wallet, admin, showToast, Coin }) {
       <small className="store-note">{own[pick] ? `معاك — فاضل ${ar(daysLeft(own[pick]))} يوم` : `${ar(e.days)} يوم`}</small>
       <button type="button" className="btn-primary" disabled={busy} onClick={buy}>{own[pick] ? `جدّدها ${ar(e.days)} يوم` : 'اشتريها'} — <Coin size="sm" /> {admin ? 'ببلاش' : fmtCoins(e.price)}</button>
       <small className="store-note">الدخلة بتشتغل قدام كل اللي في الغرفة لما تدخل (الغرف الصوتية وغرف الدردشة)، واسمك بيتكتب على اللوحة في آخرها. اللي بتشتريه بيروح الحقيبة 🎒 وتقدر توقفه أو تشغّله.</small>
-      {show && <EntryVideo id={show} name={profile?.name || 'اسمك'} onDone={() => setShow(null)} />}
+      {show && <EntryVideo id={show} uid={user.uid} name={profile?.name || 'اسمك'} avatar={profile?.avatar} onDone={() => setShow(null)} />}
     </div>
   )
 }
