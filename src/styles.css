@@ -3877,3 +3877,11 @@ html { touch-action: manipulation; }
 .ent-name.ink-steel { color: #23283a; text-shadow: 0 1px 0 rgba(255, 255, 255, .8); }
 .ent-name.ink-rose { color: #4a1f12; text-shadow: 0 1px 0 rgba(255, 225, 205, .75); }
 .ent-name.ink-ice { color: #e6f6ff; text-shadow: 0 0 6px rgba(120, 190, 255, .95), 0 0 2px #3a7bd5; }
+/* 💞 هدايا الكابلز */
+.cg-fx { pointer-events: auto; cursor: pointer; }
+.cg-head { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 14px; background: linear-gradient(135deg, rgba(194, 24, 91, .14), rgba(233, 178, 58, .14)); border: 1.5px solid rgba(194, 24, 91, .35); }
+.cg-head small { color: var(--sub); font-size: 12px; line-height: 1.5; }
+.store .ent-ask { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; border: 1.5px solid #E9B23A; background: rgba(233, 178, 58, .1); text-align: center; }
+.store .ent-ask p { margin: 0; font-weight: 800; }
+.store .ent-ask > div { display: flex; flex-direction: column; gap: 6px; }
+.coin-tabs button.cg-tab { font-size: 11px; padding: 0 2px; letter-spacing: -.2px; white-space: nowrap; overflow: visible; text-overflow: clip; }

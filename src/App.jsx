@@ -48,6 +48,7 @@ import { PerksKeeper } from './components/Perks.jsx'
 import { CoinKeeper } from './components/Coins.jsx'
 import { InviteKeeper } from './components/Invite.jsx'
 import { BigGiftBanner } from './components/Wish.jsx'
+import { CoupleGiftKeeper } from './components/CoupleGifts.jsx'
 import { VoiceProvider } from './voiceSession.jsx'
 
 function Splash() {
@@ -121,6 +122,7 @@ export default function App() {
         <CoinKeeper />
         <InviteKeeper />
         <BigGiftBanner />
+        <CoupleGiftKeeper />
         </VoiceProvider>
       </AuthProvider>
     </div>
