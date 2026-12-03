@@ -9,6 +9,7 @@ import { fmtCoins } from './Coins.jsx'
 import { colorIndex } from '../rooms.js'
 import { tint, ar } from '../utils.js'
 import { Link } from 'react-router-dom'
+import { createPortal } from 'react-dom'
 import { Sheet } from './ui.jsx'
 import { track } from './Entries.jsx'
 
@@ -213,7 +214,7 @@ export function CoupleGiftPick({ room, to, toName, wallet, admin, showToast, Coi
 }
 
 // 💞 حائط هدايا الكابلز في البروفيل: الهدايا اللي جاتله، وتدوس تعرف مين بعتها وتتفرج عليها تاني بصورهم
-export function CoupleGiftWall({ uid, name }) {
+export function CoupleGiftWall({ uid, name, inDuo }) {
   const [rows, setRows] = useState(null)
   const [pick, setPick] = useState(null)
   const [play, setPlay] = useState(null)
@@ -230,7 +231,7 @@ export function CoupleGiftWall({ uid, name }) {
   const g = pick && cgiftInfo(pick)
   const senders = pick ? [...(by.get(pick)?.from || [])].sort((a, b) => b.n - a.n) : []
   return (
-    <div className="card gift-wall cg-wall">
+    <div className={`gift-wall cg-wall ${inDuo ? 'in-duo' : 'card'}`}>
       <div className="gw-head"><b>💞 هدايا الكابلز</b><small>جاله {ar(total)} هدية</small></div>
       <div className="cg-wgrid">
         {items.map((x) => {
@@ -244,7 +245,7 @@ export function CoupleGiftWall({ uid, name }) {
           )
         })}
       </div>
-      {g && !play && (
+      {g && !play && createPortal(
         <Sheet onClose={() => setPick(null)}>
           <span className="grabber" aria-hidden="true" />
           <div className="gw-pick"><span className="gw-ic gw-ic-big"><img src={g.poster} alt="" /></span><h2 className="sheet-title">{g.name}</h2></div>
@@ -257,9 +258,9 @@ export function CoupleGiftWall({ uid, name }) {
               <button type="button" className="cg-replay" onClick={() => setPlay({ gift: pick, from: s.uid, fromName: s.name })} aria-label="شوفها">▶️</button>
             </div>
           ))}
-        </Sheet>
+        </Sheet>, document.body,
       )}
-      {play && <WallReplay play={play} uid={uid} name={name} onDone={() => setPlay(null)} />}
+      {play && createPortal(<WallReplay play={play} uid={uid} name={name} onDone={() => setPlay(null)} />, document.body)}
     </div>
   )
 }
