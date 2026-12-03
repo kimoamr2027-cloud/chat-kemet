@@ -20,7 +20,6 @@ import { useRooms } from '../rooms.js'
 import { isAdminUid, appBan, appUnban, useAdminList } from '../roles.js'
 import { useVip, grantVip, VIP_LEVELS, vipVars } from '../vip.js'
 import { ar } from '../utils.js'
-import { createTable, inviteDM } from '../ludo.js'
 import { GiftButton } from '../components/Coins.jsx'
 import { RingButton } from '../components/Perks.jsx'
 import { CoupleGiftWall } from '../components/CoupleGifts.jsx'
@@ -177,19 +176,10 @@ export default function UserProfile() {
           {me
             ? <Link to="/profile" className="btn-primary profile-btn"><User size={20} />تعديل بياناتي</Link>
             : <Link to={`/dm/${uid}`} className="btn-primary profile-btn"><Chat size={20} />رسالة خاصة</Link>}
-          {!me && (
-            <button type="button" className="btn-outline profile-btn" onClick={async () => {
-              try {
-                const id = await createTable({ uid: user.uid, name: profile.name, size: 2 })
-                await inviteDM(user.uid, profile.name, uid, id).catch(() => showToast(`${name} قافل الخاص، ابعتله الترابيزة من الغرفة`))
-                navigate(`/ludo/${id}`)
-              } catch { showToast('مقدرناش نفتح الترابيزة') }
-            }}>🎲 العب لودو معاه</button>
-          )}
           {!me && !isBot(uid) && (
             fstate === 'ok' ? <button type="button" className="btn-outline profile-btn" disabled={fbusy} onClick={() => { if (window.confirm(`تشيل ${name} من أصحابك؟`)) fact('remove', 'اتشال من أصحابك') }}>✅ صاحبك</button>
-            : fstate === 'sent' ? <button type="button" className="btn-outline profile-btn" disabled={fbusy} onClick={() => fact('remove', 'اتلغى الطلب')}>⏳ بعتّ طلب صداقة (إلغاء)</button>
-            : fstate === 'got' ? <button type="button" className="btn-primary profile-btn" disabled={fbusy} onClick={() => fact('accept', `🎉 بقيت صاحب ${name}`)}>🤝 قبول طلب الصداقة</button>
+            : fstate === 'sent' ? <button type="button" className="btn-outline profile-btn" disabled={fbusy} onClick={() => fact('remove', 'اتلغى الطلب')}>⏳ إلغاء طلب الصداقة</button>
+            : fstate === 'got' ? <button type="button" className="btn-primary profile-btn" disabled={fbusy} onClick={() => fact('accept', `🎉 بقيت صاحب ${name}`)}>🤝 قبول الصداقة</button>
             : <button type="button" className="btn-outline profile-btn" disabled={fbusy} onClick={() => fact('add', '🤝 بعتنا طلب الصداقة')}>🤝 أضف صديق</button>
           )}
           <RingButton uid={uid} name={name} showToast={showToast} />
