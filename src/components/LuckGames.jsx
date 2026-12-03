@@ -261,7 +261,7 @@ function Roulette(p) {
   const n = R.res ? R.out.r.n : null
   const label = { red: '🔴 أحمر ×٢', black: '⚫ أسود ×٢', odd: 'فردي ×٢', even: 'زوجي ×٢' }
   return (
-    <div className="mg-game">
+    <div className="mg-game lk-roul">
       {/* 🎯 روليت 3D: طبق إزاز مايل، عجلة الأرقام، البرج النحاس في النص، والكورة البيضا */}
       <div className="lk-rl3">
         <div className="lk-rl3-tilt">
