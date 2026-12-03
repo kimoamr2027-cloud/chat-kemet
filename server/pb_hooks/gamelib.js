@@ -15,7 +15,7 @@ const QUIZ_COINS = 20
 const TURN_MS = 30 * 1000
 const DOMINO_TURN_MS = 30 * 1000
 const ROUND_MS = 45 * 1000
-const GAME_AR = { ludo: "لودو", snakes: "السلم والتعبان", domino: "دومينو", carrom: "كيرم" }
+const GAME_AR = { ludo: "لودو", snakes: "السلم والتعبان", domino: "دومينو", carrom: "كيرم", cards: "ورق كيمت" }
 
 const dayNum = () => Math.floor((Date.now() + 7200000) / 86400000)
 const dayOf = (ms) => Math.floor((ms + 7200000) / 86400000)
