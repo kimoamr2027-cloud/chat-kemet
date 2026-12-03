@@ -3556,3 +3556,11 @@ html { touch-action: manipulation; }
 .lk-fish.gold img { filter: sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.25) drop-shadow(0 0 8px #ffd36a); }
 .lk-fish span { font-size: 44px; }
 .lk-card .front b { font-size: 58px; line-height: 1; font-family: Georgia, 'Times New Roman', serif; }
+/* 🎰 iPhone: العجلات كانت بتتزق يمين — مقاسات ثابتة من غير flex ولا اتجاه عربي جوه العجلة */
+.lk-reel { direction: ltr; position: relative; display: block; width: 70px; min-width: 70px; height: 80px; flex: 0 0 70px; overflow: hidden; -webkit-mask-image: -webkit-radial-gradient(white, black); }
+.lk-strip { position: absolute; top: 0; left: 0; width: 70px; display: block; -webkit-transform: translate3d(0,0,0); transform: translate3d(0,0,0); }
+.lk-strip.spin { -webkit-animation: lkSpin2 .45s linear infinite; animation: lkSpin2 .45s linear infinite; }
+@-webkit-keyframes lkSpin2 { from { -webkit-transform: translate3d(0,0,0) } to { -webkit-transform: translate3d(0,-50%,0) } }
+@keyframes lkSpin2 { from { transform: translate3d(0,0,0) } to { transform: translate3d(0,-50%,0) } }
+.lk-strip span { display: block; width: 70px; height: 80px; line-height: 80px; margin: 0; padding: 0; text-align: center; overflow: hidden; }
+.lk-strip .lk-sym { display: block; width: 54px; height: 54px; margin: 13px auto 0; line-height: 54px; text-align: center; }
