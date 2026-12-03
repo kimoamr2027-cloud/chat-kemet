@@ -3865,10 +3865,8 @@ html { touch-action: manipulation; }
 .prof-v2 .me-stats-in b { font-size: 16px; }
 .prof-v2 .me-duo { gap: 6px; padding: 8px; }
 .me-sups-line { margin: 0; text-align: center; font-size: 11.5px; color: #E9D7F0; padding: 2px 0; }
-/* أزرار البروفيل: سطر واحد أفقي بيتسحب */
-.prof-v2 .profile-actions { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin-top: 8px; padding: 2px 0 4px; scrollbar-width: none; }
-.prof-v2 .profile-actions::-webkit-scrollbar { display: none; }
-.prof-v2 .profile-actions > .btn-outline, .prof-v2 .profile-actions > .btn-primary { flex: none; width: auto; min-height: 0; height: 36px; padding: 0 13px; border-radius: 99px; font-size: 12.5px; gap: 5px; white-space: nowrap; box-shadow: none; }
-.prof-v2 .profile-actions > a svg { width: 16px; height: 16px; }
-.prof-v2 .profile-actions:has(> .vip-admin), .prof-v2 .profile-actions:has(> .prop-card) { flex-wrap: wrap; }
+/* أزرار البروفيل: صغيرة جنب بعض من غير سحب */
+.prof-v2 .profile-actions { flex-direction: row; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.prof-v2 .profile-actions > .btn-outline, .prof-v2 .profile-actions > .btn-primary { flex: 1 1 auto; width: auto; min-height: 0; height: 34px; padding: 0 10px; border-radius: 99px; font-size: 12px; gap: 4px; white-space: nowrap; box-shadow: none; }
+.prof-v2 .profile-actions > a svg { width: 15px; height: 15px; flex: none; }
 .prof-v2 .profile-actions > .vip-admin, .prof-v2 .profile-actions > .prop-card { flex: 1 1 100%; }
