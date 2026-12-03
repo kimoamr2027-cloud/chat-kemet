@@ -3549,3 +3549,5 @@ html { touch-action: manipulation; }
 .gs-lucky { color: #7be0a0; }
 :root .mg-sheet .btn-primary.lk-go, :root[data-skin] .mg-sheet .btn-primary.lk-go { border: 0; background: linear-gradient(#f3c650, #b8862a) !important; color: #2a1600 !important; text-shadow: none; box-shadow: 0 4px 12px rgba(184,134,42,.4); }
 .btn-primary.lk-go:disabled { opacity: .7; }
+.lk-ic.img { width: 76px; height: 76px; margin-bottom: 2px; background: radial-gradient(circle, color-mix(in srgb, var(--c) 35%, transparent) 0%, transparent 70%); box-shadow: none; }
+.lk-ic.img img { width: 76px; height: 76px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,.35)); }

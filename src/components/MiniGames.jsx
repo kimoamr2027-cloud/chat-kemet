@@ -183,10 +183,10 @@ function Chest({ showToast }) {
 }
 
 const OLD_GAMES = [
-  { k: 'chest', e: '🎁', name: 'صندوق محظوظ', c: '#c8902a' },
-  { k: 'dice', e: '🎲', name: 'الزهر', c: '#b8862a' },
-  { k: 'wheel', e: '🎡', name: 'عجلة الحظ', c: '#c05a8a' },
-  { k: 'mora', e: '✊', name: 'حجر ورقة مقص', c: '#5a7ad0' },
+  { k: 'chest', img: 'games/chest.webp', e: '🎁', name: 'صندوق محظوظ', c: '#c8902a' },
+  { k: 'dice', img: 'games/dice.webp', e: '🎲', name: 'الزهر', c: '#b8862a' },
+  { k: 'wheel', img: 'games/wheel.webp', e: '🎡', name: 'عجلة الحظ', c: '#c05a8a' },
+  { k: 'mora', img: 'games/mora.webp', e: '✊', name: 'حجر ورقة مقص', c: '#5a7ad0' },
 ]
 // 🕹 مركز النشاط: شبكة الألعاب، ودوسة على أي لعبة تفتحها
 export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '' }) {
@@ -209,7 +209,7 @@ export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '' }
           <div className="lk-grid">
             {games.map((g) => (
               <button key={g.k} type="button" className="lk-tile" style={{ '--c': g.c }} onClick={() => setTab(g.k)}>
-                <span className="lk-ic">{g.e}</span><b>{g.name}</b>
+                <span className={`lk-ic ${g.img ? 'img' : ''}`}>{g.img ? <img src={import.meta.env.BASE_URL + g.img} alt="" loading="lazy" /> : g.e}</span><b>{g.name}</b>
               </button>
             ))}
           </div>
