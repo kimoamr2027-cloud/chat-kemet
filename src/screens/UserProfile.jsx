@@ -152,7 +152,7 @@ export default function UserProfile() {
           ]}
         />
         {folList && <FollowListSheet uid={uid} kind={folList} name={name} onClose={() => setFolList(null)} />}
-        <CoupleDuo uid={uid} person={person} mine={me} />
+        <CoupleDuo uid={uid} person={person} mine={me}><CoupleGiftWall inDuo uid={uid} name={name} /></CoupleDuo>
         {pts > 0 && (
           <div className="title-card">
             <b>❓ {ar(pts)} {pts === 1 ? 'نقطة' : pts === 2 ? 'نقطتين' : 'نقطة'} في مسابقة كيمت</b>
@@ -172,7 +172,6 @@ export default function UserProfile() {
 
         {person?.bio && <p className="profile-bio card">{person.bio}</p>}
         <GiftWall uid={uid} name={name} />
-        <CoupleGiftWall uid={uid} name={name} />
 
         <div className="profile-actions">
           {me

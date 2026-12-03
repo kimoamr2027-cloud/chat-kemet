@@ -1,5 +1,6 @@
 // 👤 «أنا»: كل حاجة تخصك في صفحة واحدة — انت مين، وأرقامك، والمحفظة والـ VIP، والمتجر، والارتباط، والإعدادات
 import { useState } from 'react'
+import { CoupleGiftWall } from '../components/CoupleGifts.jsx'
 import { Link, useNavigate } from 'react-router-dom'
 import BottomNav from '../components/BottomNav.jsx'
 import { useToast, WHATSAPP_URL } from '../components/ui.jsx'
@@ -93,7 +94,7 @@ export default function Me() {
           ))}
         </section>
 
-        <CoupleDuo uid={user.uid} person={profile} mine />
+        <CoupleDuo uid={user.uid} person={profile} mine><CoupleGiftWall inDuo uid={user.uid} name={profile?.name || ''} /></CoupleDuo>
 
         {admin && (
           <section className="me-list">

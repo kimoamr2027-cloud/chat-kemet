@@ -3846,3 +3846,8 @@ html { touch-action: manipulation; }
 .cg-wi b { font-size: 12.5px; color: var(--accent-text); }
 .cg-wrow .top-name { color: inherit; text-decoration: none; }
 .cg-replay { border: 0; background: var(--soft); border-radius: 50%; width: 34px; height: 34px; font-size: 15px; flex: none; margin-inline-start: 6px; }
+.cg-wall.in-duo { background: rgba(255, 255, 255, .06); border: 1px solid rgba(247, 220, 140, .35); border-radius: 16px; max-width: none; margin: 0; }
+.me-duo .cg-wall .gw-head b { color: #F7DC8C; }
+.me-duo .cg-wall .gw-head small { color: rgba(255, 255, 255, .7); }
+.me-duo .cg-wi { background: rgba(0, 0, 0, .25); color: #fff; border-color: rgba(240, 185, 207, .6); }
+.me-duo .cg-wi b { color: #F7DC8C; }
