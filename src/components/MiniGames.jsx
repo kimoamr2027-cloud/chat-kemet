@@ -76,6 +76,8 @@ function Dice({ room, mine, reload, showToast }) {
   )
 }
 
+// أماكن اللمبات في صورة العجلة (١٢٦٤×٨٤٨)
+const W3_BULBS = [[447, 85], [805, 90], [296, 150], [960, 157], [180, 253], [1081, 262], [133, 383], [1138, 388], [174, 515], [1124, 512], [295, 632], [1038, 622], [475, 708], [683, 733], [883, 702]]
 function Wheel({ room, mine, reload, showToast }) {
   const labels = mine?.wheel || ['حظ أوفر', 'نص', 'رجّعت', '×١٫٥', '×٢', '×٣', 'كنز الفرعون ×١٠']
   const [rot, setRot] = useState(0)
@@ -96,14 +98,20 @@ function Wheel({ room, mine, reload, showToast }) {
   const grad = labels.map((_, i) => `${colors[i % colors.length]} ${i * seg}deg ${(i + 1) * seg}deg`).join(', ')
   return (
     <div className="mg-game">
-      <div className="mg-wheel-wrap mg-3d">
-        <i className="mg-pin" aria-hidden="true" />
-        {Array.from({ length: 16 }, (_, i) => <i key={i} className="mg-bulb" style={{ transform: `rotate(${i * 22.5}deg) translateY(-138px)`, animationDelay: `${(i % 2) * 0.5}s` }} aria-hidden="true" />)}
-        <i className="mg-gloss" aria-hidden="true" />
-        <div className="mg-wheel" style={{ background: `repeating-conic-gradient(rgba(255,225,140,.95) 0 1deg, transparent 1deg ${seg}deg), conic-gradient(${grad})`, transform: `rotate(${rot}deg)` }}>
-          {labels.map((l, i) => <span key={l} style={{ transform: `rotate(${i * seg + seg / 2}deg) translateY(-72px)` }}>{l}</span>)}
-          <b className="mg-hub"><img src={`${import.meta.env.BASE_URL}games/art/s-ankh.webp`} alt="" /></b>
+      {/* 🎡 العجلة الدهب 3D: الإطار واللمبات والسهم والعنخ صور ثابتة، والوش الملون بيلف من تحتهم */}
+      <div className="mg-w3">
+        <div className="mg-w3-face">
+          <div className="mg-w3-disc" style={{ background: `repeating-conic-gradient(rgba(240,205,120,.95) 0 .9deg, transparent .9deg ${seg}deg), conic-gradient(${grad})`, transform: `rotate(${rot}deg)` }}>
+            {labels.map((l, i) => {
+              const a = ((i * seg + seg / 2) * Math.PI) / 180
+              // الكلام بيلف عكس العجلة علشان يفضل معدول زي الصورة
+              return <span key={l} className={i === n - 1 ? 'dark' : ''} style={{ left: `${50 + 36 * Math.sin(a)}%`, top: `${50 - 36 * Math.cos(a)}%`, transform: `translate(-50%, -50%) rotate(${-rot}deg)` }}>{l}</span>
+            })}
+          </div>
         </div>
+        <img className="mg-w3-frame" src={`${import.meta.env.BASE_URL}games/art/wheel-frame.webp`} alt="" />
+        {W3_BULBS.map(([x, y], i) => <i key={i} className="mg-w3-bulb" style={{ left: `${(x / 12.64).toFixed(2)}%`, top: `${(y / 8.48).toFixed(2)}%`, animationDelay: `${(i % 2) * 0.5}s` }} aria-hidden="true" />)}
+        <img className="mg-w3-hub" src={`${import.meta.env.BASE_URL}games/art/wheel-hub.webp`} alt="" />
       </div>
       {res && <p className={`mg-res ${res.win > (mine?.wheelCost || 50) ? 'win' : res.win ? '' : 'lose'}`}><E3 t={res.win ? `🎉 ${labels[res.slot]} — خدت ${ar(res.win)} 🪙` : 'حظ أوفر المرة الجاية'} /></p>}
       <button type="button" className="btn-primary lk-go" disabled={busy} onClick={spin}>{<E3 t={busy ? 'بتلف...' : `🎡 لِف — ${ar(mine?.wheelCost || 50)} 🪙`} />}</button>
