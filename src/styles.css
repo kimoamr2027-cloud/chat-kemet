@@ -3763,3 +3763,8 @@ html { touch-action: manipulation; }
 .lk-ltop-won { font-size: 11px; font-weight: 900; color: #ffd36a; }
 .lk-ltop-won .e3 { width: 13px; height: 13px; }
 .lk-ltop-empty { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; border: 2px dashed #8a6ab8; color: #8a6ab8; font-style: normal; }
+
+/* 😀 إيموشن الكرسي: بيطلع فوق صورة صاحبه ويختفي */
+.vs-emo { position: absolute; left: 50%; top: 50%; z-index: 4; font-style: normal; font-size: 40px; line-height: 1; pointer-events: none; transform: translate(-50%, -50%); animation: vsEmo 2.6s ease-out forwards; filter: drop-shadow(0 3px 6px rgba(0,0,0,.5)); }
+.vs-emo.stk { animation-duration: 3.6s; }
+@keyframes vsEmo { 0% { transform: translate(-50%, -50%) scale(.2); opacity: 0 } 12% { transform: translate(-50%, -50%) scale(1.15); opacity: 1 } 22% { transform: translate(-50%, -50%) scale(1) } 85% { opacity: 1 } 100% { transform: translate(-50%, -60%) scale(.9); opacity: 0 } }
