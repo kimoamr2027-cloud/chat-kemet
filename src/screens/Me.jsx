@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { CoupleGiftWall } from '../components/CoupleGifts.jsx'
 import { Link, useNavigate } from 'react-router-dom'
 import BottomNav from '../components/BottomNav.jsx'
-import { useToast, WHATSAPP_URL } from '../components/ui.jsx'
+import { useToast } from '../components/ui.jsx'
 import { useAuth } from '../auth.jsx'
 import { isAdminUid } from '../roles.js'
 import { ar } from '../utils.js'
@@ -12,7 +12,6 @@ import { useVip, vipInfo } from '../vip.js'
 import { useTribeOf } from '../tribes.js'
 import { useFollowStats } from '../follow.js'
 import { useFriends, useNewVisits } from '../social.js'
-import { useParties } from '../party.js'
 import { useIsGuest, SignupSheet } from '../components/Signup.jsx'
 import { FollowListSheet } from '../components/Follow.jsx'
 import { FirstTasks } from '../components/Newcomers.jsx'
@@ -33,27 +32,17 @@ export default function Me() {
   const [fs] = useFollowStats({ u: user.uid })
   const friends = (useFriends(user.uid) || []).filter((f) => f.status === 'ok').length
   const newVisits = useNewVisits(user.uid)
-  const myParty = (useParties() || []).find((p) => p.owner === user.uid)
   const [wallet0, setWalletTab] = useState(null) // تاب شاشة الكوينز اللي هتتفتح
   const [sheet, setSheet] = useState(null) // 'followers' | 'following' | 'tasks' | 'invite'
   const [signup, setSignup] = useState(false)
   const name = profile?.name || ''
   const openWallet = (tab) => (guest && tab !== 'log' ? setSignup(true) : setWalletTab(tab))
-  const goParty = () => {
-    if (myParty) return navigate(`/voice/${myParty.id}`)
-    try { sessionStorage.setItem('kemet-rooms-sec', 'party') } catch { /* مش مهم */ }
-    navigate('/rooms')
-  }
   const tiles = [
     ['shop', 'المتجر', () => openWallet('frame')],
     ['bag', 'حقيبتي', () => openWallet('bag')],
     ['crown', 'ID مميز', () => openWallet('id')],
     ['rooms', 'الفقاعات', () => openWallet('bub')],
     ['calendar', 'مهامي', () => setSheet('tasks')],
-    ['podium', 'لوحة الشرف', () => navigate('/honor')],
-    ['members', tribe ? tribe.name : 'القبايل', () => navigate('/tribes')],
-    ['live', myParty ? 'حفلتي' : 'افتح حفلة', goParty],
-    ['messages', 'الدعم', () => window.open(WHATSAPP_URL, '_blank', 'noopener')],
   ]
   return (
     <main className="screen">
