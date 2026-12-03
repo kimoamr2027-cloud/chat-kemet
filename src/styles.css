@@ -3871,3 +3871,9 @@ html { touch-action: manipulation; }
 .env-opts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
 .env-opt { display: inline-flex; align-items: center; gap: 4px; padding: 8px 12px; border-radius: 999px; border: 1.5px solid rgba(233, 178, 58, .5); background: transparent; color: inherit; font: inherit; font-weight: 700; font-size: 13px; }
 .env-opt.on { background: #E9B23A; color: #2a1606; border-color: #E9B23A; }
+/* 🎯 الدخلات اللي الصورة والاسم فيها ماشيين مع الكاميرا (path) */
+.ent-face.trk, .ent-name.trk { opacity: 0; transform: translate(-50%, -50%); filter: none; transition: opacity .12s; }
+.ent-name.ink-dark { color: #3a2208; text-shadow: 0 1px 0 rgba(255, 240, 200, .7); }
+.ent-name.ink-steel { color: #23283a; text-shadow: 0 1px 0 rgba(255, 255, 255, .8); }
+.ent-name.ink-rose { color: #4a1f12; text-shadow: 0 1px 0 rgba(255, 225, 205, .75); }
+.ent-name.ink-ice { color: #e6f6ff; text-shadow: 0 0 6px rgba(120, 190, 255, .95), 0 0 2px #3a7bd5; }

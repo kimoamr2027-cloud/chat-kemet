@@ -12,12 +12,20 @@ import { GiftBox } from './Shop2.jsx'
 const daysLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000))
 
 // الفيديو نفسه (ملء الشاشة): صورة العضو في الدايرة واسمه على اللوحة، كل واحد في وقته
-// مكان الصورة: ثابت، أو بيتحرك من مكانه لـ «to» على طول وقت ظهورها (لو الكاميرا بتقرّب)
-function faceAt(f, move) {
-  const p = move && f.to ? f.to : f
-  const st = { left: `${p.x}%`, top: `${p.y}%`, width: `${p.w}%` }
-  if (f.to) { const d = f.at[1] - f.at[0]; st.transition = `opacity .3s, transform .35s cubic-bezier(.2,.8,.3,1.2), left ${d}ms cubic-bezier(.35,0,.75,1), top ${d}ms cubic-bezier(.35,0,.75,1), width ${d}ms cubic-bezier(.35,0,.75,1)` }
-  return st
+// 🎯 «path»: مكان الحاجة (x, y, عرض — نسبة من الفيديو) في كذا لحظة، وبين اللحظات بنحسبها —
+// ماشية على وقت الفيديو نفسه، فلو الكاميرا قرّبت أو بعدت الصورة والاسم بيمشوا معاها بالظبط
+function track(el, path, ms, fs) {
+  if (!el || !path) return
+  const n = path.length - 1
+  if (ms < path[0][0] || ms > path[n][0]) { el.style.opacity = '0'; return }
+  let i = 0
+  while (i < n - 1 && ms > path[i + 1][0]) i++
+  const a = path[i], b = path[Math.min(i + 1, n)]
+  const k = b[0] > a[0] ? Math.min(1, Math.max(0, (ms - a[0]) / (b[0] - a[0]))) : 0
+  const v = (j) => a[j] + (b[j] - a[j]) * k
+  el.style.left = `${v(1)}%`; el.style.top = `${v(2)}%`; el.style.width = `${v(3)}%`
+  if (fs) el.style.fontSize = `${v(3) * fs}cqw`
+  el.style.opacity = '1'
 }
 
 export function EntryVideo({ id, uid, name, avatar, onDone }) {
@@ -26,7 +34,6 @@ export function EntryVideo({ id, uid, name, avatar, onDone }) {
   const src = avatar || u?.avatar
   const [bg, fg] = tint(colorIndex(uid || ''))
   const [face, setFace] = useState(false)
-  const [fmove, setFmove] = useState(false) // الصورة بتتحرك وتكبر مع الكاميرا
   // 🔊 الدخلة بصوتها — ولو المتصفح منع الصوت (مفيش لمسة قبلها) بتشتغل من غير صوت بدل ما تقف
   const vid = useRef(null)
   useEffect(() => {
@@ -46,22 +53,35 @@ export function EntryVideo({ id, uid, name, avatar, onDone }) {
   useEffect(() => {
     if (!start || !e) return
     const ts = []
-    const win = (w, set) => { if (!w) return; ts.push(setTimeout(() => set(true), w.at[0]), setTimeout(() => set(false), w.at[1])) }
+    const win = (w, set) => { if (!w?.at) return; ts.push(setTimeout(() => set(true), w.at[0]), setTimeout(() => set(false), w.at[1])) }
     win(e.face, setFace); win(e.plate, setPlate)
-    if (e.face?.to) ts.push(setTimeout(() => setFmove(true), e.face.at[0] + 40))
     return () => ts.forEach(clearTimeout)
   }, [start]) // eslint-disable-line react-hooks/exhaustive-deps
+  // الصورة والاسم اللي ماشيين على «path»
+  const faceEl = useRef(null)
+  const plateEl = useRef(null)
+  useEffect(() => {
+    if (!e?.face?.path && !e?.plate?.path) return undefined
+    let raf = 0
+    const tick = () => {
+      const v = vid.current
+      if (v && !v.paused) { const ms = v.currentTime * 1000; track(faceEl.current, e.face?.path, ms); track(plateEl.current, e.plate?.path, ms, e.plate?.fs || 0.15) }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!e) return null
   return (
     <div className="ent-fx" aria-hidden="true">
       <div className="ent-box">
         <video ref={vid} src={e.video} playsInline preload="auto" onPlaying={() => setStart((x) => x || Date.now())} onEnded={() => onDone?.()} onError={() => onDone?.()} />
         {e.face && (
-          <span className={`ent-face ${face ? 'on' : ''}`} style={{ ...faceAt(e.face, fmove), background: src ? undefined : bg, color: fg }}>
+          <span ref={faceEl} className={`ent-face ${e.face.path ? 'trk' : face ? 'on' : ''}`} style={{ ...(e.face.path ? {} : { left: `${e.face.x}%`, top: `${e.face.y}%`, width: `${e.face.w}%` }), background: src ? undefined : bg, color: fg }}>
             {src ? <img src={src} alt="" /> : String(name || '؟').charAt(0)}
           </span>
         )}
-        {e.plate && <b className={`ent-name ${e.plate.box ? 'box' : ''} ${plate ? 'on' : ''}`} style={{ left: `${e.plate.x}%`, top: `${e.plate.y}%`, width: `${e.plate.w}%` }}>{String(name || '').slice(0, 18)}</b>}
+        {e.plate && <b ref={plateEl} className={`ent-name ${e.plate.box ? 'box' : ''} ${e.plate.ink ? `ink-${e.plate.ink}` : ''} ${e.plate.path ? 'trk' : plate ? 'on' : ''}`} style={e.plate.path ? undefined : { left: `${e.plate.x}%`, top: `${e.plate.y}%`, width: `${e.plate.w}%` }}>{String(name || '').slice(0, 18)}</b>}
       </div>
     </div>
   )

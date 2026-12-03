@@ -11,7 +11,7 @@ const FRAMES = { boat: 6500, bastet: 8000, maat: 8500, obelisk: 9000, cobra: 950
 const FRAME_NAMES = { boat: "المركب المقدس", bastet: "باستت المقدسة", maat: "ميزان ماعت", obelisk: "المسلة العظمى", cobra: "الكوبرا الملكية", throne: "العرش الملكي", isis: "أجنحة إيزيس", sphinx: "حارس الأهرام", anubis: "تميمة أنوبيس", horus: "حورس الصقر", mask: "قناع الفرعون", karnak: "بوابة الكرنك", "a-orbit": "مدار الطاقة ✨", "a-hiero": "حلقة الهيروغليف ✨", "a-crystal": "كرة الكريستال ✨", "a-sun": "بوابة رع ✨" }
 const FRAME_DAYS = 30
 // 🎬 الدخلات (فيديو بيشتغل لما العضو يدخل الغرفة واسمه مكتوب في آخره) — نفس اللي في src/entries.js
-const ENTRIES = { "sun-king": { price: 30000, days: 30, name: "ملك الشمس" }, "lotus-queen": { price: 30000, days: 30, name: "ملكة اللوتس" }, "panther-queen": { price: 30000, days: 30, name: "ملكة النمر الأسود" } }
+const ENTRIES = { "sun-king": { price: 30000, days: 30, name: "ملك الشمس" }, "lotus-queen": { price: 30000, days: 30, name: "ملكة اللوتس" }, "panther-queen": { price: 30000, days: 30, name: "ملكة النمر الأسود" }, "night-queen": { price: 30000, days: 30, name: "ملكة الليل" }, "diamond-angel": { price: 30000, days: 30, name: "ملاك الألماس" }, "ice-king": { price: 30000, days: 30, name: "ملك الجليد" }, "rose-queen": { price: 30000, days: 30, name: "ملكة الذهب الوردي" } }
 // 🎙 موجات الصوت حوالين الكرسي وانت بتتكلم — نفس اللي في src/shop2.js
 const WAVES = { gold: { price: 6000, days: 30, name: "هالة الدهب" }, nile: { price: 7000, days: 30, name: "موج النيل" }, stars: { price: 8000, days: 30, name: "نجوم الليل" }, lotus: { price: 9000, days: 30, name: "لوتس وردي" }, fire: { price: 12000, days: 30, name: "نار رع" } }
 // 🏛 خلفيات متحركة لحفلتك — نفس اللي في src/shop2.js
