@@ -8,11 +8,11 @@ const err = (e) => e?.response?.message || 'حصلت مشكلة، جرب تان�
 const BETS = [10, 50, 100, 200, 500]
 
 export const LUCK_GAMES = [
-  { k: 'chariot', e: '🏇', name: 'سباق العربات', c: '#e0a030' },
-  { k: 'number', e: '7️⃣', name: 'رقم الحظ', c: '#d8505a' },
-  { k: 'horus', e: '🦅', name: 'حورس ولا أنوبيس', c: '#3c8fe0' },
-  { k: 'lion', e: '🦁', name: 'عجلة الأسد', c: '#f08a24' },
-  { k: 'roulette', e: '🎯', name: 'روليت كيمت', c: '#2fa86a' },
+  { k: 'chariot', img: 'games/chariot.webp', e: '🏇', name: 'سباق العربات', c: '#e0a030' },
+  { k: 'number', img: 'games/number.webp', e: '7️⃣', name: 'رقم الحظ', c: '#d8505a' },
+  { k: 'horus', img: 'games/horus.webp', e: '🦅', name: 'حورس ولا أنوبيس', c: '#3c8fe0' },
+  { k: 'lion', img: 'games/lion.webp', e: '🦁', name: 'عجلة الأسد', c: '#f08a24' },
+  { k: 'roulette', img: 'games/roulette.webp', e: '🎯', name: 'روليت كيمت', c: '#2fa86a' },
   { k: 'slots', e: '🎰', name: 'سلوت الكنوز', c: '#a04ce0' },
   { k: 'fish', e: '🐟', name: 'صيد النيل', c: '#18a0b8' },
 ]
