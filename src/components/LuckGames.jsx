@@ -247,14 +247,15 @@ function Roulette(p) {
     setRot(base.current)
   }, [R.out?.k])
   const seg = 360 / 37
-  const grad = `conic-gradient(${ORDER.map((n, i) => `${n === 0 ? '#1c9a5a' : REDS.includes(n) ? '#c8323c' : '#1a1a22'} ${i * seg - seg / 2}deg ${i * seg + seg / 2}deg`).join(',')})`
+  // الخانة رقم i من (i×seg − نص خانة) لـ (i×seg + نص خانة)، فبنبدأ الدايرة من −نص خانة علشان خانة الصفر تبقى كاملة
+  const grad = `conic-gradient(from ${-seg / 2}deg, ${ORDER.map((n, i) => `${n === 0 ? '#1c9a5a' : REDS.includes(n) ? '#c8323c' : '#1a1a22'} ${i * seg}deg ${(i + 1) * seg}deg`).join(',')})`
   const n = R.res ? R.out.r.n : null
   const label = { red: '🔴 أحمر ×٢', black: '⚫ أسود ×٢', odd: 'فردي ×٢', even: 'زوجي ×٢' }
   return (
     <div className="mg-game">
       <div className="lk-rl">
         <i className="lk-rl-ptr" /><i className="lk-rl-gloss" aria-hidden="true" />
-        <div className="lk-rl-wheel" style={{ background: `repeating-conic-gradient(from ${-seg / 2}deg, rgba(255,215,120,.85) 0 .7deg, transparent .7deg ${seg}deg), ${grad.replace('conic-gradient(', 'conic-gradient(from 0deg,')}`, transform: `rotate(${rot}deg)` }}>
+        <div className="lk-rl-wheel" style={{ background: `repeating-conic-gradient(from ${-seg / 2}deg, rgba(255,215,120,.85) 0 .7deg, transparent .7deg ${seg}deg), ${grad}`, transform: `rotate(${rot}deg)` }}>
           {ORDER.map((x, i) => <span key={x} style={{ transform: `rotate(${i * seg}deg)` }}>{x}</span>)}
         </div>
         <b className={`lk-rl-n ${n != null ? colOf(n) : ''}`}>{n != null ? n : <img src={import.meta.env.BASE_URL + 'games/roulette.webp'} alt="" />}</b>
