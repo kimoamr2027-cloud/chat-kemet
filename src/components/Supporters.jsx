@@ -27,10 +27,12 @@ function Slot({ s, rank, small }) {
     : <span className={`me-sup me-sup-${rank} me-sup-empty`}>{body}</span>
 }
 
-export function SupPodium({ uid, mine, small }) {
+export function SupPodium({ uid, mine, small, compact }) {
   const [list, setList] = useState(null)
   useEffect(() => { supportersOf(uid).then(setList).catch(() => setList([])) }, [uid])
   if (list === null) return null
+  // في البروفيل: لو مفيش داعمين، سطر واحد بدل ٣ دواير فاضية
+  if (compact && list.length === 0) return <p className="me-sups-line">💪 {mine ? 'أول ما حد يبعتلك هدية هيظهر هنا كأكبر داعم' : 'ابعتله هدية وابقى أول داعم ليه'}</p>
   return (
     <section className={`me-sups${small ? ' me-sups-sm' : ''}`}>
       <span className="me-sups-h">💪 أكبر الداعمين الشهر ده</span>

@@ -8,9 +8,7 @@ import { CGIFTS, cgiftInfo } from '../couplegifts.js'
 import { fmtCoins } from './Coins.jsx'
 import { colorIndex } from '../rooms.js'
 import { tint, ar } from '../utils.js'
-import { Link } from 'react-router-dom'
 import { createPortal } from 'react-dom'
-import { Sheet } from './ui.jsx'
 import { track } from './Entries.jsx'
 
 const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
@@ -213,53 +211,34 @@ export function CoupleGiftPick({ room, to, toName, wallet, admin, showToast, Coi
   )
 }
 
-// 💞 حائط هدايا الكابلز في البروفيل: الهدايا اللي جاتله، وتدوس تعرف مين بعتها وتتفرج عليها تاني بصورهم
+// 💞 هدايا الكابلز في البروفيل: صف صغير، كل كارت عليه الهدية واسم الاتنين — تدوس تتفرج عليها بصورهم
 export function CoupleGiftWall({ uid, name, inDuo }) {
   const [rows, setRows] = useState(null)
-  const [pick, setPick] = useState(null)
   const [play, setPlay] = useState(null)
+  const owner = useUser(uid)
   useEffect(() => {
     if (!IS_PB || !uid) return
     pb.send(`/api/kemet/cgift/wall?uid=${encodeURIComponent(uid)}`, { method: 'GET', requestKey: null }).then(setRows).catch(() => setRows([]))
   }, [uid])
   const list = (rows || []).filter((r) => cgiftInfo(r.gift))
   if (!list.length) return null
-  const by = new Map()
-  for (const r of list) { const x = by.get(r.gift) || { gift: r.gift, n: 0, from: [] }; x.n += r.n; x.from.push(r); by.set(r.gift, x) }
-  const items = [...by.values()]
-  const total = items.reduce((a, x) => a + x.n, 0)
-  const g = pick && cgiftInfo(pick)
-  const senders = pick ? [...(by.get(pick)?.from || [])].sort((a, b) => b.n - a.n) : []
+  const total = list.reduce((a, x) => a + x.n, 0)
+  const me = owner?.name || name
   return (
-    <div className={`gift-wall cg-wall ${inDuo ? 'in-duo' : 'card'}`}>
-      <div className="gw-head"><b>💞 هدايا الكابلز</b><small>جاله {ar(total)} هدية</small></div>
+    <div className={`cg-wall ${inDuo ? 'in-duo' : 'card'}`}>
+      <div className="cg-wh"><b>💞 هدايا الكابلز</b><small>{ar(total)}</small></div>
       <div className="cg-wgrid">
-        {items.map((x) => {
+        {list.map((x) => {
           const gi = cgiftInfo(x.gift)
           return (
-            <button key={x.gift} type="button" className="cg-wi" onClick={() => setPick(x.gift)} aria-label={`${gi.name} ×${x.n}`}>
-              <img src={gi.poster} alt="" loading="lazy" />
-              <span>{gi.name}</span>
-              <b>×{ar(x.n)}</b>
+            <button key={`${x.gift}|${x.uid}`} type="button" className="cg-wi" onClick={() => setPlay({ gift: x.gift, from: x.uid, fromName: x.name })} aria-label={`${gi.name} من ${x.name}`}>
+              <span className="cg-wp"><img src={gi.poster} alt="" loading="lazy" />{x.n > 1 && <i>×{ar(x.n)}</i>}<em>▶</em></span>
+              <b>{x.name}</b>
+              <small>💞 {me}</small>
             </button>
           )
         })}
       </div>
-      {g && !play && createPortal(
-        <Sheet onClose={() => setPick(null)}>
-          <span className="grabber" aria-hidden="true" />
-          <div className="gw-pick"><span className="gw-ic gw-ic-big"><img src={g.poster} alt="" /></span><h2 className="sheet-title">{g.name}</h2></div>
-          <p className="sheet-sub">مين بعت «{g.name}» لـ {name}</p>
-          {senders.map((s, i) => (
-            <div key={s.uid} className="top-member cg-wrow">
-              <span className="top-rank">{['🥇', '🥈', '🥉'][i] || ar(i + 1)}</span>
-              <Link to={`/u/${s.uid}`} className="top-name" onClick={() => setPick(null)}>{s.name}</Link>
-              <span className="hbar-val">×{ar(s.n)}</span>
-              <button type="button" className="cg-replay" onClick={() => setPlay({ gift: pick, from: s.uid, fromName: s.name })} aria-label="شوفها">▶️</button>
-            </div>
-          ))}
-        </Sheet>, document.body,
-      )}
       {play && createPortal(<WallReplay play={play} uid={uid} name={name} onDone={() => setPlay(null)} />, document.body)}
     </div>
   )

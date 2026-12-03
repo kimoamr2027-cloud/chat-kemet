@@ -135,7 +135,7 @@ export default function UserProfile() {
       </header>
 
       <div className="scroll profile-page me-page prof-v2">
-        <ProfileHero mine={me} uid={uid} person={person} showToast={showToast} online={online}
+        <ProfileHero mine={me} uid={uid} person={person} showToast={showToast} online={online} size={88}
           badge={admin ? '👑 ' : ''}
           chips={<>{person?.age > 0 && <span className="me-chip">{ar(person.age)} سنة</span>}{person?.city && <span className="me-chip">📍 {person.city}</span>}</>}
           top={me
@@ -152,7 +152,7 @@ export default function UserProfile() {
           ]}
         />
         {folList && <FollowListSheet uid={uid} kind={folList} name={name} onClose={() => setFolList(null)} />}
-        <CoupleDuo uid={uid} person={person} mine={me}><CoupleGiftWall inDuo uid={uid} name={name} /></CoupleDuo>
+        <CoupleDuo uid={uid} person={person} mine={me} compact><CoupleGiftWall inDuo uid={uid} name={name} /></CoupleDuo>
         {pts > 0 && (
           <div className="title-card">
             <b>❓ {ar(pts)} {pts === 1 ? 'نقطة' : pts === 2 ? 'نقطتين' : 'نقطة'} في مسابقة كيمت</b>
