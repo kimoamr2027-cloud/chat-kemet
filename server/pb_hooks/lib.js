@@ -77,7 +77,7 @@ function content(app, r, scope) {
     if (d < 1 || d > 60) fail("مدة الفويس غلط")
     mediaOk("voice")
     for (const f of ["text", "thumb", "table"]) r.set(f, "")
-  } else if (kind === "ludo" || kind === "snakes" || kind === "domino" || kind === "carrom") {
+  } else if (kind === "ludo" || kind === "snakes" || kind === "domino" || kind === "carrom" || kind === "cards") {
     if (!str(text, 1, 200) || !/^[A-Za-z0-9_-]{1,40}$/.test(r.getString("table"))) fail("دعوة اللعبة غلط")
     for (const f of ["media", "thumb"]) r.set(f, "")
   } else {

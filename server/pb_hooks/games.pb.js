@@ -65,7 +65,7 @@ routerAdd("POST", "/api/kemet/game", (e) => {
     // (كده لما ٤ يكملوا، اللي بعدهم بيتجمعوا على ترابيزة تانية من غير دعوات)
     if (action === "quick") {
       const kind = String(b.kind || "")
-      if (["ludo", "snakes", "domino", "carrom"].indexOf(kind) < 0) lib.fail("لعبة غلط")
+      if (["ludo", "snakes", "domino", "carrom", "cards"].indexOf(kind) < 0) lib.fail("لعبة غلط")
       const size = kind === "carrom" ? 2 : parseInt(b.size, 10)
       if ([2, 4].indexOf(size) < 0) lib.fail("عدد غلط")
       const fee = parseInt(b.fee || 0, 10)
@@ -88,7 +88,7 @@ routerAdd("POST", "/api/kemet/game", (e) => {
     // ترابيزة جديدة
     if (action === "create") {
       const kind = String(b.kind || "")
-      if (["ludo", "snakes", "domino", "carrom"].indexOf(kind) < 0) lib.fail("لعبة غلط")
+      if (["ludo", "snakes", "domino", "carrom", "cards"].indexOf(kind) < 0) lib.fail("لعبة غلط")
       const size = kind === "carrom" ? 2 : parseInt(b.size, 10)
       if ([2, 3, 4].indexOf(size) < 0) lib.fail("عدد غلط")
       const fee = parseInt(b.fee || 0, 10)
@@ -102,6 +102,7 @@ routerAdd("POST", "/api/kemet/game", (e) => {
       const t = { id: rec.id, kind, host: uid, seats: [uid], status: "waiting", hostName: name, room, roomName, size, names: {}, left: {}, refunded: {}, paid: {}, turn: 0 }
       t.names[uid] = name
       if (kind === "domino") { t.chain = []; t.passes = 0 }
+      else if (kind === "cards") { t.dir = 1 }
       else if (kind === "carrom") { t.coins = require(`${__hooks}/carromlib.js`).initialCoins(); t.shotN = 0; t.colors = [0, 1] }
       else { t.colors = g.colorsFor(size); t.p0 = g.startPos(kind, mode); t.phase = "roll"; t.rollN = 0 }
       if (kind === "ludo" && mode !== "classic") t.mode = mode
@@ -123,9 +124,10 @@ routerAdd("POST", "/api/kemet/game", (e) => {
       const n = t.seats.length
       t.seats.push(uid)
       t.names[uid] = name
-      if (t.kind !== "domino" && t.kind !== "carrom") t["p" + n] = g.startPos(t.kind, t.mode)
+      if (t.kind !== "domino" && t.kind !== "carrom" && t.kind !== "cards") t["p" + n] = g.startPos(t.kind, t.mode)
       if (t.seats.length === t.size) {
         if (t.kind === "domino") g.deal(tx, rec, t)
+        else if (t.kind === "cards") require(`${__hooks}/cardsgame.js`).deal(tx, rec, t)
         else { t.status = "playing"; t.turnAt = Date.now() }
       }
       out = { id: rec.id }
@@ -137,6 +139,7 @@ routerAdd("POST", "/api/kemet/game", (e) => {
       if (t.seats.length < 2) lib.fail("لازم لاعبين على الأقل")
       t.size = t.seats.length
       if (t.kind === "domino") g.deal(tx, rec, t)
+      else if (t.kind === "cards") require(`${__hooks}/cardsgame.js`).deal(tx, rec, t)
       else { t.colors = g.colorsFor(t.seats.length); t.status = "playing"; t.turnAt = Date.now() }
       g.save(tx, rec, t); return
     }
@@ -180,6 +183,15 @@ routerAdd("POST", "/api/kemet/game", (e) => {
       const cur = t.seats[t.turn]
       const late = Date.now() > (t.turnAt || 0) + (t.kind === "domino" ? g.DOMINO_TURN_MS : g.TURN_MS)
       let stuck = false
+      if (t.kind === "cards") {
+        // ورق كيمت: صاحب الدور سحب ومش عايز يلعب، أو اتأخر/خرج (اللي اتأخر بيسحب ورقة غرامة)
+        const K = require(`${__hooks}/cardsgame.js`)
+        if (!(t.turn === s && t.drew === s) && !t.left[cur] && !late) lib.forbid("مش وقت تعدية الدور")
+        if (late && t.drew !== t.turn && !t.left[cur]) K.draw(tx, rec, t, t.turn, 1)
+        t.last = { seat: t.turn, kind: "pass", at: Date.now() }
+        t.drew = -1; t.turn = K.step(t, t.turn); t.turnAt = Date.now()
+        g.save(tx, rec, t); return
+      }
       if (t.turn === s) {
         if (t.kind === "ludo") stuck = t.phase === "move" && ![0, 1, 2, 3].some((i) => g.canMove(t["p" + s][i], t.dice))
         else if (t.kind === "domino") {
@@ -241,6 +253,28 @@ routerAdd("POST", "/api/kemet/game", (e) => {
         g.save(tx, rec, t); return
       }
       lib.fail("لعبة غلط")
+    }
+
+    // ===== ورق كيمت =====
+    if (action === "cplay" || action === "cdraw") {
+      const s = g.myTurn(t, uid)
+      if (t.kind !== "cards") lib.fail("لعبة غلط")
+      const K = require(`${__hooks}/cardsgame.js`)
+      if (action === "cdraw") {
+        if (t.drew === s) lib.fail("سحبت خلاص — العب الورقة أو عدّي")
+        const [x] = K.draw(tx, rec, t, s, 1)
+        const C = require(`${__hooks}/cardslib.js`)
+        t.last = { seat: s, kind: "draw", at: Date.now() }
+        if (x !== undefined && C.canPlay(x, t.top, t.color)) { t.drew = s; t.drewCard = x }
+        else { t.drew = -1; t.turn = K.step(t, s); t.turnAt = Date.now() }
+        out = { x }
+        g.save(tx, rec, t); return
+      }
+      if (K.play(tx, rec, t, s, parseInt(b.x, 10), b.color) === "win") {
+        for (const h of tx.findRecordsByFilter("hands", "table = {:t}", "", 10, 0, { t: t.id })) { h.set("open", true); tx.save(h) }
+        g.finish(tx, rec, t, uid); return
+      }
+      g.save(tx, rec, t); return
     }
 
     // ===== الكيرم: السيرفر بيحسب الضربة بالفيزيا (نفس ملف التطبيق) =====
