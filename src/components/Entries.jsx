@@ -7,6 +7,7 @@ import { fmtCoins } from './Coins.jsx'
 import { ar, tint } from '../utils.js'
 import { useUser } from '../dm.js'
 import { colorIndex } from '../rooms.js'
+import { GiftBox } from './Shop2.jsx'
 
 const daysLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000))
 
@@ -79,6 +80,7 @@ export function EntryShop({ wallet, admin, showToast, Coin }) {
       <button type="button" className="ent-try" onClick={() => setShow(pick)}>▶️ شوف الدخلة باسمك</button>
       <small className="store-note">{own[pick] ? `معاك — فاضل ${ar(daysLeft(own[pick]))} يوم` : `${ar(e.days)} يوم`}</small>
       <button type="button" className="btn-primary" disabled={busy} onClick={buy}>{own[pick] ? `جدّدها ${ar(e.days)} يوم` : 'اشتريها'} — <Coin size="sm" /> {admin ? 'ببلاش' : fmtCoins(e.price)}</button>
+      <GiftBox kind="entry" item={e} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} />
       <small className="store-note">الدخلة بتشتغل قدام كل اللي في الغرفة لما تدخل (الغرف الصوتية وغرف الدردشة)، واسمك بيتكتب على اللوحة في آخرها. اللي بتشتريه بيروح الحقيبة 🎒 وتقدر توقفه أو تشغّله.</small>
       {show && <EntryVideo id={show} uid={user.uid} name={profile?.name || 'اسمك'} avatar={profile?.avatar} onDone={() => setShow(null)} />}
     </div>

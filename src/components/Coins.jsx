@@ -15,6 +15,7 @@ import { isPlay } from '../browser.js'
 import { BubbleShop } from './Perks.jsx'
 import { IdShop, FrameShop, Bag } from './Store.jsx'
 import { EntryShop } from './Entries.jsx'
+import { WaveShop, ThemeShop } from './Shop2.jsx'
 
 export const fmtCoins = (n) => ar(Number(n || 0).toLocaleString('en-US').replace(/,/g, '٬'))
 
@@ -110,10 +111,12 @@ export function WalletSheet({ uid, wallet, admin, onClose, showToast, start = 'l
         <button type="button" className={`coin-tab-vip ${tab === 'bub' ? 'on' : ''}`} onClick={() => setTab('bub')}>💬 فقاعات</button>
         <button type="button" className={`coin-tab-vip ${tab === 'frame' ? 'on' : ''}`} onClick={() => setTab('frame')}>🖼 إطارات</button>
         <button type="button" className={`coin-tab-vip ${tab === 'entry' ? 'on' : ''}`} onClick={() => setTab('entry')}>🎬 دخلات</button>
+        <button type="button" className={`coin-tab-vip ${tab === 'wave' ? 'on' : ''}`} onClick={() => setTab('wave')}>🎙 موجات</button>
+        <button type="button" className={`coin-tab-vip ${tab === 'theme' ? 'on' : ''}`} onClick={() => setTab('theme')}>🏛 خلفيات</button>
         <button type="button" className={`coin-tab-vip ${tab === 'id' ? 'on' : ''}`} onClick={() => setTab('id')}>🆔 ID مميز</button>
         <button type="button" className={`coin-tab-vip ${tab === 'bag' ? 'on' : ''}`} onClick={() => setTab('bag')}>🎒 حقيبتي</button>
       </div>
-      {locked ? <GuestWall icon="🔒" title={play ? 'VIP والفقاعات للأعضاء المسجّلين' : 'الشحن وVIP والفقاعات للأعضاء المسجّلين'} why="سجّل حسابك ببلاش وخد ٢٠٠ كوين كمان، وهدايا كل يوم لمدة أسبوع" /> : tab === 'entry' ? <EntryShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'frame' ? <FrameShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'bag' ? <Bag showToast={showToast || ((m) => alert(m))} /> : tab === 'id' ? <IdShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'bub' ? <BubbleShop uid={uid} wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} /> : tab === 'top' && !play ? <TopupPanel uid={uid} Coin={Coin} showToast={showToast || ((m) => alert(m))} /> : tab === 'vip' ? <VipShop uid={uid} wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'log' ? (
+      {locked ? <GuestWall icon="🔒" title={play ? 'VIP والفقاعات للأعضاء المسجّلين' : 'الشحن وVIP والفقاعات للأعضاء المسجّلين'} why="سجّل حسابك ببلاش وخد ٢٠٠ كوين كمان، وهدايا كل يوم لمدة أسبوع" /> : tab === 'wave' ? <WaveShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'theme' ? <ThemeShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'entry' ? <EntryShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'frame' ? <FrameShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'bag' ? <Bag showToast={showToast || ((m) => alert(m))} /> : tab === 'id' ? <IdShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'bub' ? <BubbleShop uid={uid} wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} /> : tab === 'top' && !play ? <TopupPanel uid={uid} Coin={Coin} showToast={showToast || ((m) => alert(m))} /> : tab === 'vip' ? <VipShop uid={uid} wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'log' ? (
         log === null ? <p className="game-hint">بيحمّل...</p> : log.length === 0 ? <p className="game-hint">لسه مفيش حركة.</p> : (
           <div className="coin-log">
             {log.map((x) => (

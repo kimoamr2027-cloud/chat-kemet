@@ -31,7 +31,7 @@ function start() {
   let soon = null
   const load = async () => {
     try {
-      const list = await pb.collection('perks').getFullList({ filter: `bubbleUntil > ${Date.now()} || partner != '' || frame != '' || entry != ''`, fields: 'id,bubble,bubbleUntil,partner,partnerName,ring,since,frame,frames,entry,entries', batch: 500 })
+      const list = await pb.collection('perks').getFullList({ filter: `bubbleUntil > ${Date.now()} || partner != '' || frame != '' || entry != '' || wave != '' || theme != ''`, fields: 'id,bubble,bubbleUntil,partner,partnerName,ring,since,frame,frames,entry,entries,wave,waves,theme,themes', batch: 500 })
       emit(Object.fromEntries(list.map((x) => [x.id, x])))
     } catch { started = false }
   }
@@ -59,6 +59,13 @@ export const entryOf = (all, uid) => { const p = uid && all[uid]; return p && p.
 export const myEntries = (all, uid) => { const f = (uid && all[uid]?.entries) || {}; return Object.fromEntries(Object.entries(f).filter(([, t]) => t > Date.now())) }
 export const buyEntry = (id) => pb.send('/api/kemet/entry/buy', { method: 'POST', body: { id } })
 export const wearEntry = (id) => pb.send('/api/kemet/entry/wear', { method: 'POST', body: { id } })
+// 🛍 أي حاجة من المتجر: اللي شغّالة دلوقتي، واللي معاك، والشراء (لنفسك أو هدية برقم العضو)
+const SLOTS = { entry: ['entry', 'entries'], wave: ['wave', 'waves'], theme: ['theme', 'themes'], frame: ['frame', 'frames'] }
+export const itemOn = (all, uid, kind) => { const p = uid && all[uid]; const [a, b] = SLOTS[kind]; return p && p[a] && (p[b] || {})[p[a]] > Date.now() ? p[a] : null }
+export const myItems = (all, uid, kind) => { const f = (uid && all[uid]?.[SLOTS[kind][1]]) || {}; return Object.fromEntries(Object.entries(f).filter(([, t]) => t > Date.now())) }
+export const buyItem = (kind, id, to) => pb.send('/api/kemet/item/buy', { method: 'POST', body: { kind, id, to: to || '' } })
+export const wearItem = (kind, id) => pb.send('/api/kemet/item/wear', { method: 'POST', body: { kind, id } })
+export const findMember = (n) => pb.send(`/api/kemet/id/find?n=${encodeURIComponent(n)}`, { requestKey: null })
 export const wearFrame = (id) => pb.send('/api/kemet/frame/wear', { method: 'POST', body: { id } })
 // الارتباط: { partner, partnerName, ring, since } أو null
 export const coupleOf = (all, uid) => { const p = uid && all[uid]; return p && p.partner ? p : null }

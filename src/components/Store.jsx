@@ -9,6 +9,7 @@ import { usePerks, myFrames, frameOf, buyFrame, wearFrame, bubbleOf, BUBBLES } f
 import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
 import { EntryBag } from './Entries.jsx'
+import { GiftBox, ItemBag } from './Shop2.jsx'
 
 const daysLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000))
 
@@ -50,6 +51,7 @@ export function FrameShop({ wallet, admin, showToast, Coin }) {
         ))}
       </div>
       <button type="button" className="btn-primary" disabled={busy} onClick={buy}>{own[pick] ? `جدّده ${ar(FRAME_DAYS)} يوم` : 'اشتريه'} — <Coin size="sm" /> {admin ? 'ببلاش' : fmtCoins(f.price)}</button>
+      <GiftBox kind="frame" item={f.price ? { id: pick, name: f.name, price: f.price } : null} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} />
       <small className="store-note">الإطار بيظهر حوالين صورتك في كل حتة: الغرف، والحفلات، والبروفايل، والرسايل. اللي بتشتريه بيروح الحقيبة 🎒 وتقدر تبدّل بينهم.</small>
     </div>
   )
@@ -82,6 +84,8 @@ export function Bag({ showToast }) {
         </div>
       )}
       <EntryBag showToast={showToast} />
+      <ItemBag kind="wave" title="🎙 موجات الصوت" empty="مفيش — شوفها في «🎙 موجات»." showToast={showToast} />
+      <ItemBag kind="theme" title="🏛 خلفيات حفلتي" empty="مفيش — شوفها في «🏛 خلفيات»." showToast={showToast} />
       <p className="store-h">💬 فقاعة الكلام</p>
       <small className="store-note">{bub ? `«${bub.name}» — فاضل ${ar(daysLeft(all[user.uid].bubbleUntil))} يوم` : 'مفيش — شوفها في «💬 فقاعات».'}</small>
       <p className="store-h">🆔 رقمي</p>
