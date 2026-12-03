@@ -2,6 +2,7 @@
 import { ar } from './utils.js'
 
 export function notifTarget(n) {
+  if (n.type === 'sgift') return '/me'
   if (n.type === 'friend' || n.type === 'follow') return `/u/${n.from}`
   if (n.type === 'fparty' || n.type === 'flive') return n.roomId || '/rooms'
   if (n.type === 'plike' || n.type === 'pcomment' || n.type === 'pwin' || n.type === 'pnew') return `/p/${n.msgId}`
@@ -23,6 +24,7 @@ export function notifAction(n) {
   if (n.type === 'follow') return 'بدأ يتابعك 👥'
   if (n.type === 'fparty') return 'فتح حفلة 🎙'
   if (n.type === 'flive') return 'بدأ لايف 🔴'
+  if (n.type === 'sgift') return 'بعتلك هدية من المتجر 🎁'
   if (n.type === 'pwin') return `🏆 كسبت في تحدي الأسبوع! ${n.text}`
   return ''
 }

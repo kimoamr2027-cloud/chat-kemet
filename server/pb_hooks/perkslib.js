@@ -12,6 +12,17 @@ const FRAME_NAMES = { boat: "المركب المقدس", bastet: "باستت ا�
 const FRAME_DAYS = 30
 // 🎬 الدخلات (فيديو بيشتغل لما العضو يدخل الغرفة واسمه مكتوب في آخره) — نفس اللي في src/entries.js
 const ENTRIES = { "sun-king": { price: 30000, days: 30, name: "ملك الشمس" }, "lotus-queen": { price: 30000, days: 30, name: "ملكة اللوتس" } }
+// 🎙 موجات الصوت حوالين الكرسي وانت بتتكلم — نفس اللي في src/shop2.js
+const WAVES = { gold: { price: 6000, days: 30, name: "هالة الدهب" }, nile: { price: 7000, days: 30, name: "موج النيل" }, stars: { price: 8000, days: 30, name: "نجوم الليل" }, lotus: { price: 9000, days: 30, name: "لوتس وردي" }, fire: { price: 12000, days: 30, name: "نار رع" } }
+// 🏛 خلفيات متحركة لحفلتك — نفس اللي في src/shop2.js
+const THEMES = { nile: { price: 15000, days: 30, name: "ليل النيل" }, ra: { price: 18000, days: 30, name: "شمس رع" }, lotus: { price: 18000, days: 30, name: "حديقة اللوتس" }, giza: { price: 22000, days: 30, name: "أهرامات الجيزة" } }
+// كل نوع: اللي لابسه في أنهي خانة، واللي معاه في أنهي خانة، واسمه
+const KINDS = { entry: ["entry", "entries", "دخلة"], wave: ["wave", "waves", "موجة صوت"], theme: ["theme", "themes", "خلفية حفلة"], frame: ["frame", "frames", "إطار"] }
+function itemOffer(app, kind, id) {
+  if (kind === "frame") return frameOffer(app, id)
+  const t = kind === "entry" ? ENTRIES : kind === "wave" ? WAVES : kind === "theme" ? THEMES : null
+  return t && Object.prototype.hasOwnProperty.call(t, id) ? t[id] : null
+}
 const DAY = 86400000
 const BUBBLE_DAYS = 30
 const PROPOSAL_MS = 2 * DAY // الطلب بيستنى يومين وبعدين بيتلغى والكوينز بترجع
@@ -48,4 +59,4 @@ function frameOffer(app, id) {
   if (!f || !f.enabled || !(f.price > 0)) return null
   return { price: f.price, days: Math.max(1, Math.min(365, f.days || 30)), name: f.name || id }
 }
-module.exports = { ENTRIES, RARITY_PRICES, frameCat, frameOffer, FRAMES, FRAME_NAMES, FRAME_DAYS, COLOR_PRICE, COLORS, BUBBLES, BUBBLE_NAMES, RINGS, RING_NAMES, DAY, BUBBLE_DAYS, PROPOSAL_MS, rec, partnerOf }
+module.exports = { ENTRIES, WAVES, THEMES, KINDS, itemOffer, RARITY_PRICES, frameCat, frameOffer, FRAMES, FRAME_NAMES, FRAME_DAYS, COLOR_PRICE, COLORS, BUBBLES, BUBBLE_NAMES, RINGS, RING_NAMES, DAY, BUBBLE_DAYS, PROPOSAL_MS, rec, partnerOf }

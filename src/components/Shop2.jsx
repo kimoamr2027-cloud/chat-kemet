@@ -1,0 +1,139 @@
+// 🛍 المتجر (الجزء التاني): 🎁 الإهداء، و🎙 موجات الصوت، و🏛 خلفيات الحفلات، والحقيبة بتاعتهم
+import { useState } from 'react'
+import { useAuth } from '../auth.jsx'
+import { Avatar } from './ui.jsx'
+import { usePerks, itemOn, myItems, buyItem, wearItem, findMember } from '../perks.js'
+import { WAVES, THEMES, waveInfo, themeInfo } from '../shop2.js'
+import { fmtCoins } from './Coins.jsx'
+import { colorIndex } from '../rooms.js'
+import { ar } from '../utils.js'
+
+const daysLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000))
+const errMsg = (e) => e?.response?.message || 'حصلت مشكلة، جرب تاني'
+
+// 🎁 اهديها لعضو تاني: تكتب رقمه، نتأكد من اسمه، وتبعت
+export function GiftBox({ kind, item, wallet, admin, showToast, Coin }) {
+  const [open, setOpen] = useState(false)
+  const [n, setN] = useState('')
+  const [who, setWho] = useState(null)
+  const [busy, setBusy] = useState(false)
+  if (!item) return null
+  async function look() {
+    if (!/^[0-9]{3,9}$/.test(n)) return showToast('اكتب رقم العضو (الـ ID بتاعه)')
+    setBusy(true)
+    try { setWho(await findMember(n)) } catch (e) { setWho(null); showToast(errMsg(e)) }
+    setBusy(false)
+  }
+  async function send() {
+    if (!who) return
+    if (!admin && (wallet?.coins ?? 0) < item.price) return showToast('رصيدك مش مكفي 🪙')
+    setBusy(true)
+    try {
+      await buyItem(kind, item.id, String(n))
+      showToast(`🎁 وصلت هديتك لـ ${who.name}`)
+      setOpen(false); setN(''); setWho(null)
+    } catch (e) { showToast(errMsg(e)) }
+    setBusy(false)
+  }
+  if (!open) return <button type="button" className="gift-open" onClick={() => setOpen(true)}>🎁 اهديها لحد</button>
+  return (
+    <div className="gift-box">
+      <b>🎁 اهدي «{item.name}» لعضو</b>
+      <form className="gift-find" onSubmit={(e) => { e.preventDefault(); look() }}>
+        <input className="input" type="tel" inputMode="numeric" dir="ltr" maxLength={9} placeholder="رقم العضو (ID)" value={n}
+          onChange={(e) => { setN(e.target.value.replace(/[^0-9]/g, '')); setWho(null) }} aria-label="رقم العضو" />
+        <button type="submit" className="pill-btn pill-gold" disabled={busy || n.length < 3}>دوّر</button>
+      </form>
+      {who && (
+        <div className="gift-who">
+          <Avatar text={(who.name || '؟').charAt(0)} c={colorIndex(who.id)} size={36} round uid={who.id} />
+          <span><b>{who.name}</b><small dir="ltr">ID {who.num}</small></span>
+          <button type="button" className="btn-primary gift-send" disabled={busy} onClick={send}>ابعت — <Coin size="sm" /> {admin ? 'ببلاش' : fmtCoins(item.price)}</button>
+        </div>
+      )}
+      <button type="button" className="gift-cancel" onClick={() => { setOpen(false); setWho(null); setN('') }}>إلغاء</button>
+    </div>
+  )
+}
+
+// صورتي بالموجة شغّالة (للتجربة في المتجر)
+function WaveFace({ id, size = 64 }) {
+  const { user, profile } = useAuth()
+  return (
+    <span className={`wave-demo vs-talk ${id ? `vs-w vs-w-${id}` : ''}`} style={{ width: size, height: size }}>
+      <span className="vs-av"><Avatar text={(profile?.name || '؟').charAt(0)} c={colorIndex(user?.uid || '')} size={size} round src={profile?.avatar} /></span>
+    </span>
+  )
+}
+
+function Shop({ kind, list, wallet, admin, showToast, Coin, render, note }) {
+  const { user } = useAuth()
+  const all = usePerks()
+  const own = myItems(all, user.uid, kind)
+  const on = itemOn(all, user.uid, kind)
+  const [pick, setPick] = useState(list[0].id)
+  const [busy, setBusy] = useState(false)
+  const it = list.find((x) => x.id === pick)
+  async function buy() {
+    if (!admin && (wallet?.coins ?? 0) < it.price) return showToast('رصيدك مش مكفي 🪙')
+    setBusy(true)
+    try { await buyItem(kind, pick); showToast(`🎉 «${it.name}» بقت بتاعتك وشغّالة`) } catch (e) { showToast(errMsg(e)) }
+    setBusy(false)
+  }
+  return (
+    <div className="store">
+      <div className="fr-preview">{render(pick, true)}<span><b>{it.name}</b><small>{own[pick] ? `معاك — فاضل ${ar(daysLeft(own[pick]))} يوم` : `${ar(it.days)} يوم`}</small></span></div>
+      <div className="fr-grid">
+        {list.map((x) => (
+          <button key={x.id} type="button" className={`fr-item ${pick === x.id ? 'on' : ''}`} onClick={() => setPick(x.id)}>
+            {render(x.id, false)}
+            <b>{x.name}</b>
+            <span><Coin size="sm" /> {fmtCoins(x.price)}</span>
+            {on === x.id && <i className="fr-on">شغّالة</i>}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="btn-primary" disabled={busy} onClick={buy}>{own[pick] ? `جدّدها ${ar(it.days)} يوم` : 'اشتريها'} — <Coin size="sm" /> {admin ? 'ببلاش' : fmtCoins(it.price)}</button>
+      <GiftBox kind={kind} item={it} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} />
+      <small className="store-note">{note}</small>
+    </div>
+  )
+}
+
+export function WaveShop(p) {
+  return <Shop {...p} kind="wave" list={WAVES} render={(id, big) => <WaveFace id={id} size={big ? 110 : 60} />}
+    note="الموجة بتظهر حوالين كرسيك في الغرفة الصوتية وانت بتتكلم، والكل بيشوفها. اللي بتشتريه بيروح الحقيبة 🎒." />
+}
+export function ThemeShop(p) {
+  return <Shop {...p} kind="theme" list={THEMES} render={(id, big) => <span className={`th-demo v-theme v-th-${id} ${big ? 'big' : ''}`} />}
+    note="الخلفية بتشتغل في حفلتك انت (الحفلة اللي انت فاتحها) والكل بيشوفها وهي بتتحرك. اللي بتشتريه بيروح الحقيبة 🎒." />
+}
+
+// 🎒 جوه الحقيبة: الموجات والخلفيات
+export function ItemBag({ kind, title, empty, showToast }) {
+  const { user } = useAuth()
+  const all = usePerks()
+  const own = myItems(all, user.uid, kind)
+  const on = itemOn(all, user.uid, kind)
+  const info = kind === 'wave' ? waveInfo : themeInfo
+  const ids = Object.keys(own).filter((id) => info(id))
+  const set = (id) => wearItem(kind, id).then(() => showToast(id ? `✅ شغّلت «${info(id).name}»` : 'وقّفتها')).catch((e) => showToast(errMsg(e)))
+  return (
+    <>
+      <p className="store-h">{title}</p>
+      {ids.length === 0 ? <small className="store-note">{empty}</small> : (
+        <div className="bag-list">
+          {ids.map((id) => (
+            <div key={id} className={`bag-row ${on === id ? 'on' : ''}`}>
+              {kind === 'wave' ? <WaveFace id={id} size={44} /> : <span className={`th-demo v-theme v-th-${id}`} />}
+              <span><b>{info(id).name}</b><small>فاضل {ar(daysLeft(own[id]))} يوم</small></span>
+              {on === id
+                ? <button type="button" className="pill-btn" onClick={() => set('')}>وقّفها</button>
+                : <button type="button" className="pill-btn pill-gold" onClick={() => set(id)}>شغّلها</button>}
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
