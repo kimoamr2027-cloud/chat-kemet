@@ -289,16 +289,28 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   if (self && kind !== "voice") lib.fail("اختار حد تبعتله")
   const admin = lib.isAdmin(e.app, me.id)
   let id = ""
+  // 🍀 الهدية المحظوظة (في الغرفة الصوتية بس): بترجعلك مضاعف عشوائي من تمنها كوينز حظ
+  const LK = require(`${__hooks}/lucklib.js`)
+  const luckyOn = !!b.lucky && kind === "voice" && !admin
+  if (luckyOn && LK.lgiftToday(e.app, me.id) >= LK.LGIFT_DAY) lib.fail("خلّصت الهدايا المحظوظة النهارده 🍀 ابعتها عادي")
+  let lx = 0, lwin = 0, lk = 0
   e.app.runInTransaction((tx) => {
     // الأدمن رصيده مفتوح
     if (!admin) {
-      g.addCoins(tx, me.id, -price, "gift-sent", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " لـ " + toName)
-      // اللي استلم الهدية بياخد ٢٠٪ من سعرها
-      const back = Math.floor(price * 0.2)
+      // كوينز الحظ بتتصرف الأول، واللي استلم بياخد ٢٠٪ من الجزء المدفوع بكوينز عادية بس
+      const paid = LK.spend(tx, me.id, price, "gift-sent", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " لـ " + toName)
+      lk = paid.lucky
+      const back = Math.floor(paid.coins * 0.2)
       if (back > 0 && !self) g.addCoins(tx, to, back, "gift-got", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " من " + fromName)
     }
+    if (luckyOn) {
+      lx = LK.lgiftRoll()
+      lwin = Math.floor(price * lx)
+      if (lwin > 0) LK.win(tx, me.id, lwin)
+      require(`${__hooks}/minilib.js`).log(tx, me.id, me.getString("name"), room, "lgift", 0, lwin, { gift, n: count, x: lx })
+    }
     const r = new Record(tx.findCollectionByNameOrId("gifts"))
-    r.set("room", room); r.set("gift", gift); r.set("price", price); r.set("n", count); r.set("kind", kind)
+    r.set("room", room); r.set("gift", gift); r.set("price", price); r.set("n", count); r.set("kind", kind); r.set("lk", lk)
     r.set("from", anon ? "" : me.id); r.set("fromName", fromName); r.set("by", me.id); r.set("to", to); r.set("toName", toName)
     tx.save(r)
     id = r.id
@@ -318,7 +330,7 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   // 🎯 أمنية الغرفة
   let wish = null
   try { wish = require(`${__hooks}/wishlib.js`).add(e.app, room, kind, price) } catch (err) { console.log("wish: " + err) }
-  return e.json(200, { ok: true, id, wish })
+  return e.json(200, { ok: true, id, wish, lucky: luckyOn ? { x: lx, win: lwin } : null })
 }, $apis.requireAuth("users"))
 
 // 🎯 أمنية الغرفة + الهدايا اللي جات لكل واحد فيها النهارده

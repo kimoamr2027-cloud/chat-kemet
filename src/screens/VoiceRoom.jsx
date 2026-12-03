@@ -33,6 +33,7 @@ import { useWish, useWishDone, SeatGot } from '../components/Wish.jsx'
 import { closeParty, renameParty } from '../party.js'
 
 import { useMyCoins, fmtCoins, Coin } from '../components/Coins.jsx'
+import { isPlay } from '../browser.js'
 
 function Face({ uid, name, size }) {
   const u = useUser(uid)
@@ -197,6 +198,8 @@ function VoiceRoomInner() {
   const [giftAll, setGiftAll] = useState(false) // 🪑 نفس الهدية لكل اللي قاعدين على الكراسي
   const [giftN, setGiftN] = useState(1) // 🎁 كومبو ×١ ×١٠ ×٩٩
   const [giftAnon, setGiftAnon] = useState(false) // 🎭 هدية سرية
+  const [giftLucky, setGiftLucky] = useState(false) // 🍀 هدية محظوظة
+  const play = isPlay() // نسخة جوجل بلاي: من غير ألعاب الحظ
   const perksAll = usePerks()
   // 💞 هدية بين اتنين مرتبطين: قلب فوق الكرسيين
   const [love, setLove] = useState(null)
@@ -354,11 +357,15 @@ function VoiceRoomInner() {
     const g = giftOf(giftId)
     const targets = giftAll ? group.map((p) => p.uid) : giftTo ? [giftTo] : []
     if (!targets.length) return showToast(giftAll ? 'مفيش حد هنا غيرك' : 'اختار تبعت لمين')
-    if (!iAdmin && (wallet?.coins ?? 0) < g.price * giftN * targets.length) return showToast(`رصيدك مش مكفي 🪙 محتاج ${fmtCoins(g.price * giftN * targets.length)}`)
+    if (!iAdmin && (wallet?.coins ?? 0) + (wallet?.lucky || 0) < g.price * giftN * targets.length) return showToast(`رصيدك مش مكفي 🪙 محتاج ${fmtCoins(g.price * giftN * targets.length)}`)
     setSending(true)
     let ok = 0
     for (const to of targets) {
-      try { await sendGift(id, to, giftId, giftN, giftAnon); ok++ } catch (e) { showToast(e?.response?.message || 'الهدية ماتبعتتش، جرب تاني'); break }
+      try {
+        const r = await sendGift(id, to, giftId, giftN, giftAnon, giftLucky && !play)
+        ok++
+        if (r?.lucky) showToast(r.lucky.win > 0 ? `🍀 الهدية المحظوظة رجّعتلك ×${ar(r.lucky.x)} = ${fmtCoins(r.lucky.win)} كوينز حظ` : '🍀 المرة دي مارجّعتش حاجة، جرب تاني')
+      } catch (e) { showToast(e?.response?.message || 'الهدية ماتبعتتش، جرب تاني'); break }
     }
     if (targets.length > 1 && ok) showToast(`🎁 اتبعت ${g.name} لـ ${ar(ok)} ${giftAll === 'all' ? 'واحد' : 'كراسي'}`)
     if (ok) setArmed(null) // زرار «ارسل» يختفي بعد ما الهدية تتبعت
@@ -789,12 +796,13 @@ function VoiceRoomInner() {
             ))}
           </div>
           <label className="gs-anon"><input type="checkbox" checked={giftAnon} onChange={(e) => setGiftAnon(e.target.checked)} /> 🎭 ابعتها سرية (اسمك مش هيظهر لحد)</label>
+          {!play && !iAdmin && <label className="gs-anon gs-lucky"><input type="checkbox" checked={giftLucky} onChange={(e) => setGiftLucky(e.target.checked)} /> 🍀 هدية محظوظة (ممكن ترجعلك لحد ×١٠ كوينز حظ)</label>}
           <div className="gs-combo">
             <span>العدد:</span>
             {GIFT_COMBOS.map((n) => <button key={n} type="button" className={giftN === n ? 'on' : ''} onClick={() => setGiftN(n)}>×{ar(n)}</button>)}
           </div>
           <div className="gs-bot">
-            <span className="gs-bal">{iAdmin ? '👑 انت الأدمن: الهدايا ببلاش' : <>رصيدك: <Coin size="sm" /> {fmtCoins(wallet?.coins)}</>}</span>
+            <span className="gs-bal">{iAdmin ? '👑 انت الأدمن: الهدايا ببلاش' : <>رصيدك: <Coin size="sm" /> {fmtCoins(wallet?.coins)}{wallet?.lucky > 0 && <> · 🍀 {fmtCoins(wallet.lucky)}</>}</>}</span>
             <small className="gs-tip">👆 دوس على الهدية وبعدين «ارسل»</small>
           </div>
         </Sheet>
