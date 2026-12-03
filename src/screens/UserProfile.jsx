@@ -23,6 +23,7 @@ import { ar } from '../utils.js'
 import { createTable, inviteDM } from '../ludo.js'
 import { GiftButton } from '../components/Coins.jsx'
 import { RingButton } from '../components/Perks.jsx'
+import { CoupleGiftWall } from '../components/CoupleGifts.jsx'
 import { useQuizTitles, titleOf, nextTitle } from '../titles.js'
 
 // بروفايل أي عضو
@@ -171,6 +172,7 @@ export default function UserProfile() {
 
         {person?.bio && <p className="profile-bio card">{person.bio}</p>}
         <GiftWall uid={uid} name={name} />
+        <CoupleGiftWall uid={uid} name={name} />
 
         <div className="profile-actions">
           {me
