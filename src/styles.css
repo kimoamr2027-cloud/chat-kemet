@@ -3895,3 +3895,10 @@ html { touch-action: manipulation; }
 .cg-g small { font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 2px; }
 .cg-g .gs-send { position: absolute; left: 6px; right: 6px; bottom: 44px; }
 .cg-row.off { opacity: .5; }
+.cg-wgrid { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.cg-wi { flex: none; width: 84px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0 0 6px; border-radius: 14px; overflow: hidden; border: 1.5px solid #f0b9cf; background: var(--soft); font: inherit; color: var(--text); }
+.cg-wi img { width: 100%; height: 106px; object-fit: cover; display: block; }
+.cg-wi span { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 78px; }
+.cg-wi b { font-size: 12.5px; color: var(--accent-text); }
+.cg-wrow .top-name { color: inherit; text-decoration: none; }
+.cg-replay { border: 0; background: var(--soft); border-radius: 50%; width: 34px; height: 34px; font-size: 15px; flex: none; margin-inline-start: 6px; }

@@ -60,3 +60,11 @@ routerAdd("POST", "/api/kemet/cgift/seen", (e) => {
   e.app.save(r)
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))
+
+// 💞 حائط هدايا الكابلز في البروفيل: كل هدية جاتله ومين بعتها وكام مرة
+routerAdd("GET", "/api/kemet/cgift/wall", (e) => {
+  const uid = String(e.request.url.query().get("uid") || "")
+  const rows = arrayOf(new DynamicModel({ gift: "", uid: "", name: "", n: 0, last: "" }))
+  e.app.db().newQuery("SELECT gift, [[from]] AS uid, MAX(fromName) AS name, COUNT(*) AS n, MAX(created) AS last FROM cgifts WHERE [[to]] = {:u} GROUP BY gift, [[from]] ORDER BY last DESC LIMIT 200").bind({ u: uid }).all(rows)
+  return e.json(200, rows.map((r) => ({ gift: r.gift, uid: r.uid, name: r.name, n: r.n })))
+}, $apis.requireAuth("users"))

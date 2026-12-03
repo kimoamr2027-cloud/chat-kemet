@@ -7,7 +7,9 @@ import { useCouple } from '../perks.js'
 import { CGIFTS, cgiftInfo } from '../couplegifts.js'
 import { fmtCoins } from './Coins.jsx'
 import { colorIndex } from '../rooms.js'
-import { tint } from '../utils.js'
+import { tint, ar } from '../utils.js'
+import { Link } from 'react-router-dom'
+import { Sheet } from './ui.jsx'
 import { track } from './Entries.jsx'
 
 const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
@@ -208,4 +210,67 @@ export function CoupleGiftPick({ room, to, toName, wallet, admin, showToast, Coi
       </div>
     </div>
   )
+}
+
+// 💞 حائط هدايا الكابلز في البروفيل: الهدايا اللي جاتله، وتدوس تعرف مين بعتها وتتفرج عليها تاني بصورهم
+export function CoupleGiftWall({ uid, name }) {
+  const [rows, setRows] = useState(null)
+  const [pick, setPick] = useState(null)
+  const [play, setPlay] = useState(null)
+  useEffect(() => {
+    if (!IS_PB || !uid) return
+    pb.send(`/api/kemet/cgift/wall?uid=${encodeURIComponent(uid)}`, { method: 'GET', requestKey: null }).then(setRows).catch(() => setRows([]))
+  }, [uid])
+  const list = (rows || []).filter((r) => cgiftInfo(r.gift))
+  if (!list.length) return null
+  const by = new Map()
+  for (const r of list) { const x = by.get(r.gift) || { gift: r.gift, n: 0, from: [] }; x.n += r.n; x.from.push(r); by.set(r.gift, x) }
+  const items = [...by.values()]
+  const total = items.reduce((a, x) => a + x.n, 0)
+  const g = pick && cgiftInfo(pick)
+  const senders = pick ? [...(by.get(pick)?.from || [])].sort((a, b) => b.n - a.n) : []
+  return (
+    <div className="card gift-wall cg-wall">
+      <div className="gw-head"><b>💞 هدايا الكابلز</b><small>جاله {ar(total)} هدية</small></div>
+      <div className="cg-wgrid">
+        {items.map((x) => {
+          const gi = cgiftInfo(x.gift)
+          return (
+            <button key={x.gift} type="button" className="cg-wi" onClick={() => setPick(x.gift)} aria-label={`${gi.name} ×${x.n}`}>
+              <img src={gi.poster} alt="" loading="lazy" />
+              <span>{gi.name}</span>
+              <b>×{ar(x.n)}</b>
+            </button>
+          )
+        })}
+      </div>
+      {g && !play && (
+        <Sheet onClose={() => setPick(null)}>
+          <span className="grabber" aria-hidden="true" />
+          <div className="gw-pick"><span className="gw-ic gw-ic-big"><img src={g.poster} alt="" /></span><h2 className="sheet-title">{g.name}</h2></div>
+          <p className="sheet-sub">مين بعت «{g.name}» لـ {name}</p>
+          {senders.map((s, i) => (
+            <div key={s.uid} className="top-member cg-wrow">
+              <span className="top-rank">{['🥇', '🥈', '🥉'][i] || ar(i + 1)}</span>
+              <Link to={`/u/${s.uid}`} className="top-name" onClick={() => setPick(null)}>{s.name}</Link>
+              <span className="hbar-val">×{ar(s.n)}</span>
+              <button type="button" className="cg-replay" onClick={() => setPlay({ gift: pick, from: s.uid, fromName: s.name })} aria-label="شوفها">▶️</button>
+            </div>
+          ))}
+        </Sheet>
+      )}
+      {play && <WallReplay play={play} uid={uid} name={name} onDone={() => setPlay(null)} />}
+    </div>
+  )
+}
+
+function WallReplay({ play, uid, name, onDone }) {
+  const a = useUser(play.from)
+  const b = useUser(uid)
+  if (!a || !b) return null
+  const people = seatPair(
+    { uid: play.from, name: a.name || play.fromName, avatar: a.avatar, gender: a.gender },
+    { uid, name: b.name || name, avatar: b.avatar, gender: b.gender },
+  )
+  return <CoupleVideo id={play.gift} people={people} onDone={onDone} />
 }
