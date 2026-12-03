@@ -97,8 +97,10 @@ function Wheel({ room, mine, reload, showToast }) {
   return (
     <div className="mg-game">
       <div className="mg-wheel-wrap mg-3d">
-        <i className="mg-pin" aria-hidden="true">▼</i>
-        <div className="mg-wheel" style={{ background: `conic-gradient(${grad})`, transform: `rotate(${rot}deg)` }}>
+        <i className="mg-pin" aria-hidden="true" />
+        {Array.from({ length: 16 }, (_, i) => <i key={i} className="mg-bulb" style={{ transform: `rotate(${i * 22.5}deg) translateY(-138px)`, animationDelay: `${(i % 2) * 0.5}s` }} aria-hidden="true" />)}
+        <i className="mg-gloss" aria-hidden="true" />
+        <div className="mg-wheel" style={{ background: `repeating-conic-gradient(rgba(255,225,140,.95) 0 1deg, transparent 1deg ${seg}deg), conic-gradient(${grad})`, transform: `rotate(${rot}deg)` }}>
           {labels.map((l, i) => <span key={l} style={{ transform: `rotate(${i * seg + seg / 2}deg) translateY(-72px)` }}>{l}</span>)}
           <b className="mg-hub"><img src={`${import.meta.env.BASE_URL}games/art/s-ankh.webp`} alt="" /></b>
         </div>

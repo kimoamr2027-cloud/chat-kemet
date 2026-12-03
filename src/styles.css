@@ -3634,3 +3634,19 @@ html { touch-action: manipulation; }
 .e3-chip.r { background: radial-gradient(circle at 35% 30%, #ff7a7a, #c8202c 60%, #7a0c14); }
 .e3-chip.b { background: radial-gradient(circle at 35% 30%, #777, #1a1a22 60%, #000); }
 .lk-head .e3, .sheet-title .e3 { vertical-align: middle; }
+/* 🎡 العجلات 3D: إطار دهب بارز، لمبات بتنور، لمعة وضل ثابتين فوق العجلة */
+.mg-3d::before { display: none; }
+.mg-3d .mg-wheel { border: 0; box-shadow: 0 0 0 7px #f3c454, 0 0 0 9px #fff2b8, 0 0 0 14px #b07a1e, 0 0 0 16px #6e4410, 0 20px 30px rgba(0,0,0,.55), inset 0 0 26px rgba(0,0,0,.45); }
+.mg-gloss, .lk-rl-gloss { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: 1;
+  background: radial-gradient(ellipse 70% 45% at 38% 22%, rgba(255,255,255,.38), rgba(255,255,255,0) 70%), radial-gradient(circle, rgba(0,0,0,0) 55%, rgba(0,0,0,.35) 100%); }
+.mg-bulb { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; z-index: 1; font-style: normal;
+  background: radial-gradient(circle at 35% 30%, #fff, #ffe48a 40%, #e0a020 75%); box-shadow: 0 0 8px 2px rgba(255,210,90,.9), 0 1px 2px rgba(0,0,0,.6); animation: mgBulb 1s steps(1) infinite; }
+@keyframes mgBulb { 50% { background: radial-gradient(circle at 35% 30%, #fff8e0, #c98a1b 60%, #6e4410); box-shadow: 0 1px 2px rgba(0,0,0,.6); } }
+.mg-pin { top: -18px; width: 30px; height: 38px; font-size: 0; z-index: 3; clip-path: polygon(50% 100%, 0 0, 100% 0); background: linear-gradient(90deg, #7a0c14, #ff5a5a 45%, #b3261e 55%, #5a0810); filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)); }
+.mg-pin::after { content: ''; position: absolute; left: 50%; top: 2px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff8d0, #e6b34a 60%, #8a5a1c); }
+.mg-hub { z-index: 2; width: 54px; height: 54px; margin: -27px; background: radial-gradient(circle at 35% 30%, #fff8d8, #f0c55a 45%, #a8741c 85%); box-shadow: 0 0 0 3px #6e4410, 0 6px 12px rgba(0,0,0,.55), inset 0 -3px 6px rgba(0,0,0,.3), inset 0 3px 5px rgba(255,255,255,.8); }
+.mg-wheel span { font-size: 11px; text-shadow: 0 1px 0 rgba(0,0,0,.9), 0 2px 4px rgba(0,0,0,.6); }
+.lk-rl-wheel { box-shadow: 0 0 0 5px #f3c454, 0 0 0 7px #fff2b8, 0 0 0 12px #b07a1e, 0 0 0 14px #6e4410, 0 18px 28px rgba(0,0,0,.55); }
+.lk-rl-wheel span { text-shadow: 0 1px 2px rgba(0,0,0,.9); }
+.lk-rl-ptr { top: -20px; border: 0; width: 26px; height: 32px; clip-path: polygon(50% 100%, 0 0, 100% 0); background: linear-gradient(90deg, #8a5a1c, #fff2b8 45%, #e6b34a 55%, #6e4410); filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)); z-index: 3; }
+.lk-rl-n { z-index: 2; box-shadow: 0 0 0 3px #fff0b0, 0 0 0 6px #8a5a1c, 0 6px 14px rgba(0,0,0,.6), inset 0 -4px 8px rgba(0,0,0,.35); }
