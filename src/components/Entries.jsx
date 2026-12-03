@@ -12,12 +12,21 @@ import { GiftBox } from './Shop2.jsx'
 const daysLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000))
 
 // الفيديو نفسه (ملء الشاشة): صورة العضو في الدايرة واسمه على اللوحة، كل واحد في وقته
+// مكان الصورة: ثابت، أو بيتحرك من مكانه لـ «to» على طول وقت ظهورها (لو الكاميرا بتقرّب)
+function faceAt(f, move) {
+  const p = move && f.to ? f.to : f
+  const st = { left: `${p.x}%`, top: `${p.y}%`, width: `${p.w}%` }
+  if (f.to) { const d = f.at[1] - f.at[0]; st.transition = `opacity .3s, transform .35s cubic-bezier(.2,.8,.3,1.2), left ${d}ms cubic-bezier(.35,0,.75,1), top ${d}ms cubic-bezier(.35,0,.75,1), width ${d}ms cubic-bezier(.35,0,.75,1)` }
+  return st
+}
+
 export function EntryVideo({ id, uid, name, avatar, onDone }) {
   const e = entryInfo(id)
   const u = useUser(avatar ? null : uid || null)
   const src = avatar || u?.avatar
   const [bg, fg] = tint(colorIndex(uid || ''))
   const [face, setFace] = useState(false)
+  const [fmove, setFmove] = useState(false) // الصورة بتتحرك وتكبر مع الكاميرا
   // 🔊 الدخلة بصوتها — ولو المتصفح منع الصوت (مفيش لمسة قبلها) بتشتغل من غير صوت بدل ما تقف
   const vid = useRef(null)
   useEffect(() => {
@@ -39,6 +48,7 @@ export function EntryVideo({ id, uid, name, avatar, onDone }) {
     const ts = []
     const win = (w, set) => { if (!w) return; ts.push(setTimeout(() => set(true), w.at[0]), setTimeout(() => set(false), w.at[1])) }
     win(e.face, setFace); win(e.plate, setPlate)
+    if (e.face?.to) ts.push(setTimeout(() => setFmove(true), e.face.at[0] + 40))
     return () => ts.forEach(clearTimeout)
   }, [start]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!e) return null
@@ -47,11 +57,11 @@ export function EntryVideo({ id, uid, name, avatar, onDone }) {
       <div className="ent-box">
         <video ref={vid} src={e.video} playsInline preload="auto" onPlaying={() => setStart((x) => x || Date.now())} onEnded={() => onDone?.()} onError={() => onDone?.()} />
         {e.face && (
-          <span className={`ent-face ${face ? 'on' : ''}`} style={{ left: `${e.face.x}%`, top: `${e.face.y}%`, width: `${e.face.w}%`, background: src ? undefined : bg, color: fg }}>
+          <span className={`ent-face ${face ? 'on' : ''}`} style={{ ...faceAt(e.face, fmove), background: src ? undefined : bg, color: fg }}>
             {src ? <img src={src} alt="" /> : String(name || '؟').charAt(0)}
           </span>
         )}
-        <b className={`ent-name ${e.plate.box ? 'box' : ''} ${plate ? 'on' : ''}`} style={{ left: `${e.plate.x}%`, top: `${e.plate.y}%`, width: `${e.plate.w}%` }}>{String(name || '').slice(0, 18)}</b>
+        {e.plate && <b className={`ent-name ${e.plate.box ? 'box' : ''} ${plate ? 'on' : ''}`} style={{ left: `${e.plate.x}%`, top: `${e.plate.y}%`, width: `${e.plate.w}%` }}>{String(name || '').slice(0, 18)}</b>}
       </div>
     </div>
   )
