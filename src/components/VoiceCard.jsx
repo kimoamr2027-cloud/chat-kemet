@@ -18,7 +18,7 @@ export default function VoiceCard() {
   return (
     <>
     <Link to={`/voice/${v.id}`} className="voice-card" onClick={(e) => { if (guest) { e.preventDefault(); setAsk(true) } }}>
-      <span className="voice-thumb">👑</span>
+      <span className="voice-thumb">{v.cover ? <img src={v.cover} alt="" /> : '👑'}</span>
       <span className="voice-b">
         <b>{v.name}{n > 0 && <span className="voice-live"><i />مباشر</span>}</b>
         <small>🎙 غرفة صوتية{n ? ` · ${ar(n)} على الكراسي` : ''}{listening ? ` · ${ar(listening)} بيسمعوا` : ''}{!n && !listening ? ' · ادخل وابدأ الكلام' : ''}</small>
