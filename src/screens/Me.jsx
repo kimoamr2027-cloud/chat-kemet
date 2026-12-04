@@ -8,7 +8,6 @@ import { useAuth } from '../auth.jsx'
 import { isAdminUid } from '../roles.js'
 import { ar } from '../utils.js'
 import { useMyCoins, WalletSheet, Coin, fmtCoins } from '../components/Coins.jsx'
-import { useVip, vipInfo } from '../vip.js'
 import { useTribeOf } from '../tribes.js'
 import { useFollowStats } from '../follow.js'
 import { useFriends, useNewVisits } from '../social.js'
@@ -19,7 +18,6 @@ import { Sheet } from '../components/ui.jsx'
 import { GoldIcon } from '../components/SkinArt.jsx'
 import { ProfileHero, CoupleDuo } from '../components/ProfileHero.jsx'
 import { LevelBar } from '../levels.jsx'
-import { isPlay } from '../browser.js'
 
 export default function Me() {
   const { user, profile, roles } = useAuth()
@@ -28,7 +26,6 @@ export default function Me() {
   const guest = useIsGuest()
   const admin = isAdminUid(roles, user.uid)
   const { wallet } = useMyCoins()
-  const vip = vipInfo(useVip(user.uid))
   const tribe = useTribeOf(user.uid)
   const [fs] = useFollowStats({ u: user.uid })
   const friends = (useFriends(user.uid) || []).filter((f) => f.status === 'ok').length
@@ -38,9 +35,6 @@ export default function Me() {
   const [signup, setSignup] = useState(false)
   const name = profile?.name || ''
   const openWallet = (tab) => (guest ? setSignup(true) : setWalletTab(tab))
-  const tiles = [
-    ['shop', 'المتجر', () => openWallet('frame')],
-  ]
   return (
     <main className="screen">
       <div className="scroll me-page">
@@ -64,19 +58,15 @@ export default function Me() {
         />
 
         <section className="me-cards">
-          <button type="button" className="me-card me-wallet" onClick={() => openWallet(isPlay() ? 'frame' : 'top')}>
+          <button type="button" className="me-card me-wallet" onClick={() => openWallet('wallet')}>
             <span><small>🪙 محفظتي</small><b>{admin ? '∞' : wallet ? fmtCoins(wallet.coins) : '…'}</b></span>
             <Coin size="lg" />
           </button>
-          <button type="button" className="me-card me-vip" onClick={() => openWallet('vip')}>
-            <span><small>👑 VIP</small><b>{vip ? vip.name : 'اشترك'}</b></span>
-            <em>{vip ? 'مستواك ' + ar(vip.level) : 'مزايا أكتر ›'}</em>
+          <button type="button" className="me-card me-vip me-store" onClick={() => openWallet('frame')}>
+            <span><small>إطارات، دخلات، VIP</small><b>المتجر</b></span>
+            <GoldIcon name="shop" size={44} />
           </button>
         </section>
-
-        {tiles.map(([ic, label, go]) => (
-          <button key={label} type="button" className="me-shop" onClick={go}><GoldIcon name={ic} size={30} /><b>{label}</b><small>إطارات، دخلات، فقاعات، والمزيد</small><em>‹</em></button>
-        ))}
 
         <CoupleDuo uid={user.uid} person={profile} mine><CoupleGiftWall inDuo uid={user.uid} name={profile?.name || ''} /></CoupleDuo>
 
