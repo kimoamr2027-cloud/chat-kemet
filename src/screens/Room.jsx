@@ -4,7 +4,7 @@ import GiftSheet from '../components/GiftSheet.jsx'
 import GiftFX from '../components/GiftFX.jsx'
 import { useGiftFeed, useGiftQueue } from '../gifts.js'
 import { useWish, useWishDone, WishBar } from '../components/Wish.jsx'
-import { ChestDrop, DayChest, useRoomKing } from '../components/Fun.jsx'
+import { ChestDrop, useRoomKing } from '../components/Fun.jsx'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Back, Members } from '../components/Icons.jsx'
 import { Avatar, Sheet, UserName, useToast } from '../components/ui.jsx'
@@ -374,7 +374,6 @@ export default function Room() {
       {king && !kicked && <div className="king-bar">👑 ملك الغرفة الساعة دي: <b>{king.name}</b> ({ar(king.n)} رسالة) — اتكلم أكتر وخد التاج!</div>}
       {!kicked && <WishBar w={wish.w} onGift={() => chat.openGift()} />}
       {!kicked && <ChestDrop roomId={id} showToast={showToast} />}
-      {!kicked && <DayChest key="daychest" showToast={showToast} />}
       {game && !kicked && (
         <GameCard roomId={id} game={game} iMod={iMod} me={user.uid} myName={profile?.name || ''}
           showToast={showToast} openBoard={() => setBoardOpen(true)} />
