@@ -179,7 +179,7 @@ export default function Games() {
               : <div className="g-logo g-logo-dm" aria-label="دومينو"><b><span>D</span><span>O</span><span>M</span><span>I</span><span>N</span><span>O</span></b><small>دومينو كيمت</small></div>}
 
         <button type="button" className="g-quick" onClick={() => setSheet('quick')}>
-          <span className="g-quick-ic">⚡</span>
+          <img className="g-quick-ic g-quick-img" src={UI + 'quick.webp'} alt="" />
           <span><b>العب على طول</b><small>بيقعدك مع ناس مستنيين، ولو الترابيزة اتملت بتتفتح واحدة جديدة</small></span>
         </button>
         <div className="g-cards">
@@ -188,7 +188,7 @@ export default function Games() {
             <b>{DUEL ? '١ ضد ١' : game === 'cards' ? 'من ٢ لـ ٤ لاعبين' : '٢ و ٤ لاعبين'}</b>
           </button>
           <button type="button" className="g-card g-c2" onClick={() => setSheet('friend')}>
-            <span className="g-art g-vs"><Pin uid={user.uid} name={profile.name} off={0} /><em>VS</em><span className="g-q">?</span></span>
+            <img className="g-3d" src={UI + 'vs.webp'} alt="" />
             <b>تحدّي صاحبك</b>
           </button>
         </div>
