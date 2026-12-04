@@ -18,7 +18,7 @@ export default function BottomNav() {
         الرسائل
       </NavLink>
       <NavLink to="/games" className={cls}><GoldIcon name="nav-games" size={26} />الألعاب</NavLink>
-      <NavLink to="/me" className={cls}><GoldIcon name="nav-me" size={26} />أنا</NavLink>
+      <NavLink to="/me" className={cls}><GoldIcon name="nav-me" size={26} />صفحتي</NavLink>
     </nav>
   )
 }

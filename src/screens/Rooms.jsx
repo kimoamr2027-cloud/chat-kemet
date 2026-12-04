@@ -111,7 +111,7 @@ export default function Rooms() {
           <Link to="/notifications" aria-label={unreadNotifs ? 'الإشعارات، فيه جديد' : 'الإشعارات'} className="circle-btn">
             <Bell size={22} />{unreadNotifs > 0 && <span className="red-dot" aria-hidden="true" />}
           </Link>
-          <Link to="/me" aria-label="أنا" className="circle-btn circle-gold"><User size={22} /></Link>
+          <Link to="/me" aria-label="صفحتي" className="circle-btn circle-gold"><User size={22} /></Link>
         </div>
         <div className="sec-bar" role="tablist">
           {[['chat', '💬 الدردشة', 0], ['party', '🎙 الحفلات', partyBusy.length], ['live', '🔴 لايف', nLive]].map(([k, l, n]) => (
