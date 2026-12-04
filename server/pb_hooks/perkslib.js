@@ -42,7 +42,7 @@ function partnerOf(tx, uid) {
 
 // 👑 أساطير كيمت: الأسعار والندرة من config «framecat» (الأدمن بيعدّلها من اللوحة)
 const RARITY_PRICES = { rare: 8000, epic: 15000, legendary: 25000, mythic: 40000, imperial: 60000 }
-const LEGENDS = { "lg-bennu": { name: "طائر بنو الأسطوري", rarity: "mythic", days: 30 } }
+const LEGENDS = { "lg-bennu": { name: "طائر بنو الأسطوري", rarity: "mythic", days: 30 }, "lg-horus": { name: "عين حورس الملكية", rarity: "imperial", days: 30 } }
 function frameCat(app) {
   let d = {}
   try { d = JSON.parse(app.findRecordById("config", "framecat").getString("data") || "{}") || {} } catch (_) {}

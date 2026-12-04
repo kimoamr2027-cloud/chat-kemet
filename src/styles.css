@@ -3926,3 +3926,33 @@ html { touch-action: manipulation; }
 .prof-v2 .profile-actions > .btn-outline, .prof-v2 .profile-actions > .btn-primary { flex: 1 1 auto; width: auto; min-height: 0; height: 34px; padding: 0 10px; border-radius: 99px; font-size: 12px; gap: 4px; white-space: nowrap; box-shadow: none; }
 .prof-v2 .profile-actions > a svg { width: 15px; height: 15px; flex: none; }
 .prof-v2 .profile-actions > .vip-admin, .prof-v2 .profile-actions > .prop-card { flex: 1 1 100%; }
+/* 👑 KEMET Royal FX — مؤثرات لايف فوق الإطار (transform/opacity بس) */
+.rfx-box { position: absolute; pointer-events: none; }
+.rfx { position: absolute; inset: 0; pointer-events: none; }
+.rfx > i { position: absolute; display: block; pointer-events: none; }
+/* هالة ورا الإطار: حلقة نور بتلف، والنص (فتحة الصورة) فاضي */
+.rfx-halo { inset: 0; z-index: 2; border-radius: 50%; opacity: .5;
+  background: conic-gradient(from 0deg, transparent 0 8%, color-mix(in srgb, var(--rfx-glow) 85%, transparent) 17%, transparent 28% 58%, color-mix(in srgb, var(--rfx-glow) 85%, transparent) 67%, transparent 78% 100%);
+  -webkit-mask: radial-gradient(circle, transparent calc(var(--rfx-hole) * 2.2), #000 calc(var(--rfx-hole) * 2.7), #000 54%, transparent 70%);
+  mask: radial-gradient(circle, transparent calc(var(--rfx-hole) * 2.2), #000 calc(var(--rfx-hole) * 2.7), #000 54%, transparent 70%);
+  animation: rfxSpin 9s linear infinite; filter: blur(8px); }
+/* لمعة دهب: شريط نور بيعدّي، ومقصوص على شكل الدهب بالظبط */
+.rfx-sheen { inset: 0; z-index: 4; overflow: hidden;
+  -webkit-mask: var(--rfx-mask) center / 100% 100% no-repeat; mask: var(--rfx-mask) center / 100% 100% no-repeat; }
+.rfx-sheen::before { content: ''; position: absolute; top: -30%; bottom: -30%; left: -45%; width: 42%;
+  background: linear-gradient(100deg, transparent 0, rgba(255, 255, 255, .15) 30%, var(--rfx-sheen) 47%, #fff 50%, var(--rfx-sheen) 53%, rgba(255, 255, 255, .15) 70%, transparent 100%);
+  transform: translateX(0) skewX(-18deg); opacity: 1; animation: rfxSheen var(--rfx-t) cubic-bezier(.45, .05, .35, 1) infinite; }
+/* بريق الأحجار: نجمة ٤ أطراف بتلمع وتختفي */
+.rfx-glint { z-index: 5; aspect-ratio: 1; transform: translate(-50%, -50%) scale(0) rotate(0); opacity: 0; animation: rfxGlint 2.6s ease-in-out infinite;
+  background: radial-gradient(circle, #fff 0 9%, rgba(255, 255, 255, .55) 16%, transparent 34%),
+    linear-gradient(90deg, transparent 47%, #fff 50%, transparent 53%), linear-gradient(0deg, transparent 47%, #fff 50%, transparent 53%);
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%); filter: drop-shadow(0 0 2px #fff); }
+.rfx-glint.b { filter: drop-shadow(0 0 3px #9EC9FF); }
+/* تراب دهب طالع لفوق */
+.rfx-dust { z-index: 5; width: 1.6%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #FFF3C4, var(--rfx-glow) 45%, transparent 70%);
+  opacity: 0; animation: rfxDust 3.6s ease-in-out infinite; }
+@keyframes rfxSpin { to { transform: rotate(360deg); } }
+@keyframes rfxSheen { 0% { transform: translateX(0) skewX(-18deg); } 50%, 100% { transform: translateX(380%) skewX(-18deg); } }
+@keyframes rfxGlint { 0%, 55%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0) rotate(0); } 70% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(45deg); } 85% { opacity: 0; transform: translate(-50%, -50%) scale(.3) rotate(90deg); } }
+@keyframes rfxDust { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 20% { opacity: .95; } 100% { opacity: 0; transform: translate(-6px, -38px) scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .rfx { display: none; } }

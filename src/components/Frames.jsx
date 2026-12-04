@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { isLegend, legendOf, useLegends, motionTier, takeSlot, freeSlot } from '../legends.js'
+import RoyalFX from './RoyalFX.jsx'
 // 🖼 إطارات الصور الفرعونية (بتتشترى بالكوينز من المتجر وبتظهر حوالين صورة العضو في كل حتة)
 // كل إطار صورة شفافة (public/frames/*.webp) فيها فتحة مدوّرة في النص، والصورة بتظهر من تحتها
 // والزخرفة اللي فوق (أنوبيس، الصقر، الكوبرا...) بتطلع فوق الصورة شوية زي التصميم
@@ -68,7 +69,8 @@ function LegendFrame({ id, size, children }) {
   const ref = useRef(null)
   const [on, setOn] = useState(false)
   useEffect(() => {
-    if (!f || motionTier === 'off' || (motionTier === 'low' && size > 96)) return
+    // إطارات Royal FX خفيفة (CSS)، فبتتحرك في الأجهزة المتوسطة كمان بس من غير هالة وتراب
+    if (!f || motionTier === 'off' || (motionTier === 'low' && size > 96 && f.engine !== 'royal')) return
     const el = ref.current
     let has = false
     const io = new IntersectionObserver(([en]) => {
@@ -86,6 +88,11 @@ function LegendFrame({ id, size, children }) {
       {children}
       <img className="frame-img lgf-img" src={on ? f.anim[k] : f.still[k]} alt="" aria-hidden="true" decoding="async"
         style={{ width: W, height: W, left: size / 2 - W / 2, top: size / 2 - W / 2 }} />
+      {f.engine === 'royal' && (
+        <span className="rfx-box" style={{ width: W, height: W, left: size / 2 - W / 2, top: size / 2 - W / 2 }}>
+          <RoyalFX f={f} W={W} on={on} lite={motionTier === 'low'} />
+        </span>
+      )}
     </span>
   )
 }

@@ -19,7 +19,10 @@ function load() {
   loading = fetch(`${BASE}frames/legends/catalog.json`, { cache: 'no-cache' }).then((r) => r.json()).then((j) => {
     cat = Object.fromEntries((j.frames || []).map((f) => {
       const d = `${BASE}frames/legends/${f.dir}/`
-      return [f.id, { ...f, anim: { lg: `${d}anim-320.webp`, sm: `${d}anim-128.webp` }, still: { lg: `${d}static-320.webp`, sm: `${d}static-128.webp` } }]
+      const still = { lg: `${d}static-320.webp`, sm: `${d}static-128.webp` }
+      // engine=royal: الصورة ثابتة والمؤثرات لايف (CSS) فوقها — مفيش ملف متحرك تقيل
+      if (f.engine === 'royal') return [f.id, { ...f, anim: still, still, mask: `${d}gold-320.webp` }]
+      return [f.id, { ...f, anim: { lg: `${d}anim-320.webp`, sm: `${d}anim-128.webp` }, still }]
     }))
     subs.forEach((s) => s())
   }).catch(() => { loading = null })
