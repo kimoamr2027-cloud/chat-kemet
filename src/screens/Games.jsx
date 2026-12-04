@@ -372,7 +372,7 @@ export default function Games() {
         </Sheet>
       )}
       {luck && <MiniGamesSheet me={user.uid} start={luck} onClose={() => setLuck(null)} showToast={showToast} />}
-      {sheet === 'wallet' && <WalletSheet uid={user.uid} wallet={wallet} admin={admin} onClose={() => setSheet(null)} showToast={showToast} start={admin || guest ? 'log' : 'top'} />}
+      {sheet === 'wallet' && <WalletSheet uid={user.uid} wallet={wallet} admin={admin} onClose={() => setSheet(null)} showToast={showToast} start={admin || guest ? 'frame' : 'top'} />}
       {!admin && !guest && !dailyClosed && wallet && !dailyState(wallet)?.claimed && <DailyPopup uid={user.uid} wallet={wallet} onClose={() => setDailyClosed(true)} showToast={showToast} />}
       {sheet === 'board' && <LudoBoardSheet me={user.uid} kind={game} onClose={() => setSheet(null)} />}
       {sheet === 'rules' && game === 'snakes' && (

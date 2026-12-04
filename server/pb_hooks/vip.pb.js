@@ -5,23 +5,30 @@ routerAdd("POST", "/api/kemet/vip/buy", (e) => {
   const V = require(`${__hooks}/viplib.js`)
   const me = e.auth
   if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
-  const lv = parseInt((e.requestInfo().body || {}).level, 10)
+  const b = e.requestInfo().body || {}
+  const lv = parseInt(b.level, 10)
   if (!(lv >= 1 && lv <= 6)) lib.fail("مستوى غلط")
+  // 🎁 هدية لعضو تاني برقمه
+  const P = require(`${__hooks}/perkslib.js`)
+  const gto = P.giftTarget(e.app, lib, me, b.to)
+  if (gto && me.getBool("guest")) lib.forbid("سجّل حسابك الأول")
+  const to = gto || me
   const admin = lib.isAdmin(e.app, me.id)
   let out = {}
   e.app.runInTransaction((tx) => {
     let r
-    try { r = tx.findRecordById("vips", me.id) } catch (_) { r = new Record(tx.findCollectionByNameOrId("vips")); r.set("id", me.id) }
+    try { r = tx.findRecordById("vips", to.id) } catch (_) { r = new Record(tx.findCollectionByNameOrId("vips")); r.set("id", to.id) }
     const now = Date.now()
     const curLv = r.getInt("until") > now ? r.getInt("level") : 0
-    if (curLv > lv) lib.fail("عندك مستوى أعلى لسه شغال")
+    if (curLv > lv) lib.fail(gto ? "العضو ده عنده VIP أعلى لسه شغال" : "عندك مستوى أعلى لسه شغال")
     // نفس المستوى: بيتجدّد ٣٠ يوم زيادة. مستوى أعلى: بيبدأ ٣٠ يوم من النهارده
     const from = curLv === lv ? Math.max(now, r.getInt("until")) : now
-    if (!admin) g.addCoins(tx, me.id, -V.VIP_PRICES[lv - 1], "vip", "VIP " + V.VIP_NAMES[lv - 1] + " (٣٠ يوم)")
-    r.set("level", lv); r.set("until", from + V.VIP_DAYS * V.DAY); r.set("name", me.getString("name"))
+    if (!admin) g.addCoins(tx, me.id, -V.VIP_PRICES[lv - 1], "vip", (gto ? "هدية لـ " + to.getString("name") + ": " : "") + "VIP " + V.VIP_NAMES[lv - 1] + " (٣٠ يوم)")
+    r.set("level", lv); r.set("until", from + V.VIP_DAYS * V.DAY); r.set("name", to.getString("name"))
     tx.save(r)
-    out = { level: lv, until: r.getInt("until") }
+    out = { level: lv, until: r.getInt("until"), to: to.id, toName: to.getString("name") }
   })
+  if (gto) P.giftNotify(e.app, me, gto, "VIP «" + V.VIP_NAMES[lv - 1] + "»", V.VIP_DAYS)
   return e.json(200, out)
 }, $apis.requireAuth("users"))
 

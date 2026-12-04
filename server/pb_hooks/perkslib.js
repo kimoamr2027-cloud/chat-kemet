@@ -74,4 +74,27 @@ function frameOffer(app, id) {
   if (!f || !f.enabled || !(f.price > 0)) return null
   return { price: f.price, days: Math.max(1, Math.min(365, f.days || 30)), name: f.name || id }
 }
-module.exports = { ENTRIES, CGIFTS, WAVES, THEMES, KINDS, itemOffer, RARITY_PRICES, frameCat, frameOffer, FRAMES, FRAME_NAMES, FRAME_DAYS, COLOR_PRICE, COLORS, BUBBLES, BUBBLE_NAMES, RINGS, RING_NAMES, DAY, BUBBLE_DAYS, PROPOSAL_MS, rec, partnerOf }
+// 🎁 هدية لعضو تاني برقمه (ID) أو الـ id بتاعه — بيرجّع null لو مفيش «to» (يعني شراء لنفسك)
+function giftTarget(app, lib, me, raw) {
+  const t = String(raw == null ? "" : raw).trim()
+  if (!t) return null
+  let to = null
+  try {
+    to = /^[0-9]{1,9}$/.test(t) ? app.findFirstRecordByFilter("users", "num = {:n}", { n: parseInt(t, 10) }) : app.findRecordById("users", t)
+  } catch (_) { lib.fail("مفيش عضو بالرقم ده") }
+  if (to.id === me.id) lib.fail("دي هدية — اختار عضو تاني (أو اشتريها لنفسك)")
+  if (to.getBool("guest")) lib.fail("العضو ده لسه زائر — لازم يسجّل الأول علشان ياخد هدايا")
+  return to
+}
+// إشعار + push للي جاتله الهدية
+function giftNotify(app, me, to, what, days) {
+  try {
+    const n = new Record(app.findCollectionByNameOrId("notifications"))
+    n.set("owner", to.id); n.set("type", "sgift"); n.set("from", me.id); n.set("fromName", me.getString("name"))
+    n.set("text", "هاداك " + what + " لمدة " + days + " يوم 🎁")
+    n.set("roomId", ""); n.set("roomName", ""); n.set("msgId", ""); n.set("emoji", "🎁"); n.set("read", false); n.set("at", new DateTime())
+    app.save(n)
+    require(`${__hooks}/pushlib.js`).send(app, to.id, { title: "🎁 " + me.getString("name") + " بعتلك هدية", body: what + " لمدة " + days + " يوم", url: "#/me", tag: "sgift_" + me.id })
+  } catch (_) {}
+}
+module.exports = { giftTarget, giftNotify, ENTRIES, CGIFTS, WAVES, THEMES, KINDS, itemOffer, RARITY_PRICES, frameCat, frameOffer, FRAMES, FRAME_NAMES, FRAME_DAYS, COLOR_PRICE, COLORS, BUBBLES, BUBBLE_NAMES, RINGS, RING_NAMES, DAY, BUBBLE_DAYS, PROPOSAL_MS, rec, partnerOf }

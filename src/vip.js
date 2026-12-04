@@ -55,5 +55,5 @@ export function useVip(uid) {
 }
 export const vipOf = (uid) => (uid && state[uid]) || null
 
-export const buyVip = (level) => pb.send('/api/kemet/vip/buy', { method: 'POST', body: { level } })
+export const buyVip = (level, to) => pb.send('/api/kemet/vip/buy', { method: 'POST', body: { level, to: to || '' } })
 export const grantVip = (uid, level, days = 30) => pb.send('/api/kemet/vip/grant', { method: 'POST', body: { uid, level, days } })

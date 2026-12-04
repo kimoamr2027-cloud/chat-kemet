@@ -5,6 +5,7 @@ import { ar } from '../utils.js'
 import { VipBadge } from './ui.jsx'
 import { usePerks, entryOf } from '../perks.js'
 import { EntryVideo } from './Entries.jsx'
+import { GiftPicker } from './Shop2.jsx'
 
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG')
 const daysLeft = (until) => Math.max(0, Math.ceil((until - Date.now()) / 86400000))
@@ -48,6 +49,8 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
           </div>
         )
       })}
+      <GiftPicker title="اهدي VIP لحد" items={VIP_LEVELS.map((l) => ({ id: l.level, name: `${l.icon || '👑'} ${l.name}`, price: l.price }))}
+        send={(lv, to) => buyVip(lv, to)} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} />
     </div>
   )
 }
