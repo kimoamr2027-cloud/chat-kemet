@@ -89,15 +89,16 @@ def shine_weight(rgb, mode):
     return np.clip((lum - 0.45) * 2.2, 0, 1)
 
 
-def gem_points(rgb, alpha, n_blue=8, n_white=6, n_green=0, n_pink=0):
+def gem_points(rgb, alpha, n_blue=8, n_white=6, n_green=0, n_pink=0, n_purple=0):
     a = rgb.astype(float)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     blue = (b > r + 45) & (b > 120) & (alpha > 0.9)
     white = (a.min(-1) > 215) & (alpha > 0.95)
     green = (g > r + 50) & (g > b + 20) & (g > 150) & (alpha > 0.9)
     pink = (r > 225) & (b > g + 8) & (g < 200) & (alpha > 0.9)
+    purple = (b > g + 50) & (r > g + 25) & (b > 140) & (alpha > 0.9)
     pts = []
-    for m, k, kind in ((blue, n_blue, 'blue'), (white, n_white, 'white'), (green, n_green, 'blue'), (pink, n_pink, 'white')):
+    for m, k, kind in ((blue, n_blue, 'blue'), (white, n_white, 'white'), (green, n_green, 'blue'), (pink, n_pink, 'white'), (purple, n_purple, 'blue')):
         if not k:
             continue
         lab, n = ndi.label(ndi.binary_opening(m, iterations=1))
@@ -173,7 +174,7 @@ def build(cfg):
     base_rgb, base_a = full[..., :3], full[..., 3]
     mode = cfg.get('mask', 'gold')
     gw = (gold_weight(base_rgb) if mode == 'gold' else shine_weight(base_rgb, mode)) * base_a
-    gems = gem_points(base_rgb, base_a, cfg.get('blue_gems', 8), cfg.get('white_gems', 6), cfg.get('green_gems', 0), cfg.get('pink_gems', 0))
+    gems = gem_points(base_rgb, base_a, cfg.get('blue_gems', 8), cfg.get('white_gems', 6), cfg.get('green_gems', 0), cfg.get('pink_gems', 0), cfg.get('purple_gems', 0))
     # البريق عمره ما يطلع جوه فتحة الصورة
     gems = [g for g in gems if math.hypot(g[0] - half, g[1] - half) > hole_r * 1.08]
     yy, xx = np.mgrid[0:S, 0:S].astype(float)

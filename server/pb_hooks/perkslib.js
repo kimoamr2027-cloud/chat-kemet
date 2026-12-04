@@ -49,6 +49,9 @@ const LEGENDS = {
   "lg-wolf": { name: "ذئب البرق", rarity: "legendary", days: 30 },
   "lg-icedragon": { name: "تنين الجليد", rarity: "mythic", days: 30 },
   "lg-star": { name: "نجمة السماء", rarity: "imperial", days: 30 },
+  "lg-amethyst": { name: "ملكة الجمشت", rarity: "mythic", days: 30 },
+  "lg-rose": { name: "أميرة الورد", rarity: "legendary", days: 30 },
+  "lg-falcon": { name: "صقر الزمرد الملكي", rarity: "imperial", days: 30 },
 }
 function frameCat(app) {
   let d = {}

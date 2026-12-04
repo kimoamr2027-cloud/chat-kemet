@@ -1,0 +1,12 @@
+{
+ "pad": 0.06,
+ "src": "tools/frames/src/rose-princess.jpg",
+ "out_dir": "public/frames/legends/rose-princess",
+ "thr": 14,
+ "shadow_reach": 0,
+ "mask": "bright",
+ "mask_gain": 1.4,
+ "blue_gems": 0,
+ "white_gems": 8,
+ "pink_gems": 6
+}
