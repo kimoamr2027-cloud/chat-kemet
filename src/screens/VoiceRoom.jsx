@@ -549,6 +549,9 @@ function VoiceRoomInner() {
       <footer className="v-bar">
         <form className="v-inp" onSubmit={(e) => { e.preventDefault(); sendText() }}>
           <input ref={inpRef} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={200} disabled={!canTalk(me)} placeholder={canTalk(me) ? 'اكتب حاجة...' : '🔒 الشات مقفول دلوقتي'} />
+          <button type="submit" className={`v-send ${draft.trim() ? 'on' : ''}`} aria-label="ابعت" disabled={!canTalk(me) || !draft.trim()} onMouseDown={(e) => e.preventDefault()}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12H5m0 0 6-6m-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
         </form>
         <button type="button" className="v-btn" aria-label="تفاعل" onClick={() => setSheet({ kind: 'react' })}>😀</button>
         {/* الهدية والعيدية والألعاب: عمود فوق المايك */}

@@ -4031,3 +4031,10 @@ html:has(.games-screen), html:has(.games-screen) body { background: #F7F2E6 !imp
 .v-side { position: absolute; bottom: 100%; left: 12px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 4px; z-index: 2; }
 .v-side .v-btn { box-shadow: 0 4px 10px rgba(0, 0, 0, .35); background: rgba(20, 14, 40, .55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
 .voice-screen > .v-chat { padding-left: 52px; }
+/* سهم «ابعت» صغير جوه خانة الكتابة (الغرف الصوتية) */
+.v-inp { position: relative; }
+.v-inp input { padding-left: 46px; }
+.v-send { position: absolute; left: 5px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%; border: none; display: grid; place-items: center; background: rgba(255, 255, 255, .16); color: rgba(255, 255, 255, .55); transition: background .15s, color .15s; }
+.v-send.on { background: linear-gradient(135deg, #F7DC8C, #D4A23C); color: #3B2A10; }
+.live-inp { position: relative; }
+.live-inp input { padding-left: 46px !important; }
