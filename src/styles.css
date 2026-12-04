@@ -3975,3 +3975,27 @@ html { touch-action: manipulation; }
 /* 🕹 مركز النشاط في صفحة الألعاب: كارت واحد عريض */
 .g-hub { background: linear-gradient(135deg, #8E5CF7, #5B2BC9) !important; color: #fff !important; }
 .g-hub small { color: rgba(255, 255, 255, .85) !important; }
+
+/* 🎮 صفحة الألعاب: كروت الألعاب فوق + مربعات طرق اللعب أصغر */
+.g-games { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.g-game { position: relative; height: 78px; border: 0; border-radius: 16px; padding: 6px 2px; color: #fff; font: inherit; cursor: pointer;
+  background: linear-gradient(170deg, var(--gc1), var(--gc2)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, .22), inset 0 2px 0 rgba(255, 255, 255, .35); }
+.g-game:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0, 0, 0, .22); }
+.g-game i { font-style: normal; font-size: 30px; line-height: 1.1; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .25)); }
+.g-game b { font-size: 12px; font-weight: 900; line-height: 1.2; text-align: center; text-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
+.g-game.on { outline: 3px solid #FFE58A; outline-offset: 2px; }
+.g-game.on::after { content: '✓'; position: absolute; top: 3px; left: 5px; font-size: 12px; font-weight: 900; color: #FFE58A; }
+.games-screen .g-logo { margin: 10px 0 0; }
+.games-screen .g-logo b { font-size: 38px; }
+.games-screen .g-logo small { font-size: 17px; }
+.games-screen .g-cards { gap: 8px; margin-top: 8px; }
+.games-screen .g-card { height: 92px; border-radius: 16px; }
+.games-screen .g-card b { font-size: 15px; bottom: 7px; }
+.games-screen .g-art { top: 6px; transform: scale(.58); transform-origin: top center; }
+.games-screen .g-emo { top: 8px; font-size: 30px; }
+.games-screen .g-emo .gold-ic { width: 34px !important; height: 34px !important; }
+.games-screen .g-local .g-card, .games-screen .g-small .g-card { height: 80px; }
+.games-screen .g-local .g-card b, .games-screen .g-small .g-card b { font-size: 14px; }
+.games-screen .g-quick { margin-top: 10px; padding: 9px 12px; }
+.games-screen .g-small { grid-template-columns: 1fr 1fr; }
