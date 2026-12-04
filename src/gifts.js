@@ -27,7 +27,7 @@ export const GIFTS = [
     video: `${BASE}gifts/chariot.mp4` },
   // ⭐ هدايا المشاهير: بتتبعت للمشاهير بس، والمشهور بياخد ٤٠٪ من تمنها
   { id: 'sopdet', e: '🌟', name: 'نجمة سوبدت', price: 300, big: true, star: true, fx: 'video', tall: true, ms: 6200, img: `${BASE}gifts/sopdet.webp`, video: `${BASE}gifts/sopdet.mp4` },
-  { id: 'hathor', e: '🎤', name: 'ميكروفون حتحور', price: 700, big: true, star: true, ms: 4800 },
+  { id: 'hathor', e: '🎤', name: 'ميكروفون حتحور', price: 700, big: true, star: true, fx: 'video', tall: true, ms: 6200, img: `${BASE}gifts/hathor.webp`, video: `${BASE}gifts/hathor.mp4` },
   { id: 'trophy', e: '🏆', name: 'جايزة النجم الذهبية', price: 1500, big: true, star: true, ms: 5200 },
   { id: 'nefertiti', e: '👑', name: 'تاج نفرتيتي', price: 3000, big: true, star: true, ms: 5600 },
 ]
