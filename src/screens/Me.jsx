@@ -39,8 +39,6 @@ export default function Me() {
   const openWallet = (tab) => (guest && tab !== 'log' ? setSignup(true) : setWalletTab(tab))
   const tiles = [
     ['shop', 'المتجر', () => openWallet('frame')],
-    ['bag', 'حقيبتي', () => openWallet('bag')],
-    ['calendar', 'مهامي', () => setSheet('tasks')],
   ]
   return (
     <main className="screen">
@@ -75,11 +73,9 @@ export default function Me() {
           </button>
         </section>
 
-        <section className="me-grid">
-          {tiles.map(([ic, label, go]) => (
-            <button key={label} type="button" className="me-tile" onClick={go}><span><GoldIcon name={ic} size={34} /></span><small>{label}</small></button>
-          ))}
-        </section>
+        {tiles.map(([ic, label, go]) => (
+          <button key={label} type="button" className="me-shop" onClick={go}><GoldIcon name={ic} size={30} /><b>{label}</b><small>إطارات، دخلات، فقاعات، والمزيد</small><em>‹</em></button>
+        ))}
 
         <CoupleDuo uid={user.uid} person={profile} mine><CoupleGiftWall inDuo uid={user.uid} name={profile?.name || ''} /></CoupleDuo>
 
