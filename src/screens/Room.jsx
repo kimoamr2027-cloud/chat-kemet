@@ -1,6 +1,6 @@
 import { isBot } from '../bots.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import GiftSheet from '../components/GiftSheet.jsx'
+import GiftPanel from '../components/GiftPanel.jsx'
 import GiftFX from '../components/GiftFX.jsx'
 import { useGiftFeed, useGiftQueue } from '../gifts.js'
 import { useWish, useWishDone, WishBar } from '../components/Wish.jsx'
@@ -522,7 +522,7 @@ export default function Room() {
           onClose={() => setGameOpen(false)} showToast={showToast} />
       )}
       {boardOpen && <LeaderboardSheet me={user.uid} onClose={() => setBoardOpen(false)} />}
-      {giftFor !== null && <GiftSheet room={id} people={[...(giftFor && !members.some((m) => m.uid === giftFor) && names.has(giftFor) ? [{ uid: giftFor, name: names.get(giftFor) }] : []), ...members.filter((m) => m.uid !== user.uid && !isBot(m.uid))]} to={giftFor || undefined} onClose={() => setGiftFor(null)} showToast={showToast} />}
+      {giftFor !== null && <GiftPanel anon room={id} people={[...(giftFor && !members.some((m) => m.uid === giftFor) && names.has(giftFor) ? [{ uid: giftFor, name: names.get(giftFor) }] : []), ...members.filter((m) => m.uid !== user.uid && !isBot(m.uid))]} to={giftFor || undefined} onClose={() => setGiftFor(null)} showToast={showToast} />}
       <GiftFX cur={gq.cur} onStart={gq.started} />
       {toast}
       <RoomEntry joins={joins} Face={EntryFace} />

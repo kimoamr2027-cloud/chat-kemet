@@ -2,15 +2,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Sheet, useToast } from '../components/ui.jsx'
-import { Coin, fmtCoins } from '../components/Coins.jsx'
 import GiftFX from '../components/GiftFX.jsx'
+import GiftPanel from '../components/GiftPanel.jsx'
 import { useAuth } from '../auth.jsx'
 import { isAdminUid } from '../roles.js'
 import { useLive, useLives, joinLive, endLive, reportLive, liveGuestAct } from '../live.js'
 import { FILTERS, savedFilter, saveFilter, makeFilterProcessor } from '../liveFilters.js'
 import { useLivePk, livePkAct, pkRose, PUNISH_MS } from '../pk.js'
 import { PkBar, PkResult, getQuickGift } from '../components/Pk.jsx'
-import { GIFTS, sendGift, useGiftFeed, useGiftQueue } from '../gifts.js'
+import { sendGift, useGiftFeed, useGiftQueue } from '../gifts.js'
 import { useFilter, hasBadWord } from '../filter.js'
 import { reportUser } from '../dm.js'
 import { logDiag } from '../diag.js'
@@ -243,7 +243,6 @@ export default function LiveView() {
     t?.restartTrack({ facingMode: facing.current }).catch(() => showToast('مقدرناش نقلب الكاميرا'))
   }
   const stop = () => endLive(id).then(() => navigate('/live')).catch(() => showToast('حصلت مشكلة'))
-  const gift = (g) => sendGift(id, rec.host, g.id).then(() => setSheet(null)).catch((e) => showToast(e?.response?.message || (e?.status === 400 ? 'رصيدك مش مكفي 🪙' : 'حصلت مشكلة')))
 
   const ended = rec?.status === 'ended' || rec === null
   return (
@@ -353,17 +352,7 @@ export default function LiveView() {
       )}
 
       {sheet === 'gift' && rec && (
-        <Sheet onClose={() => setSheet(null)}>
-          <span className="grabber" aria-hidden="true" />
-          <h2 className="sheet-title">🎁 ابعت هدية لـ {rec.hostName}</h2>
-          <div className="gs-grid live-gifts">
-            {GIFTS.map((g) => (
-              <button key={g.id} type="button" className={`gs-g ${g.big ? 'big' : ''}`} onClick={() => gift(g)}>
-                <span className="ic">{g.img ? <img src={g.img} alt="" /> : g.e}</span><b>{g.name}</b><small><Coin size="sm" /> {fmtCoins(g.price)}</small>
-              </button>
-            ))}
-          </div>
-        </Sheet>
+        <GiftPanel room={id} fixedTo={{ uid: rec.host, name: rec.hostName }} anon onClose={() => setSheet(null)} showToast={showToast} />
       )}
       {sheet === 'pk' && (
         <Sheet onClose={() => setSheet(null)}>

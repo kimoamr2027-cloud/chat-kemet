@@ -15,7 +15,8 @@ import { pb } from '../pb/client.js'
 import { Sticker, StickerPanel } from '../components/Chat.jsx'
 import { usePerks, coupleOf, itemOn } from '../perks.js'
 import { EnvelopeLayer, EnvIcon } from '../components/Envelope.jsx'
-import { RoomCoupleGifts, CoupleGiftPick } from '../components/CoupleGifts.jsx'
+import { RoomCoupleGifts } from '../components/CoupleGifts.jsx'
+import GiftPanel from '../components/GiftPanel.jsx'
 import { useWeekTop } from '../weektop.jsx'
 import { useAuth } from '../auth.jsx'
 import { useUser } from '../dm.js'
@@ -27,7 +28,7 @@ import { useFollowStats, followParty } from '../follow.js'
 import { MemberCard } from '../components/VoiceMemberCard.jsx'
 import { useVoiceRoom, voiceAct, setVoiceBg, setVoiceCover, lockVoice, useSongs, uploadSong, deleteSong, musicAct, SONG_MAX_MB, seatOf, REACTS, THROWS_DAY } from '../voice.js'
 import { useVoiceSession } from '../voiceSession.jsx'
-import { GIFTS, GIFTS_ON, GIFT_COMBOS, giftOf, sendGift, useGiftFeed, useGiftQueue } from '../gifts.js'
+import { GIFTS_ON, sendGift, useGiftFeed, useGiftQueue } from '../gifts.js'
 import GiftFX from '../components/GiftFX.jsx'
 import { VipEntry } from '../components/Vip.jsx'
 import { useWish, useWishDone, SeatGot } from '../components/Wish.jsx'
@@ -196,12 +197,7 @@ function VoiceRoomInner() {
     const c = r.from && coupleOf(perksAll, r.from)
     if (c && c.partner === r.to) { const at = Date.now(); setLove({ a: r.from, b: r.to, at }); setTimeout(() => setLove((x) => (x?.at === at ? null : x)), 4000) }
   })
-  const { wallet, admin: iAdmin } = useMyCoins()
-  const [giftTo, setGiftTo] = useState('')
-  const [giftAll, setGiftAll] = useState(false) // 🪑 نفس الهدية لكل اللي قاعدين على الكراسي
-  const [giftN, setGiftN] = useState(1) // 🎁 كومبو ×١ ×١٠ ×٩٩
-  const [giftAnon, setGiftAnon] = useState(false) // 🎭 هدية سرية
-  const [giftLucky, setGiftLucky] = useState(false) // 🍀 هدية محظوظة
+  const { admin: iAdmin } = useMyCoins()
   const play = isPlay() // نسخة جوجل بلاي: من غير ألعاب الحظ
   const perksAll = usePerks()
   const theme = v?.owner ? itemOn(perksAll, v.owner, 'theme') : '' // 🏛 خلفية الحفلة اللي صاحبها شاريها
@@ -216,16 +212,6 @@ function VoiceRoomInner() {
   const inpRef = useRef(null)
   // 👆 دوسة على اسم حد في الشات = منشن ليه في خانة الكتابة
   const mention = (name) => { if (!name) return; setDraft((d) => `${d && !d.endsWith(' ') ? `${d} ` : d}@${name} `); setTimeout(() => inpRef.current?.focus(), 0) }
-  const [giftId, setGiftId] = useState(GIFTS[0].id)
-  const [armed, setArmed] = useState(null) // الهدية اللي ظاهر جواها زرار «ارسل»
-  // لما تسيب الهدية (تدوس في أي حتة تانية) زرار «ارسل» يختفي
-  useEffect(() => {
-    if (!armed) return
-    const off = (e) => { if (!e.target.closest?.('.gs-g.armed')) setArmed(null) }
-    document.addEventListener('pointerdown', off, true)
-    return () => document.removeEventListener('pointerdown', off, true)
-  }, [armed])
-  const [sending, setSending] = useState(false)
   // مشرف الغرفة دي بيتعرف لحظيًا من mods (لو اتعيّن أو اتشال وهو جوه)
   const isRoomMod = (uid) => !!v?.mods?.some((m) => m.uid === uid)
   const royal = (st.staff ?? st.royal) || isRoomMod(me)
@@ -355,32 +341,10 @@ function VoiceRoomInner() {
     // 🎁 وكمان لنفسك (أول واحد في القايمة علشان يبان على طول)
     return [{ uid: me, name: 'لنفسي', seat: '', self: true }, ...[...m].map(([uid, x]) => ({ uid, ...x }))]
   }, [v, st.people, me])
-  const seatedOthers = giftPeople.filter((p) => p.seat && !p.self)
-  const allOthers = giftPeople.filter((p) => !p.self)
-  const group = giftAll === 'all' ? allOthers : seatedOthers
+  // 🎁 لوحة الهدايا (GiftPanel): لمين، التابات، العدد، والكومبو جواها
   function openGift(uid) {
     if (!GIFTS_ON) return showToast('🎁 الهدايا جاية قريب')
-    setGiftAll(false); setGiftN(1); setGiftAnon(false); setArmed(null)
-    setGiftTo(uid || (giftPeople.some((p) => p.uid === giftTo) ? giftTo : '') || giftPeople.find((p) => !p.self)?.uid || me)
-    setSheet({ kind: 'gift' })
-  }
-  async function doGift() {
-    const g = giftOf(giftId)
-    const targets = giftAll ? group.map((p) => p.uid) : giftTo ? [giftTo] : []
-    if (!targets.length) return showToast(giftAll ? 'مفيش حد هنا غيرك' : 'اختار تبعت لمين')
-    if (!iAdmin && (wallet?.coins ?? 0) + (wallet?.lucky || 0) < g.price * giftN * targets.length) return showToast(`رصيدك مش مكفي 🪙 محتاج ${fmtCoins(g.price * giftN * targets.length)}`)
-    setSending(true)
-    let ok = 0
-    for (const to of targets) {
-      try {
-        const r = await sendGift(id, to, giftId, giftN, giftAnon, giftLucky && !play)
-        ok++
-        if (r?.lucky) showToast(r.lucky.win > 0 ? `🍀 الهدية المحظوظة رجّعتلك ×${ar(r.lucky.x)} = ${fmtCoins(r.lucky.win)} كوينز حظ` : '🍀 المرة دي مارجّعتش حاجة، جرب تاني')
-      } catch (e) { showToast(e?.response?.message || 'الهدية ماتبعتتش، جرب تاني'); break }
-    }
-    if (targets.length > 1 && ok) showToast(`🎁 اتبعت ${g.name} لـ ${ar(ok)} ${giftAll === 'all' ? 'واحد' : 'كراسي'}`)
-    if (ok) setArmed(null) // زرار «ارسل» يختفي بعد ما الهدية تتبعت
-    setSending(false)
+    setSheet({ kind: 'gift', to: uid || '' })
   }
   // خروج: بيقفل الصوت وبينزل من الكرسي
   function leave() {
@@ -781,54 +745,8 @@ function VoiceRoomInner() {
         </Sheet>
       )}
       {sheet?.kind === 'gift' && (
-        <Sheet onClose={() => setSheet(null)}>
-          <h2 className="gs-title">🎁 ابعت هدية</h2>
-          <p className="gs-lbl">لمين؟ {giftAll ? <b className="gs-who">{giftAll === 'all' ? '👥 الكل' : '🪑 الكراسي'} ({ar(group.length)})</b> : giftTo && <b className="gs-who">🎯 {giftPeople.find((p) => p.uid === giftTo)?.name}</b>}</p>
-          {giftPeople.length === 0 ? <p className="game-hint">لسه مفيش حد في الغرفة</p> : (
-            <div className="gs-to">
-              {allOthers.length > 1 && (
-                <button type="button" className={`gs-p gs-all ${giftAll === 'all' ? 'on' : ''}`} onClick={() => setGiftAll('all')}>
-                  <span><i className="gs-all-ic">👥</i>{giftAll === 'all' && <em className="gs-check">✓</em>}</span>الكل ({ar(allOthers.length)})
-                </button>
-              )}
-              {seatedOthers.length > 1 && seatedOthers.length < allOthers.length && (
-                <button type="button" className={`gs-p gs-all ${giftAll === 'seats' ? 'on' : ''}`} onClick={() => setGiftAll('seats')}>
-                  <span><i className="gs-all-ic">🪑</i>{giftAll === 'seats' && <em className="gs-check">✓</em>}</span>الكراسي ({ar(seatedOthers.length)})
-                </button>
-              )}
-              {giftPeople.map((p) => (
-                <button key={p.uid} type="button" className={`gs-p ${p.self ? 'gs-self' : ''} ${!giftAll && giftTo === p.uid ? 'on' : ''}`} onClick={() => { setGiftAll(false); setGiftTo(p.uid) }}>
-                  <span><Face uid={p.uid} name={p.self ? (profile?.name || p.name) : p.name} size={46} />{p.seat && <i className="gs-seat">{p.seat}</i>}{!giftAll && giftTo === p.uid && <em className="gs-check">✓</em>}</span>{p.name}
-                </button>
-              ))}
-            </div>
-          )}
-          <CoupleGiftPick room={id} to={!giftAll && giftTo && giftTo !== me ? giftTo : ''} toName={giftPeople.find((p) => p.uid === giftTo)?.name || ''} wallet={wallet} admin={iAdmin} showToast={showToast} Coin={Coin} onSent={() => setSheet(null)} />
-          <p className="gs-lbl">اختار الهدية</p>
-          <div className="gs-grid">
-            {GIFTS.map((g) => (
-              <div key={g.id} role="button" tabIndex={0} className={`gs-g ${g.big ? 'big' : ''} ${giftId === g.id ? 'on' : ''} ${armed === g.id ? 'armed' : ''}`}
-                onClick={() => { setGiftId(g.id); setArmed((a) => (a === g.id ? null : g.id)) }} onKeyDown={(e) => { if (e.key === 'Enter') { setGiftId(g.id); setArmed((a) => (a === g.id ? null : g.id)) } }}>
-                <span className="ic">{g.img ? <img src={g.img} alt="" /> : g.e}</span><b>{g.name}</b><small><Coin size="sm" /> {fmtCoins(armed === g.id ? g.price * giftN * (giftAll ? Math.max(1, group.length) : 1) : g.price)}</small>
-                {armed === g.id && (
-                  <button type="button" className="gs-send" disabled={sending || (giftAll ? !group.length : !giftTo)} onClick={(e) => { e.stopPropagation(); doGift() }}>
-                    {sending ? '...' : <>ارسل{giftN > 1 ? ` ×${ar(giftN)}` : ''}</>}
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-          <label className="gs-anon"><input type="checkbox" checked={giftAnon} onChange={(e) => setGiftAnon(e.target.checked)} /> 🎭 ابعتها سرية (اسمك مش هيظهر لحد)</label>
-          {!play && !iAdmin && <label className="gs-anon gs-lucky"><input type="checkbox" checked={giftLucky} onChange={(e) => setGiftLucky(e.target.checked)} /> 🍀 هدية محظوظة (ممكن ترجعلك لحد ×١٠ كوينز حظ)</label>}
-          <div className="gs-combo">
-            <span>العدد:</span>
-            {GIFT_COMBOS.map((n) => <button key={n} type="button" className={giftN === n ? 'on' : ''} onClick={() => setGiftN(n)}>×{ar(n)}</button>)}
-          </div>
-          <div className="gs-bot">
-            <span className="gs-bal">{iAdmin ? '👑 انت الأدمن: الهدايا ببلاش' : <>رصيدك: <Coin size="sm" /> {fmtCoins(wallet?.coins)}{wallet?.lucky > 0 && <> · 🍀 {fmtCoins(wallet.lucky)}</>}</>}</span>
-            <small className="gs-tip">👆 دوس على الهدية وبعدين «ارسل»</small>
-          </div>
-        </Sheet>
+        <GiftPanel room={id} people={giftPeople.map((p) => (p.self ? { ...p, name: 'لنفسي' } : p))} to={sheet.to || giftPeople.find((p) => !p.self)?.uid || me}
+          groups lucky={!play} anon couple onClose={() => setSheet(null)} showToast={showToast} />
       )}
       <GiftFX cur={gq.cur} onStart={gq.started} />
       <RoomCoupleGifts room={id} me={me} />
