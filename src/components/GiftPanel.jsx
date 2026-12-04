@@ -10,12 +10,14 @@ import { colorIndex } from '../rooms.js'
 import { GIFT_COMBOS, giftOf, sendGift } from '../gifts.js'
 import { ar } from '../utils.js'
 import { pb } from '../pb/client.js'
+import { useStars } from '../stars.js'
 
 // التابات: نفس الهدايا ونفس الأسعار، متقسمة بس
 const TABS = [
   ['pop', '☕ شعبية', ['tea', 'rose1', 'lantern', 'heart']],
   ['ph', '🏺 فرعونية', ['ankh', 'scarab', 'scale', 'falcon', 'cobra', 'chest']],
   ['royal', '👑 ملكية', ['isis', 'anubis', 'mask', 'queen', 'chariot']],
+  ['star', '⭐ المشاهير', ['sopdet', 'hathor', 'trophy', 'nefertiti']],
 ]
 const COMBO_MS = 5000
 const tabOf = (id) => (TABS.find((t) => t[2].includes(id)) || TABS[0])[0]
@@ -61,13 +63,14 @@ function SupFace({ x, medal }) {
   )
 }
 
-function Who({ p, on, onPick }) {
+function Who({ p, on, onPick, star }) {
   const src = useAvatar(p.uid)
   return (
     <button type="button" className={`gp-p ${on ? 'on' : ''}`} onClick={onPick}>
       <span className="gp-av">
         <Avatar text={(p.name || '؟').charAt(0)} c={colorIndex(p.uid)} size={40} round src={src || undefined} uid={p.uid} />
         {p.seat ? <i className="gp-seat">{p.seat}</i> : null}
+        {star ? <i className="gp-star" title="مشهور">⭐</i> : null}
       </span>
       <small>{p.name}</small>
     </button>
@@ -84,6 +87,7 @@ function Who({ p, on, onPick }) {
 export default function GiftPanel({ room, people = [], to, fixedTo, groups, lucky, anon, couple, onClose, showToast }) {
   const { user } = useAuth()
   const { wallet, admin } = useMyCoins()
+  const { isStar } = useStars()
   const others = people.filter((p) => !p.self)
   const seated = others.filter((p) => p.seat)
   const [target, setTarget] = useState(fixedTo?.uid || to || others[0]?.uid || people[0]?.uid || '')
@@ -112,15 +116,18 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
   const timer = useRef(null)
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  const targets = fixedTo ? [fixedTo.uid] : all === 'all' ? others.map((p) => p.uid) : all === 'seats' ? seated.map((p) => p.uid) : target ? [target] : []
+  const picked = fixedTo ? [fixedTo.uid] : all === 'all' ? others.map((p) => p.uid) : all === 'seats' ? seated.map((p) => p.uid) : target ? [target] : []
   const g = giftOf(giftId)
+  // ⭐ هدية المشاهير: بتروح للمشاهير بس من اللي اخترتهم
+  const targets = g?.star ? picked.filter(isStar) : picked
+  const noStar = !!g?.star && picked.length > 0 && !targets.length
   const total = (g?.price || 0) * n * Math.max(1, targets.length)
   const balance = (wallet?.coins ?? 0) + (wallet?.lucky || 0)
   const toName = fixedTo?.name || (all === 'all' ? `الكل (${ar(others.length)})` : all === 'seats' ? `الكراسي (${ar(seated.length)})` : people.find((p) => p.uid === target)?.name || '')
 
   async function fire(gift, cnt, list) {
     const one = giftOf(gift)
-    if (!list.length) { showToast(all ? 'مفيش حد هنا غيرك' : 'اختار تبعت لمين'); return false }
+    if (!list.length) { showToast(one?.star ? '⭐ هدايا المشاهير للمشاهير بس — اختار حد عليه ⭐' : all ? 'مفيش حد هنا غيرك' : 'اختار تبعت لمين'); return false }
     if (!admin && balance < one.price * cnt * list.length) { showToast(`رصيدك مش مكفي 🪙 محتاج ${fmtCoins(one.price * cnt * list.length)}`); return false }
     setBusy(true)
     let ok = 0
@@ -189,7 +196,7 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
                 <span className="gp-av gp-av-ic">🪑</span><small>الكراسي ({ar(seated.length)})</small>
               </button>
             )}
-            {people.map((p) => <Who key={p.uid} p={p} on={!all && target === p.uid} onPick={() => { setAll(false); setTarget(p.uid) }} />)}
+            {people.map((p) => <Who key={p.uid} p={p} star={isStar(p.uid)} on={!all && target === p.uid} onPick={() => { setAll(false); setTarget(p.uid) }} />)}
           </div>
         )}
         {/* التابات */}
@@ -201,9 +208,11 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
           {tab === 'couple' ? (
             <CoupleGiftPick room={room} to={!all && target && target !== user?.uid ? target : ''} toName={people.find((p) => p.uid === target)?.name || ''} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} onSent={onClose} />
           ) : (
+            <>
+            {tab === 'star' && <p className="gp-star-note">⭐ الهدايا دي للمشاهير بس (اللي عليهم ⭐ ومضيفين اللايف)، والمشهور بياخد <b>٤٠٪</b> من تمنها</p>}
             <div className="gp-grid">
               {(tabs.find((t) => t[0] === tab) || tabs[0])[2].map((id) => giftOf(id)).filter(Boolean).map((x, i) => (
-                <button key={x.id} type="button" className={`gp-g ${giftId === x.id ? 'on' : ''}`} onClick={() => pick(x.id)}>
+                <button key={x.id} type="button" className={`gp-g ${giftId === x.id ? 'on' : ''} ${x.star ? 'gp-g-star' : ''}`} onClick={() => pick(x.id)}>
                   {(x.video || x.fx) && <i className="gp-fx" title="فيها أنيميشن">✨</i>}
                   {x.tag ? <i className="gp-tag">{x.tag}</i> : tab === 'hot' && i < 3 ? <i className="gp-tag gp-tag-hot">#{ar(i + 1)}</i> : last === x.id ? <i className="gp-tag gp-tag-last">🕘 آخر مرة</i> : null}
                   <span className="gp-ic">{x.img ? <img src={x.img} alt="" loading="lazy" /> : x.e}</span>
@@ -212,6 +221,7 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
                 </button>
               ))}
             </div>
+            </>
           )}
         </div>
         {/* الشريط الثابت */}
@@ -236,7 +246,7 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
                 </div>
               )}
               <button type="button" className="gp-send" disabled={busy || !targets.length} onClick={send}>
-                {busy ? '...' : <>ابعت<small>{toName ? `لـ ${toName}` : ''}{total ? ` · ${fmtCoins(total)}` : ''}</small></>}
+                {busy ? '...' : noStar ? <>⭐<small>للمشاهير بس</small></> : <>ابعت<small>{toName && targets.length === picked.length ? `لـ ${toName}` : g?.star && targets.length > 1 ? `لـ ${ar(targets.length)} مشاهير` : g?.star && targets.length === 1 ? `لـ ${people.find((p) => p.uid === targets[0])?.name || fixedTo?.name || ''}` : toName ? `لـ ${toName}` : ''}{total ? ` · ${fmtCoins(total)}` : ''}</small></>}
               </button>
             </div>
           </div>

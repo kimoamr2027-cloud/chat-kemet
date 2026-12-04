@@ -16,6 +16,7 @@ import RoomPhotoButton from '../components/RoomPhotoButton.jsx'
 import { ar } from '../utils.js'
 import { pb } from '../pb/client.js'
 import { useLives, liveBanned, endLive, setLiveBan } from '../live.js'
+import { useStars, setStar } from '../stars.js'
 const EmojiStudio = lazy(() => import('../components/EmojiStudio.jsx'))
 
 function Name({ uid, fallback }) {
@@ -295,6 +296,41 @@ function LiveAdmin({ showToast }) {
   )
 }
 
+// ⭐ المشاهير: ضيف برقم العضو (ID) — بيقدروا يستقبلوا هدايا المشاهير وياخدوا ٤٠٪ من تمنها
+function StarsAdmin({ showToast }) {
+  const { list } = useStars()
+  const [num, setNum] = useState('')
+  const [busy, setBusy] = useState(false)
+  const add = (e) => {
+    e.preventDefault()
+    const n = parseInt(num.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), 10)
+    if (!(n > 0)) return showToast('اكتب رقم العضو (ID)')
+    setBusy(true)
+    setStar({ num: n, on: true }).then((r) => { showToast(`⭐ ${r.name} بقى مشهور`); setNum('') }).catch((er) => showToast(er?.response?.message || 'حصلت مشكلة')).finally(() => setBusy(false))
+  }
+  return (
+    <>
+      <p className="admin-hint">المشاهير بيستقبلوا «هدايا المشاهير» (تاب ⭐ في لوحة الهدايا) وبياخدوا ٤٠٪ من تمنها، وبيظهر جنب اسمهم ⭐ مشهور. أي حد فاتح لايف بيبقى مشهور تلقائي طول ما اللايف شغال.</p>
+      <form className="admin-row" onSubmit={add}>
+        <input inputMode="numeric" value={num} onChange={(e) => setNum(e.target.value)} placeholder="رقم العضو (ID)" maxLength={9} />
+        <button type="submit" className="pill-btn pill-gold" disabled={busy}>⭐ ضيف</button>
+      </form>
+      {list.length === 0 && <p className="empty">لسه مفيش مشاهير</p>}
+      {list.map((x) => (
+        <div key={x.uid} className="card admin-card">
+          <div className="row-line">
+            <Link to={`/u/${x.uid}`} className="row-title">⭐ {x.name}</Link>
+            <span className="row-time" dir="ltr">ID {x.num}</span>
+          </div>
+          <div className="mod-tools">
+            <button type="button" className="pill-btn pill-danger" onClick={() => setStar({ uid: x.uid, on: false }).then(() => showToast('اتشال من المشاهير')).catch(() => showToast('حصلت مشكلة'))}>شيله</button>
+          </div>
+        </div>
+      ))}
+    </>
+  )
+}
+
 function Words({ showToast }) {
   const words = useFilter()
   const [val, setVal] = useState('')
@@ -401,7 +437,7 @@ export default function Admin() {
           <h1 className="h-mid admin-title"><Crown size={22} />لوحة الأدمن</h1>
         </div>
         <div className="tabs-pad">
-          <Tabs tabs={[['stats', 'الإحصائيات'], ['topups', '💳 الشحن'], ['reports', 'البلاغات'], ['rooms', 'الغرف'], ['live', '🔴 اللايف'], ['banners', '🎉 البانرات'], ['framecat', '👑 الإطارات'], ['emoji', '🗿 الإيموشنات'], ['mods', 'المشرفين'], ['words', 'الكلمات الممنوعة'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]} value={tab} onChange={setTab} />
+          <Tabs tabs={[['stats', 'الإحصائيات'], ['topups', '💳 الشحن'], ['reports', 'البلاغات'], ['rooms', 'الغرف'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['framecat', '👑 الإطارات'], ['emoji', '🗿 الإيموشنات'], ['mods', 'المشرفين'], ['words', 'الكلمات الممنوعة'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]} value={tab} onChange={setTab} />
         </div>
       </header>
       <div className="kemet-bg list list-tight">
@@ -413,6 +449,7 @@ export default function Admin() {
         {tab === 'mods' && <Mods roles={roles} me={user.uid} myName={profile.name} showToast={showToast} />}
         {tab === 'rooms' && <Rooms showToast={showToast} />}
         {tab === 'live' && <LiveAdmin showToast={showToast} />}
+        {tab === 'stars' && <StarsAdmin showToast={showToast} />}
         {tab === 'banners' && <BannersAdmin showToast={showToast} />}
         {tab === 'words' && <Words showToast={showToast} />}
         {tab === 'bans' && <Bans showToast={showToast} />}

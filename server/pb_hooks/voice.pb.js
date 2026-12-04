@@ -250,6 +250,9 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   const g = require(`${__hooks}/gamelib.js`)
   const PRICES = { tea: 10, rose1: 20, lantern: 30, heart: 50, ankh: 80, scarab: 100, scale: 150, falcon: 200, cobra: 300, chest: 400, isis: 500, anubis: 700, mask: 900, queen: 1200, chariot: 2000 }
   const NAMES = { tea: "شاي بالنعناع", rose1: "وردة", lantern: "فانوس", heart: "قلب الورد", ankh: "مفتاح الحياة", scarab: "جعران الشمس", scale: "ميزان ماعت", falcon: "صقر حورس", cobra: "كوبرا التاج", chest: "كنز الفرعون", isis: "إيزيس", anubis: "أنوبيس", mask: "قناع الفرعون", queen: "عرش الملكة", chariot: "عربة الفرعون" }
+  // ⭐ هدايا المشاهير
+  const CL = require(`${__hooks}/celeblib.js`)
+  Object.assign(PRICES, CL.GIFTS); Object.assign(NAMES, CL.NAMES)
   const me = e.auth
   const b = e.requestInfo().body || {}
   const gift = String(b.gift || "")
@@ -270,6 +273,8 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   const self = to === me.id
   let toName = ""
   try { toName = e.app.findRecordById("users", to).getString("name") } catch (_) { lib.fail("العضو مش موجود") }
+  const star = !!CL.GIFTS[gift]
+  if (star && !CL.isStar(e.app, to)) lib.fail("هدايا المشاهير للمشاهير بس ⭐")
   let room, kind = "voice"
   try { room = e.app.findRecordById("voice", String(b.room || "")).id } catch (_) {
     // 🔴 هدية في لايف: لصاحب اللايف بس، واللايف لازم يكون شغال
@@ -302,7 +307,7 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
       // كوينز الحظ بتتصرف الأول، واللي استلم بياخد ٢٠٪ من الجزء المدفوع بكوينز عادية بس
       const paid = LK.spend(tx, me.id, price, "gift-sent", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " لـ " + toName)
       lk = paid.lucky
-      const back = Math.floor(paid.coins * 0.2)
+      const back = Math.floor(paid.coins * (star ? CL.SHARE : 0.2))
       if (back > 0 && !self) g.addCoins(tx, to, back, "gift-got", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " من " + fromName)
     }
     if (luckyOn) {
