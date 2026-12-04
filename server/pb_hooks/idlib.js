@@ -40,3 +40,13 @@ function ensure(app, rec) {
 }
 
 module.exports = { START, kind, price, PRICES, NAMES, taken, next, ensure }
+
+// 🆔 رقم الغرفة (ID): كل غرفة (رسمية أو حفلة أو غرفة دردشة) ليها رقم من ٦ أرقام، والأرقام واحدة للنوعين
+const ROOM_START = 100000
+function roomNext(app) {
+  const rows = arrayOf(new DynamicModel({ m: 0 }))
+  app.db().newQuery("SELECT MAX(m) AS m FROM (SELECT COALESCE(MAX(num), 0) AS m FROM voice UNION ALL SELECT COALESCE(MAX(num), 0) AS m FROM rooms UNION ALL SELECT COALESCE(MAX(partyNum), 0) AS m FROM users)").all(rows)
+  return Math.max(ROOM_START, (rows[0] && rows[0].m) || 0) + 1
+}
+module.exports.ROOM_START = ROOM_START
+module.exports.roomNext = roomNext

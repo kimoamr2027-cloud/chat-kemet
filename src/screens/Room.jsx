@@ -343,7 +343,7 @@ export default function Room() {
         </span>
         <button type="button" className="head-titles head-titles-btn" onClick={() => { setMembersOpen(true); setSel(null) }}>
           <span className="head-name">{name}</span>
-          <span className="head-status">{subtitle} ‹</span>
+          <span className="head-status">{room?.num ? <i className="room-idt room-idt-0">ID {room.num}</i> : null}{subtitle} ‹</span>
         </button>
         <button type="button" className="members-btn" onClick={() => { setMembersOpen(true); setSel(null) }}><Members />الأعضاء</button>
       </header>

@@ -16,7 +16,7 @@ onRecordUpdateRequest((e) => {
   const uid = e.auth && e.auth.id
   const r = e.record
   const old = r.original()
-  const changed = ["name", "order", "photo", "pinned", "hidden", "owner", "ownerName", "hiddenBy", "boost"].filter((f) => JSON.stringify(r.get(f)) !== JSON.stringify(old.get(f)))
+  const changed = ["name", "order", "photo", "pinned", "hidden", "owner", "ownerName", "hiddenBy", "boost", "num"].filter((f) => JSON.stringify(r.get(f)) !== JSON.stringify(old.get(f)))
   const admin = lib.isAdmin(e.app, uid)
   const owner = !!old.getString("owner") && old.getString("owner") === uid
   if (!admin) {

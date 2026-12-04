@@ -21,7 +21,7 @@ export default function VoiceCard() {
       <span className="voice-thumb">{v.cover ? <img src={v.cover} alt="" /> : '👑'}</span>
       <span className="voice-b">
         <b>{v.name}{n > 0 && <span className="voice-live"><i />مباشر</span>}</b>
-        <small>🎙 غرفة صوتية{n ? ` · ${ar(n)} على الكراسي` : ''}{listening ? ` · ${ar(listening)} بيسمعوا` : ''}{!n && !listening ? ' · ادخل وابدأ الكلام' : ''}</small>
+        <small>{v.num ? <i className="room-idt">ID {v.num}</i> : null}🎙 غرفة صوتية{n ? ` · ${ar(n)} على الكراسي` : ''}{listening ? ` · ${ar(listening)} بيسمعوا` : ''}{!n && !listening ? ' · ادخل وابدأ الكلام' : ''}</small>
         {seated.length > 0 && (
           <span className="voice-faces">{seated.slice(0, 5).map((s) => <Avatar key={s.uid} text={s.name.charAt(0)} c={colorIndex(s.uid)} size={24} round />)}</span>
         )}

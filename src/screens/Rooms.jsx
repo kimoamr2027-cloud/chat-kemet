@@ -30,6 +30,39 @@ try { localStorage.removeItem(SEC_KEY) } catch { /* النسخة القديمة 
 const readSec = () => { try { return sessionStorage.getItem(SEC_KEY) || 'chat' } catch { return 'chat' } }
 const busyParty = (p) => p.seated.length > 0 || p.here > 0
 
+// 🔍 دوّر على غرفة برقمها (ID) أو باسمها
+function RoomFind({ onClose }) {
+  const [q, setQ] = useState('')
+  const [res, setRes] = useState(null)
+  const navigate = useNavigate()
+  useEffect(() => {
+    const t = q.trim()
+    if (!t) { setRes(null); return }
+    const h = setTimeout(() => {
+      pb.send('/api/kemet/rooms/find', { method: 'GET', query: { q: t }, requestKey: null }).then((r) => setRes(Array.isArray(r) ? r : [])).catch(() => setRes([]))
+    }, 300)
+    return () => clearTimeout(h)
+  }, [q])
+  const pic = (r) => (r.kind === 'voice' ? (r.pic ? pb.files.getURL({ collectionName: 'voice', id: r.id }, r.pic, { thumb: '160x160' }) : '') : r.pic)
+  return (
+    <Sheet onClose={onClose} className="room-find">
+      <h3>🔍 دوّر على غرفة</h3>
+      <input autoFocus inputMode="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="اكتب رقم الغرفة (ID) أو اسمها" maxLength={30} />
+      <div className="room-find-list">
+        {res === null && <p className="room-find-tip">كل غرفة ليها رقم ID تلاقيه جنب اسمها — اكتبه هنا وتدخلها على طول</p>}
+        {res && !res.length && <p className="room-find-tip">مفيش غرفة بالرقم أو الاسم ده</p>}
+        {res && res.map((r) => (
+          <button key={r.kind + r.id} type="button" className="room-find-row" onClick={() => { onClose(); navigate(r.kind === 'voice' ? `/voice/${r.id}` : `/rooms/${r.id}`) }}>
+            <Avatar text={roomInitial(r.name)} c={0} size={46} src={pic(r) || undefined} />
+            <span><b>{r.name}</b><small>{r.kind === 'voice' ? (r.party ? '🎉 حفلة' : '🎙 غرفة صوتية') : '💬 غرفة دردشة'}{r.here > 0 ? ` · ${ar(r.here)} جوه` : ''}</small></span>
+            <i className="room-idt">ID {r.num}</i>
+          </button>
+        ))}
+      </div>
+    </Sheet>
+  )
+}
+
 function RoomCard({ room, onLast, here }) {
   const last = useLastMessage(room.id)
   useEffect(() => { onLast(room.id, last?.at?.getTime() || 0) }, [last?.at?.getTime()])
@@ -41,7 +74,7 @@ function RoomCard({ room, onLast, here }) {
       <Avatar text={roomInitial(room.name)} c={(room.order || 1) - 1} size={52} src={room.photo || undefined} />
       <div className="row-body">
         <div className="row-line">
-          <span className="row-title">{room.name}{room.owner && <small className="room-owner"> · 🏠 {room.ownerName}</small>}</span>
+          <span className="row-title">{room.name}{room.num ? <i className="room-idt">ID {room.num}</i> : null}{room.owner && <small className="room-owner"> · 🏠 {room.ownerName}</small>}</span>
           <span className="row-time">{last ? fmtWhen(last.at) : ''}</span>
         </div>
         <span className="row-sub">{lastText}</span>
@@ -98,6 +131,7 @@ export default function Rooms() {
   const lives = useLives()
   const setSec = (x) => { setSecRaw(x); try { sessionStorage.setItem(SEC_KEY, x) } catch { /* مش مهم */ } }
   const nLive = (lives || []).length
+  const [findOpen, setFindOpen] = useState(false)
 
   // الغرف الرسمية بس (غرف الأعضاء اتلغت من القايمة): اللي فيها ناس دلوقتي فوق
   const list = (rooms || []).filter((r) => !r.owner).sort((a, b) => (here[b.id]?.n || 0) - (here[a.id]?.n || 0))
@@ -120,6 +154,7 @@ export default function Rooms() {
             </button>
           ))}
         </div>
+        <button type="button" className="room-find-bar" onClick={() => setFindOpen(true)}>🔍 <span>دوّر على غرفة بالـ ID أو بالاسم</span></button>
         {sec === 'chat' && iAdmin && (
           <div className="room-add-row">
             <button type="button" className="room-add" onClick={() => setNewOpen(true)}>＋ غرفة جديدة</button>
@@ -162,6 +197,7 @@ export default function Rooms() {
         <SkinHero />
         <IosInstallCard />
         <PushPrompt showToast={showToast} />
+        {findOpen && <RoomFind onClose={() => setFindOpen(false)} />}
         <KemetStrip showToast={showToast} />
         {error && <p className="empty">مقدرناش نجيب الغرف. اتأكد من النت وجرب تاني.</p>}
         {!error && rooms === null && <p className="empty">بيحمّل الغرف...</p>}
