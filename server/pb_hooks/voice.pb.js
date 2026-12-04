@@ -396,7 +396,8 @@ routerAdd("POST", "/api/kemet/voice/cover", (e) => {
   if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
   const b = e.requestInfo().body || {}
   const v = vl.readRoom(e.app, b.room)
-  if (!v.rec.getString("owner")) lib.forbid("الغرفة الرسمية مالهاش غلاف")
+  // الغرفة الرسمية: الأدمن بس اللي يغيّر غلافها
+  if (!v.rec.getString("owner") && !lib.isAdmin(e.app, me.id)) lib.forbid("الأدمن بس اللي يغيّر غلاف الغرفة الرسمية")
   if (!vl.isRoyal(e.app, me.id, v.rec)) lib.forbid("صاحب الحفلة والمشرفين بس اللي يغيّروا الغلاف")
   if (String(b.remove || "") === "1") {
     v.rec.set("cover", null)

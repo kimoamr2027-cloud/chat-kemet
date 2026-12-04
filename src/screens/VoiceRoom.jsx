@@ -623,7 +623,7 @@ function VoiceRoomInner() {
               </div>
             </>
           )}
-          {v?.owner && <>
+          {v && (v.owner || isAdminUid(roles, me)) && <>
           <p className="rename-lbl">🎴 صورة الغلاف <small>(بتظهر في قايمة الحفلات)</small></p>
           <div className="v-bgrow">
             {v.cover ? <img className="v-coverprev" src={v.cover} alt="" /> : <span className="v-coverprev v-bgnone">من غير غلاف</span>}
