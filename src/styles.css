@@ -4017,3 +4017,4 @@ html:has(.games-screen), html:has(.games-screen) body { background: #F7F2E6 !imp
 .g-3d { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); height: 66%; width: auto; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .5)); pointer-events: none; }
 
 .g-game img { height: 46px; width: auto; max-width: 92%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .5)); }
+.g-quick-img { width: 52px; height: 52px; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .35)); }
