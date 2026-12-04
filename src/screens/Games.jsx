@@ -50,7 +50,7 @@ function FriendRow({ uid, onPick }) {
 // الزائر بيلعب عادي بـ١٠٠ كوين هدية (من غير هدايا التسجيل اليومية)
 // 🏛 أيقونات 3D لصفحة الألعاب (public/games/ui) — اللي لسه مالهاش صورة بتفضل بالإيموجي
 const UI = `${import.meta.env.BASE_URL}games/ui/`
-const G3D = { pool: 'pool.webp', cards: 'cards.webp' }
+const G3D = { ludo: 'ludo.webp', snakes: 'snakes.webp', domino: 'domino.webp', carrom: 'carrom.webp', pool: 'pool.webp', cards: 'cards.webp' }
 
 export default function Games() {
   const guest = useIsGuest()
