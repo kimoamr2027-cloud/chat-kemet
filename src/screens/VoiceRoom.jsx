@@ -266,7 +266,11 @@ function VoiceRoomInner() {
   }, [st.people, v])
   // 🔒 الشات مقفول: بيظهر كلام المشرفين وصاحب الغرفة والأدمن بس
   const canTalk = (uid) => !v?.chatLock || uid === v?.owner || isRoomMod(uid) || isAdminUid(roles, uid)
-  const lines = [...(v?.welcome ? [{ id: 'welcome', sys: true, text: `📣 ${v.welcome}` }] : []), ...sys.map((x) => ({ ...x, sys: true })), ...lk.chat.filter((l) => l.mine || canTalk(l.uid))].slice(-6)
+  const lines = [...(v?.welcome ? [{ id: 'welcome', sys: true, text: `📣 ${v.welcome}` }] : []), ...sys.map((x) => ({ ...x, sys: true })), ...lk.chat.filter((l) => l.mine || canTalk(l.uid))].slice(-40)
+  // الشات ليه مكان لوحده بيسكرول، وبينزل لآخر رسالة لما تيجي رسالة جديدة
+  const chatRef = useRef(null)
+  const lastLine = lines.length ? lines[lines.length - 1].id : ''
+  useEffect(() => { const el = chatRef.current; if (el) el.scrollTop = el.scrollHeight }, [lastLine])
 
   const pk = usePk(id)
   // ورد وطماطم: ٣٠ رمية في اليوم لكل واحد
@@ -540,7 +544,7 @@ function VoiceRoomInner() {
       )}
       {v?.pinned && <div className="v-pinned"><span>📌</span>{v.pinned}</div>}
       {v?.chatLock && <div className="v-locked-chat">🔒 الشات مقفول — المشرفين بس اللي بيكتبوا</div>}
-      <div className="v-chat">
+      <div className="v-chat" ref={chatRef}>
         {lines.map((l) => <div key={l.id} className={`v-cm ${l.sys ? 'v-sys' : ''}`}>{l.sys ? <>{l.text}{l.join && l.uid !== me && <button type="button" className="v-welcome" onClick={() => { mention(l.join); setDraft((d) => d.includes('نورت') ? d : `${d}نورت 🌹`) }}>👋 رحّب بيه</button>}</> : <>{l.mine ? <b>{l.name}:</b> : <button type="button" className="v-cm-name" onClick={() => mention(l.name)} aria-label={`منشن ${l.name}`}>{l.name}:</button>} {l.s ? <Sticker i={l.s} size={56} /> : l.text}</>}</div>)}
       </div>
 
