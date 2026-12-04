@@ -3962,3 +3962,12 @@ html { touch-action: manipulation; }
 .me-shop b { font-size: 16px; font-weight: 900; }
 .me-shop small { flex: 1; min-width: 0; font-size: 12px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .me-shop em { font-style: normal; font-size: 20px; opacity: .6; }
+
+/* 🎁 اهدي VIP / فقاعة: اختار الحاجة وبعدين رقم العضو */
+.gift-pick { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 14px; border: 1.5px solid #E9B23A; background: rgba(233, 178, 58, .06); margin-top: 10px; }
+.gift-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.gift-chip { border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit; font-size: 13px; font-weight: 800; padding: 5px 10px; border-radius: 999px; }
+.gift-chip.on { border-color: #E9B23A; background: rgba(233, 178, 58, .22); }
+.gift-pick .gift-box { border-style: dashed; }
+.vip-shop > .gift-open, .bub-shop > .gift-open { width: 100%; margin-top: 10px; }
+.gift-pick .gift-box .gift-cancel { display: none; }

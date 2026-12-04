@@ -8,22 +8,28 @@ routerAdd("POST", "/api/kemet/bubble/buy", (e) => {
   const P = require(`${__hooks}/perkslib.js`)
   const me = e.auth
   if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
-  const style = String((e.requestInfo().body || {}).style || "")
+  const b = e.requestInfo().body || {}
+  const style = String(b.style || "")
   const price = P.BUBBLES[style]
   if (!price) lib.fail("شكل غلط")
+  // 🎁 هدية لعضو تاني برقمه
+  const gto = P.giftTarget(e.app, lib, me, b.to)
+  if (gto && me.getBool("guest")) lib.forbid("سجّل حسابك الأول")
+  const to = gto || me
   const admin = lib.isAdmin(e.app, me.id)
   let out = {}
   e.app.runInTransaction((tx) => {
-    const r = P.rec(tx, me.id)
+    const r = P.rec(tx, to.id)
     const now = Date.now()
     // نفس الشكل: بيتجدّد ٣٠ يوم زيادة. شكل تاني: بيبدأ ٣٠ يوم من النهارده
     const same = r.getString("bubble") === style && r.getInt("bubbleUntil") > now
     const from = same ? r.getInt("bubbleUntil") : now
-    if (!admin) g.addCoins(tx, me.id, -price, "bubble", "فقاعة " + P.BUBBLE_NAMES[style] + " (٣٠ يوم)")
+    if (!admin) g.addCoins(tx, me.id, -price, "bubble", (gto ? "هدية لـ " + to.getString("name") + ": " : "") + "فقاعة " + P.BUBBLE_NAMES[style] + " (٣٠ يوم)")
     r.set("bubble", style); r.set("bubbleUntil", from + P.BUBBLE_DAYS * P.DAY)
     tx.save(r)
-    out = { bubble: style, until: r.getInt("bubbleUntil") }
+    out = { bubble: style, until: r.getInt("bubbleUntil"), to: to.id, toName: to.getString("name") }
   })
+  if (gto) P.giftNotify(e.app, me, gto, "فقاعة «" + P.BUBBLE_NAMES[style] + "»", P.BUBBLE_DAYS)
   return e.json(200, out)
 }, $apis.requireAuth("users"))
 

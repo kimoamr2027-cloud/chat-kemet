@@ -6,6 +6,7 @@ import { useAuth } from '../auth.jsx'
 import { ar } from '../utils.js'
 import { Sheet } from './ui.jsx'
 import { Coin } from './Coins.jsx'
+import { GiftPicker } from './Shop2.jsx'
 
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG')
 const daysLeft = (until) => Math.max(0, Math.ceil((until - Date.now()) / 86400000))
@@ -41,6 +42,8 @@ export function BubbleShop({ uid, wallet, admin, showToast }) {
           )
         })}
       </div>
+      <GiftPicker title="اهدي فقاعة لحد" items={BUBBLES.map((b) => ({ id: b.id, name: `💬 ${b.name}`, price: b.price }))}
+        send={(id, to) => buyBubble(id, to)} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} />
       <ColorShop uid={uid} coins={coins} admin={admin} showToast={showToast} />
     </div>
   )

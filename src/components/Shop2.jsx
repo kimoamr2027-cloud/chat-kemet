@@ -12,8 +12,8 @@ const daysLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000))
 const errMsg = (e) => e?.response?.message || 'حصلت مشكلة، جرب تاني'
 
 // 🎁 اهديها لعضو تاني: تكتب رقمه، نتأكد من اسمه، وتبعت
-export function GiftBox({ kind, item, wallet, admin, showToast, Coin }) {
-  const [open, setOpen] = useState(false)
+export function GiftBox({ kind, item, wallet, admin, showToast, Coin, send: sendFn, startOpen = false }) {
+  const [open, setOpen] = useState(startOpen)
   const [n, setN] = useState('')
   const [who, setWho] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -29,7 +29,7 @@ export function GiftBox({ kind, item, wallet, admin, showToast, Coin }) {
     if (!admin && (wallet?.coins ?? 0) < item.price) return showToast('رصيدك مش مكفي 🪙')
     setBusy(true)
     try {
-      await buyItem(kind, item.id, String(n))
+      await (sendFn ? sendFn(item.id, String(n)) : buyItem(kind, item.id, String(n)))
       showToast(`🎁 وصلت هديتك لـ ${who.name}`)
       setOpen(false); setN(''); setWho(null)
     } catch (e) { showToast(errMsg(e)) }
@@ -135,5 +135,23 @@ export function ItemBag({ kind, title, empty, showToast }) {
         </div>
       )}
     </>
+  )
+}
+
+// 🎁 اهدي حاجة من قايمة (VIP / الفقاعات): تختار الحاجة الأول وبعدين رقم العضو
+export function GiftPicker({ title, items, send, wallet, admin, showToast, Coin }) {
+  const [pick, setPick] = useState(null)
+  const [open, setOpen] = useState(false)
+  if (!open) return <button type="button" className="gift-open" onClick={() => setOpen(true)}>🎁 {title}</button>
+  const it = items.find((x) => x.id === pick)
+  return (
+    <div className="gift-pick">
+      <b>🎁 {title}</b>
+      <div className="gift-chips">
+        {items.map((x) => <button key={x.id} type="button" className={`gift-chip ${pick === x.id ? 'on' : ''}`} onClick={() => setPick(x.id)}>{x.name}</button>)}
+      </div>
+      {it ? <GiftBox key={it.id} kind="" item={it} send={send} startOpen wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} /> : <small className="store-note">اختار الأول هتهادي إيه</small>}
+      <button type="button" className="gift-cancel" onClick={() => { setOpen(false); setPick(null) }}>إلغاء</button>
+    </div>
   )
 }

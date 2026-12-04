@@ -19,6 +19,7 @@ import { Sheet } from '../components/ui.jsx'
 import { GoldIcon } from '../components/SkinArt.jsx'
 import { ProfileHero, CoupleDuo } from '../components/ProfileHero.jsx'
 import { LevelBar } from '../levels.jsx'
+import { isPlay } from '../browser.js'
 
 export default function Me() {
   const { user, profile, roles } = useAuth()
@@ -36,7 +37,7 @@ export default function Me() {
   const [sheet, setSheet] = useState(null) // 'followers' | 'following' | 'tasks' | 'invite'
   const [signup, setSignup] = useState(false)
   const name = profile?.name || ''
-  const openWallet = (tab) => (guest && tab !== 'log' ? setSignup(true) : setWalletTab(tab))
+  const openWallet = (tab) => (guest ? setSignup(true) : setWalletTab(tab))
   const tiles = [
     ['shop', 'المتجر', () => openWallet('frame')],
   ]
@@ -63,7 +64,7 @@ export default function Me() {
         />
 
         <section className="me-cards">
-          <button type="button" className="me-card me-wallet" onClick={() => openWallet('log')}>
+          <button type="button" className="me-card me-wallet" onClick={() => openWallet(isPlay() ? 'frame' : 'top')}>
             <span><small>🪙 محفظتي</small><b>{admin ? '∞' : wallet ? fmtCoins(wallet.coins) : '…'}</b></span>
             <Coin size="lg" />
           </button>

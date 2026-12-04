@@ -81,7 +81,7 @@ export function useNameColor(uid) { return colorOf(usePerks(), uid) }
 export const buyColor = (color) => pb.send('/api/kemet/color/buy', { method: 'POST', body: { color } })
 export const myUid = () => pb.authStore.record?.id || null
 
-export const buyBubble = (style) => pb.send('/api/kemet/bubble/buy', { method: 'POST', body: { style } })
+export const buyBubble = (style, to) => pb.send('/api/kemet/bubble/buy', { method: 'POST', body: { style, to: to || '' } })
 export const propose = (to, ring) => pb.send('/api/kemet/ring/propose', { method: 'POST', body: { to, ring } })
 export const answerProposal = (id, ok) => pb.send('/api/kemet/ring/answer', { method: 'POST', body: { id, ok } })
 export const cancelProposal = (id) => pb.send('/api/kemet/ring/cancel', { method: 'POST', body: { id } })
