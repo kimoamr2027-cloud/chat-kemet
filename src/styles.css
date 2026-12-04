@@ -4160,3 +4160,20 @@ html:has(.games-screen), html:has(.games-screen) body { background: #F7F2E6 !imp
 .gp-grab { margin: 10px auto 14px; }
 .gp-snd { top: 2px; padding: 2px 6px !important; }
 .gp-sup { padding-left: 14px; }
+
+/* ===== 📣 شريط الهدايا بصور 3D (فرعوني): بنفسجي بجعارين للهدايا الكبيرة، وأزرق بلوتس للعادية ===== */
+.biggift, .biggift-sm {
+  border: none; border-radius: 0; box-shadow: none; overflow: visible; gap: 8px;
+  width: min(500px, calc(100% - 10px)); height: auto; aspect-ratio: 960 / 188; padding: 0 12.6% 0 12.4%;
+  background: url('/gifts/ribbon-big.webp') 0 0 / 100% 100% no-repeat;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .45));
+}
+.biggift-sm { aspect-ratio: 960 / 147; padding: 0 7.4% 0 7.2%; background-image: url('/gifts/ribbon-sm.webp'); filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .4)); }
+/* اللمعة بتعدّي على الشريط نفسه بس (ماسك بشكل الصورة) */
+.biggift::after { z-index: 1; -webkit-mask: url('/gifts/ribbon-big.webp') 0 0 / 100% 100% no-repeat; mask: url('/gifts/ribbon-big.webp') 0 0 / 100% 100% no-repeat; }
+.biggift-sm::after { -webkit-mask-image: url('/gifts/ribbon-sm.webp'); mask-image: url('/gifts/ribbon-sm.webp'); }
+.biggift > * { position: relative; z-index: 2; }
+.biggift .biggift-ic, .biggift-sm .biggift-ic { width: 30px; height: 30px; font-size: 18px; border-width: 1.5px; box-shadow: 0 2px 4px rgba(0, 0, 0, .5); }
+.biggift .biggift-t { font-size: 12px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.biggift-sm .biggift-t { font-size: 12.5px; }
+.biggift .biggift-go { font-size: 11px; padding: 2px 8px; border-radius: 10px; box-shadow: 0 2px 0 #6E440C, inset 0 1px 0 rgba(255, 255, 255, .7); }
