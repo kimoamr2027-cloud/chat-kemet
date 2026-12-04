@@ -198,8 +198,9 @@ routerAdd("POST", "/api/kemet/frame/buy", (e) => {
   if (me.getBool("guest")) lib.forbid("سجّل حسابك الأول")
   if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
   const id = String((e.requestInfo().body || {}).id || "")
-  const price = P.FRAMES[id]
-  if (!price) lib.fail("إطار غلط")
+  const offer = P.frameOffer(e.app, id) // السعر من السيرفر بس (مش من المتصفح)
+  if (!offer) lib.fail("إطار غلط أو مش متاح دلوقتي")
+  const price = offer.price
   const admin = lib.isAdmin(e.app, me.id)
   let out = {}
   e.app.runInTransaction((tx) => {
@@ -207,8 +208,8 @@ routerAdd("POST", "/api/kemet/frame/buy", (e) => {
     const now = Date.now()
     const own = lib.readJSON(r, "frames") || {}
     const from = own[id] > now ? own[id] : now
-    if (!admin) g.addCoins(tx, me.id, -price, "frame", "إطار " + P.FRAME_NAMES[id] + " (٣٠ يوم)")
-    own[id] = from + P.FRAME_DAYS * P.DAY
+    if (!admin) g.addCoins(tx, me.id, -price, "frame", "إطار " + offer.name + " (" + offer.days + " يوم)")
+    own[id] = from + offer.days * P.DAY
     // بنمسح اللي خلص
     for (const k in own) if (own[k] <= now) delete own[k]
     r.set("frames", own); r.set("frame", id)
@@ -232,6 +233,37 @@ routerAdd("POST", "/api/kemet/frame/wear", (e) => {
     tx.save(r)
   })
   return e.json(200, { frame: id })
+}, $apis.requireAuth("users"))
+
+// ===== 👑 كتالوج أساطير كيمت: الأسعار والندرة (للكل) — وتعديلها (للأدمن بس) =====
+routerAdd("GET", "/api/kemet/framecat", (e) => {
+  return e.json(200, require(`${__hooks}/perkslib.js`).frameCat(e.app))
+}, $apis.requireAuth("users"))
+routerAdd("POST", "/api/kemet/framecat", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const P = require(`${__hooks}/perkslib.js`)
+  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  const b = e.requestInfo().body || {}
+  const RAR = ["rare", "epic", "legendary", "mythic", "imperial"]
+  const out = { rarity: {}, frames: {} }
+  for (const k of RAR) { const v = parseInt((b.rarity || {})[k], 10); if (v > 0 && v <= 10000000) out.rarity[k] = v }
+  for (const id in b.frames || {}) {
+    if (!/^lg-[a-z0-9-]{2,30}$/.test(id)) continue
+    const f = b.frames[id] || {}
+    out.frames[id] = {
+      rarity: RAR.indexOf(f.rarity) >= 0 ? f.rarity : "rare",
+      price: parseInt(f.price, 10) > 0 ? Math.min(10000000, parseInt(f.price, 10)) : 0,
+      days: Math.max(1, Math.min(365, parseInt(f.days, 10) || 30)),
+      enabled: !!f.enabled,
+    }
+    if (f.name) out.frames[id].name = String(f.name).slice(0, 40)
+  }
+  let rec = null
+  try { rec = e.app.findRecordById("config", "framecat") } catch (_) {}
+  if (!rec) { rec = new Record(e.app.findCollectionByNameOrId("config")); rec.set("id", "framecat") }
+  rec.set("data", out)
+  e.app.save(rec)
+  return e.json(200, P.frameCat(e.app))
 }, $apis.requireAuth("users"))
 
 // ===== 🎬 الدخلات: شراء (٣٠ يوم، ولو عندك نفس الدخلة بتتجدّد) =====

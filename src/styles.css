@@ -2866,6 +2866,62 @@ html { touch-action: manipulation; }
 :root[data-skin='sand'] .nav-item .gold-ic, :root[data-skin='white'] .nav-item .gold-ic, :root[data-skin='pink'] .nav-item .gold-ic { opacity: .8; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35)); }
 :root[data-skin='sand'] .nav-on .gold-ic, :root[data-skin='white'] .nav-on .gold-ic, :root[data-skin='pink'] .nav-on .gold-ic { opacity: 1; filter: drop-shadow(0 0 4px rgba(138, 90, 18, .5)); }
 
+/* ✨ الإطارات المتحركة */
+.afr { position: relative; isolation: isolate; }
+.afr > .avatar, .afr > img.avatar-img-sm { position: relative; z-index: 2; border-radius: 50% !important; }
+.afr i { position: absolute; pointer-events: none; font-style: normal; }
+.afr-back { inset: 3%; border-radius: 50%; z-index: 1; }
+.afr-ring { inset: 4%; border-radius: 50%; z-index: 3; }
+@media (prefers-reduced-motion: reduce) { .afr * { animation: none !important; } }
+/* ⚡ مدار الطاقة: حلقة زرقا بتنبض وكوكبين نور بيلفوا */
+.a-orbit .afr-back { background: radial-gradient(circle, rgba(80, 170, 255, .55), transparent 70%); animation: afr-pulse 1.6s ease-in-out infinite; }
+.a-orbit .afr-ring { border: calc(var(--s) * .045) solid transparent; background: conic-gradient(from 0deg, #7FD3FF, #2D5BD6, #E9B23A, #7FD3FF) border-box; -webkit-mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); animation: afr-spin 3s linear infinite; filter: drop-shadow(0 0 4px #7FD3FF); }
+.afr-orb { inset: -8%; border-radius: 50%; border: calc(var(--s) * .018) solid rgba(127, 211, 255, .9); border-left-color: transparent; border-bottom-color: transparent; z-index: 4; filter: drop-shadow(0 0 5px #7FD3FF); }
+.afr-orb.o1 { transform: rotateX(70deg); animation: afr-orbit1 2.4s linear infinite; }
+.afr-orb.o2 { transform: rotateY(70deg); animation: afr-orbit2 3.2s linear infinite; border-color: rgba(247, 220, 140, .9); border-right-color: transparent; border-top-color: transparent; }
+@keyframes afr-orbit1 { from { transform: rotateX(70deg) rotateZ(0) } to { transform: rotateX(70deg) rotateZ(360deg) } }
+@keyframes afr-orbit2 { from { transform: rotateY(70deg) rotateZ(0) } to { transform: rotateY(70deg) rotateZ(-360deg) } }
+/* 𓂀 حلقة الهيروغليف: حروف دهب بتلف حوالين الصورة */
+.a-hiero .afr-back { inset: 0; background: radial-gradient(circle, rgba(142, 36, 170, .5) 60%, #2A0F45 62%, #3B1766 96%, transparent 98%); box-shadow: 0 0 8px rgba(199, 125, 255, .7); }
+.a-hiero .afr-ring { inset: 13%; border: calc(var(--s) * .025) solid #E9B23A; box-shadow: 0 0 6px #C77DFF; }
+.afr-glyphs { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; animation: afr-spin 12s linear infinite; overflow: visible; }
+.afr-glyphs text { font-size: 10px; font-weight: 900; fill: #F7DC8C; letter-spacing: 1px; filter: drop-shadow(0 0 2px #C77DFF); font-family: system-ui, sans-serif; }
+/* 🔮 كرة الكريستال: فقاعة زجاج بلمعة بتعدّي وشرر دهب */
+.a-crystal .afr-back { inset: -6%; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .55), rgba(190, 220, 255, .2) 45%, rgba(120, 160, 220, .35) 70%, transparent 72%); }
+.a-crystal .afr-ring { inset: -4%; border: calc(var(--s) * .035) solid rgba(255, 255, 255, .75); box-shadow: 0 0 10px rgba(190, 230, 255, .9), inset 0 0 10px rgba(255, 255, 255, .6); }
+.afr-shine { inset: -4%; border-radius: 50%; z-index: 4; overflow: hidden; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .75) 48%, transparent 60%) no-repeat; background-size: 250% 100%; animation: afr-shine 2.6s ease-in-out infinite; mix-blend-mode: screen; }
+@keyframes afr-shine { 0% { background-position: 130% 0 } 100% { background-position: -130% 0 } }
+.afr-spark { width: calc(var(--s) * .1); height: calc(var(--s) * .1); z-index: 5; background: radial-gradient(circle, #FFF6C8, #E9B23A 40%, transparent 70%); border-radius: 50%; animation: afr-twinkle 1.8s ease-in-out infinite; }
+.afr-spark.k1 { top: 2%; left: 14%; } .afr-spark.k2 { top: 58%; right: -2%; animation-delay: .6s; } .afr-spark.k3 { bottom: -2%; left: 30%; animation-delay: 1.2s; }
+@keyframes afr-twinkle { 0%, 100% { transform: scale(.3); opacity: 0 } 50% { transform: scale(1.2); opacity: 1 } }
+/* ☀️ بوابة رع: أشعة دهب بتلف وحلقة دهب سميكة وصقر فوق */
+.a-sun .afr-back { inset: -10%; background: radial-gradient(circle, rgba(255, 200, 80, .6) 40%, transparent 70%); animation: afr-pulse 2s ease-in-out infinite; }
+.afr-rays { inset: -22%; border-radius: 50%; z-index: 0; background: repeating-conic-gradient(rgba(255, 214, 90, .85) 0 6deg, transparent 6deg 18deg); -webkit-mask: radial-gradient(circle, transparent 40%, #000 46%, #000 60%, transparent 70%); mask: radial-gradient(circle, transparent 40%, #000 46%, #000 60%, transparent 70%); animation: afr-spin 8s linear infinite; }
+.a-sun .afr-ring { inset: 0; border: calc(var(--s) * .06) solid transparent; background: linear-gradient(135deg, #FFF1B8, #E9B23A 30%, #8A5A12 55%, #F7DC8C 80%, #B07A12) border-box; -webkit-mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); filter: drop-shadow(0 0 4px rgba(255, 200, 80, .9)); }
+.afr-wings { position: absolute; top: -22%; left: 50%; width: 110%; transform: translateX(-50%); z-index: 5; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)) drop-shadow(0 0 4px rgba(255, 200, 80, .6)); animation: afr-float 2.4s ease-in-out infinite; overflow: visible; }
+@keyframes afr-float { 0%, 100% { transform: translateX(-50%) translateY(0) } 50% { transform: translateX(-50%) translateY(-6%) } }
+@keyframes afr-spin { to { transform: rotate(360deg) } }
+@keyframes afr-pulse { 0%, 100% { opacity: .55; transform: scale(.95) } 50% { opacity: 1; transform: scale(1.06) } }
+.fr-item .fr-anim { position: absolute; top: 4px; right: 4px; font-size: 10px; font-weight: 900; background: linear-gradient(135deg, #7FD3FF, #8E24AA); color: #fff; border-radius: 8px; padding: 1px 6px; }
+/* 👑 أساطير كيمت في المتجر */
+.lgf-img { z-index: 3; }
+.fr-rar { position: absolute; top: 4px; right: 4px; font-style: normal; font-size: 10px; font-weight: 900; color: #1a1020; border-radius: 8px; padding: 1px 7px; }
+.fr-rar-in { position: static; display: inline-block; align-self: flex-start; }
+.fr-proto { position: absolute; bottom: 4px; left: 4px; font-style: normal; font-size: 9.5px; font-weight: 800; background: rgba(0, 0, 0, .55); color: #fff; border-radius: 7px; padding: 1px 6px; }
+.fr-try { color: #F7DC8C !important; font-weight: 800; }
+.rar-mythic { border-color: #FF4D6D !important; box-shadow: 0 0 12px rgba(255, 77, 109, .3); }
+.rar-imperial { border-color: #E9B23A !important; box-shadow: 0 0 14px rgba(233, 178, 58, .4); }
+.rar-legendary { border-color: #F5B700 !important; }
+.rar-epic { border-color: #A855F7 !important; }
+.lg-h { color: #B8860B; }
+.fca { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.fca-rar { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.fca-rar label { display: flex; flex-direction: column; gap: 4px; }
+.fca-rar span { align-self: flex-start; font-size: 12px; font-weight: 900; color: #1a1020; border-radius: 8px; padding: 1px 8px; }
+.fca-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
+.fca-row b { grid-column: 1 / -1; }
+.fca-on { display: flex; align-items: center; gap: 6px; font-weight: 800; }
+
 /* 👤 «أنا» بالشكل الجديد: صورة كبيرة بإطار على الشمال، والاسم دهب كبير، والكابل كارت لوحده، والأيقونات دواير دهب */
 .me-head { align-items: center; padding: 46px 14px 16px !important; gap: 10px; }
 .me-set { position: absolute; top: 10px; inset-inline-start: 10px; display: flex; align-items: center; gap: 5px; padding: 5px 11px 5px 6px; border-radius: 999px; text-decoration: none; color: inherit; font-size: 12.5px; font-weight: 800; background: rgba(255, 255, 255, .55); border: 1.4px solid #D4A23C; }
@@ -3870,3 +3926,33 @@ html { touch-action: manipulation; }
 .prof-v2 .profile-actions > .btn-outline, .prof-v2 .profile-actions > .btn-primary { flex: 1 1 auto; width: auto; min-height: 0; height: 34px; padding: 0 10px; border-radius: 99px; font-size: 12px; gap: 4px; white-space: nowrap; box-shadow: none; }
 .prof-v2 .profile-actions > a svg { width: 15px; height: 15px; flex: none; }
 .prof-v2 .profile-actions > .vip-admin, .prof-v2 .profile-actions > .prop-card { flex: 1 1 100%; }
+/* 👑 KEMET Royal FX — مؤثرات لايف فوق الإطار (transform/opacity بس) */
+.rfx-box { position: absolute; pointer-events: none; }
+.rfx { position: absolute; inset: 0; pointer-events: none; }
+.rfx > i { position: absolute; display: block; pointer-events: none; }
+/* هالة ورا الإطار: حلقة نور بتلف، والنص (فتحة الصورة) فاضي */
+.rfx-halo { inset: 0; z-index: 2; border-radius: 50%; opacity: .5;
+  background: conic-gradient(from 0deg, transparent 0 8%, color-mix(in srgb, var(--rfx-glow) 85%, transparent) 17%, transparent 28% 58%, color-mix(in srgb, var(--rfx-glow) 85%, transparent) 67%, transparent 78% 100%);
+  -webkit-mask: radial-gradient(circle, transparent calc(var(--rfx-hole) * 2.2), #000 calc(var(--rfx-hole) * 2.7), #000 54%, transparent 70%);
+  mask: radial-gradient(circle, transparent calc(var(--rfx-hole) * 2.2), #000 calc(var(--rfx-hole) * 2.7), #000 54%, transparent 70%);
+  animation: rfxSpin 9s linear infinite; filter: blur(8px); }
+/* لمعة دهب: شريط نور بيعدّي، ومقصوص على شكل الدهب بالظبط */
+.rfx-sheen { inset: 0; z-index: 4; overflow: hidden;
+  -webkit-mask: var(--rfx-mask) center / 100% 100% no-repeat; mask: var(--rfx-mask) center / 100% 100% no-repeat; }
+.rfx-sheen::before { content: ''; position: absolute; top: -30%; bottom: -30%; left: -45%; width: 42%;
+  background: linear-gradient(100deg, transparent 0, rgba(255, 255, 255, .15) 30%, var(--rfx-sheen) 47%, #fff 50%, var(--rfx-sheen) 53%, rgba(255, 255, 255, .15) 70%, transparent 100%);
+  transform: translateX(0) skewX(-18deg); opacity: 1; animation: rfxSheen var(--rfx-t) cubic-bezier(.45, .05, .35, 1) infinite; }
+/* بريق الأحجار: نجمة ٤ أطراف بتلمع وتختفي */
+.rfx-glint { z-index: 5; aspect-ratio: 1; transform: translate(-50%, -50%) scale(0) rotate(0); opacity: 0; animation: rfxGlint 2.6s ease-in-out infinite;
+  background: radial-gradient(circle, #fff 0 9%, rgba(255, 255, 255, .55) 16%, transparent 34%),
+    linear-gradient(90deg, transparent 47%, #fff 50%, transparent 53%), linear-gradient(0deg, transparent 47%, #fff 50%, transparent 53%);
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%); filter: drop-shadow(0 0 2px #fff); }
+.rfx-glint.b { filter: drop-shadow(0 0 3px #9EC9FF); }
+/* تراب دهب طالع لفوق */
+.rfx-dust { z-index: 5; width: 1.6%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, var(--rfx-sheen), var(--rfx-glow) 45%, transparent 70%);
+  opacity: 0; animation: rfxDust 3.6s ease-in-out infinite; }
+@keyframes rfxSpin { to { transform: rotate(360deg); } }
+@keyframes rfxSheen { 0% { transform: translateX(0) skewX(-18deg); } 50%, 100% { transform: translateX(380%) skewX(-18deg); } }
+@keyframes rfxGlint { 0%, 55%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0) rotate(0); } 70% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(45deg); } 85% { opacity: 0; transform: translate(-50%, -50%) scale(.3) rotate(90deg); } }
+@keyframes rfxDust { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 20% { opacity: .95; } 100% { opacity: 0; transform: translate(-6px, -38px) scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .rfx { display: none; } }

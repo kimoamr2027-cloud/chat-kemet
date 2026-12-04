@@ -17,7 +17,7 @@ export function Avatar({ text, c = 0, size = 52, round = false, src, uid }) {
   const vip = useVip(uid)
   const frame = useFrame(uid)
   // 🖼 لابس إطار: الإطار بيبقى حوالين الصورة (مدوّرة) بدل برواز الـ VIP
-  if (frame && uid) return <Framed id={frame} size={size}><Avatar text={text} c={c} size={innerSize(size)} round src={src} /></Framed>
+  if (frame && uid) return <Framed id={frame} size={size}><Avatar text={text} c={c} size={innerSize(size, frame)} round src={src} /></Framed>
   // VIP القائد وفوق: برواز بلون المستوى حوالين الصورة
   if (vip >= 3) return <span className="vip-frame" style={{ ...vipVars(vip), borderRadius: round ? '50%' : size > 46 ? 18 : 16 }}><Avatar text={text} c={c} size={size} round={round} src={src} /></span>
   const [bg, fg] = tint(c)

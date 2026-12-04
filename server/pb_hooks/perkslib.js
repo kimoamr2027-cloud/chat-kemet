@@ -7,8 +7,8 @@ const COLOR_PRICE = 200
 const COLORS = { red: "#D93025", blue: "#1E6FD9", green: "#1E8E3E", purple: "#8E24AA", orange: "#E8710A", pink: "#D81B60" }
 const RING_NAMES = ["خاتم فضة", "خاتم دهب", "خاتم ألماظ"]
 // 🖼 إطارات الصور (٣٠ يوم) — نفس اللي في src/components/Frames.jsx
-const FRAMES = { boat: 6500, bastet: 8000, maat: 8500, obelisk: 9000, cobra: 9500, throne: 10000, isis: 11000, sphinx: 12000, anubis: 13500, horus: 14000, mask: 15000, karnak: 16000 }
-const FRAME_NAMES = { boat: "المركب المقدس", bastet: "باستت المقدسة", maat: "ميزان ماعت", obelisk: "المسلة العظمى", cobra: "الكوبرا الملكية", throne: "العرش الملكي", isis: "أجنحة إيزيس", sphinx: "حارس الأهرام", anubis: "تميمة أنوبيس", horus: "حورس الصقر", mask: "قناع الفرعون", karnak: "بوابة الكرنك" }
+const FRAMES = { boat: 6500, bastet: 8000, maat: 8500, obelisk: 9000, cobra: 9500, throne: 10000, isis: 11000, sphinx: 12000, anubis: 13500, horus: 14000, mask: 15000, karnak: 16000, "a-orbit": 20000, "a-hiero": 22000, "a-crystal": 25000, "a-sun": 30000 }
+const FRAME_NAMES = { boat: "المركب المقدس", bastet: "باستت المقدسة", maat: "ميزان ماعت", obelisk: "المسلة العظمى", cobra: "الكوبرا الملكية", throne: "العرش الملكي", isis: "أجنحة إيزيس", sphinx: "حارس الأهرام", anubis: "تميمة أنوبيس", horus: "حورس الصقر", mask: "قناع الفرعون", karnak: "بوابة الكرنك", "a-orbit": "مدار الطاقة ✨", "a-hiero": "حلقة الهيروغليف ✨", "a-crystal": "كرة الكريستال ✨", "a-sun": "بوابة رع ✨" }
 const FRAME_DAYS = 30
 // 🎬 الدخلات (فيديو بيشتغل لما العضو يدخل الغرفة واسمه مكتوب في آخره) — نفس اللي في src/entries.js
 const ENTRIES = { "sun-king": { price: 30000, days: 30, name: "ملك الشمس" }, "lotus-queen": { price: 30000, days: 30, name: "ملكة اللوتس" }, "panther-queen": { price: 30000, days: 30, name: "ملكة النمر الأسود" }, "night-queen": { price: 30000, days: 30, name: "ملكة الليل" }, "diamond-angel": { price: 30000, days: 30, name: "ملاك الألماس" }, "ice-king": { price: 30000, days: 30, name: "ملك الجليد" }, "rose-queen": { price: 30000, days: 30, name: "ملكة الذهب الوردي" } }
@@ -21,7 +21,7 @@ const THEMES = { nile: { price: 15000, days: 30, name: "ليل النيل" }, ra
 // كل نوع: اللي لابسه في أنهي خانة، واللي معاه في أنهي خانة، واسمه
 const KINDS = { entry: ["entry", "entries", "دخلة"], wave: ["wave", "waves", "موجة صوت"], theme: ["theme", "themes", "خلفية حفلة"], frame: ["frame", "frames", "إطار"] }
 function itemOffer(app, kind, id) {
-  if (kind === "frame") return FRAMES[id] ? { price: FRAMES[id], days: FRAME_DAYS, name: FRAME_NAMES[id] } : null
+  if (kind === "frame") return frameOffer(app, id)
   const t = kind === "entry" ? ENTRIES : kind === "wave" ? WAVES : kind === "theme" ? THEMES : null
   return t && Object.prototype.hasOwnProperty.call(t, id) ? t[id] : null
 }
@@ -40,4 +40,38 @@ function partnerOf(tx, uid) {
   try { return tx.findRecordById("perks", uid).getString("partner") } catch (_) { return "" }
 }
 
-module.exports = { ENTRIES, CGIFTS, WAVES, THEMES, KINDS, itemOffer, FRAMES, FRAME_NAMES, FRAME_DAYS, COLOR_PRICE, COLORS, BUBBLES, BUBBLE_NAMES, RINGS, RING_NAMES, DAY, BUBBLE_DAYS, PROPOSAL_MS, rec, partnerOf }
+// 👑 أساطير كيمت: الأسعار والندرة من config «framecat» (الأدمن بيعدّلها من اللوحة)
+const RARITY_PRICES = { rare: 8000, epic: 15000, legendary: 25000, mythic: 40000, imperial: 60000 }
+const LEGENDS = {
+  "lg-horus": { name: "عين حورس الملكية", rarity: "imperial", days: 30 },
+  "lg-fairy": { name: "جنية الزمرد", rarity: "epic", days: 30 },
+  "lg-swan": { name: "بجعة الساكورا", rarity: "legendary", days: 30 },
+  "lg-wolf": { name: "ذئب البرق", rarity: "legendary", days: 30 },
+  "lg-icedragon": { name: "تنين الجليد", rarity: "mythic", days: 30 },
+  "lg-star": { name: "نجمة السماء", rarity: "imperial", days: 30 },
+  "lg-amethyst": { name: "ملكة الجمشت", rarity: "mythic", days: 30 },
+  "lg-rose": { name: "أميرة الورد", rarity: "legendary", days: 30 },
+  "lg-falcon": { name: "صقر الزمرد الملكي", rarity: "imperial", days: 30 },
+}
+function frameCat(app) {
+  let d = {}
+  try { d = JSON.parse(app.findRecordById("config", "framecat").getString("data") || "{}") || {} } catch (_) {}
+  const rp = Object.assign({}, RARITY_PRICES, d.rarity || {})
+  const frames = {}
+  for (const id in LEGENDS) frames[id] = Object.assign({ enabled: true }, LEGENDS[id], (d.frames || {})[id] || {})
+  for (const id in d.frames || {}) if (!frames[id] && /^lg-[a-z0-9-]{2,30}$/.test(id)) frames[id] = Object.assign({ enabled: false, days: 30, rarity: "rare" }, d.frames[id])
+  for (const id in frames) { const f = frames[id]; f.ownPrice = f.price > 0 ? f.price : 0; f.price = f.ownPrice || rp[f.rarity] || 0 }
+  return { rarity: rp, frames }
+}
+// سعر ومدة وأسم أي إطار (القديم أو الأساطير) — ٠ = مش للبيع
+// الإطارات القديمة اتشالت من المتجر (مابقتش بتتباع ولا بتتجدد ولا بتتهدى)،
+// بس اللي اشتراها بيفضل لابسها ومعاه في الحقيبة لحد ما مدتها تخلص — أسعارها ومشترياتها زي ما هي
+const RETIRED_FRAMES = true
+function frameOffer(app, id) {
+  if (FRAMES[id]) return RETIRED_FRAMES ? null : { price: FRAMES[id], days: FRAME_DAYS, name: FRAME_NAMES[id] }
+  if (!/^lg-/.test(id)) return null
+  const f = frameCat(app).frames[id]
+  if (!f || !f.enabled || !(f.price > 0)) return null
+  return { price: f.price, days: Math.max(1, Math.min(365, f.days || 30)), name: f.name || id }
+}
+module.exports = { ENTRIES, CGIFTS, WAVES, THEMES, KINDS, itemOffer, RARITY_PRICES, frameCat, frameOffer, FRAMES, FRAME_NAMES, FRAME_DAYS, COLOR_PRICE, COLORS, BUBBLES, BUBBLE_NAMES, RINGS, RING_NAMES, DAY, BUBBLE_DAYS, PROPOSAL_MS, rec, partnerOf }
