@@ -166,7 +166,7 @@ input::placeholder, textarea::placeholder { color: var(--placeholder); }
 /* ===== الشريط السفلي ===== */
 .bottom-nav {
   flex: none; background: var(--card); border-top: 1px solid var(--line);
-  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
   height: calc(68px + var(--safe-bottom)); padding-bottom: calc(var(--safe-bottom) + 4px);
 }
 .nav-item {
