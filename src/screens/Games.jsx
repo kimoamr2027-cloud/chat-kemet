@@ -153,6 +153,15 @@ export default function Games() {
           <CoinChip wallet={wallet} admin={admin} onClick={() => setSheet('wallet')} />
           <span className="g-chip" onClick={() => setSheet('board')} role="button">🏆 {myRank >= 0 ? `ترتيبك: ${ar(myRank + 1)}` : `${ar(myWins)} مكسب`}</span>
         </div>
+        {/* 🎮 كروت الألعاب: كل لعبة ظاهرة بكارت، ومركز النشاط فيه كل ألعاب الحظ */}
+        <div className="g-games">
+          {[['ludo', '🎲', 'لودو', '#FFD34E', '#F4A21C'], ['snakes', '🐍', 'السلم والتعبان', '#8BDB4A', '#3E9A22'], ['domino', '🁫', 'دومينو', '#4FC3F7', '#1E6FD0'], ['carrom', '🎯', 'كيرم', '#FF8A6B', '#D63E2A'],
+            ['cards', '🃏', 'ورق كيمت', '#C77DFF', '#7B2CBF'], ['pool', '🎱', 'بلياردو', '#5EE0C2', '#0F8C78']].map(([k, e, n, c1, c2]) => (
+            <button key={k} type="button" className={`g-game ${game === k ? 'on' : ''}`} style={{ '--gc1': c1, '--gc2': c2 }} onClick={() => setGame(k)}><i>{e}</i><b>{n}</b></button>
+          ))}
+          <button type="button" className="g-game" style={{ '--gc1': '#FF7AA8', '--gc2': '#C2255C' }} onClick={() => setSheet('quiz')}><i>🎬</i><b>مسابقة كيمت</b></button>
+          <button type="button" className="g-game" style={{ '--gc1': '#9E86F0', '--gc2': '#5B2BC9' }} onClick={() => setLuck('hub')}><i>🕹</i><b>مركز النشاط</b></button>
+        </div>
         {game === 'ludo'
           ? <div className="g-logo" aria-label="لودو كيمت"><b><span>L</span><span>U</span><span>D</span><span>O</span></b><small>لودو كيمت</small></div>
           : game === 'snakes'
@@ -183,23 +192,9 @@ export default function Games() {
           <button type="button" className="g-card g-c6" onClick={() => { setSolo('bot'); setSheet('local') }}><span className="g-emo"><GoldIcon name="games" size={44} /></span><b>ضد الكمبيوتر</b></button>
           <button type="button" className="g-card g-c7" onClick={() => { setSolo('hot'); setSheet('local') }}><span className="g-emo"><GoldIcon name="members" size={44} /></span><b>على موبايل واحد</b></button>
         </div>}
-        {/* 🕹 كل ألعاب الحظ (الصندوق، الزهر، العجلة، حجر ورقة مقص...) جوه «مركز النشاط» — مش مكررة برّه */}
-        <button type="button" className="g-quick g-hub" onClick={() => setLuck('hub')}>
-          <span className="g-quick-ic">🕹</span>
-          <span><b>مركز النشاط</b><small>الصندوق، الزهر، عجلة الحظ، حجر ورقة مقص، وألعاب الحظ</small></span>
-        </button>
         <div className="g-cards g-small">
           <button type="button" className="g-card g-c3" onClick={() => setSheet('board')}><span className="g-emo"><GoldIcon name="trophy" size={44} /></span><b>ترتيب الأسبوع</b></button>
           <button type="button" className="g-card g-c5" onClick={() => setSheet('rules')}><span className="g-emo">📜</span><b>قواعد اللعب</b></button>
-        </div>
-        <div className="g-tabs">
-          <span className={game === 'ludo' ? 'on' : ''} role="button" onClick={() => setGame('ludo')}><i>🎲</i>لودو</span>
-          <span className={game === 'snakes' ? 'on' : ''} role="button" onClick={() => setGame('snakes')}><i>🐍</i>السلم والتعبان</span>
-          <span className={game === 'domino' ? 'on' : ''} role="button" onClick={() => setGame('domino')}><i>🁫</i>دومينو</span>
-          <span className={game === 'carrom' ? 'on' : ''} role="button" onClick={() => setGame('carrom')}><i>🎯</i>كيرم</span>
-          <span className={game === 'cards' ? 'on' : ''} role="button" onClick={() => setGame('cards')}><i>🃏</i>ورق كيمت</span>
-          <span className={game === 'pool' ? 'on' : ''} role="button" onClick={() => setGame('pool')}><i>🎱</i>بلياردو</span>
-          <span role="button" onClick={() => setSheet('quiz')}><i>🎬</i>مسابقة كيمت</span>
         </div>
 
         {mine.length > 0 && (
