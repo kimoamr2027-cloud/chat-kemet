@@ -52,7 +52,7 @@ export default function Me() {
           stats={[
             [fs ? ar(fs.followers) : '…', 'المتابعين', () => setSheet('followers')],
             [fs ? ar(fs.following) : '…', 'بتتابع', () => setSheet('following')],
-            [ar(friends), 'أصحابي', () => navigate('/online')],
+            [ar(friends), 'أصحابي', () => navigate('/messages?t=friends')],
             [ar(newVisits || 0), 'زوار جداد', () => navigate('/visitors'), newVisits > 0],
           ]}
         />
