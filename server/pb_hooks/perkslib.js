@@ -42,7 +42,14 @@ function partnerOf(tx, uid) {
 
 // 👑 أساطير كيمت: الأسعار والندرة من config «framecat» (الأدمن بيعدّلها من اللوحة)
 const RARITY_PRICES = { rare: 8000, epic: 15000, legendary: 25000, mythic: 40000, imperial: 60000 }
-const LEGENDS = { "lg-bennu": { name: "طائر بنو الأسطوري", rarity: "mythic", days: 30 }, "lg-horus": { name: "عين حورس الملكية", rarity: "imperial", days: 30 } }
+const LEGENDS = {
+  "lg-horus": { name: "عين حورس الملكية", rarity: "imperial", days: 30 },
+  "lg-fairy": { name: "جنية الزمرد", rarity: "epic", days: 30 },
+  "lg-swan": { name: "بجعة الساكورا", rarity: "legendary", days: 30 },
+  "lg-wolf": { name: "ذئب البرق", rarity: "legendary", days: 30 },
+  "lg-icedragon": { name: "تنين الجليد", rarity: "mythic", days: 30 },
+  "lg-star": { name: "نجمة السماء", rarity: "imperial", days: 30 },
+}
 function frameCat(app) {
   let d = {}
   try { d = JSON.parse(app.findRecordById("config", "framecat").getString("data") || "{}") || {} } catch (_) {}
@@ -54,8 +61,11 @@ function frameCat(app) {
   return { rarity: rp, frames }
 }
 // سعر ومدة وأسم أي إطار (القديم أو الأساطير) — ٠ = مش للبيع
+// الإطارات القديمة اتشالت من المتجر (مابقتش بتتباع ولا بتتجدد ولا بتتهدى)،
+// بس اللي اشتراها بيفضل لابسها ومعاه في الحقيبة لحد ما مدتها تخلص — أسعارها ومشترياتها زي ما هي
+const RETIRED_FRAMES = true
 function frameOffer(app, id) {
-  if (FRAMES[id]) return { price: FRAMES[id], days: FRAME_DAYS, name: FRAME_NAMES[id] }
+  if (FRAMES[id]) return RETIRED_FRAMES ? null : { price: FRAMES[id], days: FRAME_DAYS, name: FRAME_NAMES[id] }
   if (!/^lg-/.test(id)) return null
   const f = frameCat(app).frames[id]
   if (!f || !f.enabled || !(f.price > 0)) return null

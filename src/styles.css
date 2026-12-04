@@ -3949,7 +3949,7 @@ html { touch-action: manipulation; }
   -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%); filter: drop-shadow(0 0 2px #fff); }
 .rfx-glint.b { filter: drop-shadow(0 0 3px #9EC9FF); }
 /* تراب دهب طالع لفوق */
-.rfx-dust { z-index: 5; width: 1.6%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #FFF3C4, var(--rfx-glow) 45%, transparent 70%);
+.rfx-dust { z-index: 5; width: 1.6%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, var(--rfx-sheen), var(--rfx-glow) 45%, transparent 70%);
   opacity: 0; animation: rfxDust 3.6s ease-in-out infinite; }
 @keyframes rfxSpin { to { transform: rotate(360deg); } }
 @keyframes rfxSheen { 0% { transform: translateX(0) skewX(-18deg); } 50%, 100% { transform: translateX(380%) skewX(-18deg); } }

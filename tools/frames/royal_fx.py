@@ -17,7 +17,7 @@ from PIL import Image, ImageFilter
 from scipy import ndimage as ndi
 
 
-def cut_background(rgb, thr=28):
+def cut_background(rgb, thr=28, shadow_sat=52, shadow_reach=0.035):
     """بيرجّع alpha: الخلفية الفاتحة المتصلة بالحواف + الدايرة المتصلة بالمركز = شفاف."""
     a = rgb.astype(float)
     lum = a.mean(-1)
@@ -34,9 +34,9 @@ def cut_background(rgb, thr=28):
     bg = np.isin(lab, list(keep))
     # ظل الصورة الأصلية (رمادي دافي من غير لون): بنمد الخلفية جواه لمسافة محدودة بس
     # (محدودة علشان مانكلش الألماس الأبيض اللي على أطراف الإطار)
-    shadow = (sat < 52) & (lum > 100)
+    shadow = (sat < shadow_sat) & (lum > 100)
     outer = np.isin(lab, [k for k in keep if k != c])
-    for _ in range(int(min(H, W) * 0.035)):
+    for _ in range(int(min(H, W) * shadow_reach)):
         grown = ndi.binary_dilation(outer) & shadow
         if grown.sum() == outer.sum():
             break
@@ -80,13 +80,26 @@ def gold_weight(rgb):
     return np.clip(goldish * np.clip(s * 1.5, 0, 1) * np.clip(mx * 1.4 - 0.25, 0, 1), 0, 1)
 
 
-def gem_points(rgb, alpha, n_blue=8, n_white=6):
+def shine_weight(rgb, mode):
+    """ماسك اللمعة للإطارات اللي مش دهب: bright = الأجزاء الفاتحة/اللامعة، all = الإطار كله."""
+    a = rgb / 255.0
+    lum = a.mean(-1)
+    if mode == 'all':
+        return np.clip(lum * 1.6, 0.35, 1)
+    return np.clip((lum - 0.45) * 2.2, 0, 1)
+
+
+def gem_points(rgb, alpha, n_blue=8, n_white=6, n_green=0, n_pink=0):
     a = rgb.astype(float)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     blue = (b > r + 45) & (b > 120) & (alpha > 0.9)
     white = (a.min(-1) > 215) & (alpha > 0.95)
+    green = (g > r + 50) & (g > b + 20) & (g > 150) & (alpha > 0.9)
+    pink = (r > 225) & (b > g + 8) & (g < 200) & (alpha > 0.9)
     pts = []
-    for m, k, kind in ((blue, n_blue, 'blue'), (white, n_white, 'white')):
+    for m, k, kind in ((blue, n_blue, 'blue'), (white, n_white, 'white'), (green, n_green, 'blue'), (pink, n_pink, 'white')):
+        if not k:
+            continue
         lab, n = ndi.label(ndi.binary_opening(m, iterations=1))
         if not n:
             continue
@@ -140,7 +153,7 @@ def outside_hole_of(S, half, hole_r):
 def build(cfg):
     src = Image.open(cfg['src']).convert('RGB')
     rgb0 = np.asarray(src)
-    alpha, hole_mask = cut_background(rgb0, cfg.get('thr', 28))
+    alpha, hole_mask = cut_background(rgb0, cfg.get('thr', 28), cfg.get('shadow_sat', 52), cfg.get('shadow_reach', 0.035))
     rgb = decontaminate(rgb0, alpha)
     cx, cy, r = hole_of(hole_mask)
     # توسيط: الفتحة في النص بالظبط، ومساحة زيادة للهالة والتراب
@@ -158,8 +171,11 @@ def build(cfg):
     hole_r = r
     hole_ratio = hole_r / S
     base_rgb, base_a = full[..., :3], full[..., 3]
-    gw = gold_weight(base_rgb) * base_a
-    gems = gem_points(base_rgb, base_a, cfg.get('blue_gems', 8), cfg.get('white_gems', 6))
+    mode = cfg.get('mask', 'gold')
+    gw = (gold_weight(base_rgb) if mode == 'gold' else shine_weight(base_rgb, mode)) * base_a
+    gems = gem_points(base_rgb, base_a, cfg.get('blue_gems', 8), cfg.get('white_gems', 6), cfg.get('green_gems', 0), cfg.get('pink_gems', 0))
+    # البريق عمره ما يطلع جوه فتحة الصورة
+    gems = [g for g in gems if math.hypot(g[0] - half, g[1] - half) > hole_r * 1.08]
     yy, xx = np.mgrid[0:S, 0:S].astype(float)
     dx, dy = (xx - half) / half, (yy - half) / half
     rad = np.hypot(dx, dy)

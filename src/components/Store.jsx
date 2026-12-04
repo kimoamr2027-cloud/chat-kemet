@@ -4,7 +4,7 @@ import { useAuth } from '../auth.jsx'
 import { checkId, buyId, ID_TIERS } from '../memberid.js'
 import { fmtCoins } from './Coins.jsx'
 import { Avatar } from './ui.jsx'
-import { FRAMES, FRAME_DAYS, Framed, frameInfo, innerSize } from './Frames.jsx'
+import { FRAME_DAYS, Framed, frameInfo, innerSize } from './Frames.jsx'
 import { useLegends, useFrameCat, RARITIES } from '../legends.js'
 import { usePerks, myFrames, frameOf, buyFrame, wearFrame, bubbleOf, BUBBLES } from '../perks.js'
 import { colorIndex } from '../rooms.js'
@@ -26,7 +26,7 @@ export function FrameShop({ wallet, admin, showToast, Coin }) {
   const all = usePerks()
   const own = myFrames(all, user.uid)
   const wearing = frameOf(all, user.uid)
-  const [pick, setPick] = useState(FRAMES[0].id)
+  const [pick, setPick] = useState('lg-horus')
   const [busy, setBusy] = useState(false)
   // 👑 أساطير كيمت: الرسومات من الكتالوج، والسعر والمدة والتفعيل من السيرفر
   const legends = useLegends() || {}
@@ -60,9 +60,8 @@ export function FrameShop({ wallet, admin, showToast, Coin }) {
       {lg.length > 0 && <>
         <p className="store-h lg-h">👑 أساطير كيمت — إطارات متحركة</p>
         <div className="fr-grid">{lg.map((x) => <Item key={x.id} x={x} />)}</div>
-        <p className="store-h">🖼 الإطارات الفرعونية</p>
       </>}
-      <div className="fr-grid">{FRAMES.map((x) => <Item key={x.id} x={x} />)}</div>
+      {/* الإطارات القديمة مابقتش بتتباع — اللي معاه واحد بيلاقيه في الحقيبة لحد ما مدته تخلص */}
       <button type="button" className="btn-primary" disabled={busy} onClick={buy}>{own[pick] ? `جدّده ${ar(days)} يوم` : 'اشتريه'} — <Coin size="sm" /> {admin ? 'ببلاش' : fmtCoins(f.price)}</button>
       <GiftBox kind="frame" item={f.price ? { id: pick, name: f.name, price: f.price } : null} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} />
       <small className="store-note">الإطار بيظهر حوالين صورتك في كل حتة: الغرف، والحفلات، والبروفايل، والرسايل. اللي بتشتريه بيروح الحقيبة 🎒 وتقدر تبدّل بينهم.</small>
