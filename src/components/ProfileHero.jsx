@@ -13,11 +13,13 @@ import { pb } from '../pb/client.js'
 import { useWeekTop, WeekChip } from '../weektop.jsx'
 import { SongButton } from './ProfileSong.jsx'
 import { LvChip } from '../levels.jsx'
+import { useStars } from '../stars.js'
 
 export function ProfileHero({ uid, person, top, chips, extra, badge, stats, mine, onFace, online, showToast, size = 112, className = '' }) {
   const name = person?.name || '...'
   const frame = frameInfo(frameOf(usePerks(), uid))
   const wtop = useWeekTop()
+  const { isStar } = useStars()
   return (
     <section className={`me-head ${className}`}>
       {top && <div className="me-top-btns">{top}</div>}
@@ -28,6 +30,7 @@ export function ProfileHero({ uid, person, top, chips, extra, badge, stats, mine
           {person?.gender && <span className="me-chip">{person.gender === 'female' ? '♀ أنثى' : '♂ ذكر'}</span>}
           {!mine && <LvChip uid={uid} always />}
           {wtop?.uid === uid && <WeekChip />}
+          {isStar(uid) && <span className="me-chip star-chip">⭐ مشهور</span>}
           {chips}
         </div>
         {extra}

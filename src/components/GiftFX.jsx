@@ -178,10 +178,11 @@ export default function GiftFX({ cur, onStart }) {
   const g = giftOf(cur.gift)
   if (!g) return null
   return (
-    <div className={`gx ${g.fx ? `gx-${g.fx}` : g.big ? 'gx-big' : 'gx-small'}`} key={cur.id}>
+    <div className={`gx ${g.fx ? `gx-${g.fx}` : g.big ? 'gx-big' : 'gx-small'} ${g.star ? 'gx-celeb' : ''}`} key={cur.id}>
       {g.fx === 'video' ? <VideoGift g={g} cur={cur} onStart={onStart} /> : g.fx === 'heart' ? <RoseHeart g={g} cur={cur} /> : <>
       {g.big && <div className="gx-dim" />}
       {g.big && <div className="gx-rays" />}
+      {g.star && <><div className="gx-spot gx-spot-l" /><div className="gx-spot gx-spot-r" /><div className="gx-stars" /></>}
       <div className="gx-glow" />
       <Burst seed={cur.bump} big={g.big} />
       <div className="gx-center">
