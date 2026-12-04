@@ -4027,3 +4027,7 @@ html:has(.games-screen), html:has(.games-screen) body { background: #F7F2E6 !imp
   -webkit-mask-image: linear-gradient(transparent, #000 18px); mask-image: linear-gradient(transparent, #000 18px); padding-top: 14px; }
 .voice-screen > .v-chat > :first-child { margin-top: auto; }
 .voice-screen > .v-bar { position: relative; flex: none; margin-top: 0; }
+/* الهدية والعيدية والألعاب: عمود فوق زرار المايك (في كل الغرف الصوتية) */
+.v-side { position: absolute; bottom: 100%; left: 12px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 4px; z-index: 2; }
+.v-side .v-btn { box-shadow: 0 4px 10px rgba(0, 0, 0, .35); background: rgba(20, 14, 40, .55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.voice-screen > .v-chat { padding-left: 52px; }
