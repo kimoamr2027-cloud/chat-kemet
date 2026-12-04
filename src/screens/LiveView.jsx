@@ -321,6 +321,9 @@ export default function LiveView() {
         <footer className="live-bar">
           <form className="live-inp" onSubmit={(e) => { e.preventDefault(); say() }}>
             <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={150} placeholder="اكتب تعليق..." />
+            <button type="submit" className={`v-send ${draft.trim() ? 'on' : ''}`} aria-label="ابعت" disabled={!draft.trim()} onMouseDown={(e) => e.preventDefault()}>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12H5m0 0 6-6m-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
           </form>
           {st.host ? (
             <>
