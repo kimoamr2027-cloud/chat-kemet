@@ -3956,3 +3956,9 @@ html { touch-action: manipulation; }
 @keyframes rfxGlint { 0%, 55%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0) rotate(0); } 70% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(45deg); } 85% { opacity: 0; transform: translate(-50%, -50%) scale(.3) rotate(90deg); } }
 @keyframes rfxDust { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 20% { opacity: .95; } 100% { opacity: 0; transform: translate(-6px, -38px) scale(1.1); } }
 @media (prefers-reduced-motion: reduce) { .rfx { display: none; } }
+
+/* 🛍 زرار المتجر في «أنا» (سطر واحد بدل مربعات) */
+.me-shop { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.me-shop b { font-size: 16px; font-weight: 900; }
+.me-shop small { flex: 1; min-width: 0; font-size: 12px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-shop em { font-style: normal; font-size: 20px; opacity: .6; }
