@@ -14,7 +14,8 @@ import { useUnreadNotifs } from '../notifs.js'
 import { PushPrompt } from '../components/PushPrompt.jsx'
 import { IosInstallCard } from '../components/InstallPrompt.jsx'
 import VoiceCard from '../components/VoiceCard.jsx'
-import { Faces, PartyCard, OpenPartySheet } from '../components/Party.jsx'
+import { Faces, PartyCard, OpenPartySheet, BannerCarousel } from '../components/Party.jsx'
+import KemetStrip from '../components/KemetStrip.jsx'
 import { useRoomsLive, useParties } from '../party.js'
 import { useFollowedParties } from '../follow.js'
 import { SkinHero, GoldIcon } from '../components/SkinArt.jsx'
@@ -161,6 +162,8 @@ export default function Rooms() {
         <SkinHero />
         <IosInstallCard />
         <PushPrompt showToast={showToast} />
+        <BannerCarousel />
+        <KemetStrip showToast={showToast} />
         {error && <p className="empty">مقدرناش نجيب الغرف. اتأكد من النت وجرب تاني.</p>}
         {!error && rooms === null && <p className="empty">بيحمّل الغرف...</p>}
         {list.map((r) => <RoomCard key={r.id} room={r} onLast={onLast} here={here[r.id]} />)}
