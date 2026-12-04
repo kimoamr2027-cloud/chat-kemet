@@ -1,5 +1,5 @@
 // 🎯 أمنية الغرفة (هدف هدايا يومي، والموجودين بياخدوا كوينز لما يكمل)
-// 📣 شريط الهدايا الكبيرة: أي هدية غالية في أي مكان بتظهر فوق للكل
+// 📣 شريط الهدايا: أي هدية في أي غرفة بتظهر فوق للكل (مين بعت لمين)، والكبيرة بتفضل أطول
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { pb, live } from '../pb/client.js'
@@ -74,29 +74,43 @@ export function BigGiftBanner() {
   const [cur, setCur] = useState(null)
   const q = useRef([])
   const timer = useRef(null)
+  const shown = useRef(null)
   const path = useRef(loc.pathname)
   path.current = loc.pathname
   useEffect(() => {
     if (!user) return
-    const next = () => { const g = q.current.shift() || null; setCur(g); timer.current = g ? setTimeout(next, 6500) : null }
+    // الهدية الكبيرة بتفضل أطول، والصغيرة بتعدّي بسرعة علشان الشريط مايزحمش
+    const next = () => {
+      const g = q.current.shift() || null
+      shown.current = g; setCur(g ? { ...g } : null)
+      timer.current = g ? setTimeout(next, (g.price || 0) >= BIG_GIFT ? 6500 : 3500) : null
+    }
+    const same = (a, b) => a && b && a.by === b.by && a.to === b.to && a.gift === b.gift && a.room === b.room
     const off = live('gifts', '*', (ev) => {
       const g = ev.record
-      if (ev.action !== 'create' || !g || (g.price || 0) < BIG_GIFT || !g.kind) return
-      // لو انت في نفس المكان، الهدية بتظهر عندك أصلًا بالأنيميشن
+      if (ev.action !== 'create' || !g || !g.kind) return
+      // لو انت في نفس المكان، الهدية بتظهر عندك أصلًا بالأنيميشن والأسامي
       if (where(g) === path.current) return
-      if (q.current.length > 4) return
-      q.current.push(g)
+      const n = g.n || 1
+      // نفس الهدية من نفس الشخص لنفس الشخص ورا بعض = شريط واحد بعدّاد
+      if (same(shown.current, g)) { shown.current.n = (shown.current.n || 1) + n; setCur({ ...shown.current }); return }
+      const last = q.current[q.current.length - 1]
+      if (same(last, g)) { last.n = (last.n || 1) + n; last.price = (last.price || 0) + (g.price || 0); return }
+      q.current.push({ ...g, n })
+      // لو الطابور زحم: نشيل أقدم هدية صغيرة
+      if (q.current.length > 8) { const i = q.current.findIndex((x) => (x.price || 0) < BIG_GIFT); q.current.splice(i >= 0 ? i : 0, 1) }
       if (!timer.current) next()
-    }, { filter: `price>=${BIG_GIFT}` })
+    }, { filter: "kind!=''" })
     return () => { off?.(); clearTimeout(timer.current); timer.current = null }
   }, [user?.uid]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!cur) return null
   const g = giftOf(cur.gift)
   const to = where(cur)
+  const big = (cur.price || 0) >= BIG_GIFT
   return (
-    <button type="button" key={cur.id} className="biggift" onClick={() => { if (to) navigate(to) }}>
+    <button type="button" key={cur.id} className={`biggift ${big ? '' : 'biggift-sm'}`} onClick={() => { if (to) navigate(to) }}>
       <span className="biggift-ic">{g?.img ? <img src={g.img} alt="" /> : g?.e || '🎁'}</span>
-      <span className="biggift-t"><b>{cur.fromName}</b> بعت {g?.name || 'هدية'} لـ <b>{cur.toName}</b></span>
+      <span className="biggift-t"><b>{cur.fromName || 'مجهول'}</b> أهدى {g?.name || 'هدية'}{cur.n > 1 ? <i className="biggift-n"> ×{ar(cur.n)}</i> : null} لـ <b>{cur.toName}</b></span>
       {to && <span className="biggift-go">{cur.kind === 'live' ? '🔴 شوف' : 'ادخل'} ›</span>}
     </button>
   )

@@ -4038,3 +4038,8 @@ html:has(.games-screen), html:has(.games-screen) body { background: #F7F2E6 !imp
 .v-send.on { background: linear-gradient(135deg, #F7DC8C, #D4A23C); color: #3B2A10; }
 .live-inp { position: relative; }
 .live-inp input { padding-left: 46px !important; }
+/* شريط الهدايا الصغيرة: نفس الشكل بس أهدى وأصغر */
+.biggift-sm { background: linear-gradient(90deg, #3B2A10, #7A4A12 50%, #3B2A6A); animation: bg-in .35s cubic-bezier(.2, 1.4, .4, 1); box-shadow: 0 6px 18px rgba(0, 0, 0, .35); padding-top: 4px; padding-bottom: 4px; }
+.biggift-sm .biggift-ic { width: 32px; height: 32px; font-size: 20px; }
+.biggift-sm .biggift-t { font-size: 12.5px; }
+.biggift-n { font-style: normal; font-weight: 900; color: #FFE58A; }
