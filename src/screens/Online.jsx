@@ -1,14 +1,12 @@
-// خانة «المتصلين»: مين متصل دلوقتي وفي أنهي غرفة — تكلمه خاص، أو تدخل الغرفة معاه، أو تبعتله دعوة لغرفة
+// تاب «المتصلين» في الرسايل: مين متصل دلوقتي وفي أنهي غرفة — تكلمه خاص، أو تدخل الغرفة معاه، أو تبعتله دعوة لغرفة
 import { isBot } from '../bots.js'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import BottomNav from '../components/BottomNav.jsx'
-import { Avatar, SearchBox, Sheet, UserName, useToast } from '../components/ui.jsx'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Avatar, Sheet, UserName, useToast } from '../components/ui.jsx'
 import { useAuth } from '../auth.jsx'
 import { isAdminUid } from '../roles.js'
 import { useOnlineList, useUserPresence, ONLINE_MS, serverNow } from '../presence.js'
 import { useFriends, friendAct } from '../social.js'
-import { Tabs } from '../components/ui.jsx'
 import { ago } from '../notifs.js'
 import { useAvatar, useUser } from '../dm.js'
 import { useRooms, colorIndex } from '../rooms.js'
@@ -71,19 +69,17 @@ function Friend({ f, admin, onAccept, onDecline }) {
 }
 function useFriendName(uid) { const u = useUser(uid); return u?.name || '' }
 
-export default function Online() {
+// جوه صفحة الرسايل: تاب «المتصلين» وتاب «أصحابي» (البحث بييجي من فوق)
+export function OnlinePanel({ tab, q }) {
   const { user, roles, privacy } = useAuth()
   const list = useOnlineList(true)
   const { rooms } = useRooms()
   const mine = useUserPresence(user.uid)
-  const [q, setQ] = useState('')
   const [inviting, setInviting] = useState(null)
   const [busy, setBusy] = useState(false)
   const [toast, showToast] = useToast()
   const goTo = useNavigate()
-  const [tab, setTab] = useState('online')
   const friends = useFriends(user.uid)
-  const reqs = (friends || []).filter((f) => f.status !== 'ok' && !f.mine).length
   const friendsSorted = [...(friends || [])].sort((a, b) => (a.status === 'ok') - (b.status === 'ok'))
   const fAct = (f, action, ok) => friendAct(f.other, action).then(() => showToast(ok)).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
 
@@ -106,15 +102,7 @@ export default function Online() {
   }
 
   return (
-    <main className="screen">
-      <header className="head head-col">
-        <h1 className="h-big">المتصلين دلوقتي{list ? ` (${ar(humans)})` : ''}</h1>
-        <Tabs tabs={[['online', 'المتصلين'], ['friends', reqs ? `أصحابي (${ar(reqs)} طلب)` : 'أصحابي']]} value={tab} onChange={setTab} />
-        {tab === 'online' && <SearchBox value={q} onChange={setQ} placeholder="ابحث عن عضو بالاسم أو بالـ ID" />}
-        {tab === 'online' && /^[0-9]{3,7}$/.test(q.trim()) && (
-          <button type="button" className="id-find" onClick={() => findById(q.trim()).then((r) => goTo(`/u/${r.id}`)).catch((e) => showToast(e?.response?.message || 'مفيش عضو بالرقم ده'))}>🆔 افتح بروفايل العضو رقم <b dir="ltr">{q.trim()}</b> ‹</button>
-        )}
-      </header>
+    <>
 
       {tab === 'friends' ? (
         <div className="kemet-bg list list-tight">
@@ -124,6 +112,9 @@ export default function Online() {
         </div>
       ) : (
       <div className="kemet-bg list list-tight">
+        {/^[0-9]{3,7}$/.test(q.trim()) && (
+          <button type="button" className="id-find" onClick={() => findById(q.trim()).then((r) => goTo(`/u/${r.id}`)).catch((e) => showToast(e?.response?.message || 'مفيش عضو بالرقم ده'))}>🆔 افتح بروفايل العضو رقم <b dir="ltr">{q.trim()}</b> ‹</button>
+        )}
         {list === null && <p className="empty">بيحمّل...</p>}
         {list && humans === 0 && <p className="empty">{q.trim() ? 'مفيش حد متصل بالاسم ده' : 'محدش متصل غيرك دلوقتي 🌙'}<br />ابعت لينك الدعوة لصحابك من الإعدادات.</p>}
         {people.map((p) => <Person key={p.uid} p={p} room={roomOf(p)} admin={isAdminUid(roles, p.uid)} onInvite={setInviting} />)}
@@ -148,7 +139,17 @@ export default function Online() {
       )}
 
       {toast}
-      <BottomNav />
-    </main>
+    </>
   )
+}
+
+// عدد طلبات الصداقة اللي مستنية ردّي (للتاب)
+export function useFriendReqs(uid) {
+  const friends = useFriends(uid)
+  return (friends || []).filter((f) => f.status !== 'ok' && !f.mine).length
+}
+
+// اللينك القديم /online بيروح لتاب المتصلين في الرسايل
+export default function Online() {
+  return <Navigate to="/messages?t=online" replace />
 }

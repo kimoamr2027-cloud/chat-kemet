@@ -27,7 +27,7 @@ export function StarBanner() {
 const TASKS = {
   msg: ['💬', 'ابعت أول رسالة في غرفة', '/rooms/pyramids'],
   game: ['🎲', 'العب أول لعبة للآخر', '/games'],
-  dm: ['✉️', 'كلّم حد خاص', '/online'],
+  dm: ['✉️', 'كلّم حد خاص', '/messages?t=online'],
   avatar: ['📷', 'حط صورة لبروفايلك', '/profile'],
   invite: ['🤝', 'ادعي صاحب يسجّل', '/settings'],
 }
