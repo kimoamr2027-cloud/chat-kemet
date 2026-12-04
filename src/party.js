@@ -16,7 +16,7 @@ export function useRoomsLive() {
 }
 
 const toParty = (r) => ({
-  id: r.id, name: r.name, owner: r.owner || '', ownerName: r.ownerName || '', here: r.here || 0, topic: r.topic || '',
+  id: r.id, num: r.num || 0, name: r.name, owner: r.owner || '', ownerName: r.ownerName || '', here: r.here || 0, topic: r.topic || '',
   seated: [...(r.seats?.center || []), ...(r.seats?.ring || [])].filter(Boolean),
   muted: r.muted || {}, locked: !!r.locked,
   cover: r.cover ? pb.files.getURL(r, r.cover, { thumb: '160x160' }) : '',

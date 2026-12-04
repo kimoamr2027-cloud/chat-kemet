@@ -72,7 +72,7 @@ export function PartyCard({ p }) {
       </span>
       <span className="party-b">
         <b className="party-name">{p.rank ? <span className={`party-rank party-rank-${p.rank}`}>{['🥇', '🥈', '🥉'][p.rank - 1]} </span> : null}{p.fav ? <span className="party-fav">❤️ </span> : null}{p.locked ? '🔒 ' : ''}{p.name}</b>
-        <span className="party-tag">🎙 حفلة {p.ownerName}</span>
+        <span className="party-tag">🎙 حفلة {p.ownerName}{p.num ? <i className="room-idt">ID {p.num}</i> : null}</span>
         {mic.length > 0 && <span className="party-mic">🎤 على المايك: <b>{mic.slice(0, 3).join('، ')}</b>{mic.length > 3 ? ` و${ar(mic.length - 3)} كمان` : ''}</span>}
         <span className="party-row">
           <Faces list={p.seated} n={p.seated.length} size={22} />
