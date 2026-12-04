@@ -4177,11 +4177,14 @@ html:has(.games-screen), html:has(.games-screen) body { background: #F7F2E6 !imp
 .biggift .biggift-t { font-size: 12px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .biggift-sm .biggift-t { font-size: 12.5px; }
 .biggift .biggift-go { font-size: 11px; padding: 2px 8px; border-radius: 10px; box-shadow: 0 2px 0 #6E440C, inset 0 1px 0 rgba(255, 255, 255, .7); }
-/* 🏆 أنشط الرومات: صورة الروم + الميدالية على طرفها */
-.week-room { gap: 4px; padding: 10px 4px 8px; }
-.week-room-pic { position: relative; width: 58px; height: 58px; border-radius: 50%; padding: 2px; background: linear-gradient(135deg, #F7DC8C, #B07A12); box-shadow: 0 3px 8px rgba(0, 0, 0, .45); flex: none; }
-.week-room-pic img, .week-room-pic em { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #2A1436; font-style: normal; font-size: 26px; }
-.week-room-pic i { position: absolute; bottom: -6px; inset-inline-start: -6px; font-size: 22px; line-height: 1; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
-.week-room-2 .week-room-pic { background: linear-gradient(135deg, #F1F3F6, #8A929E); }
-.week-room-3 .week-room-pic { background: linear-gradient(135deg, #F0B58A, #8A4F1E); }
-.week-room b { font-size: 12.5px; margin-top: 4px; }
+/* 🏆 أنشط الرومات: صورة الروم مالية الكارت كله والاسم فوقها */
+.week-room { position: relative; overflow: hidden; justify-content: flex-end; aspect-ratio: 3 / 4; padding: 0 4px 7px; gap: 1px; background: #2A1436; box-shadow: inset 0 0 0 1.4px rgba(255, 255, 255, .14); isolation: isolate; }
+.week-room-1 { box-shadow: inset 0 0 0 2px #E9B23A, 0 0 12px rgba(233, 178, 58, .45); }
+.week-room-2 { box-shadow: inset 0 0 0 1.6px #C9D0DA; }
+.week-room-3 { box-shadow: inset 0 0 0 1.6px #C8803F; }
+.week-room-bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; display: grid; place-items: center; font-style: normal; font-size: 34px; background: radial-gradient(circle at 50% 40%, #5A2470, #24102E); }
+em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
+.week-room::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 40%, rgba(10, 4, 18, .55) 62%, rgba(10, 4, 18, .92)); }
+.week-room i { position: absolute; top: 5px; inset-inline-start: 5px; font-size: 22px; line-height: 1; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .7)); }
+.week-room b { font-size: 12.5px; text-shadow: 0 1px 3px rgba(0, 0, 0, .9); }
+.week-room small { text-shadow: 0 1px 2px rgba(0, 0, 0, .9); color: #FFE58A; font-weight: 800; }
