@@ -189,12 +189,12 @@ export default function Games() {
           </button>
         </div>
         {game !== 'carrom' && game !== 'cards' && game !== 'pool' && <div className="g-cards g-local">
-          <button type="button" className="g-card g-c6" onClick={() => { setSolo('bot'); setSheet('local') }}><span className="g-emo"><GoldIcon name="games" size={44} /></span><b>ضد الكمبيوتر</b></button>
-          <button type="button" className="g-card g-c7" onClick={() => { setSolo('hot'); setSheet('local') }}><span className="g-emo"><GoldIcon name="members" size={44} /></span><b>على موبايل واحد</b></button>
+          <button type="button" className="g-card g-c6" onClick={() => { setSolo('bot'); setSheet('local') }}><img className="g-3d" src={`${import.meta.env.BASE_URL}games/ui/bot.webp`} alt="" /><b>ضد الكمبيوتر</b></button>
+          <button type="button" className="g-card g-c7" onClick={() => { setSolo('hot'); setSheet('local') }}><img className="g-3d" src={`${import.meta.env.BASE_URL}games/ui/hot.webp`} alt="" /><b>على موبايل واحد</b></button>
         </div>}
         <div className="g-cards g-small">
-          <button type="button" className="g-card g-c3" onClick={() => setSheet('board')}><span className="g-emo"><GoldIcon name="trophy" size={44} /></span><b>ترتيب الأسبوع</b></button>
-          <button type="button" className="g-card g-c5" onClick={() => setSheet('rules')}><span className="g-emo">📜</span><b>قواعد اللعب</b></button>
+          <button type="button" className="g-card g-c3" onClick={() => setSheet('board')}><img className="g-3d" src={`${import.meta.env.BASE_URL}games/ui/board.webp`} alt="" /><b>ترتيب الأسبوع</b></button>
+          <button type="button" className="g-card g-c5" onClick={() => setSheet('rules')}><img className="g-3d" src={`${import.meta.env.BASE_URL}games/ui/rules.webp`} alt="" /><b>قواعد اللعب</b></button>
         </div>
 
         {mine.length > 0 && (
