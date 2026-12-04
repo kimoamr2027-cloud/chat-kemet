@@ -136,7 +136,7 @@ export default function Rooms() {
               <div>
                 {weekTop.map((r) => (
                   <Link key={r.id} to={`/voice/${r.id}`} className={`week-room week-room-${r.rank}`}>
-                    <i>{['🥇', '🥈', '🥉'][r.rank - 1]}</i><b>{r.name}</b><small>🎁 {fmtCoins(r.n)}</small>
+                    <span className="week-room-pic">{r.cover ? <img src={pb.files.getURL({ collectionName: 'voice', id: r.id }, r.cover, { thumb: '160x160' })} alt="" loading="lazy" /> : <em>👑</em>}<i>{['🥇', '🥈', '🥉'][r.rank - 1]}</i></span><b>{r.name}</b><small>🎁 {fmtCoins(r.n)}</small>
                   </Link>
                 ))}
               </div>

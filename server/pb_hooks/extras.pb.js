@@ -67,14 +67,14 @@ routerAdd("POST", "/api/kemet/profile/song/delete", (e) => {
 
 // 🏆 أنشط الرومات الأسبوع ده (بالهدايا اللي اتبعتت فيها)
 routerAdd("GET", "/api/kemet/rooms/weektop", (e) => {
-  const cached = $app.store().get("roomsweektop")
+  const cached = $app.store().get("roomsweektop2")
   if (cached && Date.now() - cached.at < 10 * 60000) return e.json(200, cached.v)
   const ws = require(`${__hooks}/starlib.js`).weekStart()
-  const rows = arrayOf(new DynamicModel({ id: "", name: "", n: 0 }))
-  e.app.db().newQuery("SELECT g.room AS id, MAX(v.name) AS name, SUM(g.price) AS n FROM gifts g JOIN voice v ON v.id = g.room WHERE g.created >= {:w} GROUP BY g.room ORDER BY n DESC LIMIT 3")
+  const rows = arrayOf(new DynamicModel({ id: "", name: "", cover: "", n: 0 }))
+  e.app.db().newQuery("SELECT g.room AS id, MAX(v.name) AS name, MAX(v.cover) AS cover, SUM(g.price) AS n FROM gifts g JOIN voice v ON v.id = g.room WHERE g.created >= {:w} GROUP BY g.room ORDER BY n DESC LIMIT 3")
     .bind({ w: new Date(ws).toISOString().replace("T", " ") }).all(rows)
-  const v = rows.filter((r) => r.n > 0).map((r, i) => ({ id: r.id, name: r.name, n: r.n, rank: i + 1 }))
-  $app.store().set("roomsweektop", { at: Date.now(), v })
+  const v = rows.filter((r) => r.n > 0).map((r, i) => ({ id: r.id, name: r.name, cover: r.cover, n: r.n, rank: i + 1 }))
+  $app.store().set("roomsweektop2", { at: Date.now(), v })
   return e.json(200, v)
 }, $apis.requireAuth("users"))
 
