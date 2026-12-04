@@ -3999,3 +3999,15 @@ html { touch-action: manipulation; }
 .games-screen .g-local .g-card b, .games-screen .g-small .g-card b { font-size: 14px; }
 .games-screen .g-quick { margin-top: 10px; padding: 9px 12px; }
 .games-screen .g-small { grid-template-columns: 1fr 1fr; }
+
+/* 🏛 صفحة الألعاب 3D: خلفية هيروغليفي خضرا + كروت زجاج غامق بإطار دهب + أيقونات 3D */
+.games-screen { background: #06260F url('/games/ui/bg.webp') center top / cover no-repeat; }
+.games-screen::before { display: none; }
+.games-screen .g-card, .games-screen .g-game {
+  background: linear-gradient(170deg, rgba(10, 60, 30, .72), rgba(3, 25, 12, .88)) padding-box,
+    linear-gradient(160deg, #FFE7A0, #C9922E 45%, #7A5216 70%, #F2CF74) border-box !important;
+  border: 1.6px solid transparent !important; box-shadow: 0 6px 14px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 236, 170, .25) !important;
+}
+.games-screen .g-card b, .games-screen .g-game b { color: #FFE7A0; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
+.games-screen .g-game.on { outline: 2.5px solid #FFE58A; box-shadow: 0 0 16px rgba(255, 214, 102, .55), 0 6px 14px rgba(0, 0, 0, .45) !important; }
+.g-3d { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); height: 66%; width: auto; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .5)); pointer-events: none; }
