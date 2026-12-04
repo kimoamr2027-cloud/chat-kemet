@@ -48,6 +48,10 @@ function FriendRow({ uid, onPick }) {
 }
 
 // الزائر بيلعب عادي بـ١٠٠ كوين هدية (من غير هدايا التسجيل اليومية)
+// 🏛 أيقونات 3D لصفحة الألعاب (public/games/ui) — اللي لسه مالهاش صورة بتفضل بالإيموجي
+const UI = `${import.meta.env.BASE_URL}games/ui/`
+const G3D = { pool: 'pool.webp', cards: 'cards.webp' }
+
 export default function Games() {
   const guest = useIsGuest()
   const { user, profile } = useAuth()
@@ -157,10 +161,10 @@ export default function Games() {
         <div className="g-games">
           {[['ludo', '🎲', 'لودو', '#FFD34E', '#F4A21C'], ['snakes', '🐍', 'السلم والتعبان', '#8BDB4A', '#3E9A22'], ['domino', '🁫', 'دومينو', '#4FC3F7', '#1E6FD0'], ['carrom', '🎯', 'كيرم', '#FF8A6B', '#D63E2A'],
             ['cards', '🃏', 'ورق كيمت', '#C77DFF', '#7B2CBF'], ['pool', '🎱', 'بلياردو', '#5EE0C2', '#0F8C78']].map(([k, e, n, c1, c2]) => (
-            <button key={k} type="button" className={`g-game ${game === k ? 'on' : ''}`} style={{ '--gc1': c1, '--gc2': c2 }} onClick={() => setGame(k)}><i>{e}</i><b>{n}</b></button>
+            <button key={k} type="button" className={`g-game ${game === k ? 'on' : ''}`} style={{ '--gc1': c1, '--gc2': c2 }} onClick={() => setGame(k)}>{G3D[k] ? <img src={UI + G3D[k]} alt="" /> : <i>{e}</i>}<b>{n}</b></button>
           ))}
-          <button type="button" className="g-game" style={{ '--gc1': '#FF7AA8', '--gc2': '#C2255C' }} onClick={() => setSheet('quiz')}><i>🎬</i><b>مسابقة كيمت</b></button>
-          <button type="button" className="g-game" style={{ '--gc1': '#9E86F0', '--gc2': '#5B2BC9' }} onClick={() => setLuck('hub')}><i>🕹</i><b>مركز النشاط</b></button>
+          <button type="button" className="g-game" style={{ '--gc1': '#FF7AA8', '--gc2': '#C2255C' }} onClick={() => setSheet('quiz')}><img src={UI + 'quiz.webp'} alt="" /><b>مسابقة كيمت</b></button>
+          <button type="button" className="g-game" style={{ '--gc1': '#9E86F0', '--gc2': '#5B2BC9' }} onClick={() => setLuck('hub')}><img src={UI + 'hub.webp'} alt="" /><b>مركز النشاط</b></button>
         </div>
         {game === 'ludo'
           ? <div className="g-logo" aria-label="لودو كيمت"><b><span>L</span><span>U</span><span>D</span><span>O</span></b><small>لودو كيمت</small></div>
@@ -180,7 +184,7 @@ export default function Games() {
         </button>
         <div className="g-cards">
           <button type="button" className="g-card g-c1" onClick={() => setSheet('new')}>
-            <span className="g-art"><span className="g-bigdice">{[0, 2, 3, 5, 6, 8].map((i) => <i key={i} style={{ gridArea: `${Math.floor(i / 3) + 1}/${(i % 3) + 1}` }} />)}</span></span>
+            <img className="g-3d" src={UI + 'dice.webp'} alt="" />
             <b>{DUEL ? '١ ضد ١' : game === 'cards' ? 'من ٢ لـ ٤ لاعبين' : '٢ و ٤ لاعبين'}</b>
           </button>
           <button type="button" className="g-card g-c2" onClick={() => setSheet('friend')}>
