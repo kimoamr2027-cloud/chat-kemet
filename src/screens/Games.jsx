@@ -183,16 +183,13 @@ export default function Games() {
           <button type="button" className="g-card g-c6" onClick={() => { setSolo('bot'); setSheet('local') }}><span className="g-emo"><GoldIcon name="games" size={44} /></span><b>ضد الكمبيوتر</b></button>
           <button type="button" className="g-card g-c7" onClick={() => { setSolo('hot'); setSheet('local') }}><span className="g-emo"><GoldIcon name="members" size={44} /></span><b>على موبايل واحد</b></button>
         </div>}
-        <div className="g-cards g-luck">
-          <button type="button" className="g-card g-c9" onClick={() => setLuck('hub')}><span className="g-emo">🕹</span><b>مركز النشاط</b></button>
-          <button type="button" className="g-card g-c11" onClick={() => setLuck('chest')}><span className="g-emo">🎁</span><b>الصندوق</b></button>
-          <button type="button" className="g-card g-c8" onClick={() => setLuck('dice')}><span className="g-emo">🎲</span><b>الزهر</b></button>
-          <button type="button" className="g-card g-c9" onClick={() => setLuck('wheel')}><span className="g-emo">🎡</span><b>عجلة الحظ</b></button>
-          <button type="button" className="g-card g-c10" onClick={() => setLuck('mora')}><span className="g-emo">✊</span><b>حجر ورقة مقص</b></button>
-        </div>
+        {/* 🕹 كل ألعاب الحظ (الصندوق، الزهر، العجلة، حجر ورقة مقص...) جوه «مركز النشاط» — مش مكررة برّه */}
+        <button type="button" className="g-quick g-hub" onClick={() => setLuck('hub')}>
+          <span className="g-quick-ic">🕹</span>
+          <span><b>مركز النشاط</b><small>الصندوق، الزهر، عجلة الحظ، حجر ورقة مقص، وألعاب الحظ</small></span>
+        </button>
         <div className="g-cards g-small">
           <button type="button" className="g-card g-c3" onClick={() => setSheet('board')}><span className="g-emo"><GoldIcon name="trophy" size={44} /></span><b>ترتيب الأسبوع</b></button>
-          <button type="button" className="g-card g-c4" onClick={() => listRef.current?.querySelector('.g-tables')?.scrollIntoView({ behavior: 'smooth' })}><span className="g-emo">🪑</span><b>ترابيزات مفتوحة</b></button>
           <button type="button" className="g-card g-c5" onClick={() => setSheet('rules')}><span className="g-emo">📜</span><b>قواعد اللعب</b></button>
         </div>
         <div className="g-tabs">
