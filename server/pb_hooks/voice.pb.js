@@ -256,7 +256,9 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   const one = PRICES[gift]
   if (!one) lib.fail("هدية غلط")
   // 🎁 كومبو: نفس الهدية كذا مرة في طلب واحد
-  const count = [1, 10, 99].indexOf(parseInt(b.n, 10)) >= 0 ? parseInt(b.n, 10) : 1
+  // العدد: ×١ ×١٠ ×٩٩ أو أي عدد يكتبه العضو من ١ لـ ٩٩٩
+  const n0 = parseInt(b.n, 10)
+  const count = n0 >= 1 && n0 <= 999 ? n0 : 1
   // 🎭 هدية سرية: اسم اللي بعتها مايظهرش لأي حد (متخزّن في خانة مخفية)
   const anon = !!b.anon
   const fromName = anon ? "🎭 داعم سري" : me.getString("name")
@@ -414,6 +416,21 @@ routerAdd("POST", "/api/kemet/voice/cover", (e) => {
 }, $apis.requireAuth("users"))
 
 // 👑 أكبر داعم في الغرفة النهارده (بتوقيت مصر)
+// 🎁 لوحة الهدايا: أكبر ٣ داعمين في المكان ده النهارده + أكتر الهدايا اللي اتبعتت آخر ٧ أيام (في كل الأماكن)
+routerAdd("GET", "/api/kemet/gifts/board", (e) => {
+  const room = String(e.request.url.query().get("room") || "")
+  const t = new Date(Date.now() + 7200000)
+  const start = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) - 7200000).toISOString().replace("T", " ")
+  const admins = require(`${__hooks}/lib.js`).roles(e.app).admins
+  const rows = arrayOf(new DynamicModel({ uid: "", name: "", n: 0 }))
+  if (room) e.app.db().newQuery("SELECT [[from]] AS uid, MAX(fromName) AS name, SUM(price) AS n FROM gifts WHERE room = {:r} AND created >= {:a} AND [[from]] != '' GROUP BY [[from]] ORDER BY n DESC LIMIT 8").bind({ r: room, a: start }).all(rows)
+  const top = rows.filter((x) => admins.indexOf(x.uid) < 0).slice(0, 3).map((x) => ({ uid: x.uid, name: x.name, n: x.n }))
+  const week = new Date(Date.now() - 7 * 86400000).toISOString().replace("T", " ")
+  const hot = arrayOf(new DynamicModel({ gift: "", c: 0 }))
+  e.app.db().newQuery("SELECT gift, SUM(CASE WHEN n > 0 THEN n ELSE 1 END) AS c FROM gifts WHERE created >= {:w} AND gift != '' GROUP BY gift ORDER BY c DESC LIMIT 8").bind({ w: week }).all(hot)
+  return e.json(200, { top, hot: hot.map((x) => x.gift) })
+}, $apis.requireAuth("users"))
+
 routerAdd("GET", "/api/kemet/voice/topsup", (e) => {
   const room = String(e.request.url.query().get("room") || "")
   const t = new Date(Date.now() + 7200000)

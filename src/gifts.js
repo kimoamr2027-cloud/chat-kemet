@@ -23,7 +23,7 @@ export const GIFTS = [
   V('anubis', 'أنوبيس', 700),
   V('mask', 'قناع الفرعون', 900),
   V('queen', 'عرش الملكة', 1200),
-  { id: 'chariot', img: `${BASE}gifts/chariot.webp`, e: '🏇', name: 'عربة الفرعون', price: 2000, big: true, fx: 'video', ms: 6200,
+  { id: 'chariot', img: `${BASE}gifts/chariot.webp`, e: '🏇', name: 'عربة الفرعون', price: 2000, big: true, fx: 'video', ms: 6200, tag: 'جديد',
     video: `${BASE}gifts/chariot.mp4` },
 ]
 export const giftOf = (id) => GIFTS.find((g) => g.id === id)
