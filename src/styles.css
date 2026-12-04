@@ -3971,3 +3971,7 @@ html { touch-action: manipulation; }
 .gift-pick .gift-box { border-style: dashed; }
 .vip-shop > .gift-open, .bub-shop > .gift-open { width: 100%; margin-top: 10px; }
 .gift-pick .gift-box .gift-cancel { display: none; }
+
+/* 🕹 مركز النشاط في صفحة الألعاب: كارت واحد عريض */
+.g-hub { background: linear-gradient(135deg, #8E5CF7, #5B2BC9) !important; color: #fff !important; }
+.g-hub small { color: rgba(255, 255, 255, .85) !important; }

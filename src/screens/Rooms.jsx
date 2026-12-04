@@ -161,13 +161,6 @@ export default function Rooms() {
         <SkinHero />
         <IosInstallCard />
         <PushPrompt showToast={showToast} />
-        {(partyBusy.length > 0 || nLive > 0) && (
-          <button type="button" className="sec-hint" onClick={() => setSec(partyBusy.length ? 'party' : 'live')}>
-            {partyBusy.length > 0 && <span>🎙 {ar(partyBusy.length)} {partyBusy.length === 1 ? 'حفلة شغالة' : 'حفلات شغالة'}</span>}
-            {nLive > 0 && <span>🔴 {ar(nLive)} لايف</span>}
-            <b>شوف ›</b>
-          </button>
-        )}
         {error && <p className="empty">مقدرناش نجيب الغرف. اتأكد من النت وجرب تاني.</p>}
         {!error && rooms === null && <p className="empty">بيحمّل الغرف...</p>}
         {list.map((r) => <RoomCard key={r.id} room={r} onLast={onLast} here={here[r.id]} />)}
