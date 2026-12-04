@@ -7,8 +7,9 @@ import { CoupleGiftPick } from './CoupleGifts.jsx'
 import { useAuth } from '../auth.jsx'
 import { useAvatar } from '../dm.js'
 import { colorIndex } from '../rooms.js'
-import { GIFTS, GIFT_COMBOS, giftOf, sendGift } from '../gifts.js'
+import { GIFT_COMBOS, giftOf, sendGift } from '../gifts.js'
 import { ar } from '../utils.js'
+import { pb } from '../pb/client.js'
 
 // التابات: نفس الهدايا ونفس الأسعار، متقسمة بس
 const TABS = [
@@ -17,6 +18,48 @@ const TABS = [
   ['royal', '👑 ملكية', ['isis', 'anubis', 'mask', 'queen', 'chariot']],
 ]
 const COMBO_MS = 5000
+const tabOf = (id) => (TABS.find((t) => t[2].includes(id)) || TABS[0])[0]
+// 🕘 آخر هدية بعتها + 🔊 الصوت (بيتحفظوا على الموبايل)
+const LAST_KEY = 'kemet.lastGift'
+const SND_KEY = 'kemet.giftSound'
+const load = (k, d) => { try { return localStorage.getItem(k) ?? d } catch { return d } }
+const save = (k, v) => { try { localStorage.setItem(k, v) } catch { /* مش مهم */ } }
+
+// 🔊 أصوات خفيفة متولّدة (من غير ملفات): «تك» لما تختار، و«رنّة» لما تبعت
+let actx = null
+function beep(kind) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)()
+    const t = actx.currentTime
+    const notes = kind === 'send' ? [[880, 0], [1320, 0.07], [1760, 0.14]] : [[1200, 0]]
+    for (const [f, d] of notes) {
+      const o = actx.createOscillator(); const gn = actx.createGain()
+      o.type = 'sine'; o.frequency.value = f
+      gn.gain.setValueAtTime(0.0001, t + d); gn.gain.exponentialRampToValueAtTime(kind === 'send' ? 0.12 : 0.06, t + d + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t + d + (kind === 'send' ? 0.25 : 0.06))
+      o.connect(gn); gn.connect(actx.destination); o.start(t + d); o.stop(t + d + 0.3)
+    }
+  } catch { /* المتصفح مش بيدعم الصوت */ }
+}
+
+// 🏆 أكبر ٣ داعمين النهارده في المكان ده
+function TopSup({ list }) {
+  if (!list?.length) return null
+  return (
+    <div className="gp-sup">
+      <span className="gp-sup-t">🏆 داعمين النهارده</span>
+      {list.map((x, i) => <SupFace key={x.uid} x={x} medal={['🥇', '🥈', '🥉'][i]} />)}
+    </div>
+  )
+}
+function SupFace({ x, medal }) {
+  const src = useAvatar(x.uid)
+  return (
+    <span className="gp-sup-p">
+      <i>{medal}</i><Avatar text={(x.name || '؟').charAt(0)} c={colorIndex(x.uid)} size={24} round src={src || undefined} uid={x.uid} />
+      <b>{x.name}</b><small>{fmtCoins(x.n)}</small>
+    </span>
+  )
+}
 
 function Who({ p, on, onPick }) {
   const src = useAvatar(p.uid)
@@ -45,9 +88,22 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
   const seated = others.filter((p) => p.seat)
   const [target, setTarget] = useState(fixedTo?.uid || to || others[0]?.uid || people[0]?.uid || '')
   const [all, setAll] = useState(false) // false | 'all' | 'seats'
-  const [tab, setTab] = useState('pop')
-  const [giftId, setGiftId] = useState('tea')
+  const last0 = giftOf(load(LAST_KEY, '')) ? load(LAST_KEY, '') : ''
+  const [last, setLast] = useState(last0)
+  const [tab, setTab] = useState(last0 ? tabOf(last0) : 'pop')
+  const [giftId, setGiftId] = useState(last0 || 'tea')
   const [n, setN] = useState(1)
+  const [typing, setTyping] = useState(false) // ✏️ عدد مخصص
+  const [nDraft, setNDraft] = useState('')
+  const [sound, setSound] = useState(load(SND_KEY, '1') === '1')
+  const [board, setBoard] = useState(null) // { top, hot }
+  useEffect(() => {
+    pb.send(`/api/kemet/gifts/board?room=${encodeURIComponent(room || '')}`, { method: 'GET', requestKey: null })
+      .then((r) => setBoard(r)).catch(() => setBoard({ top: [], hot: [] }))
+  }, [room])
+  const hot = (board?.hot || []).filter((id) => giftOf(id)).slice(0, 8)
+  const tabs = hot.length >= 2 ? [['hot', '🔥 الأكثر', hot], ...TABS] : TABS
+  const pick = (id) => { setGiftId(id); if (sound) beep('tick') }
   const [isAnon, setAnon] = useState(false)
   const [isLucky, setLucky] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -84,6 +140,8 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
     if (busy) return
     const list = targets
     if (await fire(giftId, n, list)) {
+      save(LAST_KEY, giftId); setLast(giftId)
+      if (sound) beep('send')
       setCombo({ gift: giftId, n, targets: list, count: n, bump: 1 })
       armCombo()
     }
@@ -91,8 +149,8 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
   async function again() {
     if (busy || !combo) return
     armCombo()
-    if (await fire(combo.gift, combo.n, combo.targets)) setCombo((c) => ({ ...c, count: c.count + c.n, bump: c.bump + 1 }))
-    else { clearTimeout(timer.current); setCombo(null); onClose() }
+    if (await fire(combo.gift, combo.n, combo.targets)) { if (sound) beep('send') } else { clearTimeout(timer.current); setCombo(null); onClose(); return }
+    setCombo((c) => ({ ...c, count: c.count + c.n, bump: c.bump + 1 }))
   }
 
   if (combo) {
@@ -114,6 +172,8 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
     <div className="gp-back" onClick={onClose}>
       <div className="gp" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="ابعت هدية">
         <span className="gp-grab" aria-hidden="true" />
+        <button type="button" className="gp-snd" aria-label={sound ? 'اقفل الصوت' : 'شغّل الصوت'} aria-pressed={sound} onClick={() => { const v = !sound; setSound(v); save(SND_KEY, v ? '1' : '0'); if (v) beep('tick') }}>{sound ? '🔊' : '🔇'}</button>
+        <TopSup list={board?.top} />
         {/* لمين؟ */}
         {fixedTo ? (
           <p className="gp-to-fixed">🎁 لـ <b>{fixedTo.name}</b></p>
@@ -134,7 +194,7 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
         )}
         {/* التابات */}
         <div className="gp-tabs" role="tablist">
-          {TABS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
+          {tabs.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
           {couple && <button type="button" role="tab" aria-selected={tab === 'couple'} className={tab === 'couple' ? 'on' : ''} onClick={() => setTab('couple')}>💞 كابلز</button>}
         </div>
         <div className="gp-body">
@@ -142,9 +202,10 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
             <CoupleGiftPick room={room} to={!all && target && target !== user?.uid ? target : ''} toName={people.find((p) => p.uid === target)?.name || ''} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} onSent={onClose} />
           ) : (
             <div className="gp-grid">
-              {TABS.find((t) => t[0] === tab)[2].map((id) => giftOf(id)).filter(Boolean).map((x) => (
-                <button key={x.id} type="button" className={`gp-g ${giftId === x.id ? 'on' : ''}`} onClick={() => setGiftId(x.id)}>
+              {(tabs.find((t) => t[0] === tab) || tabs[0])[2].map((id) => giftOf(id)).filter(Boolean).map((x, i) => (
+                <button key={x.id} type="button" className={`gp-g ${giftId === x.id ? 'on' : ''}`} onClick={() => pick(x.id)}>
                   {(x.video || x.fx) && <i className="gp-fx" title="فيها أنيميشن">✨</i>}
+                  {x.tag ? <i className="gp-tag">{x.tag}</i> : tab === 'hot' && i < 3 ? <i className="gp-tag gp-tag-hot">#{ar(i + 1)}</i> : last === x.id ? <i className="gp-tag gp-tag-last">🕘 آخر مرة</i> : null}
                   <span className="gp-ic">{x.img ? <img src={x.img} alt="" loading="lazy" /> : x.e}</span>
                   <b>{x.name}</b>
                   <small><Coin size="sm" /> {fmtCoins(x.price)}</small>
@@ -163,9 +224,17 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
             <div className="gp-acts">
               {anon && <button type="button" className={`gp-chip ${isAnon ? 'on' : ''}`} aria-pressed={isAnon} title="ابعتها سرية" onClick={() => setAnon((x) => !x)}>🎭</button>}
               {lucky && !admin && <button type="button" className={`gp-chip ${isLucky ? 'on' : ''}`} aria-pressed={isLucky} title="هدية محظوظة" onClick={() => { setLucky((x) => !x); if (!isLucky) showToast('🍀 هدية محظوظة: ممكن ترجعلك لحد ×١٠ كوينز حظ') }}>🍀</button>}
-              <div className="gp-n">
-                {GIFT_COMBOS.map((c) => <button key={c} type="button" className={n === c ? 'on' : ''} onClick={() => setN(c)}>×{ar(c)}</button>)}
-              </div>
+              {typing ? (
+                <form className="gp-n gp-n-in" onSubmit={(e) => { e.preventDefault(); const v = parseInt(nDraft, 10); if (v >= 1 && v <= 999) { setN(v); setTyping(false) } else showToast('اكتب عدد من ١ لـ ٩٩٩') }}>
+                  <input type="number" inputMode="numeric" min="1" max="999" autoFocus placeholder="العدد" value={nDraft} onChange={(e) => setNDraft(e.target.value.replace(/\D/g, '').slice(0, 3))} />
+                  <button type="submit" className="on">تم</button>
+                </form>
+              ) : (
+                <div className="gp-n">
+                  {GIFT_COMBOS.map((c) => <button key={c} type="button" className={n === c ? 'on' : ''} onClick={() => setN(c)}>×{ar(c)}</button>)}
+                  <button type="button" className={GIFT_COMBOS.includes(n) ? '' : 'on'} aria-label="عدد تاني" onClick={() => { setNDraft(GIFT_COMBOS.includes(n) ? '' : String(n)); setTyping(true) }}>{GIFT_COMBOS.includes(n) ? '✏️' : `×${ar(n)}`}</button>
+                </div>
+              )}
               <button type="button" className="gp-send" disabled={busy || !targets.length} onClick={send}>
                 {busy ? '...' : <>ابعت<small>{toName ? `لـ ${toName}` : ''}{total ? ` · ${fmtCoins(total)}` : ''}</small></>}
               </button>
