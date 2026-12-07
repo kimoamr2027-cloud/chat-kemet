@@ -283,6 +283,7 @@ routerAdd("POST", "/api/kemet/entry/buy", (e) => {
   const id = String((e.requestInfo().body || {}).id || "")
   const offer = P.ENTRIES[id] // السعر من السيرفر بس
   if (!offer) lib.fail("دخلة غلط أو مش متاحة دلوقتي")
+  if (offer.celeb && !lib.isAdmin(e.app, me.id)) lib.fail("دخلات المشاهير بتتعمل مخصوص لكل مشهور — كلّم الإدارة 👑")
   const admin = lib.isAdmin(e.app, me.id)
   let out = {}
   e.app.runInTransaction((tx) => {

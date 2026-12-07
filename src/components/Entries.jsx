@@ -97,7 +97,9 @@ export function EntryShop({ wallet, admin, showToast, Coin }) {
   const [show, setShow] = useState(null)
   const e = entryInfo(pick)
   // ⭐ خانة دخلات المشاهير (فاضية لحد ما فيديوهاتها توصل)
-  const [sec, setSec] = useState('all')
+  const [sec, setSec0] = useState('all')
+  const list = ENTRIES.filter((x) => !!x.celeb === (sec === 'celeb'))
+  const setSec = (k) => { setSec0(k); const f = ENTRIES.find((x) => !!x.celeb === (k === 'celeb')); if (f) setPick(f.id) }
   async function buy() {
     if (!admin && (wallet?.coins ?? 0) < e.price) return showToast('رصيدك مش مكفي 🪙')
     if (!window.confirm(`تشتري دخلة «${e.name}» بـ ${fmtCoins(e.price)} كوين لمدة ${ar(e.days)} يوم؟`)) return
@@ -111,9 +113,9 @@ export function EntryShop({ wallet, admin, showToast, Coin }) {
         <button type="button" role="tab" aria-selected={sec === 'all'} className={sec === 'all' ? 'on' : ''} onClick={() => setSec('all')}>🎬 الدخلات</button>
         <button type="button" role="tab" aria-selected={sec === 'celeb'} className={sec === 'celeb' ? 'on' : ''} onClick={() => setSec('celeb')}>⭐ دخلات المشاهير</button>
       </div>
-      {sec === 'celeb' ? <p className="ent-soon">⭐ دخلات المشاهير جاية قريب ✨<br /><small>دخلات مميزة بأسعار خاصة</small></p> : <>
+      {!list.length ? <p className="ent-soon">⭐ دخلات المشاهير جاية قريب ✨<br /><small>دخلات مميزة بأسعار خاصة</small></p> : <>
       <div className="ent-grid">
-        {ENTRIES.map((x) => (
+        {list.map((x) => (
           <button key={x.id} type="button" className={`ent-item ${pick === x.id ? 'on' : ''}`} onClick={() => setPick(x.id)}>
             <img src={x.poster} alt="" />
             <b>{x.name}</b>
@@ -122,10 +124,15 @@ export function EntryShop({ wallet, admin, showToast, Coin }) {
           </button>
         ))}
       </div>
-      <button type="button" className="ent-try" onClick={() => setShow(pick)}>▶️ شوف الدخلة باسمك</button>
+      <button type="button" className="ent-try" onClick={() => setShow(pick)}>{e.celeb ? '▶️ شوف الدخلة' : '▶️ شوف الدخلة باسمك'}</button>
       <small className="store-note">{own[pick] ? `معاك — فاضل ${ar(daysLeft(own[pick]))} يوم` : `${ar(e.days)} يوم`}</small>
-      <button type="button" className="btn-primary" disabled={busy} onClick={buy}>{own[pick] ? `جدّدها ${ar(e.days)} يوم` : 'اشتريها'} — <Coin size="sm" /> {admin ? 'ببلاش' : fmtCoins(e.price)}</button>
-      <GiftBox kind="entry" item={e} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} />
+      {e.celeb && !admin ? (
+        <p className="ent-celeb-note">⭐ دخلة مخصوصة للمشهور ده (صورته واسمه جواها) — لو عايز دخلة مشاهير باسمك كلّم الإدارة 👑</p>
+      ) : <>
+        <button type="button" className="btn-primary" disabled={busy} onClick={buy}>{own[pick] ? `جدّدها ${ar(e.days)} يوم` : 'اشتريها'} — <Coin size="sm" /> {admin ? 'ببلاش' : fmtCoins(e.price)}</button>
+        {/* ⭐ الأدمن بيدي دخلة المشاهير لصاحبها برقمه */}
+        <GiftBox kind="entry" item={e} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} startOpen={!!e.celeb} />
+      </>}
       <small className="store-note">الدخلة بتشتغل قدام كل اللي في الغرفة لما تدخل (الغرف الصوتية وغرف الدردشة)، واسمك بيتكتب على اللوحة في آخرها. اللي بتشتريه بيروح الحقيبة 🎒 وتقدر توقفه أو تشغّله.</small>
       </>}
       {show && <EntryVideo id={show} uid={user.uid} name={profile?.name || 'اسمك'} avatar={profile?.avatar} onDone={() => setShow(null)} />}
