@@ -7,7 +7,7 @@ import { CoupleGiftPick } from './CoupleGifts.jsx'
 import { useAuth } from '../auth.jsx'
 import { useAvatar } from '../dm.js'
 import { colorIndex } from '../rooms.js'
-import { GIFT_COMBOS, giftOf, sendGift } from '../gifts.js'
+import { GIFT_COMBOS, giftOf, sendGift, giftNonce } from '../gifts.js'
 import { ar } from '../utils.js'
 import { pb } from '../pb/client.js'
 import { useStars } from '../stars.js'
@@ -16,7 +16,7 @@ import { useStars } from '../stars.js'
 const TABS = [
   ['pop', '☕ شعبية', ['tea', 'rose1', 'lantern', 'heart']],
   ['ph', '🏺 فرعونية', ['ankh', 'scarab', 'scale', 'falcon', 'cobra', 'chest']],
-  ['royal', '👑 ملكية', ['mummy', 'isis', 'anubis', 'mask', 'queen', 'chariot']],
+  ['royal', '👑 ملكية', ['army', 'mummy', 'isis', 'anubis', 'mask', 'queen', 'chariot']],
   ['star', '⭐ المشاهير', ['sopdet', 'hathor', 'trophy', 'nefertiti']],
 ]
 const COMBO_MS = 5000
@@ -133,7 +133,10 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
     let ok = 0
     for (const uid of list) {
       try {
-        const r = await sendGift(room, uid, gift, cnt, anon && isAnon, lucky && isLucky)
+        // لو النت فصل قبل الرد: نعيد مرة بنفس الـ nonce (السيرفر مش هيخصم مرتين)
+        const nonce = giftNonce()
+        const r = await sendGift(room, uid, gift, cnt, anon && isAnon, lucky && isLucky, nonce)
+          .catch((e) => (e?.status === 0 ? sendGift(room, uid, gift, cnt, anon && isAnon, lucky && isLucky, nonce) : Promise.reject(e)))
         ok++
         if (r?.lucky) showToast(r.lucky.win > 0 ? `🍀 الهدية المحظوظة رجّعتلك ×${ar(r.lucky.x)} = ${fmtCoins(r.lucky.win)} كوينز حظ` : '🍀 المرة دي مارجّعتش حاجة، جرب تاني')
       } catch (e) { showToast(e?.response?.message || 'الهدية ماتبعتتش، جرب تاني'); break }

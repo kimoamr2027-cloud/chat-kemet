@@ -28,7 +28,7 @@ import { useFollowStats, followParty } from '../follow.js'
 import { MemberCard } from '../components/VoiceMemberCard.jsx'
 import { useVoiceRoom, voiceAct, setVoiceBg, setVoiceCover, lockVoice, useSongs, uploadSong, deleteSong, musicAct, SONG_MAX_MB, seatOf, REACTS, THROWS_DAY } from '../voice.js'
 import { useVoiceSession } from '../voiceSession.jsx'
-import { GIFTS_ON, sendGift, useGiftFeed, useGiftQueue, useMummy, MUMMY } from '../gifts.js'
+import { GIFTS_ON, sendGift, useGiftFeed, useGiftQueue, useCurse, CURSE, CURSE_GIFTS } from '../gifts.js'
 import GiftFX from '../components/GiftFX.jsx'
 import MicFix, { micErrKind, micPerm, IOS_OTHER, safariHref } from '../components/MicFix.jsx'
 import { VipEntry } from '../components/Vip.jsx'
@@ -62,43 +62,49 @@ function MicIcon({ off }) {
   )
 }
 
-// 🧟 لفايف الكتان: بتطير من نص الشاشة لكل كرسي مشغول (بنقيس أماكن الكراسي ساعتها، من غير عدد ثابت) وتلف عليه
-const MUMMY_FACE = `${import.meta.env.BASE_URL}gifts/mummy-face.webp`
-const MUMMY_RIB = `${import.meta.env.BASE_URL}gifts/mummy-ribbon.webp`
-const MUMMY_WRAP = `${import.meta.env.BASE_URL}gifts/mummy-wrap.webp`
-function MummyRibbons() {
+// 🧟 لعنات الكراسي: المؤثر بيطير من نص الشاشة لكل كرسي مشغول (بنقيس أماكن الكراسي ساعتها، من غير عدد ثابت)
+// mummy: لفايف كتان بتلف على الكرسي · army: طاقة بنفسجي/دهبي من جيش أنوبيس
+// صورة واحدة لكل نوع، فالمتصفح بيفكها مرة واحدة مهما كان عدد الكراسي
+const G = `${import.meta.env.BASE_URL}gifts/`
+const CURSE_FACE = { mummy: `${G}mummy-face.webp`, army: `${G}army-face.webp` }
+const CURSE_FLY = {
+  mummy: [['mum-rib', `${G}mummy-ribbon.webp`], ['mum-wrap', `${G}mummy-wrap.webp`]],
+  army: [['army-bolt', `${G}army-energy.webp`], ['army-burst', '']],
+}
+function CurseFly({ gift }) {
   const [spots, setSpots] = useState([])
   useEffect(() => {
     const W = window.innerWidth; const H = window.innerHeight
     setSpots([...document.querySelectorAll('.vs[data-occ] .vs-av')].map((el) => {
       const r = el.getBoundingClientRect()
       const x = r.left + r.width / 2; const y = r.top + r.height / 2
-      return { x, y, s: Math.max(56, r.width * 1.7), dx: W / 2 - x, dy: H * 0.42 - y }
+      return { x, y, s: Math.max(56, r.width * 1.7), dx: W / 2 - x, dy: H * 0.42 - y, a: Math.atan2(y - H * 0.42, x - W / 2) * 180 / Math.PI + 90 }
     }).filter((p) => p.y > 0 && p.y < H))
   }, [])
+  const parts = CURSE_FLY[gift] || CURSE_FLY.mummy
   return (
-    <div className="mum-fx" aria-hidden="true" style={{ '--mum-ms': `${MUMMY.ribbons}ms` }}>
+    <div className={`mum-fx curse-${gift}`} aria-hidden="true" style={{ '--mum-ms': `${CURSE.fly}ms` }}>
       {spots.map((p, i) => (
-        <span key={i} className="mum-spot" style={{ left: p.x, top: p.y, width: p.s, height: p.s, '--dx': `${p.dx}px`, '--dy': `${p.dy}px`, '--d': `${i * 60}ms` }}>
-          <img className="mum-rib" src={MUMMY_RIB} alt="" />
-          <img className="mum-wrap" src={MUMMY_WRAP} alt="" />
+        <span key={i} className="mum-spot" style={{ left: p.x, top: p.y, width: p.s, height: p.s, '--dx': `${p.dx}px`, '--dy': `${p.dy}px`, '--a': `${p.a}deg`, '--d': `${i * 60}ms` }}>
+          {parts.map(([c, src]) => (src ? <img key={c} className={c} src={src} alt="" /> : <i key={c} className={c} />))}
         </span>
       ))}
     </div>
   )
 }
 
-function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, team, got, mod, dense, love, emo, wave, mummy }) {
+function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, team, got, mod, dense, love, emo, wave, curse }) {
   const talking = s && speaking && !muted
   const wtop = useWeekTop()
   return (
-    <button type="button" data-occ={s ? '1' : undefined} className={`vs ${s && mummy ? 'vs-mum' : ''} ${big ? 'vs-big' : ''} ${side === 'center' ? 'vs-royal' : ''} ${talking ? 'vs-talk' : ''} ${team ? `vs-team-${team}` : ''} ${s && wave ? `vs-w vs-w-${wave}` : ''}`} onClick={onTap}>
+    <button type="button" data-occ={s ? '1' : undefined} className={`vs ${s && curse ? `vs-mum vs-curse-${curse}` : ''} ${big ? 'vs-big' : ''} ${side === 'center' ? 'vs-royal' : ''} ${talking ? 'vs-talk' : ''} ${team ? `vs-team-${team}` : ''} ${s && wave ? `vs-w vs-w-${wave}` : ''}`} onClick={onTap}>
       <span className="vs-av">
         {talking && <><i className="vs-wave" /><i className="vs-wave vs-wave2" /></>}
         {s ? <Face uid={s.uid} name={s.name} size={big ? 84 : side === 'center' ? 58 : dense === undefined ? 54 : dense ? 42 : 48} />
           : <span className="vs-empty">{locked ? '🔒' : side === 'center' ? '👑' : '+'}</span>}
         {/* 🧟 لعنة المومياء: الصورة بتتغطّى بالمومياء المتحركة وبترجع لوحدها (الكرسي الفاضي والمايك مالهمش دعوة) */}
-        {s && mummy && <img className="vs-mummy" src={MUMMY_FACE} alt="" aria-hidden="true" />}
+        {s && curse && <img className="vs-mummy" src={CURSE_FACE[curse]} alt="" aria-hidden="true" />}
+        {s && curse === 'army' && <i className="vs-army-halo" aria-hidden="true" />}
         {s && muted && <i className="vs-mic vs-off">🔇</i>}
         {s && !muted && speaking && <i className="vs-mic vs-on">🔊</i>}
         {hand && <i className="vs-hand">✋</i>}
@@ -221,10 +227,10 @@ function VoiceRoomInner() {
   const gq = useGiftQueue()
   const wish = useWish(id)
   useWishDone(wish.w, showToast)
-  const mum = useMummy(id)
-  const mummyOn = mum.phase === 'mummy'
+  const curse = useCurse(id)
+  const curseOn = curse.phase === 'face' ? curse.gift : ''
   useGiftFeed(id, (r) => {
-    if (r.gift === 'mummy') mum.trigger()
+    if (CURSE_GIFTS.includes(r.gift)) curse.trigger(r.gift)
     gq.push(r); wish.tick(); setTimeout(loadTop, 800)
     const c = r.from && coupleOf(perksAll, r.from)
     if (c && c.partner === r.to) { const at = Date.now(); setLove({ a: r.from, b: r.to, at }); setTimeout(() => setLove((x) => (x?.at === at ? null : x)), 4000) }
@@ -509,7 +515,7 @@ function VoiceRoomInner() {
           <div className={`v-grid ${ring.length > 15 ? 'v-grid-dense' : ''}`}>
             {ring.map((s, i) => (
               <div key={i} className="v-pos">
-                <Seat mummy={mummyOn} s={s} dense={ring.length > 15} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} emo={s && emoOf(s.uid)} wave={s && itemOn(perksAll, s.uid, 'wave')} side="ring" got={s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} love={s && loveOf(s.uid)} onTap={() => tapSeat('ring', i)} />
+                <Seat curse={curseOn} s={s} dense={ring.length > 15} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} emo={s && emoOf(s.uid)} wave={s && itemOn(perksAll, s.uid, 'wave')} side="ring" got={s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} love={s && loveOf(s.uid)} onTap={() => tapSeat('ring', i)} />
               </div>
             ))}
           </div>
@@ -522,14 +528,14 @@ function VoiceRoomInner() {
             <span className="v-ankh">☥</span>
             <div className="v-throne">
               {[1, 0, 2].map((i) => (
-                <Seat mummy={mummyOn} key={i} s={center[i]} mark={center[i] && pkMark(pk.last, center[i].uid)} hits={center[i] && lk.hits[center[i].uid]} emo={center[i] && emoOf(center[i].uid)} wave={center[i] && itemOn(perksAll, center[i].uid, 'wave')} side="center" big={i === 0} speaking={center[i] && speaking(center[i].uid)}
+                <Seat curse={curseOn} key={i} s={center[i]} mark={center[i] && pkMark(pk.last, center[i].uid)} hits={center[i] && lk.hits[center[i].uid]} emo={center[i] && emoOf(center[i].uid)} wave={center[i] && itemOn(perksAll, center[i].uid, 'wave')} side="center" big={i === 0} speaking={center[i] && speaking(center[i].uid)}
                   got={center[i] && wish.w?.received?.[center[i].uid]} muted={center[i] && v?.muted?.[center[i].uid]} love={center[i] && loveOf(center[i].uid)} onTap={() => v && tapSeat('center', i)} />
               ))}
             </div>
           </div>
           {ring.map((s, i) => (
             <div key={i} className="v-pos" style={RING_POS[i]}>
-              <Seat mummy={mummyOn} s={s} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} emo={s && emoOf(s.uid)} wave={s && itemOn(perksAll, s.uid, 'wave')} side="ring" got={s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} love={s && loveOf(s.uid)} onTap={() => tapSeat('ring', i)} />
+              <Seat curse={curseOn} s={s} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} emo={s && emoOf(s.uid)} wave={s && itemOn(perksAll, s.uid, 'wave')} side="ring" got={s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} love={s && loveOf(s.uid)} onTap={() => tapSeat('ring', i)} />
             </div>
           ))}
         </div>
@@ -802,7 +808,7 @@ function VoiceRoomInner() {
           groups lucky={!play} anon couple onClose={() => setSheet(null)} showToast={showToast} />
       )}
       <GiftFX cur={gq.cur} onStart={gq.started} />
-      {mum.phase === 'ribbons' && <MummyRibbons key={mum.at} />}
+      {curse.phase === 'fly' && <CurseFly key={curse.at} gift={curse.gift} />}
       {micFix && micFix !== 'tap' && <MicFix kind={micFix} onRetry={micRetry} onClose={() => setMicFix(null)} />}
       <RoomCoupleGifts room={id} me={me} />
       <VipEntry people={roomPeople} Face={Face} />

@@ -248,8 +248,8 @@ cronAdd("kemetVoiceSweep", "* * * * *", () => {
 routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const g = require(`${__hooks}/gamelib.js`)
-  const PRICES = { tea: 10, rose1: 20, lantern: 30, heart: 50, ankh: 80, scarab: 100, scale: 150, falcon: 200, cobra: 300, chest: 400, isis: 500, anubis: 700, mask: 900, queen: 1200, chariot: 2000, mummy: 2500 }
-  const NAMES = { tea: "شاي بالنعناع", rose1: "وردة", lantern: "فانوس", heart: "قلب الورد", ankh: "مفتاح الحياة", scarab: "جعران الشمس", scale: "ميزان ماعت", falcon: "صقر حورس", cobra: "كوبرا التاج", chest: "كنز الفرعون", isis: "إيزيس", anubis: "أنوبيس", mask: "قناع الفرعون", queen: "عرش الملكة", chariot: "عربة الفرعون", mummy: "لعنة المومياء" }
+  const PRICES = { tea: 10, rose1: 20, lantern: 30, heart: 50, ankh: 80, scarab: 100, scale: 150, falcon: 200, cobra: 300, chest: 400, isis: 500, anubis: 700, mask: 900, queen: 1200, chariot: 2000, mummy: 2500, army: 3000 }
+  const NAMES = { tea: "شاي بالنعناع", rose1: "وردة", lantern: "فانوس", heart: "قلب الورد", ankh: "مفتاح الحياة", scarab: "جعران الشمس", scale: "ميزان ماعت", falcon: "صقر حورس", cobra: "كوبرا التاج", chest: "كنز الفرعون", isis: "إيزيس", anubis: "أنوبيس", mask: "قناع الفرعون", queen: "عرش الملكة", chariot: "عربة الفرعون", mummy: "لعنة المومياء", army: "جيش أنوبيس" }
   // ⭐ هدايا المشاهير
   const CL = require(`${__hooks}/celeblib.js`)
   Object.assign(PRICES, CL.GIFTS); Object.assign(NAMES, CL.NAMES)
@@ -295,33 +295,45 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   }
   if (self && kind !== "voice") lib.fail("اختار حد تبعتله")
   const admin = lib.isAdmin(e.app, me.id)
+  // 🔁 نفس الطلب اتبعت تاني (نت بطيء/دوسة مزدوجة): بنرجّع نفس النتيجة من غير خصم تاني
+  const nonce = /^[A-Za-z0-9-]{8,64}$/.test(String(b.nonce || "")) ? String(b.nonce) : ""
+  const dupOf = () => { try { return e.app.findFirstRecordByFilter("gifts", "by = {:u} && nonce = {:n}", { u: me.id, n: nonce }) } catch (_) { return null } }
+  if (nonce) { const d = dupOf(); if (d) return e.json(200, { ok: true, id: d.id, dup: true, wish: null, lucky: null }) }
   let id = ""
   // 🍀 الهدية المحظوظة (في الغرفة الصوتية بس): بترجعلك مضاعف عشوائي من تمنها كوينز حظ
   const LK = require(`${__hooks}/lucklib.js`)
   const luckyOn = !!b.lucky && kind === "voice" && !admin
   if (luckyOn && LK.lgiftToday(e.app, me.id) >= LK.LGIFT_DAY) lib.fail("خلّصت الهدايا المحظوظة النهارده 🍀 ابعتها عادي")
   let lx = 0, lwin = 0, lk = 0
-  e.app.runInTransaction((tx) => {
-    // الأدمن رصيده مفتوح
-    if (!admin) {
-      // كوينز الحظ بتتصرف الأول، واللي استلم بياخد ٢٠٪ من الجزء المدفوع بكوينز عادية بس
-      const paid = LK.spend(tx, me.id, price, "gift-sent", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " لـ " + toName)
-      lk = paid.lucky
-      const back = Math.floor(paid.coins * (star ? CL.SHARE : 0.2))
-      if (back > 0 && !self) g.addCoins(tx, to, back, "gift-got", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " من " + fromName)
-    }
-    if (luckyOn) {
-      lx = LK.lgiftRoll()
-      lwin = Math.floor(price * lx)
-      if (lwin > 0) LK.win(tx, me.id, lwin)
-      require(`${__hooks}/minilib.js`).log(tx, me.id, me.getString("name"), room, "lgift", 0, lwin, { gift, n: count, x: lx })
-    }
-    const r = new Record(tx.findCollectionByNameOrId("gifts"))
-    r.set("room", room); r.set("gift", gift); r.set("price", price); r.set("n", count); r.set("kind", kind); r.set("lk", lk)
-    r.set("from", anon ? "" : me.id); r.set("fromName", fromName); r.set("by", me.id); r.set("to", to); r.set("toName", toName)
-    tx.save(r)
-    id = r.id
-  })
+  try {
+    e.app.runInTransaction((tx) => {
+      // الأدمن رصيده مفتوح
+      if (!admin) {
+        // كوينز الحظ بتتصرف الأول، واللي استلم بياخد ٢٠٪ من الجزء المدفوع بكوينز عادية بس
+        const paid = LK.spend(tx, me.id, price, "gift-sent", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " لـ " + toName)
+        lk = paid.lucky
+        const back = Math.floor(paid.coins * (star ? CL.SHARE : 0.2))
+        if (back > 0 && !self) g.addCoins(tx, to, back, "gift-got", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " من " + fromName)
+      }
+      if (luckyOn) {
+        lx = LK.lgiftRoll()
+        lwin = Math.floor(price * lx)
+        if (lwin > 0) LK.win(tx, me.id, lwin)
+        require(`${__hooks}/minilib.js`).log(tx, me.id, me.getString("name"), room, "lgift", 0, lwin, { gift, n: count, x: lx })
+      }
+      const r = new Record(tx.findCollectionByNameOrId("gifts"))
+      r.set("room", room); r.set("gift", gift); r.set("price", price); r.set("n", count); r.set("kind", kind); r.set("lk", lk)
+      r.set("from", anon ? "" : me.id); r.set("fromName", fromName); r.set("by", me.id); r.set("to", to); r.set("toName", toName)
+      if (nonce) r.set("nonce", nonce)
+      tx.save(r)
+      id = r.id
+    })
+  } catch (err) {
+    // طلبين بنفس الـ nonce في نفس اللحظة: التاني بيقع على الـ index الفريد والخصم بيترجع كله (transaction)
+    const d = nonce && dupOf()
+    if (d) return e.json(200, { ok: true, id: d.id, dup: true, wish: null, lucky: null })
+    throw err
+  }
   // ⚔️ لو فيه تحدي شغال (في الغرفة الصوتية أو بين لايفين) واللي استلم الهدية واحد من الاتنين: النقط بقيمة الهدية
   try {
     const K = require(`${__hooks}/pklib.js`)
