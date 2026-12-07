@@ -4221,3 +4221,16 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 @keyframes gx-stars { from { opacity: .35; } to { opacity: 1; } }
 .gx-celeb .gx-emoji { filter: drop-shadow(0 0 24px rgba(255, 215, 90, .95)) drop-shadow(0 6px 10px rgba(0, 0, 0, .6)); }
 .gx-celeb .gx-name { color: #FFE58A; text-shadow: 0 2px 0 #6E440C, 0 0 14px rgba(255, 200, 80, .8); }
+/* 🧟 لعنة المومياء */
+.vs-mummy { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px #C9A227, 0 0 14px rgba(60, 255, 120, .55); animation: mum-in .6s ease-out both; pointer-events: none; }
+@keyframes mum-in { from { opacity: 0; transform: scale(.6) rotate(-20deg); filter: brightness(2.5); } to { opacity: 1; transform: none; filter: none; } }
+.vs-mum .vs-mic, .vs-mum .vs-hand, .vs-mum .vs-emo { z-index: 3; }
+.vs-mum .vs-nm::after { content: ' 🧟'; }
+.mum-fx { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.mum-spot { position: absolute; transform: translate(-50%, -50%); }
+.mum-spot img { position: absolute; inset: 0; width: 100%; height: 100%; will-change: transform, opacity; }
+.mum-rib { animation: mum-fly 1.1s cubic-bezier(.3, .7, .3, 1) var(--d) both; }
+@keyframes mum-fly { 0% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.4) rotate(-120deg); } 15% { opacity: 1; } 85% { opacity: 1; transform: translate(0, 0) scale(1.1) rotate(0deg); } 100% { opacity: 0; transform: scale(1.2); } }
+.mum-wrap { opacity: 0; animation: mum-wrap calc(var(--mum-ms) - 900ms) ease-out calc(900ms + var(--d)) both; }
+@keyframes mum-wrap { 0% { opacity: 0; transform: scale(.5); } 25% { opacity: 1; transform: scale(1.15); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.8); } }
+@media (prefers-reduced-motion: reduce) { .mum-rib { animation: none; opacity: 0; } }

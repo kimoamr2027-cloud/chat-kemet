@@ -23,8 +23,11 @@ export const GIFTS = [
   V('anubis', 'أنوبيس', 700),
   V('mask', 'قناع الفرعون', 900),
   V('queen', 'عرش الملكة', 1200),
-  { id: 'chariot', img: `${BASE}gifts/chariot.webp`, e: '🏇', name: 'عربة الفرعون', price: 2000, big: true, fx: 'video', ms: 6200, tag: 'جديد',
+  { id: 'chariot', img: `${BASE}gifts/chariot.webp`, e: '🏇', name: 'عربة الفرعون', price: 2000, big: true, fx: 'video', ms: 6200,
     video: `${BASE}gifts/chariot.mp4` },
+  // 🧟 لعنة المومياء: فيديو ١٠ ثواني، بعدها لفايف الكتان بتطير لكل الكراسي المشغولة، والكل يبقى مومياء ٣٠ ثانية
+  { id: 'mummy', e: '🧟', name: 'لعنة المومياء', price: 2500, big: true, fx: 'video', tall: true, ms: 10000, curse: true, tag: 'جديد',
+    img: `${BASE}gifts/mummy.webp`, video: `${BASE}gifts/mummy.mp4` },
   // ⭐ هدايا المشاهير: بتتبعت للمشاهير بس، والمشهور بياخد ٤٠٪ من تمنها
   { id: 'sopdet', e: '🌟', name: 'نجمة سوبدت', price: 300, big: true, star: true, fx: 'video', tall: true, ms: 6200, img: `${BASE}gifts/sopdet.webp`, video: `${BASE}gifts/sopdet.mp4` },
   { id: 'hathor', e: '🎤', name: 'ميكروفون حتحور', price: 700, big: true, star: true, fx: 'video', tall: true, ms: 6200, img: `${BASE}gifts/hathor.webp`, video: `${BASE}gifts/hathor.mp4` },
@@ -78,10 +81,42 @@ export function useGiftQueue() {
       return
     }
     const item = { ...r, key, combo: r.n || 1, bump: Date.now() }
-    if (!c) return show(item)
+    // 🧟 اللعنة بتشتغل على طول (علشان الفيديو يبقى متزامن مع الكراسي عند الكل)
+    if (!c || giftOf(r.gift)?.curse) return show(item)
     const last = q.current[q.current.length - 1]
     if (last && last.key === key) last.combo += r.n || 1
     else q.current.push(item)
   }
   return { cur, push, started }
+}
+
+// 🧟 لعنة المومياء على الكراسي: التوقيت من لحظة وصول الهدية (نفس اللحظة عند كل اللي في الغرفة)
+// video: الفيديو الرئيسي · ribbons: لفايف الكتان بتطير للكراسي المشغولة · mummy: صور الأعضاء مومياء متحركة، وبعدها ترجع لوحدها
+export const MUMMY = { video: 10000, ribbons: 2600, face: 30000 }
+const MUMMY_ALL = MUMMY.video + MUMMY.ribbons + MUMMY.face
+export function mummyPhase(at, now) {
+  const t = now - at
+  if (!at || t < 0 || t >= MUMMY_ALL) return null
+  return t < MUMMY.video ? 'video' : t < MUMMY.video + MUMMY.ribbons ? 'ribbons' : 'mummy'
+}
+export function useMummy(room) {
+  const [at, setAt] = useState(0)
+  const [now, setNow] = useState(() => Date.now())
+  // اللي دخل الغرفة واللعنة شغالة: يلحق الباقي منها
+  useEffect(() => {
+    if (!room) return
+    const since = new Date(Date.now() - MUMMY_ALL).toISOString().replace('T', ' ')
+    pb.collection('gifts').getList(1, 1, { filter: `room='${room.replace(/'/g, '')}' && gift='mummy' && created>='${since}'`, sort: '-created', requestKey: null })
+      .then((r) => { const x = r.items[0]; if (x) setAt((a) => Math.max(a, Math.min(Date.now(), Date.parse(String(x.created).replace(' ', 'T'))))) })
+      .catch(() => {})
+  }, [room])
+  useEffect(() => {
+    if (!at) return
+    const tick = () => setNow(Date.now())
+    tick()
+    const h = setInterval(tick, 250)
+    const off = setTimeout(() => { clearInterval(h); tick() }, Math.max(0, at + MUMMY_ALL - Date.now() + 50))
+    return () => { clearInterval(h); clearTimeout(off) }
+  }, [at])
+  return { at, phase: mummyPhase(at, now), trigger: () => setAt(Date.now()) }
 }
