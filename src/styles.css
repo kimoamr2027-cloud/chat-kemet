@@ -4240,3 +4240,10 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .micfix-steps { margin: 0 0 14px; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; line-height: 1.6; font-weight: 700; }
 .micfix-act { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .v-micgo { position: relative; z-index: 5; }
+/* 🧭 افتح في Safari (الآيفون: كروم وغيره من غير صوت) */
+.v-error-col { flex-direction: column; align-items: stretch; }
+.v-error-act { display: flex; gap: 8px; }
+.v-error-act .v-btn-gold { flex: 1; text-align: center; text-decoration: none; padding: 9px 12px; font-size: 14px; }
+.v-btn-line { background: transparent; color: inherit; border: 1px solid rgba(255, 255, 255, .45); border-radius: 12px; padding: 6px 12px; font-weight: 800; font-family: inherit; }
+.safari-btns { display: flex; gap: 8px; margin: 0 0 12px; }
+.safari-btns > * { flex: 1; justify-content: center; text-align: center; text-decoration: none; }
