@@ -4234,3 +4234,9 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .mum-wrap { opacity: 0; animation: mum-wrap calc(var(--mum-ms) - 900ms) ease-out calc(900ms + var(--d)) both; }
 @keyframes mum-wrap { 0% { opacity: 0; transform: scale(.5); } 25% { opacity: 1; transform: scale(1.15); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.8); } }
 @media (prefers-reduced-motion: reduce) { .mum-rib { animation: none; opacity: 0; } }
+/* 🎙 المايك مش شغال: خطوات حسب المتصفح */
+.micfix h3 { margin: 0 0 8px; text-align: center; }
+.micfix-why { margin: 0 0 8px; font-size: 14px; color: var(--sub); line-height: 1.6; }
+.micfix-steps { margin: 0 0 14px; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; line-height: 1.6; font-weight: 700; }
+.micfix-act { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.v-micgo { position: relative; z-index: 5; }

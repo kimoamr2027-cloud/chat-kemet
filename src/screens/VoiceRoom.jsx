@@ -30,6 +30,7 @@ import { useVoiceRoom, voiceAct, setVoiceBg, setVoiceCover, lockVoice, useSongs,
 import { useVoiceSession } from '../voiceSession.jsx'
 import { GIFTS_ON, sendGift, useGiftFeed, useGiftQueue, useMummy, MUMMY } from '../gifts.js'
 import GiftFX from '../components/GiftFX.jsx'
+import MicFix, { micErrKind, micPerm } from '../components/MicFix.jsx'
 import { VipEntry } from '../components/Vip.jsx'
 import { useWish, useWishDone, SeatGot } from '../components/Wish.jsx'
 import { closeParty, renameParty } from '../party.js'
@@ -262,8 +263,23 @@ function VoiceRoomInner() {
     const key = `${id}:${seatAt}`
     if (AUTO_MIC_DONE.has(key) || iMuted || !st.canPublish || st.mic) return
     AUTO_MIC_DONE.add(key)
-    lk.setMic(true).catch((e) => { logDiag('voice.automic', e); showToast('المايك مش شغال. دوس 🎙 أو اسمح للشات يستخدم المايك من إعدادات الموبايل') })
+    // كروم ساعات مابيطلعش رسالة الإذن غير بلمسة من العضو: لو فشلت نطلّعله زرار كبير يفتح بيه المايك
+    lk.setMic(true).catch((e) => micFailed(e, 'voice.automic', true))
   }, [seatAt, st.canPublish, iMuted]) // eslint-disable-line react-hooks/exhaustive-deps
+  // 🎙 المايك ماشتغلش: نعرف ليه، ونسجّل السبب (علشان نعرف لو فيه مشكلة في متصفح معيّن)
+  const [micFix, setMicFix] = useState(null) // null | 'tap' | 'denied' | 'nomic' | 'busy' | 'other'
+  async function micFailed(e, where, auto) {
+    const kind = micErrKind(e)
+    const perm = await micPerm()
+    logDiag(where, e, { name: e?.name || '', kind, perm })
+    // لسه ماترفضش نهائي (العضو قفل الرسالة أو المتصفح مستني لمسة): زرار «افتح المايك»
+    if (kind === 'denied' && perm !== 'denied' && auto) return setMicFix('tap')
+    setMicFix(kind)
+  }
+  async function micRetry() {
+    setMicFix(null)
+    try { await lk.setMic(true); showToast('🎙 المايك اشتغل') } catch (e) { micFailed(e, 'voice.micretry', false) }
+  }
 
   const requests = useMemo(() => Object.entries(v?.hands || {}).map(([uid, h]) => ({ uid, ...h })).sort((a, b) => a.at - b.at), [v])
   const seenReq = useRef(null)
@@ -337,7 +353,7 @@ function VoiceRoomInner() {
     if (!mySeat) return showToast('اقعد على كرسي الأول علشان تتكلم 🎤')
     if (iMuted) return showToast('المشرف كاتم صوتك 🔇')
     if (!st.canPublish) { lk.reconnect(); return showToast('لحظة... بنجهّز المايك') }
-    try { await lk.setMic(!st.mic) } catch (e) { logDiag('voice.mic', e); showToast('المايك مش شغال. اسمح للشات يستخدم المايك من إعدادات الموبايل') }
+    try { await lk.setMic(!st.mic); setMicFix(null) } catch (e) { micFailed(e, 'voice.mic', false) }
   }
   // اقعد على أول كرسي فاضي في الدايرة
   function sitAnywhere() {
@@ -479,6 +495,7 @@ function VoiceRoomInner() {
       {st.status === 'on' && !st.canPlay && (
         <button type="button" className="v-unlock" onClick={lk.startAudio}>🎧 دوس هنا علشان تسمع الصوت</button>
       )}
+      {micFix === 'tap' && mySeat && !st.mic && <button type="button" className="v-unlock v-micgo" onClick={micRetry}>🎙 دوس هنا علشان تفتح المايك وتتكلم</button>}
 
       {/* الكراسي صفوف: فوق مجلس العرش (للمشرفين)، وتحته كراسي الأعضاء */}
       {v?.owner ? (
@@ -781,6 +798,7 @@ function VoiceRoomInner() {
       )}
       <GiftFX cur={gq.cur} onStart={gq.started} />
       {mum.phase === 'ribbons' && <MummyRibbons key={mum.at} />}
+      {micFix && micFix !== 'tap' && <MicFix kind={micFix} onRetry={micRetry} onClose={() => setMicFix(null)} />}
       <RoomCoupleGifts room={id} me={me} />
       <VipEntry people={roomPeople} Face={Face} />
       {toast}
