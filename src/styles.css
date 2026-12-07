@@ -4265,3 +4265,4 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .ent-secs button.on { background: linear-gradient(135deg, #F7DC8C, #C9A227); color: #3B2A10; border-color: transparent; }
 .ent-soon { text-align: center; padding: 40px 16px; font-weight: 800; opacity: .8; line-height: 1.9; }
 .ent-soon small { font-weight: 600; opacity: .8; }
+.ent-celeb-note { text-align: center; font-weight: 800; padding: 12px; border-radius: 14px; background: rgba(201, 162, 39, .14); border: 1px solid rgba(201, 162, 39, .5); line-height: 1.8; }

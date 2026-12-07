@@ -17,6 +17,7 @@ routerAdd("POST", "/api/kemet/item/buy", (e) => {
   const id = String(b.id || "")
   const offer = P.itemOffer(e.app, kind, id) // السعر من السيرفر بس
   if (!offer || !(offer.price > 0)) lib.fail("الحاجة دي مش متاحة دلوقتي")
+  if (offer.celeb && !lib.isAdmin(e.app, me.id)) lib.fail("دخلات المشاهير بتتعمل مخصوص لكل مشهور — كلّم الإدارة 👑")
   // 🎁 هدية: لعضو تاني (برقمه)
   let to = me
   const toRaw = String(b.to == null ? "" : b.to).trim()

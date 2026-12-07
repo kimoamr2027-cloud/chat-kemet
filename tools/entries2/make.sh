@@ -11,3 +11,7 @@ ffmpeg -v error -y -i $S/pharaoh-wings.mp4 -vf "crop=480:854:0:5" -c:v libx264 -
 ffmpeg -v error -y -ss 2.6 -i $S/anubis-gate.mp4 -frames:v 1 -vf "scale=360:640" -q:v 4 $O/anubis-gate.jpg
 ffmpeg -v error -y -ss 3.3 -i $S/pharaoh-wings.mp4 -frames:v 1 -vf "crop=480:854:0:5,scale=360:640" -q:v 4 $O/pharaoh-wings.jpg
 ls -la $O/anubis-gate.* $O/pharaoh-wings.*
+# ⭐ دخلة مشاهير: «الساحر» (فيها الصورة والاسم جاهزين) — بنشيل علامة CapCut من فوق على اليمين
+ffmpeg -v error -y -i $S/sahir.mov -vf "delogo=x=328:y=22:w=132:h=36" -c:v libx264 -crf 25 -preset slow -pix_fmt yuv420p -r 30 -c:a aac -b:a 96k -movflags +faststart $O/sahir.mp4
+ffmpeg -v error -y -ss 6 -i $S/sahir.mov -frames:v 1 -vf "delogo=x=328:y=22:w=132:h=36,scale=360:640" -q:v 4 $O/sahir.jpg
+ls -la $O/sahir.*

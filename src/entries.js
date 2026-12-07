@@ -64,5 +64,10 @@ export const ENTRIES = [
     face: { path: [[5000, 49.95, 58.8, 40.5], [8000, 49.95, 58.8, 40.5]] },
     plate: { ink: 'dark', path: [[5500, 50.0, 80.75, 50], [8000, 50.0, 80.75, 50]] },
   },
+  // ⭐ دخلات المشاهير: الصورة والاسم جوه الفيديو نفسه، والأدمن بيديها للمشهور برقمه
+  {
+    id: 'sahir', name: 'الساحر', price: 100000, days: 30, celeb: true,
+    video: `${B}entries/sahir.mp4`, poster: `${B}entries/sahir.jpg`, ms: 15500,
+  },
 ]
 export const entryInfo = (id) => ENTRIES.find((x) => x.id === id) || null
