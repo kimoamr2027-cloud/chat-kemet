@@ -17,7 +17,7 @@ const TABS = [
   ['pop', '☕ شعبية', ['tea', 'rose1', 'lantern', 'heart']],
   ['ph', '🏺 فرعونية', ['ankh', 'scarab', 'scale', 'falcon', 'cobra', 'chest']],
   ['royal', '👑 ملكية', ['army', 'mummy', 'isis', 'anubis', 'mask', 'queen', 'chariot']],
-  ['star', '💎 VIP', ['sopdet', 'hathor', 'trophy', 'nefertiti', 'glion', 'horse', 'diamond', 'heli', 'yacht']],
+  ['star', '💎 VIP', ['sopdet', 'hathor', 'trophy', 'nefertiti', 'glion', 'horse', 'diamond', 'tiger', 'heli', 'yacht', 'jet']],
   // ⭐ المشاهير: فاضية لحد ما نجهّز هداياها
   ['celeb', '⭐ المشاهير', []],
 ]

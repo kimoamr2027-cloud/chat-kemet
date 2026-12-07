@@ -41,6 +41,8 @@ export const GIFTS = [
   { id: 'diamond', e: '💎', name: 'كوكب الألماس', price: 10000, big: true, vip: true, fx: 'video', tall: true, ms: 6200, tag: 'جديد', img: `${BASE}gifts/diamond.webp`, video: `${BASE}gifts/diamond.mp4` },
   { id: 'heli', e: '🚁', name: 'الهليكوبتر', price: 15000, big: true, vip: true, fx: 'video', tall: true, ms: 6200, tag: 'جديد', img: `${BASE}gifts/heli.webp`, video: `${BASE}gifts/heli.mp4` },
   { id: 'yacht', e: '🛥️', name: 'اليخت الملكي', price: 20000, big: true, vip: true, fx: 'video', tall: true, ms: 6200, tag: 'جديد', img: `${BASE}gifts/yacht.webp`, video: `${BASE}gifts/yacht.mp4` },
+  { id: 'tiger', e: '🐅', name: 'النمر الأبيض', price: 12000, big: true, vip: true, fx: 'video', tall: true, ms: 6200, tag: 'جديد', img: `${BASE}gifts/tiger.webp`, video: `${BASE}gifts/tiger.mp4` },
+  { id: 'jet', e: '✈️', name: 'الطيارة الخاصة', price: 25000, big: true, vip: true, fx: 'video', tall: true, ms: 6200, tag: 'جديد', img: `${BASE}gifts/jet.webp`, video: `${BASE}gifts/jet.mp4` },
 ]
 export const giftOf = (id) => GIFTS.find((g) => g.id === id)
 const giftMs = (id) => { const g = giftOf(id); return g?.ms || (g?.big ? 4600 : 3000) }
