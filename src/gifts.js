@@ -26,7 +26,10 @@ export const GIFTS = [
   { id: 'chariot', img: `${BASE}gifts/chariot.webp`, e: '🏇', name: 'عربة الفرعون', price: 2000, big: true, fx: 'video', ms: 6200,
     video: `${BASE}gifts/chariot.mp4` },
   // 🧟 لعنة المومياء: فيديو ١٠ ثواني، بعدها لفايف الكتان بتطير لكل الكراسي المشغولة، والكل يبقى مومياء ٣٠ ثانية
-  { id: 'mummy', e: '🧟', name: 'لعنة المومياء', price: 2500, big: true, fx: 'video', tall: true, ms: 10000, curse: true, tag: 'جديد',
+  // 🐺 جيش أنوبيس: فيديو ١٠ ثواني بالصوت، بعدها طاقة بنفسجي/دهبي بتطير لكل الكراسي المشغولة، والكل يبقى حارس أنوبيس ٣٠ ثانية
+  { id: 'army', e: '🐺', name: 'جيش أنوبيس', price: 3000, big: true, fx: 'video', tall: true, ms: 10000, curse: true, tag: 'جديد',
+    img: `${BASE}gifts/army.webp`, video: `${BASE}gifts/army.mp4` },
+  { id: 'mummy', e: '🧟', name: 'لعنة المومياء', price: 2500, big: true, fx: 'video', tall: true, ms: 10000, curse: true,
     img: `${BASE}gifts/mummy.webp`, video: `${BASE}gifts/mummy.mp4` },
   // ⭐ هدايا المشاهير: بتتبعت للمشاهير بس، والمشهور بياخد ٤٠٪ من تمنها
   { id: 'sopdet', e: '🌟', name: 'نجمة سوبدت', price: 300, big: true, star: true, fx: 'video', tall: true, ms: 6200, img: `${BASE}gifts/sopdet.webp`, video: `${BASE}gifts/sopdet.mp4` },
@@ -37,7 +40,9 @@ export const GIFTS = [
 export const giftOf = (id) => GIFTS.find((g) => g.id === id)
 const giftMs = (id) => { const g = giftOf(id); return g?.ms || (g?.big ? 4600 : 3000) }
 
-export const sendGift = (room, to, gift, n = 1, anon = false, lucky = false) => pb.send('/api/kemet/voice/gift', { method: 'POST', body: { room, to, gift, n, anon, lucky } })
+// nonce: رقم لكل ضغطة (ولكل عضو بتبعتله)، لو الطلب اتبعت مرتين (نت بطيء/دوسة مزدوجة) السيرفر بيخصم مرة واحدة بس
+export const giftNonce = () => (globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`)
+export const sendGift = (room, to, gift, n = 1, anon = false, lucky = false, nonce = giftNonce()) => pb.send('/api/kemet/voice/gift', { method: 'POST', body: { room, to, gift, n, anon, lucky, nonce } })
 export const GIFT_COMBOS = [1, 10, 99]
 
 // الهدايا اللي بتتبعت دلوقتي في الغرفة (من بعد ما دخلت)
@@ -90,24 +95,32 @@ export function useGiftQueue() {
   return { cur, push, started }
 }
 
-// 🧟 لعنة المومياء على الكراسي: التوقيت من لحظة وصول الهدية (نفس اللحظة عند كل اللي في الغرفة)
-// video: الفيديو الرئيسي · ribbons: لفايف الكتان بتطير للكراسي المشغولة · mummy: صور الأعضاء مومياء متحركة، وبعدها ترجع لوحدها
-export const MUMMY = { video: 10000, ribbons: 2600, face: 30000 }
-const MUMMY_ALL = MUMMY.video + MUMMY.ribbons + MUMMY.face
-export function mummyPhase(at, now) {
+// 🧟 لعنات الكراسي (لعنة المومياء + جيش أنوبيس): التوقيت من لحظة وصول الهدية (نفس اللحظة عند كل اللي في الغرفة)
+// video: الفيديو الرئيسي · fly: المؤثر بيطير للكراسي المشغولة · face: صور الأعضاء بتتغيّر، وبعدها ترجع لوحدها
+// آخر لعنة بتتبعت هي اللي بتشتغل (مفيش اتنين فوق بعض)
+export const CURSE = { video: 10000, fly: 2600, face: 30000 }
+export const CURSE_GIFTS = ['mummy', 'army']
+const CURSE_ALL = CURSE.video + CURSE.fly + CURSE.face
+export function cursePhase(at, now) {
   const t = now - at
-  if (!at || t < 0 || t >= MUMMY_ALL) return null
-  return t < MUMMY.video ? 'video' : t < MUMMY.video + MUMMY.ribbons ? 'ribbons' : 'mummy'
+  if (!at || t < 0 || t >= CURSE_ALL) return null
+  return t < CURSE.video ? 'video' : t < CURSE.video + CURSE.fly ? 'fly' : 'face'
 }
-export function useMummy(room) {
-  const [at, setAt] = useState(0)
+export function useCurse(room) {
+  const [cur, setCur] = useState({ gift: '', at: 0 })
   const [now, setNow] = useState(() => Date.now())
+  const at = cur.at
   // اللي دخل الغرفة واللعنة شغالة: يلحق الباقي منها
   useEffect(() => {
     if (!room) return
-    const since = new Date(Date.now() - MUMMY_ALL).toISOString().replace('T', ' ')
-    pb.collection('gifts').getList(1, 1, { filter: `room='${room.replace(/'/g, '')}' && gift='mummy' && created>='${since}'`, sort: '-created', requestKey: null })
-      .then((r) => { const x = r.items[0]; if (x) setAt((a) => Math.max(a, Math.min(Date.now(), Date.parse(String(x.created).replace(' ', 'T'))))) })
+    const since = new Date(Date.now() - CURSE_ALL).toISOString().replace('T', ' ')
+    const gf = CURSE_GIFTS.map((g) => `gift='${g}'`).join(' || ')
+    pb.collection('gifts').getList(1, 1, { filter: `room='${room.replace(/'/g, '')}' && (${gf}) && created>='${since}'`, sort: '-created', requestKey: null })
+      .then((r) => {
+        const x = r.items[0]; if (!x) return
+        const t = Math.min(Date.now(), Date.parse(String(x.created).replace(' ', 'T')))
+        setCur((c) => (t > c.at ? { gift: x.gift, at: t } : c))
+      })
       .catch(() => {})
   }, [room])
   useEffect(() => {
@@ -115,8 +128,9 @@ export function useMummy(room) {
     const tick = () => setNow(Date.now())
     tick()
     const h = setInterval(tick, 250)
-    const off = setTimeout(() => { clearInterval(h); tick() }, Math.max(0, at + MUMMY_ALL - Date.now() + 50))
+    const off = setTimeout(() => { clearInterval(h); tick() }, Math.max(0, at + CURSE_ALL - Date.now() + 50))
     return () => { clearInterval(h); clearTimeout(off) }
   }, [at])
-  return { at, phase: mummyPhase(at, now), trigger: () => setAt(Date.now()) }
+  const phase = cursePhase(at, now)
+  return { gift: phase ? cur.gift : '', at, phase, trigger: (gift) => setCur({ gift, at: Date.now() }) }
 }
