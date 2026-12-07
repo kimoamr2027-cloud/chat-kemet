@@ -63,6 +63,8 @@ export function useLiveVoice(roomId, me, onSys) {
   useEffect(() => {
     if (!roomId) { setSt((s) => ({ ...s, status: 'off', people: [], speakers: new Set(), mic: false, canPublish: false })); setChat([]); return }
     let dead = false
+    // 📵 المتصفح ده قافل الاتصال الصوتي (WebRTC) خالص: مفيش فايدة نحاول، ونقول للعضو السبب الحقيقي
+    if (typeof RTCPeerConnection === 'undefined') { logDiag('voice.nortc', 'RTCPeerConnection undefined'); setSt((s) => ({ ...s, status: 'nortc', error: '' })); return }
     setSt((s) => ({ ...s, status: 'connecting', error: '' }))
     ;(async () => {
       try {
@@ -144,6 +146,7 @@ export function useLiveVoice(roomId, me, onSys) {
         logDiag('voice.join', e, { status: e?.status })
         // المتصفح مش بيدعم الصوت أصلًا: مفيش فايدة نعيد
         const unsupported = /not.*supported|doesn't seem to be supported/i.test(String(e?.message || ''))
+        if (unsupported) { setSt((s) => ({ ...s, status: 'nortc', error: '' })); return }
         if (!unsupported && retries.current < 6) {
           // نعيد لوحدنا (ونسيب رسالة «بيرجع يتصل») قبل ما نقول للعضو إن فيه مشكلة
           setSt((s) => ({ ...s, status: 'reconnecting', error: '' }))

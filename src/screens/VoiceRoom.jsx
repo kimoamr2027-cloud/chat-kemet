@@ -489,6 +489,9 @@ function VoiceRoomInner() {
           {royal && <button type="button" className="v-sbtn" aria-label="اللي بعدها" onClick={() => musicAct(id, 'next', {}).catch(() => {})}>⏭</button>}
         </div>
       )}
+      {st.status === 'nortc' && (
+        <div className="v-error"><span>📵 متصفحك قافل الصوت، فمش هتقدر تتكلم ولا تسمع من هنا</span><button type="button" className="v-btn-gold" onClick={() => setMicFix('nortc')}>اعرف الحل</button></div>
+      )}
       {st.status === 'error' && (
         <div className="v-error"><span>{st.error}</span><button type="button" className="v-btn-gold" onClick={lk.reconnect}>جرب تاني</button></div>
       )}
