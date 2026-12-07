@@ -162,6 +162,7 @@ export default function LiveView() {
         count()
       } catch (e) {
         logDiag('live.join', e, { name: e?.name || '' })
+        if (!dead && /doesn't seem to be supported/i.test(String(e?.message || ''))) setMicFix('nortc')
         if (!dead && e?.name && micErrKind(e) !== 'other') setMicFix(micErrKind(e))
         if (!dead) setSt((s) => ({ ...s, status: 'error', err: e?.response?.message || (e?.name === 'NotAllowedError' ? 'اسمح للشات يستخدم الكاميرا والمايك من إعدادات الموبايل' : 'مقدرناش نوصل للايف') }))
       }

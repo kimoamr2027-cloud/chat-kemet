@@ -23,6 +23,12 @@ const CHROME = /Chrome|CriOS/i.test(ua) && !/EdgA?|OPR|SamsungBrowser/i.test(ua)
 const APP = typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)').matches || document.referrer.startsWith('android-app://'))
 
 function steps(kind) {
+  // 📵 المتصفح قافل الاتصال الصوتي نفسه (WebRTC)
+  if (kind === 'nortc') {
+    if (IOS) return ['لو «وضع القفل» شغال: الإعدادات ← الخصوصية والأمان ← وضع القفل (Lockdown Mode) ← اقفله. (أو من «aA» جنب اللينك ← إعدادات الموقع ← اقفل وضع القفل للموقع ده بس).', 'لو عندك VPN أو مانع إعلانات: اقفله وجرب.', 'جرب تفتح الشات من Safari.', 'لو لسه: حدّث الآيفون (الإعدادات ← عام ← تحديث البرنامج).']
+    if (SAMSUNG || ANDROID) return ['حدّث المتصفح من جوجل بلاي.', 'لو عندك VPN أو مانع إعلانات: اقفله وجرب.', 'أو افتح الشات من Chrome.']
+    return ['حدّث المتصفح لآخر نسخة.', 'اقفل أي إضافة (Extension) بتمنع WebRTC أو أي VPN.', 'أو جرب من Chrome أو Safari.']
+  }
   if (kind === 'nomic') return ['الموبايل مش لاقي مايك. لو موصّل سماعة بلوتوث افصلها ووصّلها تاني.', 'وبعدين دوس «جرّب تاني».']
   if (kind === 'busy') return ['فيه تطبيق تاني ماسك المايك دلوقتي (مكالمة واتساب، تسجيل صوت، ماسنجر...).', 'اقفل المكالمة أو التطبيق ده، وبعدين دوس «جرّب تاني».']
   if (IOS) return ['افتح «الإعدادات» في الآيفون ← Safari (أو Chrome) ← الميكروفون ← «سماح».', 'أو دوس «aA» جنب اللينك فوق ← إعدادات الموقع ← الميكروفون ← سماح.', 'ارجع هنا ودوس «جرّب تاني».']
@@ -33,16 +39,17 @@ function steps(kind) {
   return ['اسمح للموقع يستخدم الميكروفون من القفل 🔒 جنب اللينك أو من إعدادات المتصفح.', 'ارجع هنا ودوس «جرّب تاني».']
 }
 
-const TITLES = { denied: '🎙 المتصفح مانع المايك', nomic: '🎙 مفيش مايك', busy: '🎙 المايك مشغول', other: '🎙 المايك مش راضي يشتغل' }
+const TITLES = { nortc: '📵 متصفحك قافل الصوت', denied: '🎙 المتصفح مانع المايك', nomic: '🎙 مفيش مايك', busy: '🎙 المايك مشغول', other: '🎙 المايك مش راضي يشتغل' }
 
 export default function MicFix({ kind, onRetry, onClose }) {
   return (
     <Sheet onClose={onClose} className="micfix">
       <h3>{TITLES[kind] || TITLES.other}</h3>
+      {kind === 'nortc' && <p className="micfix-why">المتصفح ده قافل خاصية المكالمات الصوتية (WebRTC)، فمش هتقدر تتكلم ولا تسمع في الغرف الصوتية منه. المشكلة مش في النت ولا في المايك. الحل:</p>}
       {kind === 'denied' && <p className="micfix-why">المتصفح مش مدّي الشات إذن يستخدم المايك، فصوتك مش بيوصل. ده بيتصلّح في ثانية:</p>}
       <ol className="micfix-steps">{steps(kind).map((s, i) => <li key={i}>{s}</li>)}</ol>
       <div className="micfix-act">
-        <button type="button" className="pill-btn pill-gold" onClick={onRetry}>🎙 جرّب تاني</button>
+        {kind !== 'nortc' && <button type="button" className="pill-btn pill-gold" onClick={onRetry}>🎙 جرّب تاني</button>}
         <button type="button" className="pill-btn" onClick={() => location.reload()}>🔄 حدّث الصفحة</button>
       </div>
     </Sheet>
