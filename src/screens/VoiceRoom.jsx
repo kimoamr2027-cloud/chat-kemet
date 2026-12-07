@@ -30,7 +30,7 @@ import { useVoiceRoom, voiceAct, setVoiceBg, setVoiceCover, lockVoice, useSongs,
 import { useVoiceSession } from '../voiceSession.jsx'
 import { GIFTS_ON, sendGift, useGiftFeed, useGiftQueue, useMummy, MUMMY } from '../gifts.js'
 import GiftFX from '../components/GiftFX.jsx'
-import MicFix, { micErrKind, micPerm } from '../components/MicFix.jsx'
+import MicFix, { micErrKind, micPerm, IOS_OTHER, safariHref } from '../components/MicFix.jsx'
 import { VipEntry } from '../components/Vip.jsx'
 import { useWish, useWishDone, SeatGot } from '../components/Wish.jsx'
 import { closeParty, renameParty } from '../party.js'
@@ -490,7 +490,9 @@ function VoiceRoomInner() {
         </div>
       )}
       {st.status === 'nortc' && (
-        <div className="v-error"><span>📵 متصفحك قافل الصوت، فمش هتقدر تتكلم ولا تسمع من هنا</span><button type="button" className="v-btn-gold" onClick={() => setMicFix('nortc')}>اعرف الحل</button></div>
+        IOS_OTHER
+          ? <div className="v-error v-error-col"><span>📵 المتصفح ده مش بيشغّل الصوت على الآيفون — افتح الغرفة في Safari وهتشتغل على طول</span><div className="v-error-act"><a className="v-btn-gold" href={safariHref()}>🧭 افتح في Safari</a><button type="button" className="v-btn-line" onClick={() => setMicFix('nortc')}>طريقة تانية</button></div></div>
+          : <div className="v-error"><span>📵 متصفحك قافل الصوت، فمش هتقدر تتكلم ولا تسمع من هنا</span><button type="button" className="v-btn-gold" onClick={() => setMicFix('nortc')}>اعرف الحل</button></div>
       )}
       {st.status === 'error' && (
         <div className="v-error"><span>{st.error}</span><button type="button" className="v-btn-gold" onClick={lk.reconnect}>جرب تاني</button></div>

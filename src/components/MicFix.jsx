@@ -1,5 +1,6 @@
 // 🎙 المايك مش شغال: نعرف السبب (الإذن مرفوض / مفيش مايك / تطبيق تاني ماسكه) ونقول للعضو يعمل إيه بالظبط حسب متصفحه
 // كروم بيرفض الإذن لو العضو قفل الرسالة أو دوس «منع» — والحل من القفل 🔒 جنب اللينك، مش من إعدادات الموبايل
+import { useState } from 'react'
 import { Sheet } from './ui.jsx'
 
 export function micErrKind(e) {
@@ -19,12 +20,27 @@ const IOS = /iPhone|iPad|iPod/i.test(ua)
 const SAMSUNG = /SamsungBrowser/i.test(ua)
 const ANDROID = /Android/i.test(ua)
 const CHROME = /Chrome|CriOS/i.test(ua) && !/EdgA?|OPR|SamsungBrowser/i.test(ua)
+// متصفح تاني غير Safari على الآيفون (كروم وفايرفوكس وإيدج وجوجل): لو الصوت مقفول فيه، Safari على نفس الموبايل غالبًا شغال
+export const IOS_OTHER = /CriOS|FxiOS|EdgiOS|OPiOS|GSA\//i.test(ua)
+// يفتح نفس الصفحة في Safari على طول (iOS 17 وفوق)، ولو ماشتغلش العضو ينسخ اللينك
+export const safariHref = () => 'x-safari-' + location.href
+export function SafariBtns({ small }) {
+  const [copied, setCopied] = useState(false)
+  const copy = () => { try { navigator.clipboard?.writeText(location.href).then(() => setCopied(true)).catch(() => {}) } catch { /* مش مهم */ } }
+  return (
+    <div className={`safari-btns ${small ? 'safari-sm' : ''}`}>
+      <a className="pill-btn pill-gold" href={safariHref()}>🧭 افتح في Safari</a>
+      <button type="button" className="pill-btn" onClick={copy}>{copied ? '✓ اتنسخ — الزقه في Safari' : '📋 انسخ اللينك'}</button>
+    </div>
+  )
+}
 // جوه التطبيق اللي متسطب (من جوجل بلاي أو «إضافة للشاشة الرئيسية»)
 const APP = typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)').matches || document.referrer.startsWith('android-app://'))
 
 function steps(kind) {
   // 📵 المتصفح قافل الاتصال الصوتي نفسه (WebRTC)
   if (kind === 'nortc') {
+    if (IOS_OTHER) return ['المتصفح ده على الآيفون مش بيدعم المكالمات الصوتية، لكن Safari على نفس الموبايل شغال: دوس «افتح في Safari» فوق.', 'لو ماتفتحش: دوس «انسخ اللينك»، وافتح Safari والزق اللينك فوق.', 'وعلشان كروم يشتغل بعد كده: حدّث كروم من الـ App Store، واتأكد إن «وضع القفل» مقفول (الإعدادات ← الخصوصية والأمان).']
     if (IOS) return ['لو «وضع القفل» شغال: الإعدادات ← الخصوصية والأمان ← وضع القفل (Lockdown Mode) ← اقفله. (أو من «aA» جنب اللينك ← إعدادات الموقع ← اقفل وضع القفل للموقع ده بس).', 'لو عندك VPN أو مانع إعلانات: اقفله وجرب.', 'جرب تفتح الشات من Safari.', 'لو لسه: حدّث الآيفون (الإعدادات ← عام ← تحديث البرنامج).']
     if (SAMSUNG || ANDROID) return ['حدّث المتصفح من جوجل بلاي.', 'لو عندك VPN أو مانع إعلانات: اقفله وجرب.', 'أو افتح الشات من Chrome.']
     return ['حدّث المتصفح لآخر نسخة.', 'اقفل أي إضافة (Extension) بتمنع WebRTC أو أي VPN.', 'أو جرب من Chrome أو Safari.']
@@ -46,6 +62,7 @@ export default function MicFix({ kind, onRetry, onClose }) {
     <Sheet onClose={onClose} className="micfix">
       <h3>{TITLES[kind] || TITLES.other}</h3>
       {kind === 'nortc' && <p className="micfix-why">المتصفح ده قافل خاصية المكالمات الصوتية (WebRTC)، فمش هتقدر تتكلم ولا تسمع في الغرف الصوتية منه. المشكلة مش في النت ولا في المايك. الحل:</p>}
+      {kind === 'nortc' && IOS_OTHER && <SafariBtns />}
       {kind === 'denied' && <p className="micfix-why">المتصفح مش مدّي الشات إذن يستخدم المايك، فصوتك مش بيوصل. ده بيتصلّح في ثانية:</p>}
       <ol className="micfix-steps">{steps(kind).map((s, i) => <li key={i}>{s}</li>)}</ol>
       <div className="micfix-act">
