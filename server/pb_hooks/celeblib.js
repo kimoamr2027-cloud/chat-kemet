@@ -1,7 +1,7 @@
 // ⭐ المشاهير: اللي الأدمن اختارهم (config/stars) + أي حد فاتح لايف دلوقتي
 // هدايا المشاهير بتتبعت للمشاهير بس، والمشهور بياخد ٤٠٪ من تمنها (الهدايا العادية ٢٠٪)
-const GIFTS = { sopdet: 300, hathor: 700, trophy: 1500, nefertiti: 3000 }
-const NAMES = { sopdet: "نجمة سوبدت", hathor: "ميكروفون حتحور", trophy: "جايزة النجم الذهبية", nefertiti: "تاج نفرتيتي" }
+const GIFTS = { sopdet: 300, hathor: 700, trophy: 1500, nefertiti: 3000, glion: 5000, horse: 7000, diamond: 10000, heli: 15000, yacht: 20000 }
+const NAMES = { sopdet: "نجمة سوبدت", hathor: "ميكروفون حتحور", trophy: "جايزة النجم الذهبية", nefertiti: "تاج نفرتيتي", glion: "الأسد الذهبي", horse: "الحصان العربي", diamond: "كوكب الألماس", heli: "الهليكوبتر", yacht: "اليخت الملكي" }
 const SHARE = 0.4
 
 function list(app) {

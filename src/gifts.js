@@ -36,6 +36,11 @@ export const GIFTS = [
   { id: 'hathor', e: '🎤', name: 'ميكروفون حتحور', price: 700, big: true, vip: true, fx: 'video', tall: true, ms: 6200, img: `${BASE}gifts/hathor.webp`, video: `${BASE}gifts/hathor.mp4` },
   { id: 'trophy', e: '🏆', name: 'جايزة النجم الذهبية', price: 1500, big: true, vip: true, fx: 'video', tall: true, ms: 6200, img: `${BASE}gifts/trophy.webp`, video: `${BASE}gifts/trophy.mp4` },
   { id: 'nefertiti', e: '👑', name: 'تاج نفرتيتي', price: 3000, big: true, vip: true, fx: 'video', tall: true, ms: 6200, img: `${BASE}gifts/nefertiti.webp`, video: `${BASE}gifts/nefertiti.mp4` },
+  { id: 'glion', e: '🦁', name: 'الأسد الذهبي', price: 5000, big: true, vip: true, fx: 'video', tall: true, ms: 6200, tag: 'جديد', img: `${BASE}gifts/glion.webp`, video: `${BASE}gifts/glion.mp4` },
+  { id: 'horse', e: '🐎', name: 'الحصان العربي', price: 7000, big: true, vip: true, fx: 'video', tall: true, ms: 6200, tag: 'جديد', img: `${BASE}gifts/horse.webp`, video: `${BASE}gifts/horse.mp4` },
+  { id: 'diamond', e: '💎', name: 'كوكب الألماس', price: 10000, big: true, vip: true, fx: 'video', tall: true, ms: 6200, tag: 'جديد', img: `${BASE}gifts/diamond.webp`, video: `${BASE}gifts/diamond.mp4` },
+  { id: 'heli', e: '🚁', name: 'الهليكوبتر', price: 15000, big: true, vip: true, fx: 'video', tall: true, ms: 6200, tag: 'جديد', img: `${BASE}gifts/heli.webp`, video: `${BASE}gifts/heli.mp4` },
+  { id: 'yacht', e: '🛥️', name: 'اليخت الملكي', price: 20000, big: true, vip: true, fx: 'video', tall: true, ms: 6200, tag: 'جديد', img: `${BASE}gifts/yacht.webp`, video: `${BASE}gifts/yacht.mp4` },
 ]
 export const giftOf = (id) => GIFTS.find((g) => g.id === id)
 const giftMs = (id) => { const g = giftOf(id); return g?.ms || (g?.big ? 4600 : 3000) }
