@@ -28,8 +28,8 @@ export const GIFTS = [
   // ⭐ هدايا المشاهير: بتتبعت للمشاهير بس، والمشهور بياخد ٤٠٪ من تمنها
   { id: 'sopdet', e: '🌟', name: 'نجمة سوبدت', price: 300, big: true, star: true, fx: 'video', tall: true, ms: 6200, img: `${BASE}gifts/sopdet.webp`, video: `${BASE}gifts/sopdet.mp4` },
   { id: 'hathor', e: '🎤', name: 'ميكروفون حتحور', price: 700, big: true, star: true, fx: 'video', tall: true, ms: 6200, img: `${BASE}gifts/hathor.webp`, video: `${BASE}gifts/hathor.mp4` },
-  { id: 'trophy', e: '🏆', name: 'جايزة النجم الذهبية', price: 1500, big: true, star: true, ms: 5200 },
-  { id: 'nefertiti', e: '👑', name: 'تاج نفرتيتي', price: 3000, big: true, star: true, ms: 5600 },
+  { id: 'trophy', e: '🏆', name: 'جايزة النجم الذهبية', price: 1500, big: true, star: true, fx: 'video', tall: true, ms: 6200, img: `${BASE}gifts/trophy.webp`, video: `${BASE}gifts/trophy.mp4` },
+  { id: 'nefertiti', e: '👑', name: 'تاج نفرتيتي', price: 3000, big: true, star: true, fx: 'video', tall: true, ms: 6200, img: `${BASE}gifts/nefertiti.webp`, video: `${BASE}gifts/nefertiti.mp4` },
 ]
 export const giftOf = (id) => GIFTS.find((g) => g.id === id)
 const giftMs = (id) => { const g = giftOf(id); return g?.ms || (g?.big ? 4600 : 3000) }
