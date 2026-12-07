@@ -120,16 +120,14 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
 
   const picked = fixedTo ? [fixedTo.uid] : all === 'all' ? others.map((p) => p.uid) : all === 'seats' ? seated.map((p) => p.uid) : target ? [target] : []
   const g = giftOf(giftId)
-  // ⭐ هدية المشاهير: بتروح للمشاهير بس من اللي اخترتهم
-  const targets = g?.star ? picked.filter(isStar) : picked
-  const noStar = !!g?.star && picked.length > 0 && !targets.length
+  const targets = picked
   const total = (g?.price || 0) * n * Math.max(1, targets.length)
   const balance = (wallet?.coins ?? 0) + (wallet?.lucky || 0)
   const toName = fixedTo?.name || (all === 'all' ? `الكل (${ar(others.length)})` : all === 'seats' ? `الكراسي (${ar(seated.length)})` : people.find((p) => p.uid === target)?.name || '')
 
   async function fire(gift, cnt, list) {
     const one = giftOf(gift)
-    if (!list.length) { showToast(one?.star ? '⭐ هدايا المشاهير للمشاهير بس — اختار حد عليه ⭐' : all ? 'مفيش حد هنا غيرك' : 'اختار تبعت لمين'); return false }
+    if (!list.length) { showToast(all ? 'مفيش حد هنا غيرك' : 'اختار تبعت لمين'); return false }
     if (!admin && balance < one.price * cnt * list.length) { showToast(`رصيدك مش مكفي 🪙 محتاج ${fmtCoins(one.price * cnt * list.length)}`); return false }
     setBusy(true)
     let ok = 0
@@ -214,11 +212,10 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
             <CoupleGiftPick room={room} to={!all && target && target !== user?.uid ? target : ''} toName={people.find((p) => p.uid === target)?.name || ''} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} onSent={onClose} />
           ) : (
             <>
-            {tab === 'star' && <p className="gp-star-note">⭐ الهدايا دي للمشاهير بس (اللي عليهم ⭐ ومضيفين اللايف)، والمشهور بياخد <b>٤٠٪</b> من تمنها</p>}
             {tab === 'celeb' && <p className="gp-soon">⭐ هدايا المشاهير جاية قريب ✨</p>}
             <div className="gp-grid">
               {(tabs.find((t) => t[0] === tab) || tabs[0])[2].map((id) => giftOf(id)).filter(Boolean).map((x, i) => (
-                <button key={x.id} type="button" className={`gp-g ${giftId === x.id ? 'on' : ''} ${x.star ? 'gp-g-star' : ''}`} onClick={() => pick(x.id)}>
+                <button key={x.id} type="button" className={`gp-g ${giftId === x.id ? 'on' : ''} ${x.vip ? 'gp-g-star' : ''}`} onClick={() => pick(x.id)}>
                   {(x.video || x.fx) && <i className="gp-fx" title="فيها أنيميشن">✨</i>}
                   {x.tag ? <i className="gp-tag">{x.tag}</i> : tab === 'hot' && i < 3 ? <i className="gp-tag gp-tag-hot">#{ar(i + 1)}</i> : last === x.id ? <i className="gp-tag gp-tag-last">🕘 آخر مرة</i> : null}
                   <span className="gp-ic">{x.img ? <img src={x.img} alt="" loading="lazy" /> : x.e}</span>
@@ -252,7 +249,7 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
                 </div>
               )}
               <button type="button" className="gp-send" disabled={busy || !targets.length} onClick={send}>
-                {busy ? '...' : noStar ? <>⭐<small>للمشاهير بس</small></> : <>ابعت<small>{toName && targets.length === picked.length ? `لـ ${toName}` : g?.star && targets.length > 1 ? `لـ ${ar(targets.length)} مشاهير` : g?.star && targets.length === 1 ? `لـ ${people.find((p) => p.uid === targets[0])?.name || fixedTo?.name || ''}` : toName ? `لـ ${toName}` : ''}{total ? ` · ${fmtCoins(total)}` : ''}</small></>}
+                {busy ? '...' : <>ابعت<small>{toName ? `لـ ${toName}` : ''}{total ? ` · ${fmtCoins(total)}` : ''}</small></>}
               </button>
             </div>
           </div>
