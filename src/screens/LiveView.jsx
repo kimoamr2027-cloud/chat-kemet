@@ -14,6 +14,7 @@ import { sendGift, useGiftFeed, useGiftQueue } from '../gifts.js'
 import { useFilter, hasBadWord } from '../filter.js'
 import { reportUser } from '../dm.js'
 import { logDiag } from '../diag.js'
+import MicFix, { micErrKind } from '../components/MicFix.jsx'
 import { ar } from '../utils.js'
 
 const REPORTS = ['محتوى مش لايق 🔞', 'شتيمة أو إهانة', 'سن صغير', 'حاجة تانية']
@@ -45,6 +46,7 @@ export default function LiveView() {
   const rec = useLive(id)
   const [toast, showToast] = useToast()
   const [st, setSt] = useState({ status: 'connecting', host: false, canPlay: true, mic: true, viewers: 0, err: '' })
+  const [micFix, setMicFix] = useState(null) // 🎙 المايك/الكاميرا ماشتغلوش: خطوات حسب المتصفح
   const [comments, setComments] = useState([])
   const [hearts, setHearts] = useState([])
   const [draft, setDraft] = useState('')
@@ -159,7 +161,8 @@ export default function LiveView() {
         setSt((s) => ({ ...s, status: 'on', host: j.host }))
         count()
       } catch (e) {
-        logDiag('live.join', e)
+        logDiag('live.join', e, { name: e?.name || '' })
+        if (!dead && e?.name && micErrKind(e) !== 'other') setMicFix(micErrKind(e))
         if (!dead) setSt((s) => ({ ...s, status: 'error', err: e?.response?.message || (e?.name === 'NotAllowedError' ? 'اسمح للشات يستخدم الكاميرا والمايك من إعدادات الموبايل' : 'مقدرناش نوصل للايف') }))
       }
     })()
@@ -221,7 +224,7 @@ export default function LiveView() {
             showToast('🎉 انت طالع لايف دلوقتي')
             return
           } catch (e) {
-            if (e?.name === 'NotAllowedError') { showToast('اسمح للشات يستخدم الكاميرا والمايك'); liveGuestAct(id, 'leave').catch(() => {}); return }
+            if (micErrKind(e) !== 'other') { logDiag('live.guestmic', e, { name: e?.name || '' }); setMicFix(micErrKind(e)); liveGuestAct(id, 'leave').catch(() => {}); return }
             await new Promise((r) => setTimeout(r, 1200))
           }
         }
@@ -235,7 +238,7 @@ export default function LiveView() {
     return () => { dead = true }
   }, [iGuest, st.status]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const toggleMic = () => { const on = !st.mic; roomRef.current?.localParticipant.setMicrophoneEnabled(on).then(() => setSt((s) => ({ ...s, mic: on }))) }
+  const toggleMic = () => { const on = !st.mic; roomRef.current?.localParticipant.setMicrophoneEnabled(on).then(() => setSt((s) => ({ ...s, mic: on }))).catch((e) => { logDiag('live.mic', e, { name: e?.name || '' }); setMicFix(micErrKind(e)) }) }
   const flip = async () => {
     const { Track } = await import('livekit-client')
     facing.current = facing.current === 'user' ? 'environment' : 'user'
@@ -300,6 +303,7 @@ export default function LiveView() {
           <button type="button" className="btn-primary" onClick={() => navigate('/live')}>شوف لايفات تانية</button>
         </div>
       )}
+      {micFix && <MicFix kind={micFix} onRetry={() => location.reload()} onClose={() => setMicFix(null)} />}
       {!st.canPlay && !st.host && !ended && <button type="button" className="v-unlock live-unlock" onClick={() => roomRef.current?.startAudio().then(() => setSt((s) => ({ ...s, canPlay: true })))}>🔊 دوس علشان تسمع</button>}
 
       <div className="live-hearts" aria-hidden="true">{hearts.map((h) => <span key={h.id} style={{ left: `${h.x}%` }}>{h.e}</span>)}</div>
