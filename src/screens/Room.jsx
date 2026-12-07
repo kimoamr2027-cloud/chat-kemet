@@ -65,6 +65,7 @@ export default function Room() {
   // 🎁 الهدايا في الغرفة: الحركة بتظهر عند كل اللي في الغرفة
   const [giftFor, setGiftFor] = useState(null) // null = مقفول، '' = اختار، uid = لحد معيّن
   const gq = useGiftQueue()
+  useEffect(() => gq.clear, [id]) // الغرفة اتغيرت/اتقفلت: الهدايا القديمة تتشال
   const wish = useWish(id)
   useGiftFeed(id, (r) => { gq.push(r); wish.tick() })
   const [sureClose, setSureClose] = useState(false)

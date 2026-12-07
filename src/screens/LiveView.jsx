@@ -95,6 +95,7 @@ export default function LiveView() {
   const pickFilter = (id) => { setFilter(id); saveFilter(id); applyFilter(id) }
   const words = useFilter()
   const gq = useGiftQueue()
+  useEffect(() => gq.clear, [id]) // الغرفة اتغيرت/اتقفلت: الهدايا القديمة تتشال
   useGiftFeed(id, gq.push)
 
   // الصوت ×٢ (WebAudio بيسمح بأكتر من ١٠٠٪)
