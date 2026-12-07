@@ -224,3 +224,17 @@ export function IdChip({ num, vip, onCopied }) {
     </button>
   )
 }
+
+// ⏳ «بيحمّل...» — ولو السيرفر مارَدّش في ١٠ ثواني بنقول كده بدل ما تفضل تلف على الفاضي، ومعاها «جرّب تاني»
+export function Loading({ ms = 10000 }) {
+  const [late, setLate] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setLate(true), ms); return () => clearTimeout(t) }, [ms])
+  if (!late) return <p className="empty">بيحمّل...</p>
+  return (
+    <p className="empty">
+      السيرفر مش بيرد دلوقتي 😕<br />
+      ممكن يكون النت ضعيف أو السيرفر مشغول، استنى شوية وجرّب تاني.<br />
+      <button type="button" className="pill-btn pill-gold load-retry" onClick={() => location.reload()}>🔄 جرّب تاني</button>
+    </p>
+  )
+}

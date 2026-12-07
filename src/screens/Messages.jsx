@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import BottomNav from '../components/BottomNav.jsx'
-import { Avatar, SearchBox, Tabs, UserName } from '../components/ui.jsx'
+import { Avatar, SearchBox, Tabs, UserName, Loading } from '../components/ui.jsx'
 import { useAuth } from '../auth.jsx'
 import { isAdminUid } from '../roles.js'
 import { useUserOnline, useOnlineCount } from '../presence.js'
@@ -61,7 +61,7 @@ export default function Messages() {
       {tab === 'chats' ? (
         <div className="kemet-bg list list-tight">
           {error && <p className="empty">مقدرناش نجيب رسايلك. اتأكد من النت وجرب تاني.</p>}
-          {!error && chats === null && <p className="empty">بيحمّل...</p>}
+          {!error && chats === null && <Loading />}
           {chats?.map((c) => <ChatRow key={c.id} chat={c} me={user.uid} q={q.trim()} roles={roles} />)}
           {chats?.length === 0 && (
             <p className="empty">مفيش محادثات لسه.<br />شوف مين متصل دلوقتي من تاب «المتصلين» وكلمه خاص.</p>

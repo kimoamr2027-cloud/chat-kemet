@@ -2,7 +2,7 @@
 import { isBot } from '../bots.js'
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { Avatar, Sheet, UserName, useToast } from '../components/ui.jsx'
+import { Avatar, Sheet, UserName, useToast, Loading } from '../components/ui.jsx'
 import { useAuth } from '../auth.jsx'
 import { isAdminUid } from '../roles.js'
 import { useOnlineList, useUserPresence, ONLINE_MS, serverNow } from '../presence.js'
@@ -106,7 +106,7 @@ export function OnlinePanel({ tab, q }) {
 
       {tab === 'friends' ? (
         <div className="kemet-bg list list-tight">
-          {friends === null && <p className="empty">بيحمّل...</p>}
+          {friends === null && <Loading />}
           {friends?.length === 0 && <p className="empty">لسه مالكش أصحاب 🤝<br />افتح بروفايل أي حد ودوس «أضف صديق»، ولما يدخل الشات هيوصلك إشعار.</p>}
           {friendsSorted.map((f) => <Friend key={f.id} f={f} admin={isAdminUid(roles, f.other)} onAccept={(x) => fAct(x, 'accept', '🎉 بقيتوا أصحاب')} onDecline={(x) => fAct(x, 'remove', 'تمام')} />)}
         </div>
@@ -115,7 +115,7 @@ export function OnlinePanel({ tab, q }) {
         {/^[0-9]{3,7}$/.test(q.trim()) && (
           <button type="button" className="id-find" onClick={() => findById(q.trim()).then((r) => goTo(`/u/${r.id}`)).catch((e) => showToast(e?.response?.message || 'مفيش عضو بالرقم ده'))}>🆔 افتح بروفايل العضو رقم <b dir="ltr">{q.trim()}</b> ‹</button>
         )}
-        {list === null && <p className="empty">بيحمّل...</p>}
+        {list === null && <Loading />}
         {list && humans === 0 && <p className="empty">{q.trim() ? 'مفيش حد متصل بالاسم ده' : 'محدش متصل غيرك دلوقتي 🌙'}<br />ابعت لينك الدعوة لصحابك من الإعدادات.</p>}
         {people.map((p) => <Person key={p.uid} p={p} room={roomOf(p)} admin={isAdminUid(roles, p.uid)} onInvite={setInviting} />)}
         {list && <p className="online-foot">اللي قافل «يظهر إني متصل» من الإعدادات مش بيظهر هنا.</p>}
