@@ -4258,3 +4258,4 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .vs-curse-army .vs-nm::after { content: ' 🐺'; }
 @media (prefers-reduced-motion: reduce) { .army-bolt { animation: none; opacity: 0; } .vs-army-halo { animation: none; } }
 .ent-name.ink-anubis { color: #F7DC8C; text-shadow: 0 0 6px rgba(170, 110, 255, .95), 0 1px 0 #2a1450; }
+.load-retry { margin-top: 12px; }
