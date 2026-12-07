@@ -16,7 +16,7 @@ import { useStars } from '../stars.js'
 const TABS = [
   ['pop', '☕ شعبية', ['tea', 'rose1', 'lantern', 'heart']],
   ['ph', '🏺 فرعونية', ['ankh', 'scarab', 'scale', 'falcon', 'cobra', 'chest']],
-  ['royal', '👑 ملكية', ['isis', 'anubis', 'mask', 'queen', 'chariot']],
+  ['royal', '👑 ملكية', ['mummy', 'isis', 'anubis', 'mask', 'queen', 'chariot']],
   ['star', '⭐ المشاهير', ['sopdet', 'hathor', 'trophy', 'nefertiti']],
 ]
 const COMBO_MS = 5000
