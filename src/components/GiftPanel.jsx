@@ -17,7 +17,9 @@ const TABS = [
   ['pop', '☕ شعبية', ['tea', 'rose1', 'lantern', 'heart']],
   ['ph', '🏺 فرعونية', ['ankh', 'scarab', 'scale', 'falcon', 'cobra', 'chest']],
   ['royal', '👑 ملكية', ['army', 'mummy', 'isis', 'anubis', 'mask', 'queen', 'chariot']],
-  ['star', '⭐ المشاهير', ['sopdet', 'hathor', 'trophy', 'nefertiti']],
+  ['star', '💎 VIP', ['sopdet', 'hathor', 'trophy', 'nefertiti']],
+  // ⭐ المشاهير: فاضية لحد ما نجهّز هداياها
+  ['celeb', '⭐ المشاهير', []],
 ]
 const COMBO_MS = 5000
 const tabOf = (id) => (TABS.find((t) => t[2].includes(id)) || TABS[0])[0]
@@ -213,6 +215,7 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
           ) : (
             <>
             {tab === 'star' && <p className="gp-star-note">⭐ الهدايا دي للمشاهير بس (اللي عليهم ⭐ ومضيفين اللايف)، والمشهور بياخد <b>٤٠٪</b> من تمنها</p>}
+            {tab === 'celeb' && <p className="gp-soon">⭐ هدايا المشاهير جاية قريب ✨</p>}
             <div className="gp-grid">
               {(tabs.find((t) => t[0] === tab) || tabs[0])[2].map((id) => giftOf(id)).filter(Boolean).map((x, i) => (
                 <button key={x.id} type="button" className={`gp-g ${giftId === x.id ? 'on' : ''} ${x.star ? 'gp-g-star' : ''}`} onClick={() => pick(x.id)}>
@@ -228,7 +231,7 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
           )}
         </div>
         {/* الشريط الثابت */}
-        {tab !== 'couple' && (
+        {tab !== 'couple' && tab !== 'celeb' && (
           <div className="gp-bar">
             <div className="gp-bal">
               {admin ? <span>👑 ببلاش</span> : <span><Coin size="sm" /> {fmtCoins(wallet?.coins)}{wallet?.lucky > 0 && <em> · 🍀 {fmtCoins(wallet.lucky)}</em>}</span>}
