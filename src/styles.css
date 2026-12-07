@@ -4266,3 +4266,186 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .ent-soon { text-align: center; padding: 40px 16px; font-weight: 800; opacity: .8; line-height: 1.9; }
 .ent-soon small { font-weight: 600; opacity: .8; }
 .ent-celeb-note { text-align: center; font-weight: 800; padding: 12px; border-radius: 14px; background: rgba(201, 162, 39, .14); border: 1px solid rgba(201, 162, 39, .5); line-height: 1.8; }
+
+/* ===== ✦ أسرار كيميت: ١٥ هدية متحركة بالكود (KemetFX.jsx) ===== */
+.kx { position: absolute; inset: 0; pointer-events: none; animation: kx-life var(--kx-ms, 5800ms) linear both; }
+@keyframes kx-life { 0% { opacity: 0; } 5% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; } }
+.kx-dim { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(10, 12, 24, .55), rgba(4, 5, 12, .85)); }
+.kx-stage { position: absolute; left: 50%; top: 46%; height: min(70vh, 125vw, 560px); aspect-ratio: 3 / 4; transform: translate(-50%, -50%); }
+.kx-svg, .kx-canvas, .kx-full { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.kx-full { position: fixed; }
+.kx svg * { transform-box: fill-box; }
+.kx-face { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 6px; }
+.kx-face > :first-child { border-radius: 50%; box-shadow: 0 0 0 3px #E9B23A, 0 0 26px rgba(247, 201, 72, .8); }
+.kx-title { position: absolute; left: 0; right: 0; bottom: calc(96px + var(--safe-bottom, 0px)); text-align: center; animation: kx-title .7s .5s cubic-bezier(.2, 1.3, .4, 1) both; }
+.kx-title b { display: block; font-size: 26px; font-weight: 900; color: #FFE9A8; text-shadow: 0 2px 0 #6E4708, 0 0 18px rgba(247, 201, 72, .85); }
+.kx-title small { display: block; margin-top: 2px; font-size: 13px; font-weight: 700; color: #BFF5EE; text-shadow: 0 1px 4px #000; }
+@keyframes kx-title { from { opacity: 0; transform: translateY(16px) scale(.9); } to { opacity: 1; transform: none; } }
+.kx-still { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle, rgba(247, 201, 72, .35), transparent 70%); }
+.kx-still img { width: 120px; height: 120px; }
+
+/* ١) نبضة حورس */
+.kxh-eye { transform-origin: center; animation: kxh-eye 1s cubic-bezier(.2, 1.3, .4, 1) .1s both; }
+@keyframes kxh-eye { 0% { transform: scale(.4, 0); opacity: 0; } 60% { transform: scale(1.1, 1.1); opacity: 1; } 100% { transform: scale(.8); opacity: 1; } }
+.kxh-halo { animation: kxh-halo 1.2s ease-in-out .4s 3 alternate both; }
+@keyframes kxh-halo { from { opacity: .3; } to { opacity: 1; } }
+.kxh-beam { fill: none; stroke-width: 5; stroke-linecap: round; stroke-dasharray: var(--L); stroke-dashoffset: var(--L); animation: kxh-draw 1.1s ease-in-out 1s forwards, kxh-fade .8s 3.6s forwards; }
+.kxh-wave { fill: none; stroke-width: 2.6; stroke-linecap: round; opacity: .9; stroke-dasharray: var(--L); stroke-dashoffset: var(--L); animation: kxh-draw 1.2s ease-in-out 1.1s forwards, kxh-fade .8s 3.6s forwards; }
+.kxh-wave2 { animation-delay: 1.25s, 3.6s; }
+@keyframes kxh-draw { to { stroke-dashoffset: 0; } }
+@keyframes kxh-fade { to { opacity: 0; } }
+.kxh-ring { fill: none; stroke: #FFE08A; stroke-width: 4; opacity: 0; transform-origin: center; animation: kxh-ring 1.3s ease-out both; }
+@keyframes kxh-ring { 0% { opacity: 1; transform: scale(.3); stroke: #FFF6D0; } 100% { opacity: 0; transform: scale(2.4); stroke: #3FE0D0; } }
+.kxh-face { opacity: 0; animation: kxa-face .7s 1.9s cubic-bezier(.2, 1.3, .4, 1) both; }
+
+/* ٢) مفتاح الحياة */
+.kxa-key { transform-origin: 50% 80%; animation: kxa-key 1.9s cubic-bezier(.3, .8, .3, 1) .1s both; }
+@keyframes kxa-key { 0% { transform: translateY(-160px); opacity: 0; } 45% { transform: translateY(0); opacity: 1; } 65% { transform: rotate(0deg); } 85% { transform: rotate(90deg) scale(1.05); } 100% { transform: rotate(90deg) scale(.85); opacity: .9; } }
+.kxa-ring { stroke-dasharray: 500; stroke-dashoffset: 500; transform-origin: center; animation: kxa-ring 1s ease-out 1.7s forwards; }
+.kxa-ring2 { animation: kxa-spin 6s linear 1.9s infinite; stroke-dashoffset: 0; opacity: 0; animation-name: kxa-spin2; }
+@keyframes kxa-ring { to { stroke-dashoffset: 0; } }
+@keyframes kxa-spin2 { 0% { opacity: 0; transform: rotate(0); } 10% { opacity: 1; } 100% { opacity: 1; transform: rotate(360deg); } }
+.kxa-rays { transform-origin: center; opacity: 0; animation: kxa-rays 4s linear 1.9s both; }
+@keyframes kxa-rays { 0% { opacity: 0; transform: rotate(0); } 15% { opacity: 1; } 100% { opacity: .6; transform: rotate(60deg); } }
+.kxa-g { transform-origin: center; animation: kxa-pop .5s cubic-bezier(.2, 1.5, .4, 1) both; }
+@keyframes kxa-pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.kxa-face { opacity: 0; animation: kxa-face .8s 1.9s cubic-bezier(.2, 1.3, .4, 1) both; }
+@keyframes kxa-face { from { opacity: 0; transform: translate(-50%, -50%) scale(.4); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+
+/* ٣) موكب الكباش */
+.kxr-walk { animation: kxr-walk 3.6s linear both; }
+@keyframes kxr-walk { 0% { transform: translateX(370px); } 100% { transform: translateX(-80px); } }
+.kxr-walk > g > g { animation: kxr-bob .45s ease-in-out infinite alternate; }
+@keyframes kxr-bob { to { transform: translateY(-4px); } }
+.kxr-head { transform-origin: 30% 80%; animation: kxr-nod .9s ease-in-out infinite alternate; }
+@keyframes kxr-nod { to { transform: rotate(-6deg); } }
+.kxr-col { opacity: 0; transform-origin: 50% 100%; animation: kxr-col .7s ease-out both; }
+@keyframes kxr-col { from { opacity: 0; transform: scaleY(.2); } to { opacity: 1; transform: none; } }
+.kxr-sun { animation: kxh-halo 1.4s ease-in-out infinite alternate; }
+.kxr-floor { transform-origin: center; animation: kxr-floor 1s ease-out both; }
+@keyframes kxr-floor { from { transform: scaleX(0); } }
+
+/* ٤) هرم بيتفتح */
+.kxp-build { transform-origin: 50% 100%; animation: kxp-rise 1s cubic-bezier(.2, 1.2, .4, 1) both; }
+@keyframes kxp-rise { from { transform: translateY(80px) scale(.7); opacity: 0; } }
+.kxp-crack { stroke-dasharray: 340; stroke-dashoffset: 340; animation: kxh-draw .6s ease-in 1.2s forwards, kxh-fade .3s 1.9s forwards; }
+.kxp-cap { animation: kxp-cap 1.4s cubic-bezier(.3, .6, .3, 1) 1.9s forwards; }
+@keyframes kxp-cap { to { transform: translate(0, -160px) rotate(40deg); opacity: 0; } }
+.kxp-l { transform-origin: 0% 100%; animation: kxp-l 1.4s cubic-bezier(.3, .6, .3, 1) 1.9s forwards; }
+@keyframes kxp-l { to { transform: translate(-120px, 40px) rotate(-38deg); opacity: 0; } }
+.kxp-r { transform-origin: 100% 100%; animation: kxp-r 1.4s cubic-bezier(.3, .6, .3, 1) 1.9s forwards; }
+@keyframes kxp-r { to { transform: translate(120px, 40px) rotate(38deg); opacity: 0; } }
+.kxp-lines { animation: kxh-fade .3s 1.9s forwards; }
+.kxp-treasure { transform-origin: 50% 80%; opacity: 0; animation: kxp-treasure 1s cubic-bezier(.2, 1.4, .4, 1) 2s forwards; }
+@keyframes kxp-treasure { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: scale(1.15); } }
+.kxp-glow { opacity: 0; transform-origin: center; animation: kxp-glow 2.4s ease-out 1.9s forwards; }
+@keyframes kxp-glow { 0% { opacity: 0; transform: scale(.3); } 30% { opacity: 1; transform: scale(1.6); } 100% { opacity: .8; transform: scale(1.3); } }
+.kxp-rays { transform-origin: center; opacity: 0; animation: kxa-rays 3.6s linear 2s both; }
+
+/* ٥) خريطة كيميت */
+.kxm-land { stroke-dasharray: 1; stroke-dashoffset: 1; fill-opacity: 0; animation: kxm-land 1.4s ease-out .2s forwards; }
+@keyframes kxm-land { 70% { fill-opacity: 0; } to { stroke-dashoffset: 0; fill-opacity: 1; } }
+.kxm-sea { opacity: 0; animation: kxp-glow 1.6s ease-out .4s forwards; }
+.kxm-nile { stroke-dasharray: 1; stroke-dashoffset: 1; animation: kxm-nile 1.6s ease-in-out 1s forwards; }
+@keyframes kxm-nile { to { stroke-dashoffset: 0; } }
+.kxm-giza { opacity: 0; animation: kxa-pop .5s 3.1s both; }
+.kxm-city { opacity: 0; animation: kxm-city .6s cubic-bezier(.2, 1.5, .4, 1) both; }
+.kxm-city circle:first-child { animation: kxh-halo .8s ease-in-out infinite alternate; }
+@keyframes kxm-city { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: none; } }
+.kxm-t { font: 800 11px system-ui, sans-serif; fill: #FFF1B0; paint-order: stroke; stroke: #0B0F1E; stroke-width: 3px; }
+
+/* ٦) حنطور القاهرة */
+.kxh-cart { animation: kxh-cart 4.6s cubic-bezier(.35, .1, .65, .9) .2s both; }
+@keyframes kxh-cart { from { transform: translateX(330px); } to { transform: translateX(-340px); } }
+.kxt-wheel { transform-origin: center; animation: kxt-spin 1s linear infinite reverse; }
+.kxt-fast { animation-duration: .45s; animation-direction: normal; }
+@keyframes kxt-spin { to { transform: rotate(360deg); } }
+.kxh-horse { animation: kxr-bob .3s ease-in-out infinite alternate; }
+.kxh-legA { transform-origin: 50% 0%; animation: kxh-leg .3s ease-in-out infinite alternate; }
+.kxh-legB { transform-origin: 50% 0%; animation: kxh-leg .3s ease-in-out infinite alternate-reverse; }
+@keyframes kxh-leg { from { transform: skewX(14deg); } to { transform: skewX(-14deg); } }
+.kxh-win { opacity: .1; animation: kxh-win .8s ease-out both; }
+@keyframes kxh-win { to { opacity: .9; } }
+.kxh-lamp { animation: kxh-sway 1.6s ease-in-out infinite alternate; transform-box: view-box !important; }
+@keyframes kxh-sway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+
+/* ٨) طبلة المولد */
+.kxb-drum { transform-origin: 50% 70%; animation: kxb-in .7s cubic-bezier(.2, 1.4, .4, 1) both, kxb-beat 2.6s linear .85s both; }
+@keyframes kxb-in { from { transform: translateY(120px) scale(.6); opacity: 0; } }
+@keyframes kxb-beat { 0%, 6%, 17%, 23%, 34%, 40%, 44%, 50%, 54%, 60%, 77%, 83%, 94%, 100% { transform: scale(1); } 3%, 20%, 37%, 47%, 57%, 80%, 97% { transform: scale(1.08, .94); } }
+.kxb-ring { fill: none; stroke: #FFE08A; stroke-width: 3; opacity: 0; transform-origin: center; animation: kxb-ring .7s ease-out both; }
+@keyframes kxb-ring { 0% { opacity: .9; transform: scale(.9, .3); } 100% { opacity: 0; transform: scale(1.8, .6); } }
+.kxb-zeina { transform-origin: 50% 0%; animation: kxb-zeina 1.4s cubic-bezier(.2, 1.3, .4, 1) .9s both, kxb-swing 1.8s ease-in-out 2.3s infinite alternate; }
+.kxb-zeina2 { animation-delay: 1.6s, 3s; }
+@keyframes kxb-zeina { from { transform: translateY(-110px); } }
+@keyframes kxb-swing { to { transform: rotate(1.5deg) translateY(3px); } }
+.kxb-moon { opacity: 0; animation: kxa-pop .6s 2.2s both; }
+
+/* ٩) فانوس خان الخليلي */
+.kxl-swing { transform-origin: 50% 0%; animation: kxl-in .9s cubic-bezier(.2, 1.3, .4, 1) both, kxh-sway 1.4s ease-in-out .9s infinite alternate; }
+@keyframes kxl-in { from { transform: translateY(-200px); } }
+.kxl-panels { animation: kxl-turn 1.6s linear infinite; }
+@keyframes kxl-turn { from { transform: translateX(0); } to { transform: translateX(-160px); } }
+.kxl-proj { transform-origin: 150px 214px; transform-box: view-box !important; opacity: 0; animation: kxl-proj 4.6s linear .7s both; }
+@keyframes kxl-proj { 0% { opacity: 0; transform: rotate(0) scale(.6); } 15% { opacity: 1; } 100% { opacity: .8; transform: rotate(80deg) scale(1.1); } }
+.kxl-glow { animation: kxh-halo .5s ease-in-out infinite alternate; }
+
+/* ١٠) ستارة الخيامية */
+.kxk-drop { animation: kxk-drop 1.2s cubic-bezier(.3, 1.2, .4, 1) .1s both; }
+@keyframes kxk-drop { from { transform: translateY(-420px); } }
+.kxk-l { transform-origin: 0% 0%; animation: kxk-l 1.4s cubic-bezier(.5, 0, .3, 1) 2s forwards; }
+.kxk-r { transform-origin: 100% 0%; animation: kxk-r 1.4s cubic-bezier(.5, 0, .3, 1) 2s forwards; }
+@keyframes kxk-l { to { transform: translateX(-118px) scaleX(.28) skewY(4deg); } }
+@keyframes kxk-r { to { transform: translateX(118px) scaleX(.28) skewY(-4deg); } }
+.kxk-top { animation: kxk-drop 1s cubic-bezier(.3, 1.2, .4, 1) both; }
+.kxk-face { opacity: 0; animation: kxa-face .8s 2.6s cubic-bezier(.2, 1.3, .4, 1) both; }
+.kxk-face b { color: #FFE9A8; font-size: 16px; text-shadow: 0 1px 4px #000; }
+
+/* ١١) قهوة على النيل */
+.kxc-steam { stroke-dasharray: 130; stroke-dashoffset: 130; opacity: .85; filter: blur(1.5px); animation: kxc-steam 1.6s ease-out both, kxh-fade .6s 2.1s forwards; }
+@keyframes kxc-steam { to { stroke-dashoffset: 0; transform: translateY(-30px); } }
+.kxc-boat { opacity: 0; animation: kxc-form .9s ease-out 2.1s forwards, kxc-sail 2.6s ease-in-out 2.9s forwards; }
+@keyframes kxc-form { from { opacity: 0; transform: translateY(40px) scale(.5); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes kxc-sail { to { transform: translateX(-130px); } }
+.kxc-bob { animation: kxr-bob .7s ease-in-out infinite alternate; }
+.kxc-nile { opacity: 0; animation: kxp-glow 1.2s ease-out 1.6s forwards; }
+.kxc-sun { animation: kxh-halo 1.4s ease-in-out infinite alternate; }
+
+/* ١٢) المرآة الزمنية */
+.kxo-mirror { transform-origin: center; animation: kxo-open .8s cubic-bezier(.2, 1.3, .4, 1) both, kxo-close .6s ease-in 4.6s forwards; }
+@keyframes kxo-open { from { transform: scale(0, .1); opacity: 0; } }
+@keyframes kxo-close { to { transform: scale(.05, 1); opacity: 0; } }
+.kxo-silver { animation: kxo-silver 3.4s ease-in-out .9s both; }
+@keyframes kxo-silver { 0% { opacity: 1; } 18% { opacity: 0; } 82% { opacity: 0; } 100% { opacity: 1; } }
+.kxo-scene { transform-origin: center; animation: kxo-scene 3.6s ease-out .9s both; }
+@keyframes kxo-scene { from { transform: scale(1.4) rotate(-6deg); } to { transform: scale(1); } }
+.kxo-sun { animation: kxo-sun 3.4s ease-out 1s both; }
+@keyframes kxo-sun { from { transform: translateY(40px); } }
+.kxo-felucca { animation: kxo-fel 3.4s linear 1s both; }
+@keyframes kxo-fel { from { transform: translateX(-60px); } to { transform: translateX(110px); } }
+.kxo-shine { animation: kxo-shine 1s ease-in-out .3s both, kxo-shine 1s ease-in-out 4s both; }
+@keyframes kxo-shine { from { transform: translateX(-60px); } to { transform: translateX(300px); } }
+
+/* ١٣) كنز رشيد */
+.kxs-lid { transform-origin: 50% 100%; animation: kxs-lid .8s cubic-bezier(.3, 1.4, .5, 1) 1s forwards; }
+@keyframes kxs-lid { 0% { transform: none; } 30% { transform: translateY(-4px) rotate(-3deg); } 100% { transform: translateY(-46px) scaleY(-.55); } }
+.kxs-beam { opacity: 0; animation: kxp-glow 2.8s ease-out 1.2s forwards; }
+.kxs-glyph { opacity: 0; animation: kxs-glyph 1.4s cubic-bezier(.2, .9, .3, 1) both, kxs-float 1.2s ease-in-out 3s infinite alternate; }
+@keyframes kxs-glyph { 0% { opacity: 0; transform: translate(0, 0) scale(.2); } 100% { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(1); } }
+@keyframes kxs-float { from { transform: translate(var(--tx), var(--ty)); } to { transform: translate(var(--tx), calc(var(--ty) - 8px)); } }
+.kxs-tablet { opacity: 0; transform-origin: 50% 100%; animation: kxs-tab 1s ease-out 1.4s forwards; }
+@keyframes kxs-tab { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(-58px); } }
+
+/* ١٥) عروسة المولد */
+.kxd-doll { transform-origin: 50% 85%; animation: kxd-in .8s cubic-bezier(.2, 1.4, .4, 1) both, kxd-twirl 1.6s ease-in-out .8s 2 alternate both; }
+@keyframes kxd-in { from { transform: translateY(80px) scale(.4); opacity: 0; } }
+@keyframes kxd-twirl { 0% { transform: scaleX(1); } 50% { transform: scaleX(.86) rotate(-3deg); } 100% { transform: scaleX(1) rotate(3deg); } }
+.kxd-fan1 { transform-origin: 0 0; transform-box: view-box !important; animation: kxt-spin 5s linear infinite; }
+.kxd-fan2 { transform-origin: 0 0; transform-box: view-box !important; animation: kxt-spin 4s linear infinite reverse; }
+.kxd-orbit { transform-box: view-box !important; animation: kxt-spin 7s linear infinite; }
+.kxd-sweet { opacity: 0; transform-origin: center; animation: kxa-pop .5s cubic-bezier(.2, 1.5, .4, 1) both; }
+.kxd-conf { position: absolute; inset: 0; overflow: hidden; }
+.kxd-conf i { position: absolute; top: -8%; width: 7px; height: 11px; border-radius: 2px; animation-name: kxd-fall; animation-timing-function: linear; animation-fill-mode: both; }
+@keyframes kxd-fall { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(620px) rotate(540deg); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) { .kx *, .kx { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }

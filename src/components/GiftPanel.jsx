@@ -17,6 +17,7 @@ const TABS = [
   ['pop', '☕ شعبية', ['tea', 'rose1', 'lantern', 'heart']],
   ['ph', '🏺 فرعونية', ['ankh', 'scarab', 'scale', 'falcon', 'cobra', 'chest']],
   ['royal', '👑 ملكية', ['army', 'mummy', 'isis', 'anubis', 'mask', 'queen', 'chariot']],
+  ['kemet', '✦ أسرار كيميت', ['k_coffee', 'k_tabla', 'k_lantern', 'k_horus', 'k_ankh', 'k_aroussa', 'k_tuktuk', 'k_khayamiya', 'k_hantour', 'k_map', 'k_saqqara', 'k_mirror', 'k_rams', 'k_pyramid', 'k_rashid']],
   ['star', '💎 VIP', ['sopdet', 'hathor', 'trophy', 'nefertiti', 'glion', 'horse', 'diamond', 'tiger', 'heli', 'yacht', 'jet']],
   // ⭐ المشاهير: فاضية لحد ما نجهّز هداياها
   ['celeb', '⭐ المشاهير', []],

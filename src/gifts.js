@@ -1,6 +1,7 @@
 // هدايا الغرفة الصوتية (الأسعار الحقيقية على السيرفر)
 import { useEffect, useRef, useState } from 'react'
 import { pb, live } from './pb/client.js'
+import { kemetIcon } from './kemetArt.js'
 
 // الأدمن وافق على الهدايا
 export const GIFTS_ON = true
@@ -8,6 +9,8 @@ export const GIFTS_ON = true
 // الهدايا اللي اختارها الأدمن، من الأرخص للأغلى. img: صورة صغيرة، video: الفيديو (بالطول لو tall)، ms: مدة العرض
 const BASE = import.meta.env.BASE_URL
 const V = (id, name, price) => ({ id, name, price, big: true, fx: 'video', tall: true, ms: 6200, img: `${BASE}gifts/${id}.jpg`, video: `${BASE}gifts/${id}.mp4` })
+// ✦ أسرار كيميت: حركة بالكود (KemetFX.jsx)، الأيقونة SVG، والسعر من نفس سلّم الأسعار الموجود
+const K = (id, e, name, price, anim) => ({ id, e, name, price, big: true, fx: 'kemet', anim, ms: 5800, kemet: true, tag: 'جديد', img: kemetIcon(id) })
 export const GIFTS = [
   { id: 'tea', e: '☕', name: 'شاي بالنعناع', price: 10 },
   { id: 'rose1', e: '🌹', name: 'وردة', price: 20 },
@@ -43,6 +46,21 @@ export const GIFTS = [
   { id: 'yacht', e: '🛥️', name: 'اليخت الملكي', price: 20000, big: true, vip: true, fx: 'video', tall: true, ms: 6200, tag: 'جديد', img: `${BASE}gifts/yacht.webp`, video: `${BASE}gifts/yacht.mp4` },
   { id: 'tiger', e: '🐅', name: 'النمر الأبيض', price: 12000, big: true, vip: true, fx: 'video', tall: true, ms: 6200, tag: 'جديد', img: `${BASE}gifts/tiger.webp`, video: `${BASE}gifts/tiger.mp4` },
   { id: 'jet', e: '✈️', name: 'الطيارة الخاصة', price: 25000, big: true, vip: true, fx: 'video', tall: true, ms: 6200, tag: 'جديد', img: `${BASE}gifts/jet.webp`, video: `${BASE}gifts/jet.mp4` },
+  K('k_coffee', '☕', 'قهوة على النيل', 10, 'coffee'),
+  K('k_tabla', '🥁', 'طبلة المولد', 20, 'tabla'),
+  K('k_lantern', '🏮', 'فانوس خان الخليلي', 30, 'lantern'),
+  K('k_horus', '👁️', 'نبضة حورس', 50, 'horus'),
+  K('k_ankh', '☥', 'مفتاح الحياة', 80, 'ankh'),
+  K('k_aroussa', '🎎', 'عروسة المولد', 100, 'aroussa'),
+  K('k_tuktuk', '🛺', 'توك توك فرعوني', 150, 'tuktuk'),
+  K('k_khayamiya', '🧵', 'ستارة الخيامية', 200, 'khayamiya'),
+  K('k_hantour', '🐴', 'حنطور القاهرة', 300, 'hantour'),
+  K('k_map', '🗺️', 'خريطة كيميت', 400, 'map'),
+  K('k_saqqara', '✨', 'نجوم سقارة', 500, 'saqqara'),
+  K('k_mirror', '🪞', 'المرآة الزمنية', 700, 'mirror'),
+  K('k_rams', '🐏', 'موكب الكباش', 900, 'rams'),
+  K('k_pyramid', '🔺', 'هرم بيتفتح', 1200, 'pyramid'),
+  K('k_rashid', '📜', 'كنز رشيد', 2000, 'rashid'),
 ]
 export const giftOf = (id) => GIFTS.find((g) => g.id === id)
 const giftMs = (id) => { const g = giftOf(id); return g?.ms || (g?.big ? 4600 : 3000) }
@@ -99,7 +117,9 @@ export function useGiftQueue() {
     if (last && last.key === key) last.combo += r.n || 1
     else q.current.push(item)
   }
-  return { cur, push, started }
+  // الغرفة اتقفلت/اتغيرت: نفضّي الطابور ونشيل الهدية اللي شغالة
+  const clear = () => { clearTimeout(timer.current); q.current = []; curRef.current = null; setCur(null) }
+  return { cur, push, started, clear }
 }
 
 // 🧟 لعنات الكراسي (لعنة المومياء + جيش أنوبيس): التوقيت من لحظة وصول الهدية (نفس اللحظة عند كل اللي في الغرفة)

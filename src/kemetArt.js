@@ -1,0 +1,44 @@
+// 𓂀 «أسرار كيميت»: أيقونات الهدايا الـ ١٥ في لوحة الهدايا — SVG متكتوب بالكود (من غير ملفات ولا صور)
+// نفس ألوان الحركة: أسود داكن، دهب، نحاسي، فيروزي، لازوردي
+const DEFS = `<defs>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1B0"/><stop offset=".5" stop-color="#E9B23A"/><stop offset="1" stop-color="#8A5A0B"/></linearGradient>
+<linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4B183"/><stop offset=".55" stop-color="#B8642A"/><stop offset="1" stop-color="#5E2C0E"/></linearGradient>
+<linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FFFEA"/><stop offset="1" stop-color="#0E7F78"/></linearGradient>
+<linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FA6FF"/><stop offset="1" stop-color="#1B2C86"/></linearGradient>
+<radialGradient id="o"><stop offset="0" stop-color="#FFF6D0"/><stop offset=".45" stop-color="#F7C948" stop-opacity=".8"/><stop offset="1" stop-color="#F7C948" stop-opacity="0"/></radialGradient>
+</defs>`
+const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${DEFS}${body}</svg>`
+
+export const KEMET_ICONS = {
+  // عين حورس + موجة نور
+  k_horus: svg(`<circle cx="32" cy="30" r="24" fill="url(#o)"/><path d="M8 30 Q32 10 56 30 Q32 46 8 30Z" fill="#0B0F1E" stroke="url(#g)" stroke-width="3.5"/><circle cx="32" cy="29" r="8" fill="url(#l)" stroke="url(#g)" stroke-width="2"/><circle cx="32" cy="29" r="3" fill="#0B0F1E"/><path d="M24 40 L22 54 M30 41 Q36 54 46 50 Q50 46 45 44" fill="none" stroke="url(#g)" stroke-width="3.2" stroke-linecap="round"/><path d="M8 22 Q32 2 58 20" fill="none" stroke="url(#t)" stroke-width="3"/>`),
+  // مفتاح الحياة
+  k_ankh: svg(`<circle cx="32" cy="32" r="28" fill="url(#o)"/><ellipse cx="32" cy="17" rx="9" ry="12" fill="none" stroke="url(#g)" stroke-width="6"/><rect x="14" y="27" width="36" height="7" rx="3" fill="url(#g)"/><rect x="28.5" y="30" width="7" height="30" rx="3" fill="url(#g)"/><circle cx="32" cy="17" r="3" fill="url(#t)"/>`),
+  // كبش ذهبي (أبو الهول برأس كبش)
+  k_rams: svg(`<rect x="6" y="48" width="52" height="6" rx="2" fill="url(#c)"/><path d="M12 48 L14 34 Q22 28 40 30 L46 48Z" fill="url(#g)"/><circle cx="46" cy="24" r="9" fill="url(#g)"/><path d="M43 22 a6 6 0 1 1 -2 7" fill="none" stroke="#6E4708" stroke-width="2.6"/><path d="M52 26 L58 32 L52 31Z" fill="url(#g)"/><circle cx="49" cy="21" r="1.4" fill="#0B0F1E"/>`),
+  // هرم بيتفتح
+  k_pyramid: svg(`<circle cx="32" cy="42" r="18" fill="url(#o)"/><path d="M32 8 L22 24 L42 24Z" fill="url(#g)" transform="translate(0 -4)"/><path d="M22 26 L32 26 L32 58 L6 58Z" fill="url(#g)" transform="translate(-3 0) rotate(-6 20 42)"/><path d="M32 26 L42 26 L58 58 L32 58Z" fill="url(#c)" transform="translate(3 0) rotate(6 44 42)"/><path d="M27 46 h10 v8 h-10z" fill="url(#t)" stroke="#FFF1B0" stroke-width="1.5"/>`),
+  // خريطة كيميت والنيل
+  k_map: svg(`<path d="M8 12 L40 10 L50 11 L54 22 L48 30 L44 22 L42 21 L58 54 L8 54Z" fill="#141A2E" stroke="url(#g)" stroke-width="2.5" stroke-linejoin="round"/><path d="M36 54 Q34 44 38 36 Q33 28 34 20 L28 12 M34 20 L40 11" fill="none" stroke="url(#t)" stroke-width="3" stroke-linecap="round"/><circle cx="34" cy="20" r="3" fill="#FFE08A"/><circle cx="38" cy="38" r="2.4" fill="#FFE08A"/><circle cx="36" cy="49" r="2.4" fill="#FFE08A"/><circle cx="26" cy="13" r="2.4" fill="#FFE08A"/>`),
+  // حنطور
+  k_hantour: svg(`<path d="M24 22 Q36 10 50 20 L50 40 L24 40Z" fill="url(#l)" stroke="url(#g)" stroke-width="2"/><rect x="22" y="38" width="30" height="5" rx="2" fill="url(#g)"/><circle cx="42" cy="48" r="10" fill="none" stroke="url(#g)" stroke-width="3"/><path d="M42 38 V58 M32 48 H52 M35 41 L49 55 M49 41 L35 55" stroke="url(#g)" stroke-width="1.4"/><path d="M4 40 Q6 26 14 26 L18 22 L20 28 Q18 34 22 40 L20 52 M8 40 L6 52" fill="none" stroke="#E8D5B0" stroke-width="3" stroke-linecap="round"/>`),
+  // توك توك فرعوني
+  k_tuktuk: svg(`<path d="M6 46 L8 26 Q10 16 22 14 L46 14 Q56 16 56 30 L58 46Z" fill="url(#l)" stroke="url(#g)" stroke-width="2.5"/><path d="M10 16 L54 16" stroke="url(#g)" stroke-width="4"/><path d="M14 26 Q22 20 28 26 Q22 30 14 26Z" fill="none" stroke="url(#g)" stroke-width="2"/><circle cx="21" cy="26" r="2" fill="url(#t)"/><circle cx="16" cy="48" r="7" fill="#0B0F1E" stroke="url(#g)" stroke-width="2.5"/><circle cx="48" cy="48" r="7" fill="#0B0F1E" stroke="url(#g)" stroke-width="2.5"/><path d="M60 22 l1 3 3 1 -3 1 -1 3 -1 -3 -3 -1 3 -1z" fill="#FFE08A"/>`),
+  // طبلة المولد
+  k_tabla: svg(`<ellipse cx="32" cy="14" rx="20" ry="6" fill="#F1E3C4" stroke="url(#g)" stroke-width="2.5"/><path d="M12 14 Q12 34 26 40 L24 56 L40 56 L38 40 Q52 34 52 14" fill="url(#c)" stroke="url(#g)" stroke-width="2"/><path d="M15 24 Q32 32 49 24" fill="none" stroke="url(#t)" stroke-width="3"/><path d="M20 31 l3 -3 3 3 3 -3 3 3 3 -3 3 3 3 -3 3 3" fill="none" stroke="url(#g)" stroke-width="1.6"/><ellipse cx="32" cy="56" rx="10" ry="3" fill="url(#g)"/>`),
+  // فانوس خان الخليلي
+  k_lantern: svg(`<circle cx="32" cy="36" r="26" fill="url(#o)"/><path d="M32 2 V8" stroke="url(#g)" stroke-width="2.5"/><path d="M22 16 Q32 4 42 16Z" fill="url(#c)"/><rect x="20" y="16" width="24" height="4" fill="url(#g)"/><path d="M20 20 L18 44 L32 52 L46 44 L44 20Z" fill="url(#c)" stroke="url(#g)" stroke-width="1.6"/><path d="M24 22 L23 42 L30 46 L30 22Z" fill="url(#t)" opacity=".9"/><path d="M34 22 L34 46 L41 42 L40 22Z" fill="url(#l)" opacity=".9"/><path d="M26 52 L38 52 L32 60Z" fill="url(#g)"/>`),
+  // ستارة الخيامية
+  k_khayamiya: svg(`<rect x="4" y="6" width="56" height="8" rx="2" fill="url(#g)"/><path d="M4 14 Q12 34 6 58 L30 58 Q26 34 30 14Z" fill="#B3261E"/><path d="M60 14 Q52 34 58 58 L34 58 Q38 34 34 14Z" fill="url(#l)"/><path d="M17 22 l5 6 -5 6 -5 -6z M47 22 l5 6 -5 6 -5 -6z M17 40 l5 6 -5 6 -5 -6z M47 40 l5 6 -5 6 -5 -6z" fill="url(#g)"/><circle cx="17" cy="28" r="1.8" fill="url(#t)"/><circle cx="47" cy="46" r="1.8" fill="url(#t)"/>`),
+  // قهوة على النيل
+  k_coffee: svg(`<path d="M30 30 Q24 22 30 16 Q36 10 30 4" fill="none" stroke="#E8E0D0" stroke-width="2.4" stroke-linecap="round" opacity=".8"/><path d="M38 18 L38 4 L48 16Z" fill="#F4EEDD"/><path d="M34 18 H52 L48 22 H37Z" fill="url(#c)"/><path d="M12 34 H46 Q46 52 29 52 Q12 52 12 34Z" fill="#F4EEDD" stroke="url(#g)" stroke-width="2.5"/><path d="M46 38 Q56 38 54 44 Q52 48 45 46" fill="none" stroke="url(#g)" stroke-width="2.5"/><ellipse cx="29" cy="34" rx="17" ry="3" fill="#4A2A12"/><ellipse cx="30" cy="56" rx="22" ry="4" fill="url(#g)"/>`),
+  // المرآة الزمنية
+  k_mirror: svg(`<ellipse cx="32" cy="30" rx="18" ry="24" fill="url(#l)"/><path d="M14 40 L24 26 L32 36 L38 30 L50 42 Q42 54 32 54 Q20 54 14 40Z" fill="#C88A2A"/><circle cx="40" cy="20" r="5" fill="#FFD36A"/><ellipse cx="32" cy="30" rx="18" ry="24" fill="none" stroke="url(#g)" stroke-width="4"/><path d="M26 6 Q32 -2 38 6" fill="none" stroke="url(#g)" stroke-width="3"/><path d="M28 54 L32 62 L36 54" fill="url(#g)"/>`),
+  // كنز رشيد
+  k_rashid: svg(`<circle cx="32" cy="24" r="20" fill="url(#o)"/><path d="M26 6 l2 6 6 0 -5 4 2 6 -5 -4 -5 4 2 -6 -5 -4 6 0z" fill="url(#t)" transform="translate(6 0) scale(.8)"/><path d="M8 26 Q8 16 32 16 Q56 16 56 26 L56 30 L8 30Z" fill="url(#c)" stroke="url(#g)" stroke-width="2" transform="rotate(-14 8 30) translate(0 -6)"/><rect x="8" y="30" width="48" height="26" rx="3" fill="url(#c)" stroke="url(#g)" stroke-width="2"/><rect x="8" y="38" width="48" height="4" fill="url(#g)"/><rect x="27" y="34" width="10" height="12" rx="2" fill="url(#g)"/><circle cx="32" cy="40" r="2" fill="#0B0F1E"/>`),
+  // نجوم سقارة (هرم مدرّج من نجوم)
+  k_saqqara: svg(`<rect width="64" height="64" rx="14" fill="#0B0F1E"/><g fill="#FFE08A"><circle cx="32" cy="12" r="2"/><circle cx="24" cy="20" r="1.8"/><circle cx="40" cy="20" r="1.8"/><circle cx="20" cy="28" r="1.8"/><circle cx="44" cy="28" r="1.8"/><circle cx="16" cy="36" r="1.8"/><circle cx="48" cy="36" r="1.8"/><circle cx="12" cy="44" r="1.8"/><circle cx="52" cy="44" r="1.8"/></g><path d="M28 14 H36 V20 H42 V28 H46 V36 H50 V44 H14 V36 H18 V28 H22 V20 H28Z" fill="none" stroke="url(#g)" stroke-width="1.4" opacity=".8"/><path d="M50 50 L60 58 M42 52 L50 60" stroke="url(#g)" stroke-width="2" stroke-linecap="round"/>`),
+  // عروسة المولد
+  k_aroussa: svg(`<path d="M32 40 L8 22 A30 30 0 0 1 56 22Z" fill="#B3261E" stroke="url(#g)" stroke-width="1.5"/><path d="M32 40 L14 26 A22 22 0 0 1 50 26Z" fill="url(#t)"/><path d="M32 40 L20 30 A14 14 0 0 1 44 30Z" fill="url(#g)"/><circle cx="32" cy="22" r="6.5" fill="#F6D7B8" stroke="url(#g)" stroke-width="1.5"/><path d="M26 18 L28 12 L32 16 L36 12 L38 18Z" fill="url(#g)"/><path d="M24 58 L32 30 L40 58Z" fill="url(#l)" stroke="url(#g)" stroke-width="1.5"/><path d="M26 46 H38 M25 52 H39" stroke="url(#g)" stroke-width="1.6"/>`),
+}
+export const kemetIcon = (id) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(KEMET_ICONS[id] || '')}`

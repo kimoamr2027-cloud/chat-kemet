@@ -252,6 +252,9 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   const NAMES = { tea: "شاي بالنعناع", rose1: "وردة", lantern: "فانوس", heart: "قلب الورد", ankh: "مفتاح الحياة", scarab: "جعران الشمس", scale: "ميزان ماعت", falcon: "صقر حورس", cobra: "كوبرا التاج", chest: "كنز الفرعون", isis: "إيزيس", anubis: "أنوبيس", mask: "قناع الفرعون", queen: "عرش الملكة", chariot: "عربة الفرعون", mummy: "لعنة المومياء", army: "جيش أنوبيس" }
   // ⭐ هدايا المشاهير
   const CL = require(`${__hooks}/celeblib.js`)
+  // 𓂀 أسرار كيميت (نفس سلّم الأسعار الموجود)
+  Object.assign(PRICES, { k_coffee: 10, k_tabla: 20, k_lantern: 30, k_horus: 50, k_ankh: 80, k_aroussa: 100, k_tuktuk: 150, k_khayamiya: 200, k_hantour: 300, k_map: 400, k_saqqara: 500, k_mirror: 700, k_rams: 900, k_pyramid: 1200, k_rashid: 2000 })
+  Object.assign(NAMES, { k_coffee: "قهوة على النيل", k_tabla: "طبلة المولد", k_lantern: "فانوس خان الخليلي", k_horus: "نبضة حورس", k_ankh: "مفتاح الحياة", k_aroussa: "عروسة المولد", k_tuktuk: "توك توك فرعوني", k_khayamiya: "ستارة الخيامية", k_hantour: "حنطور القاهرة", k_map: "خريطة كيميت", k_saqqara: "نجوم سقارة", k_mirror: "المرآة الزمنية", k_rams: "موكب الكباش", k_pyramid: "هرم بيتفتح", k_rashid: "كنز رشيد" })
   Object.assign(PRICES, CL.GIFTS); Object.assign(NAMES, CL.NAMES)
   const me = e.auth
   const b = e.requestInfo().body || {}
