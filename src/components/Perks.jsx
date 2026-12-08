@@ -1,7 +1,7 @@
 // فقاعات الرسايل والارتباط: المتجر، طلب الارتباط، الرد عليه، وإعلان «مبروك»
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { NAME_COLORS, COLOR_PRICE, colorOf, buyColor, BUBBLES, RINGS, ringInfo, usePerks, bubbleOf, coupleOf, buyBubble, propose, answerProposal, cancelProposal, breakUp, useProposals, useCoupleEvents } from '../perks.js'
+import { NAME_COLORS, COLOR_PRICE, colorOf, buyColor, BUBBLES, RINGS, ringInfo, RELS, relInfo, usePerks, bubbleOf, coupleOf, buyBubble, propose, answerProposal, cancelProposal, breakUp, useProposals, useCoupleEvents } from '../perks.js'
 import { useAuth } from '../auth.jsx'
 import { ar } from '../utils.js'
 import { Sheet } from './ui.jsx'
@@ -95,6 +95,7 @@ export function RingButton({ uid, name, showToast }) {
   const props = useProposals(user.uid)
   const [open, setOpen] = useState(false)
   const [pick, setPick] = useState(2)
+  const [rel, setRel] = useState('couple')
   const [busy, setBusy] = useState(false)
   const [sure, setSure] = useState(false)
   const mine = coupleOf(all, user.uid)
@@ -121,6 +122,11 @@ export function RingButton({ uid, name, showToast }) {
         <Sheet onClose={() => setOpen(false)}>
           <span className="grabber" aria-hidden="true" />
           <h2 className="sheet-title">💍 اطلب الارتباط بـ {name}</h2>
+          <p className="ring-rel-h">نوع العلاقة</p>
+          <div className="ring-rels">
+            {RELS.map((r) => <button key={r.id} type="button" className={rel === r.id ? 'on' : ''} onClick={() => setRel(r.id)}><span>{r.icon}</span>{r.name}</button>)}
+          </div>
+          <p className="ring-rel-h">الخاتم</p>
           <div className="ring-list">
             {RINGS.map((r) => (
               <button key={r.ring} type="button" className={`ring-opt ${pick === r.ring ? 'on' : ''}`} onClick={() => setPick(r.ring)}>
@@ -130,7 +136,7 @@ export function RingButton({ uid, name, showToast }) {
               </button>
             ))}
           </div>
-          <button type="button" className="btn-primary ring-send" disabled={busy} onClick={() => run(async () => { await propose(uid, pick); setOpen(false) }, `💌 الطلب اتبعت لـ ${name}`)}>
+          <button type="button" className="btn-primary ring-send" disabled={busy} onClick={() => run(async () => { await propose(uid, pick, rel); setOpen(false) }, `💌 الطلب اتبعت لـ ${name}`)}>
             {busy ? 'لحظة...' : `ابعت الطلب لـ ${name} 💌`}
           </button>
           <p className="ring-note">لو رفض أو مردّش خلال يومين، الكوينز بترجعلك كاملة.<br />وأي حد فيكم يقدر يفك الارتباط من البروفايل.</p>
@@ -145,13 +151,13 @@ function ProposalCard({ p, showToast, onDone }) {
   const r = ringInfo(p.ring)
   const go = async (ok) => {
     setBusy(true)
-    try { await answerProposal(p.id, ok); showToast?.(ok ? `💞 مبروك! انت و${p.askerName} ارتبطتوا` : 'رفضت الطلب'); onDone?.() } catch (e) { showToast?.(errMsg(e)) }
+    try { await answerProposal(p.id, ok); showToast?.(ok ? `💞 مبروك! انت و${p.askerName} بقيتوا ${relInfo(p.rel).name}` : 'رفضت الطلب'); onDone?.() } catch (e) { showToast?.(errMsg(e)) }
     setBusy(false)
   }
   return (
     <div className="prop-card">
       <div className="prop-big">{r?.icon}💍</div>
-      <p><b>{p.askerName}</b> عايز يرتبط بيك ب{r?.name} 💌</p>
+      <p><b>{p.askerName}</b> {(p.rel || 'couple') === 'couple' ? `عايز يرتبط بيك ب${r?.name}` : `عايزكم ${relInfo(p.rel).ask} ${relInfo(p.rel).icon} ب${r?.name}`} 💌</p>
       <div className="prop-acts">
         <button type="button" className="prop-ok" disabled={busy} onClick={() => go(true)}>موافقة 💞</button>
         <button type="button" className="prop-no" disabled={busy} onClick={() => go(false)}>لا شكرًا</button>

@@ -6,6 +6,9 @@ const RINGS = [1500, 4000, 9000]
 const COLOR_PRICE = 200
 const COLORS = { red: "#D93025", blue: "#1E6FD9", green: "#1E8E3E", purple: "#8E24AA", orange: "#E8710A", pink: "#D81B60" }
 const RING_NAMES = ["خاتم فضة", "خاتم دهب", "خاتم ألماظ"]
+// 💞 نوع العلاقة
+const RELS = ["couple", "sisters", "brothers", "friends"]
+const REL_NAMES = { couple: "كابل", sisters: "أخوات", brothers: "إخوات", friends: "أصحاب" }
 // 🖼 إطارات الصور (٣٠ يوم) — نفس اللي في src/components/Frames.jsx
 const FRAMES = { boat: 6500, bastet: 8000, maat: 8500, obelisk: 9000, cobra: 9500, throne: 10000, isis: 11000, sphinx: 12000, anubis: 13500, horus: 14000, mask: 15000, karnak: 16000, "a-orbit": 20000, "a-hiero": 22000, "a-crystal": 25000, "a-sun": 30000 }
 const FRAME_NAMES = { boat: "المركب المقدس", bastet: "باستت المقدسة", maat: "ميزان ماعت", obelisk: "المسلة العظمى", cobra: "الكوبرا الملكية", throne: "العرش الملكي", isis: "أجنحة إيزيس", sphinx: "حارس الأهرام", anubis: "تميمة أنوبيس", horus: "حورس الصقر", mask: "قناع الفرعون", karnak: "بوابة الكرنك", "a-orbit": "مدار الطاقة ✨", "a-hiero": "حلقة الهيروغليف ✨", "a-crystal": "كرة الكريستال ✨", "a-sun": "بوابة رع ✨" }
@@ -98,4 +101,4 @@ function giftNotify(app, me, to, what, days) {
     require(`${__hooks}/pushlib.js`).send(app, to.id, { title: "🎁 " + me.getString("name") + " بعتلك هدية", body: what + " لمدة " + days + " يوم", url: "#/me", tag: "sgift_" + me.id })
   } catch (_) {}
 }
-module.exports = { giftTarget, giftNotify, ENTRIES, CGIFTS, WAVES, THEMES, KINDS, itemOffer, RARITY_PRICES, frameCat, frameOffer, FRAMES, FRAME_NAMES, FRAME_DAYS, COLOR_PRICE, COLORS, BUBBLES, BUBBLE_NAMES, RINGS, RING_NAMES, DAY, BUBBLE_DAYS, PROPOSAL_MS, rec, partnerOf }
+module.exports = { giftTarget, giftNotify, ENTRIES, CGIFTS, WAVES, THEMES, KINDS, itemOffer, RARITY_PRICES, frameCat, frameOffer, FRAMES, FRAME_NAMES, FRAME_DAYS, COLOR_PRICE, COLORS, BUBBLES, BUBBLE_NAMES, RINGS, RING_NAMES, RELS, REL_NAMES, DAY, BUBBLE_DAYS, PROPOSAL_MS, rec, partnerOf }

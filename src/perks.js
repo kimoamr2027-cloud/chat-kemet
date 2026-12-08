@@ -17,6 +17,14 @@ export const RINGS = [
   { ring: 3, name: 'خاتم ألماظ', icon: '💎', price: 9000, perk: 'خاتم 💎 + إعلان + احتفال بالقلوب لكل الشات' },
 ]
 export const ringInfo = (r) => RINGS[r - 1] || null
+// 💞 نوع العلاقة (القديم من غير نوع = كابل)
+export const RELS = [
+  { id: 'couple', name: 'كابل', icon: '💍', ask: 'يرتبط بيك', label: (f) => (f ? 'مرتبطة' : 'مرتبط') },
+  { id: 'sisters', name: 'أخوات', icon: '👭', ask: 'تبقوا أخوات', label: () => 'أخوات مع' },
+  { id: 'brothers', name: 'إخوات', icon: '👬', ask: 'تبقوا إخوات', label: () => 'إخوات مع' },
+  { id: 'friends', name: 'أصحاب', icon: '🤝', ask: 'تبقوا أصحاب', label: () => 'أصحاب مع' },
+]
+export const relInfo = (id) => RELS.find((r) => r.id === id) || RELS[0]
 
 const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
 const EMPTY = {}
@@ -31,7 +39,7 @@ function start() {
   let soon = null
   const load = async () => {
     try {
-      const list = await pb.collection('perks').getFullList({ filter: `bubbleUntil > ${Date.now()} || partner != '' || frame != '' || entry != '' || wave != '' || theme != ''`, fields: 'id,bubble,bubbleUntil,partner,partnerName,ring,since,frame,frames,entry,entries,wave,waves,theme,themes', batch: 500 })
+      const list = await pb.collection('perks').getFullList({ filter: `bubbleUntil > ${Date.now()} || partner != '' || frame != '' || entry != '' || wave != '' || theme != ''`, fields: 'id,bubble,bubbleUntil,partner,partnerName,ring,rel,since,frame,frames,entry,entries,wave,waves,theme,themes', batch: 500 })
       emit(Object.fromEntries(list.map((x) => [x.id, x])))
     } catch { started = false }
   }
@@ -82,7 +90,7 @@ export const buyColor = (color) => pb.send('/api/kemet/color/buy', { method: 'PO
 export const myUid = () => pb.authStore.record?.id || null
 
 export const buyBubble = (style, to) => pb.send('/api/kemet/bubble/buy', { method: 'POST', body: { style, to: to || '' } })
-export const propose = (to, ring) => pb.send('/api/kemet/ring/propose', { method: 'POST', body: { to, ring } })
+export const propose = (to, ring, rel) => pb.send('/api/kemet/ring/propose', { method: 'POST', body: { to, ring, rel: rel || 'couple' } })
 export const answerProposal = (id, ok) => pb.send('/api/kemet/ring/answer', { method: 'POST', body: { id, ok } })
 export const cancelProposal = (id) => pb.send('/api/kemet/ring/cancel', { method: 'POST', body: { id } })
 export const breakUp = () => pb.send('/api/kemet/ring/break', { method: 'POST', body: {} })
