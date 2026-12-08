@@ -4476,3 +4476,15 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 @keyframes cring-h { 0% { opacity: 0; transform: translate(-50%, 0) scale(.5); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -62px) scale(1.15); } }
 .cring-3 .cring-spin { animation-duration: 2.6s; }
 @media (prefers-reduced-motion: reduce) { .cring-spin, .cring-h, .cring-shine, .cring-glow, .me-cp2::before { animation: none !important; } .cring-h { display: none; } }
+.cring-img { width: 100%; height: 100%; object-fit: contain; }
+.cring-spin { animation-name: cheart-beat; animation-duration: 2.4s; }
+@keyframes cheart-beat { 0%, 100% { transform: rotateY(-22deg) scale(1); } 12% { transform: rotateY(-10deg) scale(1.12); } 24% { transform: rotateY(0deg) scale(.98); } 36% { transform: rotateY(8deg) scale(1.08); } 60% { transform: rotateY(22deg) scale(1); } }
+.cring-3 .cring-spin { animation-duration: 2s; }
+/* 💔 فك الارتباط */
+.me-cp-break { align-self: center; border: 1px solid rgba(255, 120, 150, .45); background: rgba(255, 255, 255, .06); color: #FFB3C6; font: inherit; font-size: 12px; font-weight: 800; padding: 4px 14px; border-radius: 999px; cursor: pointer; }
+.cp-break { text-align: center; padding: 6px 4px 4px; color: var(--text, #2A1E10); }
+.cp-break-ic { display: block; font-size: 44px; animation: me-beat 1.6s ease-in-out infinite; }
+.cp-break h3 { margin: 8px 0 6px; font-size: 16px; color: inherit; }
+.cp-break p { margin: 0 0 14px; font-size: 13px; color: var(--sub); line-height: 1.6; }
+.cp-break-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cp-break-go { background: linear-gradient(180deg, #E5486F, #A3123E) !important; color: #fff !important; border: 0; border-radius: 14px; }
