@@ -53,7 +53,7 @@ export function ProfileHero({ uid, person, top, chips, extra, badge, stats, mine
 }
 
 // ❤️ قلب الكابل 3D: بينبض ويلف شوية، بلمعة وقلوب طالعة — لونه حسب نوع الخاتم (فضة/دهب/ألماظ)
-// لو اتحطت صورة جاهزة في public/couple/heart-{1,2,3}.webp بتتعرض بدل الرسمة
+// الصورة: public/couple/heart.webp (قلب ياقوت بإطار دهب متحرك، tools/couple/make.py) — والرسمة بالكود احتياطي لو الصورة ماحمّلتش
 const HEART_TONES = { 1: ['#FFD6E4', '#FF6FA3', '#9C1C4E'], 2: ['#FFB3C8', '#F0245E', '#7A0A2C'], 3: ['#FFE0F0', '#FF3D8B', '#6A0F5C'] }
 const HEART_D = 'M50 88 C20 66 6 50 6 32 C6 18 17 8 30 8 C39 8 46 13 50 20 C54 13 61 8 70 8 C83 8 94 18 94 32 C94 50 80 66 50 88 Z'
 export function CoupleRing({ ring = 1 }) {
@@ -64,7 +64,7 @@ export function CoupleRing({ ring = 1 }) {
     <span className={`cring cring-${ring}`} aria-hidden="true">
       <span className="cring-glow" />
       <span className="cring-spin">
-        {img ? <img className="cring-img" src={`${import.meta.env.BASE_URL}couple/heart-${ring}.webp`} alt="" onError={() => setImg(false)} /> : (
+        {img ? <img className="cring-img" src={`${import.meta.env.BASE_URL}couple/heart.webp`} alt="" onError={() => setImg(false)} /> : (
         <svg viewBox="0 0 100 100" className="cring-svg">
           <defs>
             <radialGradient id={`${id}f`} cx=".38" cy=".3" r=".8"><stop offset="0" stopColor={a} /><stop offset=".45" stopColor={b} /><stop offset="1" stopColor={c} /></radialGradient>
