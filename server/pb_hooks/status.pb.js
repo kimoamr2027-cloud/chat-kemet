@@ -19,11 +19,15 @@ routerAdd("GET", "/api/kemet/status", (e) => {
   } catch (_) {}
   try { cpus = toString($os.cmd("nproc").output()).trim() } catch (_) {}
   try { disk = toString($os.cmd("sh", "-c", "df -h / | tail -1").output()).trim() } catch (_) {}
+  // آخر commit السيرفر سحبه (علشان فحص GitHub يتأكد إن التحديث وصل)
+  let commit = ""
+  try { commit = toString($os.cmd("git", "-C", $os.getenv("KEMET_REPO") || "/opt/kemet/repo", "rev-parse", "HEAD").output()).trim().slice(0, 40) } catch (_) {}
   return e.json(200, {
     ok: true,
     voice,
     server: { cpus, load, mem, disk }, // من غير قايمة البرامج الشغالة
     app: "chat-kemet",
+    commit,
     collections,
     time: new Date().toISOString(),
   })

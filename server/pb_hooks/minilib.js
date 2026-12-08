@@ -1,5 +1,6 @@
 // 🎮 ألعاب الغرفة: الزهر، وعجلة الحظ الفرعونية، وحجر ورقة مقص
 // حدود علشان محدش يخسر كتير: أقصى رهان، وأقصى خسارة في اليوم، وأقصى عدد لعبات في اليوم
+const SR = require(`${__hooks}/securerand.js`) // عشوائية آمنة (crypto) بدل Math.random
 const BETS = [10, 50, 100, 200, 500]
 const MAX_BET = 500
 const DAY_LOSS = 100000
@@ -39,6 +40,6 @@ function log(tx, uid, name, room, game, bet, win, detail) {
   tx.save(r)
   return r
 }
-const rnd = (n) => Math.floor(Math.random() * n)
+const rnd = (n) => Math.floor(SR.random() * n)
 
 module.exports = { BETS, MAX_BET, DAY_LOSS, DAY_PLAYS, WHEEL, WHEEL_COST, today, check, log, rnd }

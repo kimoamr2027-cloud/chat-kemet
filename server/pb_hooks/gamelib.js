@@ -1,5 +1,6 @@
 // منطق الألعاب والكوينز على السيرفر (بيتحمّل بـ require جوه كل handler)
 // نفس قواعد التطبيق بالظبط، بس السيرفر هو اللي بيرمي النرد ويوزّع ويحسب
+const SR = require(`${__hooks}/securerand.js`) // عشوائية آمنة (crypto) بدل Math.random
 const lib = require(`${__hooks}/lib.js`)
 
 const WELCOME = 300
@@ -28,7 +29,7 @@ function weekKey(ms) {
   const w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 86400000 + 1) / 7)
   return y + "-W" + String(w).padStart(2, "0")
 }
-const rand = (n) => Math.floor(Math.random() * n)
+const rand = (n) => Math.floor(SR.random() * n)
 
 // ===== الكوينز =====
 function logCoins(tx, uid, amount, kind, note) {

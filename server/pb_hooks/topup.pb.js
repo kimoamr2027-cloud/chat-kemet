@@ -35,12 +35,20 @@ routerAdd("POST", "/api/kemet/topup", (e) => {
   if (!/^01[0125][0-9]{8}$/.test(sender)) lib.fail("اكتب رقم فودافون كاش اللي حوّلت منه صح (١١ رقم)")
   const proof = String(b.proof || "")
   if (!/^data:image\/(jpeg|png|webp);base64,/.test(proof) || proof.length > 450000) lib.fail("ارفع صورة رسالة التحويل")
-  const pending = e.app.findRecordsByFilter("topups", "owner = {:me} && status = 'pending'", "", 10, 0, { me: me.id })
-  if (pending.length >= 3) lib.fail("عندك ٣ طلبات مستنية — استنى الأدمن يراجعهم")
-  const r = new Record(e.app.findCollectionByNameOrId("topups"))
-  r.set("owner", me.id); r.set("name", me.getString("name")); r.set("egp", p[0]); r.set("coins", p[1])
-  r.set("sender", sender); r.set("proof", proof); r.set("status", "pending")
-  e.app.save(r)
+  // بصمة الصورة: نفس صورة التحويل مينفعش تتبعت في طلب تاني (حتى بعد ما الطلب الأول يتوافق عليه وصورته تتمسح)
+  const proofHash = $security.sha256(proof)
+  let r
+  // العدّ والإضافة في transaction واحدة: طلبات كتير في نفس اللحظة مايعدّوش الحد (٣ مستنيين)
+  e.app.runInTransaction((tx) => {
+    const pending = tx.findRecordsByFilter("topups", "owner = {:me} && status = 'pending'", "", 10, 0, { me: me.id })
+    if (pending.length >= 3) lib.fail("عندك ٣ طلبات مستنية — استنى الأدمن يراجعهم")
+    const dup = tx.findRecordsByFilter("topups", "proofHash = {:h} && status != 'rejected'", "", 1, 0, { h: proofHash })
+    if (dup.length) lib.fail("صورة التحويل دي اتبعتت قبل كده في طلب تاني — ابعت صورة التحويل الجديد")
+    r = new Record(tx.findCollectionByNameOrId("topups"))
+    r.set("owner", me.id); r.set("name", me.getString("name")); r.set("egp", p[0]); r.set("coins", p[1])
+    r.set("sender", sender); r.set("proof", proof); r.set("proofHash", proofHash); r.set("status", "pending")
+    tx.save(r)
+  })
   // إشعار للأدمن
   const push = require(`${__hooks}/pushlib.js`)
   for (const a of lib.roles(e.app).admins) {

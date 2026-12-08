@@ -7,7 +7,7 @@ import {
 import { doc, onSnapshot, setDoc, updateDoc, serverTimestamp, arrayUnion, deleteField } from 'firebase/firestore'
 import { auth, db, googleProvider, popupResolver } from './firebase.js'
 import { useRolesDoc, useMyBan } from './roles.js'
-import { pb, pbLogin, pbRefresh, live } from './pb/client.js'
+import { pb, pbLogin, pbLogout, pbRefresh, live } from './pb/client.js'
 import { logDiag } from './diag.js'
 
 // النسخة اللي بتشتغل على سيرفر PocketBase (الدخول لسه بجوجل/Firebase)
@@ -46,12 +46,16 @@ export function AuthProvider({ children }) {
       // (لو زائر كان بيسجّل بجوجل: نحدّث السيرفر إنه بقى عضو مسجّل)
       getRedirectResult(auth, popupResolver).then((r) => { if (r?.operationType === 'link') pbRefresh(r.user).catch(() => {}) }).catch(() => {})
     }
+    let seq = 0
     return onAuthStateChanged(auth, async (u) => {
+      const my = ++seq
       // سيرفر PocketBase: بنبدّل توكن Firebase بتوكن السيرفر قبل أي حاجة
       if (IS_PB) {
         if (u) { try { await pbLogin(u) } catch (e) { console.warn('pb login failed', e?.status); logDiag('pb.login', e, String(e?.status || '')) } }
-        else pb.authStore.clear()
+        else pbLogout()
       }
+      // لو الحساب اتغيّر تاني وإحنا مستنيين، مانرجعش للحساب القديم
+      if (my !== seq) return
       setUser(u)
       if (!u) setProfile(null)
     })
@@ -226,7 +230,7 @@ export async function signInWithGoogle() {
 }
 
 export const signOutUser = () => {
-  pb.authStore.clear()
+  pbLogout()
   // نمسح الذاكرة اللي على الموبايل (الغرف والرسايل) علشان اللي يدخل بعدك مايشوفهاش
   try { for (const k of Object.keys(localStorage)) if (k.startsWith('kemet-c1-')) localStorage.removeItem(k) } catch {}
   return signOut(auth)

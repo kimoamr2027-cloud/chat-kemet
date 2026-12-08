@@ -7,17 +7,36 @@ export const pb = new PocketBase(PB_URL)
 pb.autoCancellation(false)
 if (import.meta.env.VITE_USE_EMULATOR) window.__pb = pb
 
+// الدخول الجاري: مربوط بالعضو نفسه (uid) ورقم «جيل» — لو حصل خروج أو دخول بحساب تاني أثناء الطلب،
+// الرد القديم مايتحفظش (قبل كده pending كان مشترك بين أي حسابين، فممكن حساب يدخل بتوكن حساب تاني
+// أو الخروج يتلغي لما رد دخول قديم يوصل بعده)
 let pending = null
+let pendingUid = null
+let gen = 0
 // بيتنادى بعد ما Firebase يقول إن العضو داخل
 export function pbLogin(fbUser) {
-  if (!fbUser) { pb.authStore.clear(); return Promise.resolve(null) }
+  if (!fbUser) { pbLogout(); return Promise.resolve(null) }
   if (pb.authStore.isValid && pb.authStore.record?.id === fbUser.uid) return Promise.resolve(pb.authStore.record)
-  if (pending) return pending
-  pending = fbUser.getIdToken()
+  if (pending && pendingUid === fbUser.uid) return pending
+  const my = ++gen
+  pendingUid = fbUser.uid
+  const p = fbUser.getIdToken()
     .then((idToken) => pb.send('/api/kemet/auth', { method: 'POST', body: { idToken } }))
-    .then((r) => { pb.authStore.save(r.token, r.record); return r.record })
-    .finally(() => { pending = null })
-  return pending
+    .then((r) => {
+      if (my !== gen) return null // في دخول/خروج أحدث: نسيب الرد ده
+      pb.authStore.save(r.token, r.record)
+      return r.record
+    })
+    .finally(() => { if (pending === p) { pending = null; pendingUid = null } })
+  pending = p
+  return p
+}
+// خروج: بيلغي أي دخول جاري كمان
+export function pbLogout() {
+  gen++
+  pending = null
+  pendingUid = null
+  pb.authStore.clear()
 }
 // بعد ما الزائر يسجّل: نجيب توكن جديد علشان السيرفر يعرف إنه بقى عضو مسجّل
 export async function pbRefresh(fbUser) {

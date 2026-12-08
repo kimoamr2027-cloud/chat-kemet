@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24 # firebase 13 محتاج Node ≥ 24.12
           cache: npm
       - run: npm ci
       # الشات الأساسي بقى على سيرفرنا (PocketBase على Oracle). الدخول لسه بجوجل/Firebase

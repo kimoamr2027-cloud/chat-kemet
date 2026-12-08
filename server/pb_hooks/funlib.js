@@ -1,11 +1,12 @@
 // حاجات للمتعة: صندوق الكنز، الهرم اللي بنبنيه سوا، ملك الغرفة، الخريطة الحية
+const SR = require(`${__hooks}/securerand.js`) // عشوائية آمنة (crypto) بدل Math.random
 const iso = (ms) => new Date(ms).toISOString().replace("T", " ")
 const BOTS = ["kemetbot", "nefertari"]
 
 // ===== صندوق الكنز =====
 const CHEST_MS = 30000 // بيفضل ٣٠ ثانية
 const CHEST_DAY = 40 // أقصى عدد في اليوم
-function rand(n) { return Math.floor(Math.random() * n) }
+function rand(n) { return Math.floor(SR.random() * n) }
 // كل دقيقة: فرصة ١ من ٢٠ إن صندوق يظهر في غرفة فيها ٢ على الأقل (ومفيش صندوق تاني مفتوح)
 function maybeChest(app, force) {
   const now = Date.now()

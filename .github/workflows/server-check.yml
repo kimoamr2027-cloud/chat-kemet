@@ -25,4 +25,19 @@ jobs:
           echo "== migrate status"; curl -sS --max-time 20 $S/api/kemet/migrate/status; echo
           echo "== migrate pubkey (المفتاح العام بس: بيقفل ومابيفتحش)"; curl -sS --max-time 20 $S/api/kemet/migrate/pubkey; echo
           echo "== backup (النسخة الاحتياطية المقفولة)"; curl -sS --max-time 20 $S/api/kemet/backup/status; echo
-          curl -sS --max-time 20 $S/api/kemet/status | grep -q '"ok":true'
+          # ===== الفحص بيفشل فعلًا لو في مشكلة (مش بيطبع بس) =====
+          fail=0
+          st=$(curl -sS --max-time 20 $S/api/kemet/status) || st=""
+          echo "$st" | grep -q '"ok":true' || { echo "::error::السيرفر مش بيرد ok"; fail=1; }
+          # الزائر من غير دخول مايشوفش الغرف ولا الأعضاء ولا الرسايل
+          for c in rooms users messages wallets; do
+            code=$(curl -s -o /tmp/r.json -w '%{http_code}' --max-time 20 "$S/api/collections/$c/records?perPage=1")
+            if [ "$code" = "200" ] && ! grep -q '"items":\[\]' /tmp/r.json; then echo "::error::$c مكشوفة من غير دخول"; fail=1; fi
+          done
+          # توكن مزيّف لازم يترفض
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -X POST -H 'content-type: application/json' -d '{"idToken":"x"}' $S/api/kemet/auth)
+          [ "$code" != "200" ] || { echo "::error::السيرفر قبل توكن مزيّف"; fail=1; }
+          # التحديث وصل؟ (تحذير بس: لو في push ورا التاني ممكن السيرفر يكون على commit أحدث)
+          srv=$(echo "$st" | sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p')
+          if [ "${{ github.event_name }}" = "push" ] && [ -n "$srv" ] && [ "$srv" != "${{ github.sha }}" ]; then echo "::warning::السيرفر على $srv مش ${{ github.sha }}"; fi
+          exit $fail

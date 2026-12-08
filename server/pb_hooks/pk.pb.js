@@ -124,7 +124,7 @@ routerAdd("POST", "/api/kemet/live/pk", (e) => {
     if (mine.getString("host") !== me.id) lib.forbid("انت مش صاحب اللايف ده")
     const others = e.app.findRecordsByFilter("lives", "status = 'live' && id != {:m}", "", 20, 0, { m: mine.id }).filter((l) => !K.activeLive(e.app, l.id) && !(lib.readJSON(l, "guests") || []).length)
     if (!others.length) lib.fail("مفيش مضيف فاضي دلوقتي، جرب كمان شوية")
-    b.to = others[Math.floor(Math.random() * others.length)].id
+    b.to = others[Math.floor(require(`${__hooks}/securerand.js`).random() * others.length)].id
     action = "invite"
   }
   if (action === "invite") {
