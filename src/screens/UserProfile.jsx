@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { recordVisit, useFriends, friendState, friendAct } from '../social.js'
 import { isBot } from '../bots.js'
-import { ProfileHero, CoupleDuo } from '../components/ProfileHero.jsx'
-import { giftOf } from '../gifts.js'
+import { CoupleDuo } from '../components/ProfileHero.jsx'
+import { ProfileV3Head, ProfileTabs, MoreSheet, GiftWall } from '../components/ProfileV3.jsx'
+import { SupPodium } from '../components/Supporters.jsx'
 import { pb } from '../pb/client.js'
-import { Sheet } from '../components/ui.jsx'
 import { setLiveBan } from '../live.js'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Back, Chat, User } from '../components/Icons.jsx'
@@ -23,52 +23,9 @@ import { ar } from '../utils.js'
 import { GiftButton } from '../components/Coins.jsx'
 import { RingButton } from '../components/Perks.jsx'
 import { CoupleGiftWall } from '../components/CoupleGifts.jsx'
-import { useQuizTitles, titleOf, nextTitle } from '../titles.js'
+import { useQuizTitles, nextTitle } from '../titles.js'
 
 // بروفايل أي عضو
-// 🎁 حائط الهدايا: كل الهدايا اللي جاتله وعدد كل نوع، وتدوس على الهدية تعرف مين بعتها
-function GiftWall({ uid, name }) {
-  const [list, setList] = useState(null)
-  const [pick, setPick] = useState(null)
-  const [from, setFrom] = useState(null)
-  useEffect(() => { pb.send(`/api/kemet/giftwall?uid=${encodeURIComponent(uid)}`, { method: 'GET' }).then(setList).catch(() => setList([])) }, [uid])
-  useEffect(() => {
-    if (!pick) return
-    setFrom(null)
-    pb.send(`/api/kemet/giftwall/from?uid=${encodeURIComponent(uid)}&gift=${encodeURIComponent(pick)}`, { method: 'GET' }).then(setFrom).catch(() => setFrom([]))
-  }, [pick, uid])
-  const items = (list || []).filter((x) => giftOf(x.gift))
-  if (!items.length) return null
-  const count = items.reduce((a, x) => a + x.n, 0)
-  const g = pick && giftOf(pick)
-  return (
-    <div className="card gift-wall">
-      <div className="gw-head"><b>🎁 حائط الهدايا</b><small>جاله {Number(count).toLocaleString('ar-EG')} هدية</small></div>
-      <div className="gw-grid">
-        {items.map((x) => {
-          const gi = giftOf(x.gift)
-          return (
-            <button key={x.gift} type="button" className="gw-item" onClick={() => setPick(x.gift)} aria-label={`${gi.name} ×${x.n}`}>
-              <span className="gw-ic">{gi.img ? <img src={gi.img} alt="" /> : gi.e}</span>
-              <b>×{Number(x.n).toLocaleString('ar-EG')}</b>
-            </button>
-          )
-        })}
-      </div>
-      {g && (
-        <Sheet onClose={() => setPick(null)}>
-          <span className="grabber" aria-hidden="true" />
-          <div className="gw-pick"><span className="gw-ic gw-ic-big">{g.img ? <img src={g.img} alt="" /> : g.e}</span><h2 className="sheet-title">{g.name}</h2></div>
-          <p className="sheet-sub">مين بعت «{g.name}» لـ {name}</p>
-          {from === null ? <p className="game-hint">بيحمّل...</p> : from.map((s, i) => (
-            <Link key={s.uid} to={`/u/${s.uid}`} className="top-member" onClick={() => setPick(null)}><span className="top-rank">{['🥇', '🥈', '🥉'][i] || Number(i + 1).toLocaleString('ar-EG')}</span><span className="top-name">{s.name}</span><span className="hbar-val">×{Number(s.n).toLocaleString('ar-EG')}</span></Link>
-          ))}
-        </Sheet>
-      )}
-    </div>
-  )
-}
-
 export default function UserProfile() {
   const { uid } = useParams()
   const navigate = useNavigate()
@@ -79,6 +36,8 @@ export default function UserProfile() {
   const online = seen.online
   const { rooms } = useRooms()
   const [view, setView] = useState(null)
+  const [more, setMore] = useState(false)
+  useEffect(() => setMore(false), [uid])
   const [toast, showToast] = useToast()
   const me = uid === user.uid
   // زيارة البروفايل (لصاحبه يشوف مين زاره)
@@ -120,68 +79,84 @@ export default function UserProfile() {
 
   const name = person?.name || '...'
   const pts = quizPts[uid] || 0
-  const myTitle = titleOf(pts)
   const next = nextTitle(pts)
   // الغرفة اللي هو فيها دلوقتي (لو ظاهرة)
   const seenRoom = seen.room ? (rooms || []).find((r) => r.id === seen.room) : null
   const modRooms = (rooms || []).filter((r) => (roles.mods?.[r.id] || []).includes(uid))
 
-  return (
-    <main className="screen">
-      <header className="head head-row">
-        <button type="button" aria-label="رجوع" className="icon-btn" onClick={back}><Back /></button>
-        <h1 className="h-small">البروفايل</h1>
-      </header>
+  const friendBtn = !me && !isBot(uid) && (
+    fstate === 'ok' ? <button type="button" className="btn-outline profile-btn" disabled={fbusy} onClick={() => { if (window.confirm(`تشيل ${name} من أصحابك؟`)) fact('remove', 'اتشال من أصحابك') }}>✅ صاحبك</button>
+    : fstate === 'sent' ? <button type="button" className="btn-outline profile-btn" disabled={fbusy} onClick={() => fact('remove', 'اتلغى الطلب')}>⏳ إلغاء طلب الصداقة</button>
+    : fstate === 'got' ? <button type="button" className="btn-primary profile-btn" disabled={fbusy} onClick={() => fact('accept', `🎉 بقيت صاحب ${name}`)}>🤝 قبول الصداقة</button>
+    : <button type="button" className="btn-outline profile-btn" disabled={fbusy} onClick={() => fact('add', '🤝 بعتنا طلب الصداقة')}>🤝 أضف صديق</button>
+  )
+  const status = (
+    <span className={`pv3-status ${online ? 'on' : ''}`}>
+      {online ? <><span className="green-dot" /> متصل الآن{seenRoom && <> · في <Link to={`/rooms/${seenRoom.id}`}>{seenRoom.name}</Link></>}</>
+        : seen.at ? `آخر ظهور ${ago(new Date(seen.at))}` : 'مش متصل دلوقتي'}
+    </span>
+  )
+  // ✨ نبذة: الألقاب والإشراف والصور
+  const about = (
+    <>
+      {pts > 0 && (
+        <div className="pv3-card">
+          <h4>❓ مسابقة كيمت <small>{ar(pts)} {pts === 1 ? 'نقطة' : pts === 2 ? 'نقطتين' : 'نقطة'}</small></h4>
+          {next ? (
+            <>
+              <div className="title-bar"><i style={{ width: `${Math.round((pts / next.min) * 100)}%` }} /></div>
+              <small className="pv3-sub">اللقب الجاي: {next.icon} {next.name} — {me ? 'فاضلّك' : 'فاضله'} {ar(next.min - pts)} {next.min - pts === 1 ? 'نقطة' : 'نقط'}</small>
+            </>
+          ) : <small className="pv3-sub">☥ وصل لأعلى لقب في المسابقة</small>}
+        </div>
+      )}
+      {modRooms.length > 0 && <div className="pv3-card"><h4>🛡 الإشراف</h4><div className="pv3-pills">{modRooms.map((r) => <Link key={r.id} to={`/rooms/${r.id}`}>🛡 {r.name}</Link>)}</div></div>}
+      <div className="pv3-card">
+        <h4>📷 الصور {photos.length > 0 && <small>{ar(photos.length)}</small>}</h4>
+        {photos.length ? (
+          <div className="photo-grid">
+            {photos.map((ph) => <button key={ph.id} type="button" className="photo photo-btn" onClick={() => setView(ph.src)}><img src={ph.src} alt="صورة" /></button>)}
+          </div>
+        ) : <p className="pv3-empty">{me ? 'ضيف صورك من «تعديل البروفايل»' : 'مفيش صور لسه'}</p>}
+      </div>
+    </>
+  )
 
-      <div className="scroll profile-page me-page prof-v2">
-        <ProfileHero mine={me} uid={uid} person={person} showToast={showToast} online={online} size={88}
+  return (
+    <main className="screen pv3-screen">
+      <div className="scroll pv3-page">
+        <ProfileV3Head uid={uid} person={person} mine={me} online={online} showToast={showToast} onBack={back}
+          onMenu={!me && <button type="button" className="pv3-round" aria-label="أكتر" onClick={() => setMore(true)}>⋯</button>}
           badge={admin ? '👑 ' : ''}
-          chips={<>{person?.age > 0 && <span className="me-chip">{ar(person.age)} سنة</span>}{person?.city && <span className="me-chip">📍 {person.city}</span>}</>}
-          top={me
-            ? <Link to="/profile" className="me-set"><span>✏️</span>تعديل</Link>
-            : fs && !isBot(uid) && <button type="button" className={`me-set me-fol ${fs.me ? 'on' : ''}`} disabled={folBusy} onClick={toggleFollow}><span>{fs.me ? '✓' : '➕'}</span>{fs.me ? 'بتتابعه' : 'تابِع'}</button>}
-          extra={<span className={online ? 'status-on' : 'row-time'}>
-            {online ? <><span className="green-dot" /> متصل الآن{seenRoom && <> · في <Link to={`/rooms/${seenRoom.id}`}>{seenRoom.name}</Link></>}</>
-              : seen.at ? `آخر ظهور ${ago(new Date(seen.at))}` : 'مش متصل دلوقتي'}
-          </span>}
+          extra={status}
           stats={[
             [fs ? ar(fs.followers) : '…', 'المتابعين', () => setFolList('followers')],
             [fs ? ar(fs.following) : '…', 'بيتابع', () => setFolList('following')],
-            [gifts === null ? '…' : ar(gifts), 'هدية جاتله'],
+            [gifts === null ? '…' : ar(gifts), 'هدايا'],
           ]}
         />
         {folList && <FollowListSheet uid={uid} kind={folList} name={name} onClose={() => setFolList(null)} />}
-        <CoupleDuo uid={uid} person={person} mine={me} compact><CoupleGiftWall inDuo uid={uid} name={name} /></CoupleDuo>
-        {pts > 0 && (
-          <div className="title-card">
-            <b>❓ {ar(pts)} {pts === 1 ? 'نقطة' : pts === 2 ? 'نقطتين' : 'نقطة'} في مسابقة كيمت</b>
-            {next ? (
-              <>
-                <div className="title-bar"><i style={{ width: `${Math.round((pts / next.min) * 100)}%` }} /></div>
-                <small>اللقب الجاي: {next.icon} {next.name} — {me ? 'فاضلّك' : 'فاضله'} {ar(next.min - pts)} {next.min - pts === 1 ? 'نقطة' : 'نقط'}</small>
-              </>
-            ) : <small>☥ وصل لأعلى لقب في المسابقة</small>}
-          </div>
-        )}
-        {modRooms.length > 0 && (
-          <div className="profile-roles">
-            {modRooms.map((r) => <span key={r.id} className="mod-chip">🛡 مشرف في {r.name}</span>)}
-          </div>
-        )}
 
-        {person?.bio && <p className="profile-bio card">{person.bio}</p>}
-        <GiftWall uid={uid} name={name} />
-
-        <div className="profile-actions">
+        <div className={`pv3-acts ${me ? 'pv3-acts2' : ''}`}>
           {me
-            ? <Link to="/profile" className="btn-primary profile-btn"><User size={20} />تعديل بياناتي</Link>
-            : <Link to={`/dm/${uid}`} className="btn-primary profile-btn"><Chat size={20} />رسالة خاصة</Link>}
-          {!me && !isBot(uid) && (
-            fstate === 'ok' ? <button type="button" className="btn-outline profile-btn" disabled={fbusy} onClick={() => { if (window.confirm(`تشيل ${name} من أصحابك؟`)) fact('remove', 'اتشال من أصحابك') }}>✅ صاحبك</button>
-            : fstate === 'sent' ? <button type="button" className="btn-outline profile-btn" disabled={fbusy} onClick={() => fact('remove', 'اتلغى الطلب')}>⏳ إلغاء طلب الصداقة</button>
-            : fstate === 'got' ? <button type="button" className="btn-primary profile-btn" disabled={fbusy} onClick={() => fact('accept', `🎉 بقيت صاحب ${name}`)}>🤝 قبول الصداقة</button>
-            : <button type="button" className="btn-outline profile-btn" disabled={fbusy} onClick={() => fact('add', '🤝 بعتنا طلب الصداقة')}>🤝 أضف صديق</button>
-          )}
+            ? <><Link to="/profile" className="pv3-btn pv3-gold"><User size={19} />تعديل البروفايل</Link><Link to="/me" className="pv3-btn">👤 صفحتي</Link></>
+            : <>
+              <Link to={`/dm/${uid}`} className="pv3-btn pv3-gold"><Chat size={19} />رسالة خاصة</Link>
+              {fs && !isBot(uid) ? <button type="button" className={`pv3-btn ${fs.me ? 'on' : ''}`} disabled={folBusy} onClick={toggleFollow}>{fs.me ? '✓ بتتابعه' : '➕ متابعة'}</button> : <span />}
+              <button type="button" className="pv3-btn pv3-sq" aria-label="أكتر" onClick={() => setMore(true)}>⋯</button>
+            </>}
+        </div>
+
+        <ProfileTabs start="gifts" tabs={[
+          ['about', '✨ نبذة', about],
+          ['gifts', '🎁 الهدايا', <GiftWall key="g" uid={uid} name={name} mine={me} />],
+          ['couple', '💞 الكابل', <CoupleDuo key="c" uid={uid} person={person} mine={me} noSup showToast={showToast}><CoupleGiftWall inDuo uid={uid} name={name} /></CoupleDuo>],
+          ['sups', '👑 الداعمين', <div key="s" className="pv3-card pv3-sups"><SupPodium uid={uid} mine={me} /></div>],
+        ]} />
+
+        <MoreSheet open={more} onClose={() => setMore(false)}>
+          <h2 className="sheet-title">{name}</h2>
+          {friendBtn}
           <RingButton uid={uid} name={name} showToast={showToast} />
           {iAdmin && !me && <GiftButton uid={uid} name={name} showToast={showToast} />}
           {iAdmin && !me && <AdminVip uid={uid} name={name} showToast={showToast} />}
@@ -194,18 +169,7 @@ export default function UserProfile() {
             </button>
           )}
           {iAdmin && !me && !admin && <AdminBan uid={uid} name={name} me={user.uid} showToast={showToast} />}
-        </div>
-
-        {photos.length > 0 && (
-          <>
-            <h3 className="profile-section">الصور</h3>
-            <div className="photo-grid">
-              {photos.map((ph) => (
-                <button key={ph.id} type="button" className="photo photo-btn" onClick={() => setView(ph.src)}><img src={ph.src} alt="صورة" /></button>
-              ))}
-            </div>
-          </>
-        )}
+        </MoreSheet>
       </div>
 
       {view && <div className="viewer" role="dialog" onClick={() => setView(null)}><img src={view} alt="صورة" /></div>}
