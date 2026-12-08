@@ -193,7 +193,11 @@ export default function GiftFX({ cur, onStart }) {
       </div>
       </>}
       {/* الشريط اللي على الجنب: مين بعت لمين + العدّاد (قلب الورد ليه كارت لوحده) */}
-      {g.fx !== 'heart' && <div className="gx-banner">
+      {/* ✦ أسرار كيميت: نفس شريط الإشعار الفرعوني (أزرق للعادية، بنفسجي بجعارين من ٥٠٠ وطالع) */}
+      {g.fx === 'kemet' ? <div className={`biggift gx-rib ${g.price >= 500 ? '' : 'biggift-sm'}`} key={`rib-${cur.id}`}>
+        <span className="biggift-ic"><img src={g.img} alt="" /></span>
+        <span className="biggift-t"><b>{cur.fromName}</b> أهدى {g.name}{cur.combo > 1 ? <i className="biggift-n"> ×{ar(cur.combo)}</i> : null} لـ <b>{cur.toName}</b></span>
+      </div> : g.fx !== 'heart' && <div className="gx-banner">
         <Face uid={cur.from} name={cur.fromName} size={38} />
         <span className="gx-who"><b>{cur.fromName}</b><small>أهدى {g.name} لـ {cur.toName}</small></span>
         <span className="gx-mini">{g.img ? <img src={g.img} alt="" /> : g.e}</span>
