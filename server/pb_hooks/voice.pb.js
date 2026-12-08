@@ -215,7 +215,16 @@ cronAdd("kemetVoiceSweep", "* * * * *", () => {
     let changed = false
     for (const side of ["center", "ring"]) {
       v.seats[side] = v.seats[side].map((s) => {
-        if (s && here.indexOf(s.uid) < 0 && Date.now() - (s.at || 0) > 60000) { changed = true; return null }
+        if (!s) return s
+        if (here.indexOf(s.uid) >= 0) {
+          if (s.away) { delete s.away; changed = true }
+          return s
+        }
+        if (Date.now() - (s.at || 0) <= 60000) return s
+        // مش موجود: أول مرة بنعلّم عليه بس (ممكن يكون الموبايل نام ثواني وبيرجع يتصل)،
+        // ولو لسه مش موجود بعد دقيقة كمان ينزل من الكرسي
+        if (!s.away) { s.away = Date.now(); changed = true; return s }
+        if (Date.now() - s.away >= 55000) { changed = true; return null }
         return s
       })
     }

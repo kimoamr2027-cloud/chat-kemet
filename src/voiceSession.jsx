@@ -19,8 +19,11 @@ export function useLiveVoice(roomId, me, onSys) {
   const pinRef = useRef('')
   // فرق ساعة الموبايل عن السيرفر (علشان الأغنية تشتغل عند الكل في نفس الثانية)
   const skewRef = useRef(0)
+  // 🎤 العضو عايز المايك مفتوح ولا لأ (هو فتحه أو اتفتح لوحده لما قعد على الكرسي)
+  // علشان لو الاتصال وقع (الشاشة قفلت، النت فصل) ورجع، المايك يرجع مفتوح لوحده زي ما كان
+  const wantMic = useRef(false)
   const lastRoom = useRef(roomId)
-  if (lastRoom.current !== roomId) { lastRoom.current = roomId; pinRef.current = '' }
+  if (lastRoom.current !== roomId) { lastRoom.current = roomId; pinRef.current = ''; wantMic.current = false }
   const [st, setSt] = useState({ status: 'connecting', speakers: new Set(), people: [], canPlay: true, canPublish: false, mic: false, royal: false, error: '' })
   const [chat, setChat] = useState([])
   const [flies, setFlies] = useState([])
@@ -39,6 +42,15 @@ export function useLiveVoice(roomId, me, onSys) {
   stRef.current = st
   const retries = useRef(0)
   const retryTimer = useRef(null)
+  // الاتصال رجع أو الصلاحية رجعت: لو كان المايك مفتوح قبلها يرجع يتفتح
+  const restoreMic = (r) => {
+    if (!r || roomRef.current !== r || !wantMic.current || r.state !== 'connected') return
+    const lp = r.localParticipant
+    if (!lp.permissions?.canPublish || lp.isMicrophoneEnabled) return
+    lp.setMicrophoneEnabled(true)
+      .then(() => { if (roomRef.current === r) setSt((s) => ({ ...s, mic: lp.isMicrophoneEnabled })) })
+      .catch((e) => logDiag('voice.micrestore', e, { name: e?.name || '' }))
+  }
   const scheduleRetry = (ms) => {
     clearTimeout(retryTimer.current)
     if (retries.current >= 6) return // بعد ٦ مرات ورا بعض بنستنى العضو يرجع للشات أو يدوس «جرب تاني»
@@ -52,7 +64,9 @@ export function useLiveVoice(roomId, me, onSys) {
       const s = stRef.current.status
       const r = roomRef.current
       if (s === 'locked' || s === 'connecting') return
-      if (s === 'error' || s === 'off' || !r || r.state === 'disconnected') { retries.current = 0; clearTimeout(retryTimer.current); setKey((k) => k + 1) }
+      if (s === 'error' || s === 'off' || !r || r.state === 'disconnected') { retries.current = 0; clearTimeout(retryTimer.current); setKey((k) => k + 1); return }
+      // الاتصال لسه شغال بس الموبايل قفل المايك وهو نايم: نرجّعه
+      restoreMic(r)
     }
     document.addEventListener('visibilitychange', back)
     window.addEventListener('online', back)
@@ -110,6 +124,7 @@ export function useLiveVoice(roomId, me, onSys) {
           .on(RoomEvent.ParticipantPermissionsChanged, (_, p) => {
             if (p && p !== room.localParticipant) return
             if (!room.localParticipant.permissions?.canPublish) room.localParticipant.setMicrophoneEnabled(false).catch(() => {})
+            else restoreMic(room)
             refresh()
           })
           .on(RoomEvent.DataReceived, (payload, p) => {
@@ -125,7 +140,7 @@ export function useLiveVoice(roomId, me, onSys) {
             } catch {}
           })
           .on(RoomEvent.Reconnecting, () => setSt((s) => ({ ...s, status: 'reconnecting' })))
-          .on(RoomEvent.Reconnected, () => { setSt((s) => ({ ...s, status: 'on' })); refresh() })
+          .on(RoomEvent.Reconnected, () => { setSt((s) => ({ ...s, status: 'on' })); refresh(); restoreMic(room) })
           .on(RoomEvent.Disconnected, () => {
             if (roomRef.current !== room) return
             setSt((s) => ({ ...s, status: 'off' }))
@@ -138,6 +153,7 @@ export function useLiveVoice(roomId, me, onSys) {
         setSt((s) => ({ ...s, status: 'on', royal: !!j.royal, staff: j.staff ?? !!j.royal }))
         retries.current = 0
         refresh()
+        restoreMic(room)
       } catch (e) {
         if (dead) return
         if (e?.status === 423) { setSt((s) => ({ ...s, status: 'locked', error: pinRef.current ? (e?.response?.message || 'الرقم السري غلط') : '' })); return }
@@ -172,7 +188,12 @@ export function useLiveVoice(roomId, me, onSys) {
     reconnect: () => { retries.current = 0; setKey((k) => k + 1) },
     unlock: (pin) => { pinRef.current = pin; setKey((k) => k + 1) },
     startAudio: () => room()?.startAudio().then(() => setSt((s) => ({ ...s, canPlay: true }))).catch(() => {}),
-    setMic: (on) => room()?.localParticipant.setMicrophoneEnabled(on).then(() => setSt((s) => ({ ...s, mic: on }))),
+    setMic: (on) => {
+      wantMic.current = !!on
+      const r = room()
+      if (!r) return Promise.resolve()
+      return r.localParticipant.setMicrophoneEnabled(on).then(() => setSt((s) => ({ ...s, mic: on })), (e) => { if (on) wantMic.current = false; throw e })
+    },
     say: (text) => { send({ t: 'chat', text }); setChat((c) => [...c.slice(-40), { id: Math.random(), name: 'انت', uid: me, text, mine: true }]) },
     // إيموشن كيمت كرسالة في الشات (للي مش قاعد على كرسي) — النسخ القديمة بتشوف ✨
     saySticker: (sid) => { send({ t: 'chat', text: '✨', s: sid }); setChat((c) => [...c.slice(-40), { id: Math.random(), name: 'انت', uid: me, text: '', s: sid, mine: true }]) },
@@ -193,6 +214,7 @@ export function VoiceProvider({ children }) {
   // وانت في الغرفة الصوتية: أصوات الشات (الإشعارات والدوسات) بتسكت علشان صوت الغرفة يفضل واضح
   useEffect(() => { setVoiceActive(!!roomId); return () => setVoiceActive(false) }, [roomId])
   const music = useRoomMusic(lk.st.status === 'locked' ? null : roomId, lk)
+  useMicGuard(user ? roomId : null, user?.uid, lk)
   const { pathname } = useLocation()
   const cur = useRef(null)
   cur.current = roomId
@@ -216,6 +238,17 @@ export function VoiceProvider({ children }) {
       {roomId && lk.st.status !== 'locked' && pathname !== `/voice/${roomId}` && <VoiceMiniBar roomId={roomId} lk={lk} exit={exit} me={user?.uid} />}
     </Ctx.Provider>
   )
+}
+
+// 🔇 اتنزّلت من الكرسي أو اتكتمت: المايك يتقفل (وانت جوه الغرفة أو برّاها)
+// بنستنى بيانات الغرفة توصل الأول: قبلها مانعرفش انت قاعد ولا لأ، فمانقفلش المايك على الفاضي
+function useMicGuard(roomId, me, lk) {
+  const v = useVoiceRoom(roomId)
+  const ready = !!roomId && !!v && v.id === roomId
+  const off = ready && (!seatOf(v, me) || !!v.muted?.[me])
+  const setMic = useRef(lk.setMic)
+  setMic.current = lk.setMic
+  useEffect(() => { if (off) setMic.current(false).catch(() => {}) }, [off])
 }
 
 // 🎵 الأغنية الشغالة في الغرفة: كل موبايل بيشغّلها من نفس الثانية (حسب ساعة السيرفر)
