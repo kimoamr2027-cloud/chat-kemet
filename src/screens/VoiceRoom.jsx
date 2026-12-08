@@ -261,8 +261,8 @@ function VoiceRoomInner() {
   const emoOf = (uid) => { for (let i = lk.flies.length - 1; i >= 0; i--) if (lk.flies[i].uid === uid) return lk.flies[i]; return null }
   const iMuted = !!v?.muted?.[me]
 
-  // اتنزّلت من الكرسي أو اتكتمت: المايك يتقفل
-  useEffect(() => { if ((!mySeat || iMuted) && st.mic) lk.setMic(false).catch(() => {}) }, [!!mySeat, iMuted]) // eslint-disable-line react-hooks/exhaustive-deps
+  // (لو اتنزّلت من الكرسي أو اتكتمت المايك بيتقفل من voiceSession — مش من هنا، علشان الشاشة دي
+  //  لما بتفتح بتبدأ من غير بيانات الغرفة، وكانت بتقفل المايك على الفاضي كل ما ترجع للغرفة)
   // 🎤 أول ما يقعد على الكرسي المايك بيفتح لوحده (مرة واحدة لكل قعدة)، وهو يقدر يقفله بعد كده
   // (بنفتكر القعدة بوقتها، علشان لو قفل المايك وخرج من الشاشة ورجع مايتفتحش تاني لوحده)
   const seatAt = mySeat ? (v.seats[mySeat.side][mySeat.i]?.at || 0) : 0
