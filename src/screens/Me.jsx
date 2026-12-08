@@ -68,7 +68,7 @@ export default function Me() {
           </button>
         </section>
 
-        <CoupleDuo uid={user.uid} person={profile} mine><CoupleGiftWall inDuo uid={user.uid} name={profile?.name || ''} /></CoupleDuo>
+        <CoupleDuo uid={user.uid} person={profile} mine showToast={showToast}><CoupleGiftWall inDuo uid={user.uid} name={profile?.name || ''} /></CoupleDuo>
 
         {admin && (
           <section className="me-list">
