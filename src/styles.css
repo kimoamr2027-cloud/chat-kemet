@@ -4527,3 +4527,6 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .rdm-send:disabled { opacity: .5; }
 .rdm-note { display: block; margin-top: 8px; font-size: 11px; color: #D9C6E4; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .rdm, .rdm-bell, .rdm-reply { animation: none; } }
+
+/* الكابل الفاضي: نفس القلب بس أهدى لحد ما يحصل ارتباط */
+.me-cp-wait .cring { width: 58px; height: 58px; margin: 2px auto; opacity: .6; filter: grayscale(.3); }
