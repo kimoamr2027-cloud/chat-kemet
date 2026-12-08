@@ -19,6 +19,7 @@ import { RoomCoupleGifts } from '../components/CoupleGifts.jsx'
 import GiftPanel from '../components/GiftPanel.jsx'
 import { useWeekTop } from '../weektop.jsx'
 import { useAuth } from '../auth.jsx'
+import RoomDMNotice from '../components/RoomDMNotice.jsx'
 import { useUser } from '../dm.js'
 import { colorIndex } from '../rooms.js'
 import { hasBadWord, useFilter } from '../filter.js'
@@ -586,6 +587,9 @@ function VoiceRoomInner() {
         </div>
         <button type="button" className={`v-btn v-mic-btn ${st.mic ? 'v-mic-on' : 'v-mic-off'}`} aria-label={st.mic ? 'اقفل المايك' : 'افتح المايك'} onClick={toggleMic}><MicIcon off={!st.mic} /></button>
       </footer>
+
+      {/* 🔔 رسايل الخاص وانت في الغرفة: إشعار + رد سريع (ليك انت بس) */}
+      <RoomDMNotice showToast={showToast} />
 
       {!play && <EnvelopeLayer room={id} me={me} sheetOpen={envSheet} onSheet={setEnvSheet} showToast={showToast} />}
 
