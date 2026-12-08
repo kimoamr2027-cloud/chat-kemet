@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { TopupAdmin, Earnings } from '../components/Topup.jsx'
 import BannersAdmin from '../components/BannersAdmin.jsx'
+import ServerAdmin from '../components/ServerAdmin.jsx'
 import { Link, Navigate } from 'react-router-dom'
 import { Back } from '../components/Icons.jsx'
 import { Avatar, Crown, Tabs, useToast } from '../components/ui.jsx'
@@ -52,6 +53,7 @@ function Stats({ roles }) {
   return (
     <>
       <Earnings />
+      <ServerAdmin />
       <div className="stat-grid">
         <div className="card stat"><span className="stat-label">الكل (أعضاء وزوار)</span><b className="stat-num">{n(data.members)}</b>
           <span className="stat-sub">{n(data.newToday)} جديد النهارده · {n(data.newWeek)} الأسبوع ده</span></div>
