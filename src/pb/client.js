@@ -7,6 +7,20 @@ export const pb = new PocketBase(PB_URL)
 pb.autoCancellation(false)
 if (import.meta.env.VITE_USE_EMULATOR) window.__pb = pb
 
+// لما الحساب يتغير (خروج، أو دخول بحساب تاني): نفتح اتصال التحديثات اللحظية (realtime) من جديد بتوكن الحساب الجديد.
+// من غير كده السيرفر بيرفض الاشتراكات ("authorization don't match") لأن الاتصال القديم اتفتح بتوكن الحساب اللي قبله.
+// تجديد التوكن لنفس العضو مابيعملش حاجة.
+let rtUid = pb.authStore.isValid ? pb.authStore.record?.id || '' : ''
+pb.authStore.onChange((token, record) => {
+  const uid = (token && record?.id) || ''
+  if (uid === rtUid) return
+  rtUid = uid
+  const rt = pb.realtime
+  if (!rt.clientId && !rt.eventSource) return
+  if (rt.hasSubscriptionListeners()) rt.connect().catch(() => {})
+  else rt.disconnect()
+})
+
 // الدخول الجاري: مربوط بالعضو نفسه (uid) ورقم «جيل» — لو حصل خروج أو دخول بحساب تاني أثناء الطلب،
 // الرد القديم مايتحفظش (قبل كده pending كان مشترك بين أي حسابين، فممكن حساب يدخل بتوكن حساب تاني
 // أو الخروج يتلغي لما رد دخول قديم يوصل بعده)

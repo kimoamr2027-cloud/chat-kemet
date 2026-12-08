@@ -235,6 +235,8 @@ export const signOutUser = () => {
   try { for (const k of Object.keys(localStorage)) if (k.startsWith('kemet-c1-')) localStorage.removeItem(k) } catch {}
   return signOut(auth)
 }
+// للاختبار على الكمبيوتر بس (Firebase Emulator) — مش موجود في النسخة الحقيقية
+if (import.meta.env.VITE_USE_EMULATOR) window.__kemetSignOut = signOutUser
 
 // 🗑 امسح حسابي: السيرفر بيمسح كل البيانات، وبعدين بنمسح حساب الدخول نفسه ونخرج
 export async function deleteMyAccount() {
