@@ -1,36 +1,73 @@
 # تقرير الأمان — Chat Kemet
 
-الفرع: `audit/full-security-optimization` (من main عند `aafb6cd`) — **لم يتم النشر.**
+- **الفرع:** `audit/full-security-optimization` (من main عند `aafb6cd`)
+- **الحالة:** لم يُدمج ولم يُنشر.
+- **كل الاختبارات:** على سيرفر PocketBase **محلي** بنسخة تجريبية من البيانات. ولا اختبار اتعمل على السيرفر الحقيقي.
 
 ## طريقة الفحص
-- مراجعة يدوية لكل ملفات `server/pb_hooks` (70 ملف) و`server/pb_migrations` (73 ملف) و`src` (166 ملف JS/JSX) و`public/sw.js` و5 workflows.
-- اختبار هجمات حقيقية على سيرفر PocketBase **محلي** (127.0.0.1:8098) بنسخة تجريبية من قاعدة البيانات — مش على السيرفر الحقيقي.
-- ملف الاختبار: `server/test/security.test.mjs` (45 هجمة).
+- **مراجعة يدوية:** `server/pb_hooks` (70 ملف + 3 جديدة)، `server/pb_migrations` (73 + 2 جديدة)، `src` (166 ملف)، `public/sw.js`، و5 workflows.
+- **هجمات حقيقية عن طريق الـ API:** `security.test.mjs` (45 هجمة) و`backup-access.test.mjs` (32 فحص).
+- **اختبار متصفح كامل:** `e2e-app.mjs` — الدخول بـ Firebase Auth Emulator → توكن → PocketBase المحلي، وبعدين كل صفحات الموقع. أي طلب لسيرفر حقيقي بيتمنع ويتسجل.
+- **`npm audit --omit=dev`:** قبل وبعد.
 
-## النتائج المؤكدة والمصلحة
+## قبل / بعد (ملخص)
+
+| البند | قبل (main) | بعد (الفرع) |
+|---|---|---|
+| تنزيل النسخة الاحتياطية | **مفتوح لأي حد على النت** (HTTP 200 من غير دخول) | أدمن مسجّل، أو مفتاح سري (GitHub) — غير كده 403 |
+| `/api/kemet/status` | بيعرض الذاكرة والمعالج والهارد والحمل والـ commit | بيعرض `ok` و`voice` بس؛ التفاصيل للأدمن |
+| نفس الكرسي لعضوين | ممكن (1/6) | مستحيل (6/6) |
+| نفس صورة التحويل مرتين | بتتقبل | بتترفض |
+| تبديل الحساب في نفس التبويب | الحساب التاني **بيعلق** في صفحة الدخول | شغال (25/25) |
+| رفع ملفات بلا حد | مفيش حد | 150 ملف/ساعة |
+| `Math.random` في الجوايز | أيوه | عشوائية آمنة (crypto) |
+| `npm audit` (production) | **7** (1 critical، 5 high، 1 moderate) | **0** |
+| صلاحيات الـ collections | 45/45 هجمة اتمنعت | 45/45 هجمة اتمنعت |
+
+## الإصلاحات المؤكدة (كل واحدة اتختبرت قبل وبعد)
 
 | # | الخطورة | الملف | المشكلة | الإصلاح | الدليل |
 |---|---|---|---|---|---|
-| S1 | **High** | `server/pb_hooks/voice.pb.js:63` | Race على الكراسي: طلبين في نفس اللحظة لنفس الكرسي يقعدوا عضوين على نفس الكرسي (القراءة والحفظ مش في transaction) | كل read→modify→save جوّه `runInTransaction`، والإشعار بيتبعت بعد الـ commit | `voice-seat.test.mjs`: main 1/6 ← audit 6/6 |
-| S2 | **High** | `server/pb_hooks/topup.pb.js:39-49` | نفس صورة التحويل ممكن تتبعت أكتر من مرة كطلبات شحن منفصلة (احتمال صرف عملات مرتين لو الأدمن مخدش باله) | `proofHash = sha256(proof)` + رفض لو نفس الـ hash موجود وحالته مش `rejected` + index | `topup.test.mjs`: main يفشل في اختبار التكرار ← audit 4/4 |
-| S3 | **Medium** | `envlib.js`, `funlib.js`, `gamelib.js`, `lucklib.js`, `minilib.js`, `pk.pb.js` | `Math.random()` في حساب المكافآت والحظ (مش cryptographic) | `securerand.js` مبني على `$security.randomStringWithAlphabet` (crypto/rand) | كل اختبارات الألعاب عدّت (انظر TEST_RESULTS) |
-| S4 | **Medium** | `server/pb_hooks/media.pb.js:13` | مفيش حد لعدد الملفات المرفوعة → ممكن عضو يملا الهارد | حد 150 ملف/ساعة للعضو + index `(owner, created)` | `media-limit.test.mjs` 4/4 |
-| S5 | **Medium** | `src/pb/client.js` + `src/auth.jsx` | Race في تسجيل الدخول: لو الحساب اتغير بسرعة (خروج/دخول) ممكن token الحساب القديم يتحفظ للحساب الجديد | توكن جيل (`gen`) + `pbLogout()` يلغي أي طلب معلّق | `client-login.test.mjs`: main 2/4 ← audit 4/4 |
+| S1 | **High** | `server/pb_hooks/backup.pb.js:12` (main) | ملف النسخة الاحتياطية الكاملة (قاعدة البيانات + الصور + الفويس) بيتنزّل لأي حد من غير دخول. الملف متشفّر، بس الحماية كانت معتمدة على التشفير بس | `backuplib.js`: لازم أدمن مسجّل **أو** مفتاح وصول سري (48 حرف، crypto/rand) في هيدر `X-Kemet-Backup-Token`. المقارنة بـ `$security.equal` (constant-time). كل محاولة (ناجحة أو مرفوضة) بتتسجل في Logs. المفتاح متخزن 0600 جنب النسخة، مش في مكان متاح على النت. ممكن تغييره (rotate) من لوحة الأدمن | `backup-access.test.mjs` 32/32. الـ workflow القديم على main: 4 أخطاء؛ على الفرع: 0 |
+| S2 | **High** | `voice.pb.js:63` | Race على الكراسي | `runInTransaction` | `voice-seat` 1/6 → 6/6 |
+| S3 | **High** | `topup.pb.js:39` | تكرار صورة التحويل | `proofHash` + index | `topup` فشل → 4/4 |
+| S4 | Medium | `status.pb.js` | تفاصيل البنية التحتية علنية | العام: `ok`+`voice`؛ `/status/full` للأدمن أو المفتاح | 6 فحوص في `backup-access` |
+| S5 | Medium | `src/pb/client.js` | تبديل الحساب: الاتصال اللحظي (realtime) بيفضل بتوكن الحساب القديم، والسيرفر بيرفضه ("authorization don't match")، والحساب التاني بيعلق في خطوة البيانات | إعادة فتح الـ realtime لما العضو يتغير (تجديد التوكن لنفس العضو مابيأثرش) | `e2e-app` على main: 5/25 · على الفرع: 25/25 |
+| S6 | Medium | `src/pb/client.js` | race في `pbLogin` | `pendingUid` + `gen` | `client-login` 2/4 → 4/4 |
+| S7 | Medium | `media.pb.js:13` | مفيش حد رفع | 150/ساعة + index | `media-limit` 4/4 |
+| S8 | Medium | `package.json` | `react-router` (open redirect، و2 غيرهم) | 6.30.6 → 7.18.7 | `npm audit` 0 |
+| S9 | Medium/Low | `package.json` | `@grpc/grpc-js` و`websocket-driver` (critical) جوّه firebase | firebase 13.4.0 + overrides لنسخ مصلّحة | `npm audit` 0 |
+| S10 | Low | 6 ملفات ألعاب | `Math.random` | `securerand.js` | اختبارات الألعاب عدّت |
 
-## تم التحقق ولا توجد مشكلة
-- **صلاحيات الـ collections**: كل القواعد المفتوحة محمية بـ hooks. 45 هجمة (قراءة محافظ الغير، تعديل رصيد، حذف رسائل الغير، تعديل غرف الغير، رفع رتبة، حذف بوست غيرك…) اتمنعت كلها.
-- **XSS**: مفيش `dangerouslySetInnerHTML`/`innerHTML` بمحتوى من المستخدم.
-- **Service Worker** (`public/sw.js`): رابط الإشعار بيتبني relative لـ scope الموقع (`new URL('./' + url, scope)`) فمينفعش يفتح موقع خارجي.
-- **كل تعديلات العملات** بتمر من `addCoins(tx, …)` جوّه transaction ومفيش استدعاء بـ `e.app` مباشرة.
-- **المكتبات المصابة** (`websocket-driver`, `@grpc/grpc-js`): موجودة في شجرة npm بس **مش داخلة في الـ bundle بتاع المتصفح** (اتأكدنا من ملفات البناء).
+> **ملاحظة على S9:** المكتبتين دول **مكانوش داخلين في كود المتصفح أصلًا** (اتأكدنا من ملفات البناء)، فالخطر الفعلي على الموقع كان ضعيف. الترقية اتعملت لأنك وافقت عليها.
 
-## محتمل — لم يتم إعادة إنتاجه
-- **P1 (Low)** `topup.pb.js:43`: حد الـ 3 طلبات المعلقة — بقى جوّه transaction دلوقتي، فالـ race النظري اتقفل كمان، لكن ماقدرناش نعيد إنتاجه على main أصلًا.
+## مراجعة سجلات الوصول للنسخة الاحتياطية
+- **GitHub:** workflow «النسخة الاحتياطية» اشتغل 22 مرة من 2026-11-18 لحد النهارده. كلهم نجحوا، وكلهم من حسابك بس (20 بالجدول و2 يدوي). مفيش أي تشغيل غريب.
+- **السيرفر الحقيقي (Caddy/PocketBase logs):** **لم يتم فحصها.** مفيش عندي وصول للسيرفر، وده ممنوع أصلًا حسب الشروط. لو حابب تتأكد مين نزّل الملف قبل كده، على السيرفر:
+  ```
+  journalctl -u caddy | grep "backup/file"     # لو Caddy بيسجّل
+  sqlite3 /opt/kemet/pb_data/auxiliary.db "select created, json_extract(data,'$.url'), json_extract(data,'$.remoteIP') from _logs where json_extract(data,'$.url') like '%backup/file%' order by created desc limit 50"
+  ```
+  (PocketBase بيسجّل الطلبات افتراضيًا لمدة 7 أيام بس).
+- **من بعد التعديل:** كل محاولة بتتسجل كـ `backup downloaded` أو `backup access denied` (فيها الـ IP).
 
-## محتاج قرار من المالك (لم يتم تعديله)
-| # | الخطورة | الملف | الموضوع | التوصية |
-|---|---|---|---|---|
-| O1 | Medium | `server/pb_hooks/backup.pb.js:12` | ملف النسخة الاحتياطية المشفّرة بيتحمّل من غير تسجيل دخول. هو متشفّر بمفتاح عام، فالخطر محدود، بس أي حد يقدر ينزّله | إضافة token سري في GitHub Secrets والـ workflow يبعته — محتاج تعديل في secret بإيدك |
-| O2 | Low | `server/pb_hooks/status.pb.js:3` | `/api/kemet/status` بيعرض الحمل والذاكرة والهارد وعدد الـ collections لأي حد | إخفاء التفاصيل أو قصرها على الأدمن (الـ workflow بيستخدم `ok` و`commit` بس) |
-| O3 | High (npm) / Low (فعليًا) | `package.json` | `react-router-dom 6.30.x` عليه advisory، والإصلاح ترقية major لـ v7 | ترقية منفصلة مع اختبار كامل — ممنوع ترقية عشوائية حسب القواعد |
-| O4 | High (npm) / Low (فعليًا) | `package.json` | `firebase` advisory (grpc-js) — مش في bundle المتصفح | نفس الكلام: ترقية منفصلة |
+## الوصول المباشر بروابط عامة
+- النسخة في `/opt/kemet/offsite/`، والموقع بيقدّم ملفات ثابتة من `/opt/kemet/pb_public` بس، وCaddy بيحوّل كل حاجة لـ PocketBase. يعني مفيش رابط مباشر للملف.
+- **اتختبر:** `/kemet-backup.enc` و`/offsite/kemet-backup.enc` و`/backup.token` و`/offsite/backup.token` و`/api/files/backup.token` و`/_/../offsite/...`. ولا واحد رجّع الملف أو المفتاح.
+- `/api/backups` (نسخ PocketBase نفسه): للـ superuser بس. أدمن الموقع نفسه بياخد 401/403.
+
+## اختبار استعادة النسخة (بيئة منفصلة)
+1. اتعمل **زوج مفاتيح تجريبي** (مش مفتاحك الحقيقي). المفتاح الحقيقي مش معايا ومش محتاجه.
+2. `offsite.sh` (نفس سكريبت السيرفر) عمل نسخة مشفرة من قاعدة بيانات تجريبية (8.1MB).
+3. اتنزّلت **من الـ API بالمفتاح السري** زي GitHub بالظبط، والملف طلع مطابق (byte-for-byte).
+4. `restore.sh` فكّها في فولدر منفصل.
+5. **المقارنة طلعت متطابقة 100%:** 2702 عضو، 1289 محفظة (مجموع 86,864,870 كوين)، 1167 رسالة، 2476 خاص، 1585 هدية، 5527 سجل كوينز، 24 شحن، 86 ملف. بصمة (hash) المحافظ والأعضاء والرسايل نفسها.
+6. اشتغل سيرفر PocketBase **منفصل** (بورت 8097) على النسخة المسترجعة ورد سليم.
+7. مفتاح غلط **مقدرش يفتحها**.
+
+## باقي (لم يتغير)
+| # | الخطورة | الموضوع | السبب |
+|---|---|---|---|
+| R1 | Low | `/v` بيرجّع سكريبت فتح بورتات الصوت لأي حد | السكريبت نفسه موجود في الريبو العام، ومفيهوش أسرار |
+| R2 | Low | `/api/kemet/migrate/status` و`/push/key` علنيين | حالة النقل (`waiting`) ومفتاح الإشعارات العام — مفيش أسرار |
+| R3 | Info | `weekKey` (ترتيب الأسبوع) بيبدأ الإتنين 00:00 **UTC** مش مصر | ده سلوك قديم ومش فرق توقيت ثابت. تغييره بيغيّر توقيت تصفير الترتيب الأسبوعي، فسيبناه لحد ما تقرر |

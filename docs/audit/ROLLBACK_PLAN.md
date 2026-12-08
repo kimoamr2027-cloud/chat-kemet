@@ -1,24 +1,44 @@
 # خطة التراجع (Rollback Plan)
 
-**نقطة الرجوع:** main عند commit `aafb6cd` (آخر نسخة شغالة قبل الفحص).
+**نقطة الرجوع:** main عند `aafb6cd` (آخر نسخة شغالة قبل الفحص).
 
-## لو الـ PR لسه مش متدمج
-مفيش حاجة تتعمل — الفرع `audit/full-security-optimization` منفصل والموقع مش متأثر.
+## الحالة دلوقتي
+الفرع `audit/full-security-optimization` منفصل، والموقع **مش متأثر**. مفيش حاجة محتاجة رجوع.
 
 ## لو اتدمج واتنشر وظهرت مشكلة
-1. **رجوع الكود** (الواجهة + hooks):
-   ```bash
-   git revert -m 1 <merge-commit>   # أو revert للـ commit نفسه
-   git push origin main
-   ```
-   Cloudflare/GitHub Pages هيعيدوا البناء تلقائيًا، وسيرفر Oracle هيسحب خلال ~2 دقيقة.
-2. **الـ Migrations**: الحقل والـ indexes **مش بيضروا** الكود القديم، فممكن تسيبهم. لو عايز تشيلهم:
-   ```bash
-   # على السيرفر، بعد نسخة احتياطية:
-   ./pocketbase migrate down 2
-   ```
-   ده بيشيل `idx_media_owner_created` و`proofHash` + `idx_topups_proofhash` بس. مفيش بيانات أعضاء بتتمسح.
-3. **اتأكد**: افتح `/api/kemet/status` → `ok: true`، وجرّب: دخول، رسالة، كرسي صوتي، طلب شحن.
 
-## قبل النشر
-- خد نسخة احتياطية من `pb_data` على السيرفر (النسخة اليومية المشفّرة موجودة كمان).
+### ١) رجوع الكود (الواجهة + السيرفر)
+```bash
+git revert -m 1 <merge-commit>
+git push origin main
+```
+- Cloudflare وGitHub Pages بيعيدوا البناء لوحدهم.
+- سيرفر Oracle بيسحب التحديث خلال ~2 دقيقة.
+
+### ٢) الـ Migrations (اختياري)
+- الحقل والـ indexes **مش بيضرّوا الكود القديم** (اتختبر)، فممكن تسيبهم عادي.
+- لو عايز تشيلهم، على السيرفر وبعد نسخة احتياطية:
+  ```bash
+  cd /opt/kemet && ./pocketbase migrate down 2 --dir pb_data --migrationsDir repo/server/pb_migrations
+  ```
+- **اتختبر على نسخة:** الحقل والـ indexes اتشالوا والبيانات متطابقة 100%.
+- **عيب معروف:** طلبات الشحن اللي اتعملت بعد الترقية بتخسر `proofHash`.
+
+### ٣) رجوع جزئي (من غير رجوع كل حاجة)
+| المشكلة | الرجوع |
+|---|---|
+| GitHub مش قادر ياخد النسخة الاحتياطية | حط `KEMET_BACKUP_TOKEN` في GitHub Secrets من لوحة الأدمن (ده مش رجوع، ده الخطوة الناقصة) |
+| مشكلة في React Router 7 | `git revert f8f3725` (بيرجّع 6.30.6) |
+| مشكلة في Firebase 13.4.0 | `git revert 0c80710` |
+| مشكلة في التوقيت | `git revert f071309` |
+| مشكلة في تبديل الحساب | `git revert 027eb52` |
+
+كل commit مستقل وممكن يترجع لوحده.
+
+### ٤) التأكد بعد الرجوع
+- `/api/health` → 200.
+- `/api/kemet/status` → `ok: true`.
+- جرّب: الدخول، رسالة، كرسي صوتي، طلب شحن.
+
+## قبل أي نشر
+- نسخة احتياطية من `/opt/kemet/pb_data` على السيرفر. (فيه كمان النسخة اليومية المشفّرة في GitHub Actions لمدة 90 يوم.)
