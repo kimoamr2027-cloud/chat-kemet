@@ -204,6 +204,8 @@ function CoupleCelebration() {
   }, [cur])
   if (!cur) return null
   const r = ringInfo(cur.ring)
+  // نوع العلاقة جاي في kind: «couple» أو «couple:sisters»...
+  const rl = relInfo(String(cur.kind || '').split(':')[1] || 'couple')
   return (
     <>
       {cur.ring === 3 && (
@@ -212,8 +214,8 @@ function CoupleCelebration() {
         </div>
       )}
       <div key={cur.key} className={`couple-ann ring-${cur.ring}`}>
-        <span className="couple-rings">{r?.icon}💍{r?.icon}</span>
-        <b>مبروك! {cur.aName} و{cur.bName} ارتبطوا 💞</b>
+        <span className="couple-rings">{r?.icon}{rl.icon}{r?.icon}</span>
+        <b>{rl.id === 'couple' ? `مبروك! ${cur.aName} و${cur.bName} ارتبطوا 💞` : `مبروك! ${cur.aName} و${cur.bName} بقوا ${rl.name} ${rl.icon}`}</b>
         <small>ب{r?.name}</small>
       </div>
     </>
