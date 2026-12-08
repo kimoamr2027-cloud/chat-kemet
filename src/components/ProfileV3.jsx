@@ -8,7 +8,7 @@ import { ar } from '../utils.js'
 import { pb } from '../pb/client.js'
 import { giftOf } from '../gifts.js'
 import { useVip, VIP_LEVELS } from '../vip.js'
-import { useCouple } from '../perks.js'
+import { useCouple, relInfo } from '../perks.js'
 import { LvChip } from '../levels.jsx'
 import { useWeekTop, WeekChip } from '../weektop.jsx'
 import { useStars } from '../stars.js'
@@ -72,7 +72,7 @@ export function ProfileV3Head({ uid, person, mine, online, showToast, onBack, on
         <div className="pv3-chips">
           {vip > 0 && <span className="pv3-chip pv3-vip"><img src={`${BASE}vip/vip${vip}S.webp`} alt="" />VIP {VIP_LEVELS[vip - 1]?.name || ar(vip)}</span>}
           <LvChip uid={uid} always />
-          {couple && <span className="pv3-chip">💍 {fem ? 'مرتبطة' : 'مرتبط'} بـ {couple.partnerName}</span>}
+          {couple && <span className="pv3-chip">{relInfo(couple.rel).icon} {relInfo(couple.rel).id === 'couple' ? `${fem ? 'مرتبطة' : 'مرتبط'} بـ` : relInfo(couple.rel).label(fem)} {couple.partnerName}</span>}
           {person?.gender && <span className="pv3-chip">{fem ? '♀' : '♂'}{person?.age > 0 ? ` ${ar(person.age)}` : fem ? ' أنثى' : ' ذكر'}</span>}
           {person?.city && <span className="pv3-chip">📍 {person.city}</span>}
           {wtop?.uid === uid && <WeekChip />}

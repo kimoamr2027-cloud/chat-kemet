@@ -4,8 +4,9 @@ import { useNavigate } from 'react-router-dom'
 import { Avatar, IdChip, Sheet } from './ui.jsx'
 import { SupPodium } from './Supporters.jsx'
 import { useUser } from '../dm.js'
-import { useCouple, ringInfo, frameOf, usePerks, breakUp } from '../perks.js'
+import { useCouple, ringInfo, relInfo, frameOf, usePerks, breakUp } from '../perks.js'
 import { frameInfo } from './Frames.jsx'
+import CoupleFrame from './CoupleFrame.jsx'
 import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
 import { useEffect, useState } from 'react'
@@ -118,6 +119,7 @@ export function CoupleDuo({ uid, person, mine, children, compact, showToast, noS
   const navigate = useNavigate()
   const couple = useCouple(uid)
   const ring = couple && ringInfo(couple.ring)
+  const rel = relInfo(couple?.rel)
   const partner = useUser(couple?.partner || null)
   const self = useUser(person?.name ? null : uid)
   const name = person?.name || self?.name || ''
@@ -132,11 +134,12 @@ export function CoupleDuo({ uid, person, mine, children, compact, showToast, noS
     <section className="me-duo">
       {couple ? (
         <button type="button" className="me-cp me-cp2" onClick={() => navigate(`/u/${couple.partner}`)}>
-          <span className="me-cp-p"><Avatar text={(name || '؟').charAt(0)} c={colorIndex(uid)} size={88} round src={person?.avatar || self?.avatar} /><b>{name || '...'}</b></span>
-          <span className={`me-cp-mid me-ring-${couple.ring || 1}`}><small>💞 الكابل</small><CoupleRing ring={couple.ring || 1} /><em>{ring?.name || 'خاتم'}{couple.since ? ' · ' + (Math.floor((Date.now() - couple.since) / 86400000) >= 1 ? `${ar(Math.floor((Date.now() - couple.since) / 86400000))} يوم` : 'من النهارده') : ''}</em></span>
-          <span className="me-cp-p"><Avatar text={(pName || '؟').charAt(0)} c={colorIndex(couple.partner)} size={88} round src={partner?.avatar} /><b>{pName || '...'}</b></span>
+          <span className="me-cp-p"><CoupleFrame ring={couple.ring || 1}><Avatar text={(name || '؟').charAt(0)} c={colorIndex(uid)} size={96} round src={person?.avatar || self?.avatar} /></CoupleFrame><b>{name || '...'}</b></span>
+          <span className={`me-cp-mid me-ring-${couple.ring || 1}`}><small>{rel.icon} {rel.name}</small><CoupleRing ring={couple.ring || 1} /><em>{ring?.name || 'خاتم'}{couple.since ? ' · ' + (Math.floor((Date.now() - couple.since) / 86400000) >= 1 ? `${ar(Math.floor((Date.now() - couple.since) / 86400000))} يوم` : 'من النهارده') : ''}</em></span>
+          <span className="me-cp-p"><CoupleFrame ring={couple.ring || 1}><Avatar text={(pName || '؟').charAt(0)} c={colorIndex(couple.partner)} size={96} round src={partner?.avatar} /></CoupleFrame><b>{pName || '...'}</b></span>
         </button>
       ) : null}
+      {couple && <span className={`cp-rel cp-rel-${rel.id}`}>{rel.icon} {rel.name}</span>}
       {couple && mine && <BreakUp partnerName={pName} showToast={showToast} />}
       {couple && meter && (
         <div className="me-meter">

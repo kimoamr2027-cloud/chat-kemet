@@ -43,6 +43,8 @@ routerAdd("POST", "/api/kemet/ring/propose", (e) => {
   const to = String(b.to || "")
   const ring = parseInt(b.ring, 10)
   if (!(ring >= 1 && ring <= 3)) lib.fail("خاتم غلط")
+  const rel = String(b.rel || "couple")
+  if (P.RELS.indexOf(rel) < 0) lib.fail("نوع العلاقة غلط")
   if (!to || to === me.id) lib.fail("اختار حد")
   if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
   let toName = ""
@@ -59,11 +61,11 @@ routerAdd("POST", "/api/kemet/ring/propose", (e) => {
     if (!admin) g.addCoins(tx, me.id, -price, "ring", P.RING_NAMES[ring - 1] + " لـ " + toName)
     const r = new Record(tx.findCollectionByNameOrId("proposals"))
     r.set("asker", me.id); r.set("askerName", me.getString("name")); r.set("target", to); r.set("targetName", toName)
-    r.set("ring", ring); r.set("paid", admin ? 0 : price); r.set("status", "pending")
+    r.set("ring", ring); r.set("rel", rel); r.set("paid", admin ? 0 : price); r.set("status", "pending")
     tx.save(r)
     id = r.id
   })
-  try { require(`${__hooks}/pushlib.js`).send(e.app, to, { title: "💍 طلب ارتباط", body: me.getString("name") + " عايز يرتبط بيك ب" + P.RING_NAMES[ring - 1], url: "#/u/" + me.id, tag: "ring" }) } catch (_) {}
+  try { require(`${__hooks}/pushlib.js`).send(e.app, to, { title: "💍 طلب ارتباط", body: me.getString("name") + " عايز يرتبط بيك ب" + P.RING_NAMES[ring - 1] + (rel === "couple" ? "" : " (" + P.REL_NAMES[rel] + ")"), url: "#/u/" + me.id, tag: "ring" }) } catch (_) {}
   return e.json(200, { ok: true, id })
 }, $apis.requireAuth("users"))
 
@@ -75,13 +77,13 @@ routerAdd("POST", "/api/kemet/ring/answer", (e) => {
   const me = e.auth
   const b = e.requestInfo().body || {}
   const ok = !!b.ok
-  let asker = "", askerName = "", ring = 0, taken = false
+  let asker = "", askerName = "", ring = 0, rel = "", taken = false
   e.app.runInTransaction((tx) => {
     let p
     try { p = tx.findRecordById("proposals", String(b.id || "")) } catch (_) { lib.fail("الطلب مش موجود") }
     if (p.getString("target") !== me.id) lib.forbid()
     if (p.getString("status") !== "pending") lib.fail("الطلب ده خلص")
-    asker = p.getString("asker"); askerName = p.getString("askerName"); ring = p.getInt("ring")
+    asker = p.getString("asker"); askerName = p.getString("askerName"); ring = p.getInt("ring"); rel = p.getString("rel") || "couple"
     const refund = (x, why) => {
       if (x.getInt("paid") > 0) g.addCoins(tx, x.getString("asker"), x.getInt("paid"), "ring-back", why)
       x.set("status", "no"); tx.save(x)
@@ -91,8 +93,8 @@ routerAdd("POST", "/api/kemet/ring/answer", (e) => {
     if (P.partnerOf(tx, asker)) { refund(p, "رجوع " + P.RING_NAMES[ring - 1]); taken = true; return }
     const now = Date.now()
     const a = P.rec(tx, asker), m = P.rec(tx, me.id)
-    a.set("partner", me.id); a.set("partnerName", me.getString("name")); a.set("ring", ring); a.set("since", now)
-    m.set("partner", asker); m.set("partnerName", askerName); m.set("ring", ring); m.set("since", now)
+    a.set("partner", me.id); a.set("partnerName", me.getString("name")); a.set("ring", ring); a.set("rel", rel); a.set("since", now)
+    m.set("partner", asker); m.set("partnerName", askerName); m.set("ring", ring); m.set("rel", rel); m.set("since", now)
     tx.save(a); tx.save(m)
     p.set("status", "ok"); tx.save(p)
     // أي طلبات تانية مستنية للاتنين بتتلغى وفلوسها ترجع
@@ -143,7 +145,7 @@ routerAdd("POST", "/api/kemet/ring/break", (e) => {
     for (const uid of [me.id, other]) {
       const r = P.rec(tx, uid)
       if (uid === other && r.getString("partner") !== me.id) continue
-      r.set("partner", ""); r.set("partnerName", ""); r.set("ring", 0); r.set("since", 0)
+      r.set("partner", ""); r.set("partnerName", ""); r.set("ring", 0); r.set("rel", ""); r.set("since", 0)
       tx.save(r)
     }
   })
