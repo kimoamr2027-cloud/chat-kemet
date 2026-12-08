@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { pb, q, live } from '../pb/client.js'
 import { useAuth } from '../auth.jsx'
 import { ar } from '../utils.js'
+import { dayNum as cairoDayNum } from '../cairoTime.js'
 
 const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
 
@@ -117,7 +118,7 @@ const FORTUNES = [
   ['نفتيس', '🌸', 'حد محتاجك النهارده، اسأل على صحابك'],
   ['آمون', '👑', 'النهارده يومك يا ملك، ثق في نفسك'],
 ]
-const dayKey = () => Math.floor((Date.now() + 7200000) / 86400000)
+const dayKey = () => cairoDayNum(Date.now()) // توقيت مصر بالصيفي
 function hash(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) } return h >>> 0 }
 export function FortuneCard({ startOpen = false }) {
   const { user } = useAuth()

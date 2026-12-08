@@ -18,8 +18,9 @@ const DOMINO_TURN_MS = 30 * 1000
 const ROUND_MS = 45 * 1000
 const GAME_AR = { ludo: "لودو", snakes: "السلم والتعبان", domino: "دومينو", carrom: "كيرم", cards: "ورق كيمت", pool: "بلياردو" }
 
-const dayNum = () => Math.floor((Date.now() + 7200000) / 86400000)
-const dayOf = (ms) => Math.floor((ms + 7200000) / 86400000)
+const CT = require(`${__hooks}/cairo.js`) // توقيت مصر بالصيفي
+const dayNum = () => CT.dayNum(Date.now())
+const dayOf = (ms) => CT.dayNum(ms)
 function weekKey(ms) {
   const d = new Date(ms || Date.now())
   const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()))

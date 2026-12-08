@@ -2,7 +2,7 @@
 // النقط: دقيقة في الغرفة الصوتية = ١، رسالة في غرفة دردشة = ١ (الاتنين بحد أقصى ٣٠٠ في اليوم)
 // الهدايا: كل ١٠ كوينز بتبعتها = ١، وكل ٢٠ كوين بتجيلك = ١ (من غير حد)
 const DAY_CAP = 300
-const dayNum = () => Math.floor((Date.now() + 7200000) / 86400000)
+const dayNum = () => require(`${__hooks}/cairo.js`).dayNum(Date.now()) // توقيت مصر بالصيفي
 const levelOf = (xp) => Math.min(99, Math.floor(Math.sqrt(Math.max(0, xp) / 100)) + 1)
 const xpFor = (lv) => 100 * (lv - 1) * (lv - 1)
 

@@ -444,8 +444,7 @@ routerAdd("POST", "/api/kemet/voice/cover", (e) => {
 // 🎁 لوحة الهدايا: أكبر ٣ داعمين في المكان ده النهارده + أكتر الهدايا اللي اتبعتت آخر ٧ أيام (في كل الأماكن)
 routerAdd("GET", "/api/kemet/gifts/board", (e) => {
   const room = String(e.request.url.query().get("room") || "")
-  const t = new Date(Date.now() + 7200000)
-  const start = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) - 7200000).toISOString().replace("T", " ")
+  const start = new Date(require(`${__hooks}/cairo.js`).todayStart()).toISOString().replace("T", " ") // النهارده بتوقيت مصر
   const admins = require(`${__hooks}/lib.js`).roles(e.app).admins
   const rows = arrayOf(new DynamicModel({ uid: "", name: "", n: 0 }))
   if (room) e.app.db().newQuery("SELECT [[from]] AS uid, MAX(fromName) AS name, SUM(price) AS n FROM gifts WHERE room = {:r} AND created >= {:a} AND [[from]] != '' GROUP BY [[from]] ORDER BY n DESC LIMIT 8").bind({ r: room, a: start }).all(rows)
@@ -458,8 +457,7 @@ routerAdd("GET", "/api/kemet/gifts/board", (e) => {
 
 routerAdd("GET", "/api/kemet/voice/topsup", (e) => {
   const room = String(e.request.url.query().get("room") || "")
-  const t = new Date(Date.now() + 7200000)
-  const start = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) - 7200000).toISOString().replace("T", " ")
+  const start = new Date(require(`${__hooks}/cairo.js`).todayStart()).toISOString().replace("T", " ") // النهارده بتوقيت مصر
   const rows = arrayOf(new DynamicModel({ uid: "", name: "", n: 0 }))
   e.app.db().newQuery("SELECT [[from]] AS uid, MAX(fromName) AS name, SUM(price) AS n FROM gifts WHERE room = {:r} AND created >= {:a} AND [[from]] != '' GROUP BY [[from]] ORDER BY n DESC LIMIT 1").bind({ r: room, a: start }).all(rows)
   const admins = require(`${__hooks}/lib.js`).roles(e.app).admins

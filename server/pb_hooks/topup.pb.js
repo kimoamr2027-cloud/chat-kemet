@@ -97,11 +97,13 @@ routerAdd("POST", "/api/kemet/topup/decide", (e) => {
 routerAdd("GET", "/api/kemet/earnings", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid("للأدمن بس")
-  const DAY = 86400000, OFF = 7200000 // توقيت مصر
-  const today = Math.floor((Date.now() + OFF) / DAY) * DAY - OFF
-  const d = new Date(today + OFF)
-  const week = today - ((d.getUTCDay() + 1) % 7) * DAY // الأسبوع بيبدأ السبت
-  const month = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - OFF
+  const CT = require(`${__hooks}/cairo.js`) // توقيت مصر بالصيفي
+  const DAY = 86400000
+  const tn = CT.dayNum()
+  const today = CT.dayStart(tn)
+  const d = CT.local()
+  const week = CT.dayStart(tn - ((d.getUTCDay() + 1) % 7)) // الأسبوع بيبدأ السبت
+  const month = CT.monthStart()
   const sumSince = (since) => {
     const r = new DynamicModel({ egp: 0, n: 0, payers: 0 })
     e.app.db().newQuery("SELECT COALESCE(SUM(egp),0) AS egp, COUNT(*) AS n, COUNT(DISTINCT owner) AS payers FROM topups WHERE status = 'approved' AND decided >= {:s}").bind({ s: since }).one(r)
@@ -110,9 +112,9 @@ routerAdd("GET", "/api/kemet/earnings", (e) => {
   // آخر ٧ أيام (بالجنيه)
   const days = []
   for (let i = 6; i >= 0; i--) {
-    const from = today - i * DAY
+    const from = CT.dayStart(tn - i)
     const r = new DynamicModel({ egp: 0 })
-    e.app.db().newQuery("SELECT COALESCE(SUM(egp),0) AS egp FROM topups WHERE status = 'approved' AND decided >= {:a} AND decided < {:b}").bind({ a: from, b: from + DAY }).one(r)
+    e.app.db().newQuery("SELECT COALESCE(SUM(egp),0) AS egp FROM topups WHERE status = 'approved' AND decided >= {:a} AND decided < {:b}").bind({ a: from, b: CT.dayStart(tn - i + 1) }).one(r)
     days.push({ at: from, egp: r.egp })
   }
   // الكوينز اتصرفت على إيه الشهر ده

@@ -43,7 +43,7 @@ cronAdd("kemetInvitePay", "*/10 * * * *", () => {
     const REWARD = 200, NEED = 10, DAILY_CAP = 10, DAY = 86400000
     const iso = (ms) => new Date(ms).toISOString().replace("T", " ")
     const list = $app.findRecordsByFilter("users", "invitedBy != '' && invitePaid = false && created >= {:c}", "created", 200, 0, { c: iso(Date.now() - 30 * DAY) })
-    const dayStart = iso(g.dayNum() * DAY - 7200000)
+    const dayStart = iso(require(`${__hooks}/cairo.js`).dayStart(g.dayNum()))
     for (const u of list) {
       const n = $app.countRecords("messages", $dbx.hashExp({ uid: u.id })) + $app.countRecords("dms", $dbx.hashExp({ uid: u.id }))
       if (n < NEED) continue
@@ -101,7 +101,7 @@ routerAdd("GET", "/api/kemet/admin/growth", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid("للأدمن بس")
   const DAY = 86400000
-  const today = new Date(g.dayNum() * DAY - 7200000).toISOString().replace("T", " ")
+  const today = new Date(require(`${__hooks}/cairo.js`).dayStart(g.dayNum())).toISOString().replace("T", " ")
   const c = (coll, where, params) => e.app.countRecords(coll, $dbx.exp(where, params || {}))
   return e.json(200, {
     members: c("users", "name != '' AND guest = FALSE"),

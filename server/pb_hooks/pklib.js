@@ -124,7 +124,7 @@ function payPkWeek(app) {
 }
 
 // ===== الدعم =====
-function monthStart() { const t = new Date(Date.now() + 7200000); return Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), 1) - 7200000 }
+function monthStart() { return require(`${__hooks}/cairo.js`).monthStart() }
 function weekStart() { return require(`${__hooks}/starlib.js`).weekStart() }
 function tierOf(n) { for (const [min, t] of TIERS) if (n >= min) return t; return 0 }
 // كل الداعمين اللي وصلوا لمستوى الشهر ده: { uid: tier }
