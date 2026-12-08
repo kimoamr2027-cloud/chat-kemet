@@ -4449,3 +4449,5 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 @keyframes kxd-fall { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(620px) rotate(540deg); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) { .kx *, .kx { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
+/* شريط الإشعار الفرعوني جوه الغرفة (أسرار كيميت): تحت الهيدر بدل الأعلى خالص */
+.gx .gx-rib { position: absolute; top: calc(var(--safe-top) + 64px); z-index: 3; pointer-events: none; }
