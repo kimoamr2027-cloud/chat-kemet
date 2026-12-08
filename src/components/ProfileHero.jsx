@@ -52,12 +52,44 @@ export function ProfileHero({ uid, person, top, chips, extra, badge, stats, mine
   )
 }
 
+// 💍 خاتم الكابل 3D: بيلف حوالين نفسه، بفص بيلمع، وقلوب طالعة — لونه حسب نوع الخاتم (فضة/دهب/ألماظ)
+const RING_TONES = { 1: ['#FFFFFF', '#C9D2DE', '#6E7A8A'], 2: ['#FFF1B0', '#E9B23A', '#7A4E0A'], 3: ['#FFFFFF', '#9FE6FF', '#2C6FA8'] }
+export function CoupleRing({ ring = 1 }) {
+  const [a, b, c] = RING_TONES[ring] || RING_TONES[1]
+  const id = `cr${ring}`
+  return (
+    <span className={`cring cring-${ring}`} aria-hidden="true">
+      <span className="cring-glow" />
+      <span className="cring-spin">
+        <svg viewBox="0 0 100 100" className="cring-svg">
+          <defs>
+            <linearGradient id={`${id}b`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={a} /><stop offset=".45" stopColor={b} /><stop offset="1" stopColor={c} /></linearGradient>
+            <linearGradient id={`${id}g`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFFFFF" /><stop offset=".5" stopColor={ring === 3 ? '#7FE3FF' : ring === 2 ? '#FF5C8A' : '#E8EEF7'} /><stop offset="1" stopColor={ring === 3 ? '#1D6FB0' : ring === 2 ? '#A3123E' : '#8A96A8'} /></linearGradient>
+          </defs>
+          {/* الحلقة: ضهرها أغمق وقدامها أفتح علشان تبان مجسمة */}
+          <ellipse cx="50" cy="64" rx="30" ry="30" fill="none" stroke={c} strokeWidth="9" />
+          <ellipse cx="50" cy="64" rx="30" ry="30" fill="none" stroke={`url(#${id}b)`} strokeWidth="7" />
+          <path d="M23 56 A30 30 0 0 1 77 56" fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="1.6" strokeLinecap="round" />
+          {/* الفص */}
+          <path d="M40 34 L50 22 L60 34 L50 40 Z" fill={`url(#${id}b)`} />
+          <path d="M37 22 L44 12 L56 12 L63 22 L50 36 Z" fill={`url(#${id}g)`} stroke="#fff" strokeOpacity=".7" strokeWidth=".8" />
+          <path d="M37 22 H63 M44 12 L50 22 L56 12" fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth=".7" />
+        </svg>
+      </span>
+      <span className="cring-shine" />
+      <b className="cring-h cring-h1">❤</b><b className="cring-h cring-h2">❤</b><b className="cring-h cring-h3">❤</b>
+    </span>
+  )
+}
+
 export function CoupleDuo({ uid, person, mine, children, compact }) {
   const navigate = useNavigate()
   const couple = useCouple(uid)
   const ring = couple && ringInfo(couple.ring)
   const partner = useUser(couple?.partner || null)
-  const name = person?.name || ''
+  const self = useUser(person?.name ? null : uid)
+  const name = person?.name || self?.name || ''
+  const pName = partner?.name || couple?.partnerName || ''
   // 💞 عدّاد الكابل
   const [meter, setMeter] = useState(null)
   useEffect(() => {
@@ -67,10 +99,10 @@ export function CoupleDuo({ uid, person, mine, children, compact }) {
   return (
     <section className="me-duo">
       {couple ? (
-        <button type="button" className="me-cp" onClick={() => navigate(`/u/${couple.partner}`)}>
-          <span className="me-cp-p"><Avatar text={(name || '؟').charAt(0)} c={colorIndex(uid)} size={58} round src={person?.avatar} /><b>{name}</b></span>
-          <span className={`me-cp-mid me-ring-${couple.ring || 1}`}><small>💍 الكابل</small><i>{ring?.icon || '💍'}</i><em>{ring?.name || 'خاتم'}{couple.since ? ' · ' + (Math.floor((Date.now() - couple.since) / 86400000) >= 1 ? `${ar(Math.floor((Date.now() - couple.since) / 86400000))} يوم` : 'من النهارده') : ''}</em></span>
-          <span className="me-cp-p"><Avatar text={(couple.partnerName || '؟').charAt(0)} c={colorIndex(couple.partner)} size={58} round src={partner?.avatar} /><b>{couple.partnerName}</b></span>
+        <button type="button" className="me-cp me-cp2" onClick={() => navigate(`/u/${couple.partner}`)}>
+          <span className="me-cp-p"><Avatar text={(name || '؟').charAt(0)} c={colorIndex(uid)} size={88} round src={person?.avatar || self?.avatar} /><b>{name}</b></span>
+          <span className={`me-cp-mid me-ring-${couple.ring || 1}`}><small>💍 الكابل</small><CoupleRing ring={couple.ring || 1} /><em>{ring?.name || 'خاتم'}{couple.since ? ' · ' + (Math.floor((Date.now() - couple.since) / 86400000) >= 1 ? `${ar(Math.floor((Date.now() - couple.since) / 86400000))} يوم` : 'من النهارده') : ''}</em></span>
+          <span className="me-cp-p"><Avatar text={(pName || '؟').charAt(0)} c={colorIndex(couple.partner)} size={88} round src={partner?.avatar} /><b>{pName}</b></span>
         </button>
       ) : null}
       {couple && meter && (
