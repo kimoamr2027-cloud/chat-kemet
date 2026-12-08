@@ -4530,3 +4530,75 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 
 /* الكابل الفاضي: نفس القلب بس أهدى لحد ما يحصل ارتباط */
 .me-cp-wait .cring { width: 58px; height: 58px; margin: 2px auto; opacity: .6; filter: grayscale(.3); }
+/* ===== 👤 البروفايل الجديد — التصميم «أ» الملكي الغامق (بنفسجي/أسود + دهبي) ===== */
+.pv3-screen { --pv-bg: #160C1E; --pv-gold: #FFE7A8; --pv-line: rgba(247, 220, 140, .18); background: radial-gradient(ellipse at 50% 0%, #2A1236, #160C1E 55%) fixed, #160C1E; color: #fff; }
+.pv3-screen .sheet { color: var(--text); }
+.pv3-page { padding-bottom: 28px; }
+.pv3-head { position: relative; }
+.pv3-cover { height: 190px; background: #2A1236 center/cover no-repeat; position: relative; }
+.pv3-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(22, 12, 30, .15) 0%, rgba(22, 12, 30, 0) 40%, #160C1E 100%); }
+.pv3-bar { position: absolute; top: calc(var(--safe-top, 0px) + 10px); inset-inline: 12px; display: flex; justify-content: space-between; z-index: 3; }
+.pv3-round { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; border: 0; background: rgba(0, 0, 0, .4); color: #fff; font: inherit; font-size: 20px; font-weight: 900; cursor: pointer; text-decoration: none; backdrop-filter: blur(4px); }
+.pv3-cover-btn { position: absolute; top: 146px; inset-inline-end: 12px; z-index: 3; font: inherit; font-size: 12px; font-weight: 800; padding: 5px 12px; border-radius: 999px; border: 0; background: rgba(0, 0, 0, .5); color: var(--pv-gold); box-shadow: 0 0 0 1px rgba(247, 220, 140, .5); cursor: pointer; }
+.pv3-hero { position: relative; z-index: 2; margin-top: -78px; padding: 0 16px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+.pv3-face { position: relative; border: 0; background: none; padding: 0; cursor: pointer; border-radius: 50%; }
+.pv3-online { position: absolute; bottom: 10px; left: 12px; width: 16px; height: 16px; border-radius: 50%; background: #2ECC71; border: 3px solid var(--pv-bg); }
+.pv3-name { font-size: 25px; font-weight: 900; line-height: 1.25; color: var(--pv-gold); text-shadow: 0 2px 10px rgba(247, 201, 72, .35); margin: 2px 0 0; word-break: break-word; }
+.pv3-chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
+.pv3-chip { display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(247, 220, 140, .35); color: var(--pv-gold); white-space: nowrap; }
+.pv3-chip img { height: 16px; }
+.pv3-chip-cta { background: linear-gradient(180deg, #FFE9A8, #E9B23A); color: #3B2A10; border: 0; cursor: pointer; }
+.pv3-chips .lv-chip { height: 22px; font-size: 11px; padding: 0 8px; border-radius: 999px; margin: 0; }
+.pv3-hero .id-chip { background: rgba(255, 255, 255, .06); border-color: rgba(247, 220, 140, .3); color: #E9D7F0; }
+.pv3-hero .id-chip b { color: #fff; }
+.pv3-bio { margin: 0; max-width: 320px; font-size: 13.5px; line-height: 1.6; color: #F3E6F7; white-space: pre-line; word-break: break-word; }
+.pv3-status { font-size: 12.5px; font-weight: 700; color: #E9D7F0; }
+.pv3-extra { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+.pv3-extra .lv-bar small, .pv3-extra .lv-bar em { color: #E9D7F0; border-color: #E9D7F0; }
+.pv3-screen .me-tribe b { color: #fff; }
+.pv3-screen .psong small { color: #E9D7F0; }
+.pv3-stats, .pv3-tabs, .pv3-card, .pv3-tile { background: linear-gradient(160deg, rgba(74, 18, 56, .9), rgba(36, 16, 46, .92)); box-shadow: 0 0 0 1.4px rgba(233, 178, 58, .55), 0 8px 20px rgba(0, 0, 0, .35); }
+.pv3-stats { display: grid; margin: 14px 16px 0; border-radius: 16px; padding: 10px 0; }
+.pv3-stats button { border: 0; background: none; font: inherit; color: #fff; display: flex; flex-direction: column; align-items: center; cursor: pointer; padding: 0 2px; }
+.pv3-stats button:disabled { cursor: default; opacity: 1; color: #fff; }
+.pv3-stats button + button { border-inline-start: 1px solid var(--pv-line); }
+.pv3-stats b { position: relative; font-size: 18px; font-weight: 900; line-height: 1.2; color: var(--pv-gold); }
+.pv3-stats small { font-size: 11.5px; font-weight: 700; opacity: .8; }
+.pv3-acts { display: grid; grid-template-columns: 1fr 1fr 48px; gap: 8px; margin: 12px 16px 0; }
+.pv3-btn { height: 46px; border-radius: 14px; font: inherit; font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; cursor: pointer; border: 1.4px solid rgba(247, 220, 140, .6); background: rgba(255, 255, 255, .06); color: var(--pv-gold); white-space: nowrap; overflow: hidden; padding: 0 6px; }
+.pv3-btn.on { background: rgba(233, 178, 58, .18); }
+.pv3-btn:disabled { opacity: .6; }
+.pv3-gold { border: 0; color: #3B2A10; background: linear-gradient(180deg, #FFE9A8, #E9B23A 60%, #C8862A); box-shadow: 0 3px 0 #8A5A0B, inset 0 1px 0 rgba(255, 255, 255, .7); }
+.pv3-sq { padding: 0; font-size: 20px; }
+.pv3-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 16px 0; }
+.pv3-tile { border: 0; border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; min-height: 70px; font: inherit; color: #fff; cursor: pointer; text-align: start; }
+.pv3-tile span { display: flex; flex-direction: column; min-width: 0; }
+.pv3-tile b { font-size: 20px; font-weight: 900; line-height: 1.15; color: var(--pv-gold); }
+.pv3-tile small { font-size: 11.5px; font-weight: 800; opacity: .85; }
+.pv3-tabs { display: flex; margin: 16px 16px 0; padding: 4px; border-radius: 14px; gap: 4px; position: sticky; top: 0; z-index: 4; }
+.pv3-tabs button { flex: 1; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 800; padding: 8px 0; border-radius: 10px; color: #F3E6F7; cursor: pointer; white-space: nowrap; }
+.pv3-tabs button.on { background: linear-gradient(180deg, #FFE9A8, #E9B23A); color: #3B2A10; }
+.pv3-tab { margin: 12px 16px 0; display: flex; flex-direction: column; gap: 12px; }
+.pv3-card { border-radius: 18px; padding: 12px; color: #fff; }
+.pv3-card h4 { font-size: 14px; font-weight: 900; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; color: #F7DC8C; }
+.pv3-card h4 small { font-size: 12px; font-weight: 700; opacity: .75; color: #fff; }
+.pv3-sub { display: block; font-size: 12px; color: #E9D7F0; margin-top: 6px; }
+.pv3-empty { margin: 4px 0; font-size: 13px; color: #E9D7F0; text-align: center; padding: 10px 0; }
+.pv3-gw { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pv3-gw button { position: relative; border: 0; border-radius: 14px; padding: 8px 4px 5px; background: rgba(255, 255, 255, .06); font: inherit; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+.pv3-gw span { width: 52px; height: 52px; display: grid; place-items: center; font-size: 34px; }
+.pv3-gw img { width: 52px; height: 52px; object-fit: contain; border-radius: 12px; }
+.pv3-gw small { font-size: 10.5px; font-weight: 800; margin-top: 2px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv3-gw em { position: absolute; top: 4px; left: 4px; font-style: normal; font-size: 10px; font-weight: 900; padding: 0 5px; border-radius: 8px; background: #E5486F; color: #fff; z-index: 1; }
+.pv3-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.pv3-pills a { font-size: 12px; font-weight: 800; padding: 5px 11px; border-radius: 999px; background: rgba(233, 178, 58, .15); color: var(--pv-gold); text-decoration: none; }
+.pv3-sups .me-sups { padding: 0; border: 0; background: none !important; box-shadow: none; }
+.pv3-sups .me-sups-h { color: #F7DC8C; }
+.pv3-sups .me-sup b { color: #fff; }
+.pv3-sups .me-sup small, .pv3-sups .me-sups-empty { color: #E9D7F0; }
+.pv3-tab .me-duo { margin: 0; }
+.pv3-tab .title-bar { background: rgba(255, 255, 255, .12); }
+.pv3-admin { margin: 14px 16px 0; }
+.pv3-more { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 8px; }
+.pv3-more > * { width: 100%; }
+.pv3-acts2 { grid-template-columns: 1fr 1fr; }

@@ -114,7 +114,7 @@ function BreakUp({ partnerName, showToast }) {
   )
 }
 
-export function CoupleDuo({ uid, person, mine, children, compact, showToast }) {
+export function CoupleDuo({ uid, person, mine, children, compact, showToast, noSup }) {
   const navigate = useNavigate()
   const couple = useCouple(uid)
   const ring = couple && ringInfo(couple.ring)
@@ -153,7 +153,7 @@ export function CoupleDuo({ uid, person, mine, children, compact, showToast }) {
         </span>
       )}
       {children}
-      <SupPodium uid={uid} mine={mine} small compact={compact} />
+      {!noSup && <SupPodium uid={uid} mine={mine} small compact={compact} />}
     </section>
   )
 }
