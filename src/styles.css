@@ -4630,3 +4630,8 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .ring-rels button span { font-size: 22px; }
 .ring-rels button.on { border-color: #E9B23A; background: rgba(233, 178, 58, .14); box-shadow: 0 0 0 2px rgba(233, 178, 58, .35); }
 @media (prefers-reduced-motion: reduce) { .cpf-spark { animation: none; } }
+
+/* 🖼 خلفية البروفايل في «تعديل بياناتي» */
+.cover-edit { display: flex; flex-direction: column; gap: 8px; padding: 14px; }
+.cover-edit small { opacity: .75; }
+.cover-edit-prev { display: block; height: 110px; border-radius: 14px; background-size: cover; background-position: center; }
