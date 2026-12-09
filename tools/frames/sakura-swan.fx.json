@@ -1,0 +1,12 @@
+{
+ "thr": 14,
+ "pad": 0.06,
+ "src": "tools/frames/src/sakura-swan.jpg",
+ "out_dir": "public/frames/legends/sakura-swan",
+ "mask": "bright",
+ "mask_gain": 1.4,
+ "blue_gems": 0,
+ "white_gems": 10,
+ "pink_gems": 4,
+ "shadow_reach": 0
+}

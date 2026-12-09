@@ -103,14 +103,14 @@ routerAdd("POST", "/api/kemet/ring/answer", (e) => {
     // الدهب والألماظ: إعلان لكل الناس
     if (ring >= 2) {
       const ev = new Record(tx.findCollectionByNameOrId("events"))
-      ev.set("kind", "couple"); ev.set("a", asker); ev.set("aName", askerName); ev.set("b", me.id); ev.set("bName", me.getString("name")); ev.set("ring", ring)
+      ev.set("kind", rel === "couple" ? "couple" : "couple:" + rel); ev.set("a", asker); ev.set("aName", askerName); ev.set("b", me.id); ev.set("bName", me.getString("name")); ev.set("ring", ring)
       tx.save(ev)
     }
   })
   if (taken) lib.fail(askerName + " ارتبط بحد تاني")
   try {
     require(`${__hooks}/pushlib.js`).send(e.app, asker, ok
-      ? { title: "💞 مبروك!", body: me.getString("name") + " وافق على الارتباط", url: "#/u/" + me.id, tag: "ring" }
+      ? { title: "💞 مبروك!", body: me.getString("name") + (rel && rel !== "couple" ? " وافق — بقيتوا " + P.REL_NAMES[rel] : " وافق على الارتباط"), url: "#/u/" + me.id, tag: "ring" }
       : { title: "💍 طلب الارتباط", body: me.getString("name") + " رفض الطلب، والكوينز رجعتلك", url: "#/games", tag: "ring" })
   } catch (_) {}
   return e.json(200, { ok: true })
