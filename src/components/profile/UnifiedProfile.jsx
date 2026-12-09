@@ -64,9 +64,9 @@ function useViewH() {
   return h
 }
 const NAV_H = 70
-// تكبير الرأس (الصورة والإطار والتاج والاسم): لحد ٣٠٪ لما الشاشة أطول من التصميم
+// تكبير الرأس في الشاشات الطويلة مع ترك مساحة لباقي الأقسام
 const tallness = (u, vh) => (vh - NAV_H) / (1440 * u)
-const headScale = (u, vh) => Math.max(1, Math.min(1.34, 1 + (tallness(u, vh) - 1) * 0.65))
+const headScale = (u, vh) => Math.max(1, Math.min(1.18, 1 + (tallness(u, vh) - 1) * 0.4))
 // وباقي الأقسام بتكبر شوية كمان (لحد ٥٪ — أكتر من كده بيدخل في الأعمدة) بدل ما الفراغ كله يبقى مسافات
 const bodyScale = (u, vh) => Math.max(1, Math.min(1.05, 1 + (tallness(u, vh) - 1) * 0.12))
 const big = (n) => (n >= 1e6 ? `${ar(Math.round(n / 1e5) / 10)}M` : n >= 1e4 ? `${ar(Math.round(n / 1e3))}k` : ar(n))
