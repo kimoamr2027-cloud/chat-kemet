@@ -52,6 +52,22 @@ function useUnit(ref) {
   }, [ref])
   return u
 }
+// طول الشاشة: التصميم المرجعي نسبته ١٠٩٢×١٤٤٠، والموبايل أطول من كده — فبنكبّر الرأس ونوزّع المسافات علشان الصفحة تملا الشاشة
+function useViewH() {
+  const [h, setH] = useState(() => (typeof window !== 'undefined' ? window.innerHeight : 800))
+  useEffect(() => {
+    const on = () => setH(window.innerHeight)
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  return h
+}
+const NAV_H = 70
+// تكبير الرأس (الصورة والإطار والتاج والاسم): لحد ٣٠٪ لما الشاشة أطول من التصميم
+const tallness = (u, vh) => (vh - NAV_H) / (1440 * u)
+const headScale = (u, vh) => Math.max(1, Math.min(1.34, 1 + (tallness(u, vh) - 1) * 0.65))
+// وباقي الأقسام بتكبر شوية كمان (لحد ٥٪ — أكتر من كده بيدخل في الأعمدة) بدل ما الفراغ كله يبقى مسافات
+const bodyScale = (u, vh) => Math.max(1, Math.min(1.05, 1 + (tallness(u, vh) - 1) * 0.12))
 const big = (n) => (n >= 1e6 ? `${ar(Math.round(n / 1e5) / 10)}M` : n >= 1e4 ? `${ar(Math.round(n / 1e3))}k` : ar(n))
 
 /**
@@ -75,6 +91,9 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const guest = useIsGuest()
   const box = useRef(null)
   const u = useUnit(box)
+  const vh = useViewH()
+  const k = embedded ? 1 : headScale(u, vh)
+  const sb = embedded ? 1 : bodyScale(u, vh)
 
   useEffect(() => { if (uid && !own) recordVisit(uid) }, [uid, own])
   useEffect(() => setSheet(null), [uid])
@@ -88,18 +107,21 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
 
   return (
     <UnitCtx.Provider value={u}>
-    <div ref={box} className={`up ${embedded ? 'up-embedded' : ''}`} style={{ '--u': `${u}px` }}>
+    <div ref={box} className={`up ${embedded ? 'up-embedded' : 'up-full'}`} style={{ '--u': `${u}px`, '--ub': `${u * sb}px`, '--k': k, '--vh': `${vh}px` }}>
       <div className="up-in">
-        <img className="up-pillar up-pillar-l" src={A.pillarLeft} alt="" aria-hidden="true" />
-        <img className="up-pillar up-pillar-r" src={A.pillarRight} alt="" aria-hidden="true" />
+        <span className="up-pillar up-pillar-l" aria-hidden="true" />
+        <span className="up-pillar up-pillar-r" aria-hidden="true" />
 
         <ProfileHeader uid={uid} person={person} mine={mine} embedded={embedded} admin={admin} showToast={showToast} />
         <ProfileInfoRow uid={uid} person={person} />
         {person?.bio && <div className="up-bio"><img src={A.heartSmall} alt="" /><p>{person.bio}</p><img src={A.heartSmall} alt="" /></div>}
         <SongButton uid={uid} mine={mine} />
+        <i className="up-gap" aria-hidden="true" />
         <CoupleCard uid={uid} person={person} mine={mine} />
         <LevelRow uid={uid} onInfo={() => setSheet('level')} />
+        <i className="up-gap" aria-hidden="true" />
         <StatsPanel uid={uid} mine={mine} own={own} onList={setSheet} />
+        <i className="up-gap" aria-hidden="true" />
 
         {mine && guest && <button type="button" className="up-wide" onClick={() => setSheet('signup')}><span>🔓 سجّل حسابك ببلاش</span></button>}
         {!own && <OtherActions uid={uid} name={name} showToast={showToast} onMore={() => setSheet('more')} />}
@@ -116,12 +138,14 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
             </button>
           </div>
         )}
+        <i className="up-gap" aria-hidden="true" />
         <div className="up-pair up-pair-btn">
           <button type="button" className="up-btn up-btn-gifts" onClick={() => setSheet('gifts')}><span>الهدايا</span></button>
           <button type="button" className="up-btn up-btn-sups" onClick={() => setSheet('sups')}><span>الداعمين</span></button>
         </div>
 
         <ProfileExtras uid={uid} mine={mine} onPhoto={(src) => setSheet({ photo: src })} />
+        <i className="up-gap up-gap-end" aria-hidden="true" />
         <img className="up-floor" src={A.floor} alt="" aria-hidden="true" />
       </div>
 
@@ -176,10 +200,12 @@ function ProfileHeader({ uid, person, mine, embedded, admin, showToast }) {
     <header className={`up-head ${cover ? 'up-head-cover' : ''}`}>
       <img className="up-bg" src={A.bgTop} alt="" aria-hidden="true" />
       {cover && <span className="up-cover" style={{ backgroundImage: `url(${cover})` }} aria-hidden="true" />}
-      <span className="up-halo" aria-hidden="true" />
       {/* جوه الغرفة الصوتية مفيش ترس: الإعدادات صفحة تانية وتطلّعه من الغرفة */}
       {mine && !embedded && <Link to="/settings" className="up-gear" aria-label="الإعدادات"><img src={A.settings} alt="" /></Link>}
 
+      {/* قلب الرأس: بيكبر كله مع بعض (--k) في الشاشات الطويلة */}
+      <div className="up-core">
+      <span className="up-halo" aria-hidden="true" />
       <span className="up-face">
         {frame
           ? <span className="up-face-framed"><Avatar text={name.charAt(0)} c={colorIndex(uid)} size={Math.round(330 * u)} round src={person?.avatar} uid={uid} /></span>
@@ -203,6 +229,7 @@ function ProfileHeader({ uid, person, mine, embedded, admin, showToast }) {
           <span dir="ltr">{person?.numVip ? '👑' : 'ID:'} {person.num}</span><i aria-hidden="true">⧉</i>
         </button>
       ) : null}
+      </div>
     </header>
   )
 }
