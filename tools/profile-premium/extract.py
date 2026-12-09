@@ -105,9 +105,16 @@ def strip(x1, x2, fade_left):
     # فوق التاج بتاع العمود: الجزء الداخلي فيه أطراف لوحات المرجع (البيانات/النبذة) — نشيلها ونسيب العمود بس
     edge = np.clip((np.arange(w) - 28) / 6, 0, 1) if not fade_left else np.clip((72 - np.arange(w)) / 6, 0, 1)
     a[:235, :] *= (1 - edge)[None, :]
+    # تحت تاج العمود لحد أنوبيس: طرف كارت الكابل الوردي بتاع المرجع — نشيله (الكارت الحقيقي بيتحرك مع المسافات)
+    edge2 = np.clip((np.arange(w) - 62) / 6, 0, 1) if not fade_left else np.clip((42 - np.arange(w)) / 6, 0, 1)
+    a[235:345, :] *= (1 - edge2)[None, :]
     return s, a.astype(np.uint8)
 save('pillar-left.webp', *strip(0, 104, False))
 save('pillar-right.webp', *strip(988, W, True))
+# جذع العمود لوحده (بيتكرر فوق في الشاشات الطويلة علشان العمود يكمّل لحد تحت)
+for nm, (x1, x2, fl_) in {'left': (0, 104, False), 'right': (988, W, True)}.items():
+    s_, a_ = strip(x1, x2, fl_)
+    save(f'pillar-shaft-{nm}.webp', s_[60:220].copy(), a_[60:220].copy())
 # ===== ٣) أرضية الإضاءة تحت =====
 fl = crop(100, 1325, 990, H)
 save('floor-glow.webp', fl, q=84)

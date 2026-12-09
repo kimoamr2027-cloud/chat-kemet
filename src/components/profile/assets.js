@@ -10,6 +10,7 @@ export const A = {
   bio: D + 'bar-bio.webp', couple: D + 'card-couple.webp', stats: D + 'panel-stats.webp', wide: D + 'btn-wide.webp',
   wallet: D + 'card-wallet.webp', store: D + 'card-store.webp', gifts: D + 'btn-gifts.webp', sups: D + 'btn-supporters.webp',
   info: D + 'icon-info.webp', link: D + 'icon-link.webp',
+  shaftL: D + 'pillar-shaft-left.webp', shaftR: D + 'pillar-shaft-right.webp',
 }
 
 const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
