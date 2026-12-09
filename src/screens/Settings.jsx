@@ -183,6 +183,7 @@ export default function Settings() {
           <h2>الحساب</h2>
           <div className="set-card">
             <Link to="/profile" className="set-row set-link"><User size={20} />تعديل بياناتي</Link>
+            <Link to={`/u/${user.uid}?as=public`} className="set-row set-link"><span aria-hidden="true">👁</span>بروفايلي زي ما الناس شايفاه</Link>
             <button type="button" className="set-row set-link set-danger" onClick={() => {
               // الزائر لو خرج مش هيقدر يرجع لنفس الحساب
               if (guest && !sureOut) { setSureOut(true); return }

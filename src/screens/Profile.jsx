@@ -11,6 +11,7 @@ import { useIsGuest, SignupSheet } from '../components/Signup.jsx'
 import { isAdminUid } from '../roles.js'
 import { useNewVisits } from '../social.js'
 import { MemberCardButton } from '../components/MemberCard.jsx'
+import { CoverEditor } from '../components/profile/CoverEditor.jsx'
 
 
 export default function Profile() {
@@ -99,6 +100,7 @@ export default function Profile() {
         </div>
         <Link to="/visitors" className="card visitors-link">👀 مين زار بروفايلك{newVisits > 0 && <span className="badge badge-sm">{newVisits > 99 ? '٩٩+' : newVisits.toLocaleString('ar-EG')} جديد</span>}<span className="tribe-go" aria-hidden="true">‹</span></Link>
         <MemberCardButton />
+        <CoverEditor uid={user.uid} person={profile} showToast={showToast} guest={guest} onGuest={() => setSignup(true)} />
 
         <div className="field">
           <label htmlFor="p-name">الاسم</label>

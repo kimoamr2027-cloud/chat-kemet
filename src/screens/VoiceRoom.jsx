@@ -26,7 +26,7 @@ import { hasBadWord, useFilter } from '../filter.js'
 import { logDiag } from '../diag.js'
 import { ar } from '../utils.js'
 import { useFollowStats, followParty } from '../follow.js'
-import { MemberCard } from '../components/VoiceMemberCard.jsx'
+import UnifiedProfile from '../components/profile/UnifiedProfile.jsx'
 import { useVoiceRoom, voiceAct, setVoiceBg, setVoiceCover, lockVoice, useSongs, uploadSong, deleteSong, musicAct, SONG_MAX_MB, seatOf, REACTS, THROWS_DAY } from '../voice.js'
 import { useVoiceSession } from '../voiceSession.jsx'
 import { GIFTS_ON, sendGift, useGiftFeed, useGiftQueue, useCurse, CURSE, CURSE_GIFTS } from '../gifts.js'
@@ -769,11 +769,10 @@ function VoiceRoomInner() {
       )}
       {sheet?.kind === 'games' && <MiniGamesSheet room={id} me={me} onClose={() => setSheet(null)} showToast={showToast} />}
       {sheet?.kind === 'person' && (
-        <Sheet onClose={() => setSheet(null)}>
-          <MemberCard uid={sheet.uid} name={sheet.uid === me ? profile.name : sheet.name} me={sheet.uid === me}
-            tag={sheet.uid === v?.owner ? '🎉 صاحب الحفلة' : isRoomMod(sheet.uid) ? '🛡 مشرف الغرفة' : ''}
-            showToast={showToast}
-            onProfile={() => navigate(`/u/${sheet.uid}`)} onDm={() => navigate(`/dm/${sheet.uid}`)} />
+        <Sheet className="up-sheet" onClose={() => setSheet(null)}>
+          {/* 👑 نفس البروفايل الملكي الموحّد — جوه شيت فوق الغرفة: الصوت والمايك والكرسي زي ما هم */}
+          <UnifiedProfile uid={sheet.uid} embedded showToast={showToast}
+            roomTag={sheet.uid === v?.owner ? '🎉 صاحب الحفلة' : isRoomMod(sheet.uid) ? '🛡 مشرف الغرفة' : ''} />
           {sheet.uid === me ? (
             <>
               {GIFTS_ON && <button type="button" className="menu-item" onClick={() => openGift(me)}>🎁 ابعت لنفسك هدية</button>}
