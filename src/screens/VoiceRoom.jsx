@@ -1,3 +1,4 @@
+import './voice-couple.css'
 import { useIsGuest, GuestWall } from '../components/Signup.jsx'
 import { GoldIcon } from '../components/SkinArt.jsx'
 import { MiniGamesSheet, useRoomWins } from '../components/MiniGames.jsx'
@@ -94,7 +95,7 @@ function CurseFly({ gift }) {
   )
 }
 
-function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, team, got, mod, dense, love, emo, wave, curse }) {
+function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, team, got, mod, dense, love, emo, wave, curse, coupleMark }) {
   const talking = s && speaking && !muted
   const wtop = useWeekTop()
   return (
@@ -117,6 +118,7 @@ function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, 
         {s && emo && <i key={emo.id} className={`vs-emo ${emo.s ? 'stk' : ''}`} aria-hidden="true">{emo.s ? <Sticker i={emo.s} size={big ? 92 : 66} /> : emo.emoji}</i>}
         {(hits || []).map((h) => <i key={h.id} className={`vs-hit ${h.e === '🍅' ? 'vs-splat' : 'vs-rose'}`} aria-hidden="true">{h.e}</i>)}
       </span>
+      {coupleMark && <span className={`vs-couple-mark vs-couple-${coupleMark}`} role="img" aria-label="الكابل على المايك" />}
       <span className="vs-nm">{s && wtop?.uid === s.uid ? '👑 ' : ''}{s && mod ? '🛡 ' : ''}{s ? s.name : locked ? 'مقفول' : side === 'center' ? 'للمشرفين' : 'فاضي'}</span>
     </button>
   )
@@ -257,6 +259,14 @@ function VoiceRoomInner() {
   const royal = (st.staff ?? st.royal) || isRoomMod(me)
   const canAppoint = iAdmin || (!!v?.owner && v.owner === me)
   const mySeat = seatOf(v, me)
+  const [coupleBusy, setCoupleBusy] = useState(false)
+  const [coupleInvitedAt, setCoupleInvitedAt] = useState(0)
+  const partnerId = coupleOf(perksAll, me)?.partner
+  const partnerSeat = seatOf(v, partnerId)
+  const freeRingSeats = (v?.seats.ring || []).flatMap((seat, i) => !seat && !v.seats.locked.includes(i) ? [i] : [])
+  const incomingCoupleInvite = st.status === 'on' && !myBan && !mySeat && partnerId && partnerSeat && lk.coupleInvite?.from === partnerId && lk.coupleInvite.roomId === id
+  const canInviteCouple = !myBan && mySeat && partnerId && !partnerSeat && freeRingSeats.length > 0
+    && st.status === 'on' && st.people.some((p) => p.uid === partnerId)
   // آخر إيموشن بعته كل عضو (بيظهر على كرسيه)
   const emoOf = (uid) => { for (let i = lk.flies.length - 1; i >= 0; i--) if (lk.flies[i].uid === uid) return lk.flies[i]; return null }
   const iMuted = !!v?.muted?.[me]
@@ -371,6 +381,38 @@ function VoiceRoomInner() {
     if (i < 0) return showToast('مفيش كرسي فاضي دلوقتي')
     act('sit', { side: 'ring', seat: i }, '🎤 قعدت على الكرسي — المايك مفتوح')
   }
+  async function sendCoupleInvite() {
+    if (!canInviteCouple || coupleBusy) return
+    if (Date.now() - coupleInvitedAt < 30000) return showToast('استنى شوية قبل ما تبعت دعوة تانية')
+    setCoupleBusy(true)
+    try {
+      await lk.inviteCouple(partnerId)
+      setCoupleInvitedAt(Date.now())
+      setSheet(null)
+      showToast('الدعوة اتبعتت لشريكك 🎤')
+    } catch (e) {
+      showToast(e?.message || 'مقدرناش نبعت الدعوة')
+    } finally {
+      setCoupleBusy(false)
+    }
+  }
+
+  async function acceptCoupleInvite() {
+    if (!incomingCoupleInvite || coupleBusy || !freeRingSeats.length) return
+    const nearby = partnerSeat.side === 'ring' ? freeRingSeats.find((i) => Math.abs(i - partnerSeat.i) === 1
+      && (!v.owner || Math.floor(i / 5) === Math.floor(partnerSeat.i / 5))) : undefined
+    setCoupleBusy(true)
+    try {
+      await voiceAct(id, 'sit', { side: 'ring', seat: nearby ?? freeRingSeats[0] })
+      lk.dismissCoupleInvite()
+      showToast('قعدت على الكرسي 🎤')
+    } catch (e) {
+      showToast(e?.response?.message || 'مقدرناش نحجز الكرسي، جرب تاني')
+    } finally {
+      setCoupleBusy(false)
+    }
+  }
+
   function tapSeat(side, i) {
     const s = v.seats[side][i]
     const locked = side === 'ring' && v.seats.locked.includes(i)
@@ -425,6 +467,28 @@ function VoiceRoomInner() {
   if (v === null) return <main className="screen voice-screen"><p className="v-msg">الحفلة دي اتقفلت أو الغرفة مش موجودة 🌙</p><button type="button" className="v-btn-gold" style={{ margin: '0 auto' }} onClick={() => navigate('/rooms')}>ارجع للغرف</button></main>
   const center = v?.seats.center || [null, null, null]
   const ring = v?.seats.ring || []
+  const throneOrder = [1, 0, 2]
+  const ringLinks = v?.owner ? [] : RING_POS.flatMap((position, i) => {
+    const next = (i + 1) % RING_POS.length
+    const partner = coupleOf(perksAll, ring[i]?.uid)?.partner
+    if (!partner || ring[next]?.uid !== partner) return []
+    return [{
+      i, next,
+      left: `${(parseFloat(position.left) + parseFloat(RING_POS[next].left)) / 2}%`,
+      top: `${(parseFloat(position.top) + parseFloat(RING_POS[next].top)) / 2}%`,
+    }]
+  })
+  const seatCoupleMark = (seat, side, i) => {
+    const partner = coupleOf(perksAll, seat?.uid)?.partner
+    if (!seatedUids.has(partner)) return ''
+    if (side === 'ring' && !v.owner) return ringLinks.some((link) => link.i === i || link.next === i) ? '' : 'single'
+    const row = side === 'center' ? throneOrder.map((index) => center[index]) : ring
+    const index = side === 'center' ? throneOrder.indexOf(i) : i
+    const rowSize = side === 'center' ? throneOrder.length : 5
+    if (index % rowSize < rowSize - 1 && row[index + 1]?.uid === partner) return 'joined'
+    if (index % rowSize > 0 && row[index - 1]?.uid === partner) return ''
+    return 'single'
+  }
   const speaking = (uid) => st.speakers.has(uid)
 
   // ⛔ ممنوع من الروم دي
@@ -510,6 +574,13 @@ function VoiceRoomInner() {
       )}
       {micFix === 'tap' && mySeat && !st.mic && <button type="button" className="v-unlock v-micgo" onClick={micRetry}>🎙 دوس هنا علشان تفتح المايك وتتكلم</button>}
 
+      {incomingCoupleInvite && (
+        <div className="v-couple-invite" role="status">
+          <span>💞 شريكك بيدعوك تطلع على المايك</span>
+          <button type="button" className="v-btn-gold" disabled={coupleBusy || !freeRingSeats.length} onClick={acceptCoupleInvite}>{freeRingSeats.length ? 'اقبل' : 'الكراسي مشغولة'}</button>
+          <button type="button" className="v-btn-line" onClick={lk.dismissCoupleInvite}>رفض</button>
+        </div>
+      )}
       {/* الكراسي صفوف: فوق مجلس العرش (للمشرفين)، وتحته كراسي الأعضاء */}
       {v?.owner ? (
         /* 🎉 الحفلة: كراسي صفوف أفقية (من غير مجلس العرش)، وعددها من ٥ لـ ٢٠ */
@@ -517,7 +588,7 @@ function VoiceRoomInner() {
           <div className={`v-grid ${ring.length > 15 ? 'v-grid-dense' : ''}`}>
             {ring.map((s, i) => (
               <div key={i} className="v-pos">
-                <Seat curse={curseOn} s={s} dense={ring.length > 15} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} emo={s && emoOf(s.uid)} wave={s && itemOn(perksAll, s.uid, 'wave')} side="ring" got={s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} love={s && loveOf(s.uid)} onTap={() => tapSeat('ring', i)} />
+                <Seat coupleMark={seatCoupleMark(s, 'ring', i)} curse={curseOn} s={s} dense={ring.length > 15} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} emo={s && emoOf(s.uid)} wave={s && itemOn(perksAll, s.uid, 'wave')} side="ring" got={s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} love={s && loveOf(s.uid)} onTap={() => tapSeat('ring', i)} />
               </div>
             ))}
           </div>
@@ -526,18 +597,21 @@ function VoiceRoomInner() {
         /* 👑 الملوك القدماء: الدايرة زي ما هي — النص لمجلس العرش، وحواليه كراسي الأعضاء */
         <div className="v-circle">
           <div className="v-ring" />
+          {ringLinks.map(({ i, left, top }) => (
+            <span key={i} className="vs-couple-mark vs-couple-bridge" style={{ left, top }} role="img" aria-label="الكابل على المايك" />
+          ))}
           <div className="v-center">
             <span className="v-ankh">☥</span>
             <div className="v-throne">
-              {[1, 0, 2].map((i) => (
-                <Seat curse={curseOn} key={i} s={center[i]} mark={center[i] && pkMark(pk.last, center[i].uid)} hits={center[i] && lk.hits[center[i].uid]} emo={center[i] && emoOf(center[i].uid)} wave={center[i] && itemOn(perksAll, center[i].uid, 'wave')} side="center" big={i === 0} speaking={center[i] && speaking(center[i].uid)}
+              {throneOrder.map((i) => (
+                <Seat coupleMark={seatCoupleMark(center[i], 'center', i)} curse={curseOn} key={i} s={center[i]} mark={center[i] && pkMark(pk.last, center[i].uid)} hits={center[i] && lk.hits[center[i].uid]} emo={center[i] && emoOf(center[i].uid)} wave={center[i] && itemOn(perksAll, center[i].uid, 'wave')} side="center" big={i === 0} speaking={center[i] && speaking(center[i].uid)}
                   got={center[i] && wish.w?.received?.[center[i].uid]} muted={center[i] && v?.muted?.[center[i].uid]} love={center[i] && loveOf(center[i].uid)} onTap={() => v && tapSeat('center', i)} />
               ))}
             </div>
           </div>
           {ring.map((s, i) => (
             <div key={i} className="v-pos" style={RING_POS[i]}>
-              <Seat curse={curseOn} s={s} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} emo={s && emoOf(s.uid)} wave={s && itemOn(perksAll, s.uid, 'wave')} side="ring" got={s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} love={s && loveOf(s.uid)} onTap={() => tapSeat('ring', i)} />
+              <Seat coupleMark={seatCoupleMark(s, 'ring', i)} curse={curseOn} s={s} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} emo={s && emoOf(s.uid)} wave={s && itemOn(perksAll, s.uid, 'wave')} side="ring" got={s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} love={s && loveOf(s.uid)} onTap={() => tapSeat('ring', i)} />
             </div>
           ))}
         </div>
@@ -799,6 +873,9 @@ function VoiceRoomInner() {
                   <button type="button" className="menu-item" onClick={() => { act('mute', { uid: sheet.uid, on: !v.muted[sheet.uid] }, v.muted[sheet.uid] ? 'اتفك الكتم' : 'اتكتم 🔇'); setSheet(null) }}>{v.muted[sheet.uid] ? '🔊 فك الكتم' : '🔇 اكتم صوته'}</button>
                   <button type="button" className="menu-item danger" onClick={() => { act('kick', { uid: sheet.uid }, 'نزل من الكرسي'); setSheet(null) }}>⬇️ نزّله من الكرسي</button>
                 </>
+              )}
+              {canInviteCouple && sheet.uid === partnerId && (
+                <button type="button" className="menu-item" disabled={coupleBusy} onClick={sendCoupleInvite}>💞 ادعُ شريكك للمايك</button>
               )}
               {royal && !sheet.seated && (
                 <button type="button" className="menu-item" onClick={() => { act('invite', { uid: sheet.uid }, `${sheet.name} طلع على الكرسي 🎤`); setSheet(null) }}>🎤 طلّعه على كرسي{v?.hands?.[sheet.uid] ? ' (طالب كرسي ✋)' : ''}</button>

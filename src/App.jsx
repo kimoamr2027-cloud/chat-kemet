@@ -4,6 +4,7 @@ import Login from './screens/Login.jsx'
 import Rooms from './screens/Rooms.jsx'
 import Room from './screens/Room.jsx'
 import { useSettings } from './store.js'
+import { AGENCIES_ON } from './agencies.js'
 
 // الصفحات دي بتتحمّل لما تفتحها بس (علشان التطبيق يفتح أسرع)
 // لو اتنشرت نسخة جديدة والملف القديم مبقاش موجود: نعمل تحديث للصفحة مرة واحدة
@@ -18,6 +19,7 @@ const lazy = (f) => lazyReact(() => f().catch((e) => {
 const Messages = lazy(() => import('./screens/Messages.jsx'))
 const Online = lazy(() => import('./screens/Online.jsx'))
 const Tribes = lazy(() => import('./screens/Tribes.jsx'))
+const Agencies = lazy(() => import('./screens/Agencies.jsx'))
 const Visitors = lazy(() => import('./screens/Visitors.jsx'))
 const Lives = lazy(() => import('./screens/Lives.jsx'))
 const Square = lazy(() => import('./screens/Square.jsx'))
@@ -81,6 +83,7 @@ function AppRoutes() {
       <Route path="/voice/:id" element={<Private><VoiceRoom /></Private>} />
       <Route path="/messages" element={<Private><Messages /></Private>} />
       <Route path="/online" element={<Private><Online /></Private>} />
+      {AGENCIES_ON && <Route path="/agencies/:id?" element={<Private><Agencies /></Private>} />}
       <Route path="/tribes" element={<Private><Tribes /></Private>} />
       <Route path="/visitors" element={<Private><Visitors /></Private>} />
       <Route path="/live" element={<Private><Lives /></Private>} />

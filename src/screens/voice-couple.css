@@ -1,0 +1,28 @@
+.voice-screen .vs { position: relative; }
+.vs-couple-mark {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  width: 20px;
+  height: 18px;
+  background: url('/assets/profile-premium/heart-small.webp') center / contain no-repeat;
+  filter: drop-shadow(0 2px 2px #0009);
+}
+.vs-couple-single { inset-inline-end: 3px; top: 0; }
+.vs-couple-joined { inset-inline-end: -10px; top: 18px; }
+.vs-couple-bridge { transform: translate(-50%, -50%); }
+.v-couple-invite {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 12px 2px;
+  padding: 8px 10px;
+  border: 1px solid #efaa7f;
+  border-radius: 12px;
+  color: #fff1f6;
+  background: #3d1834;
+  font-size: 13px;
+}
+.v-couple-invite > span { flex: 1 1 130px; }
+.v-couple-invite button:disabled { opacity: .65; }

@@ -6,11 +6,11 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Avatar, Sheet } from '../ui.jsx'
-import { Camera } from '../Icons.jsx'
 import { colorIndex } from '../../rooms.js'
 // أرقام لاتيني زي التصميم المرجعي (ID والإحصائيات والمستوى)
 const ar = (n) => String(n)
 import { pb } from '../../pb/client.js'
+import { AGENCIES_ON, useProfileAgency } from '../../agencies.js'
 import { useAuth, blockUser } from '../../auth.jsx'
 import { useUser, reportUser } from '../../dm.js'
 import { useVip, VIP_LEVELS } from '../../vip.js'
@@ -110,10 +110,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
     <UnitCtx.Provider value={u}>
     <div ref={box} className={`up ${embedded ? 'up-embedded' : 'up-full'}`} style={{ '--u': `${u}px`, '--ub': `${u * sb}px`, '--k': k, '--vh': `${vh}px` }}>
       <div className="up-in">
-        <ProfileHeader uid={uid} person={person} mine={mine} embedded={embedded} admin={admin} showToast={showToast} />
-        {mine && !embedded && (guest
-          ? <button type="button" className="up-avatar-edit" onClick={() => setSheet('signup')}><Camera aria-hidden="true" /> تغيير الصورة</button>
-          : <Link to="/profile" className="up-avatar-edit"><Camera aria-hidden="true" /> تغيير الصورة</Link>)}
+        <ProfileHeader uid={uid} person={person} mine={mine} embedded={embedded} admin={admin} onSignup={guest ? () => setSheet('signup') : undefined} showToast={showToast} />
         <ProfileInfoRow uid={uid} person={person} />
         {person?.bio && <div className="up-bio"><img src={A.heartSmall} alt="" /><p>{person.bio}</p><img src={A.heartSmall} alt="" /></div>}
         <SongButton uid={uid} mine={mine} />
@@ -184,7 +181,11 @@ function WalletValue({ admin }) {
 }
 
 // ===== الرأس: الخلفية، الترس، الصورة بالإطار والتاج، قلب الشريك، الاسم، الـ ID =====
-function ProfileHeader({ uid, person, mine, embedded, admin, showToast }) {
+function EditPencil() {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L20 7l-4-4L4 15z" /></svg>
+}
+
+function ProfileHeader({ uid, person, mine, embedded, admin, onSignup, showToast }) {
   const navigate = useNavigate()
   const name = person?.name || '...'
   const vip = useVip(uid)
@@ -194,13 +195,21 @@ function ProfileHeader({ uid, person, mine, embedded, admin, showToast }) {
   const u = useContext(UnitCtx)
   const presence = useUserPresence(uid)
   const crown = crownOf(vip, admin)
+  const agency = useProfileAgency(embedded ? null : uid)
   const cover = hasCover(person) ? coverUrl(person) : null
   const copy = () => { try { navigator.clipboard?.writeText(String(person?.num)); showToast?.('📋 اتنسخ الرقم') } catch { /* مش مهم */ } }
   return (
     <header className={`up-head ${cover ? 'up-head-cover' : ''}`}>
       {cover && <span className="up-cover" style={{ backgroundImage: `url(${cover})` }} aria-hidden="true" />}
       {/* جوه الغرفة الصوتية مفيش ترس: الإعدادات صفحة تانية وتطلّعه من الغرفة */}
-      {mine && !embedded && <Link to="/settings" className="up-gear" aria-label="الإعدادات"><img src={A.settings} alt="" /></Link>}
+      {mine && !embedded && (
+        <div className="up-header-actions">
+          <Link to="/settings" className="up-gear" aria-label="الإعدادات"><img src={A.settings} alt="" /></Link>
+          {onSignup
+            ? <button type="button" className="up-avatar-edit" onClick={onSignup} aria-label="تغيير الصورة"><EditPencil /></button>
+            : <Link to="/profile" className="up-avatar-edit" aria-label="تغيير الصورة"><EditPencil /></Link>}
+        </div>
+      )}
 
       {/* قلب الرأس: بيكبر كله مع بعض (--k) في الشاشات الطويلة */}
       <div className="up-core">
@@ -229,6 +238,12 @@ function ProfileHeader({ uid, person, mine, embedded, admin, showToast }) {
         </button>
       ) : null}
       </div>
+      {agency && <Link className="up-agency-badge" to={`/agencies/${agency.id}`} aria-label={`${agency.name}${agency.rank ? `، المركز ${agency.rank} هذا الشهر` : ''}`}>
+        {agency.rank > 0 && <b className="up-agency-rank" dir="ltr">TOP {agency.rank}</b>}
+        <span className="up-agency-logo" aria-hidden="true">{agency.logo ? <img src={agency.logo} alt="" /> : '☥'}</span>
+        <span className="up-agency-name">{agency.name}</span>
+      </Link>}
+      {AGENCIES_ON && mine && !embedded && !agency && <Link className="up-agency-discover" to="/agencies">الوكالات</Link>}
     </header>
   )
 }

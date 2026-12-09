@@ -237,6 +237,8 @@ cronAdd("kemetVoiceSweep", "* * * * *", () => {
     const g = require(`${__hooks}/gamelib.js`)
     const today = g.dayNum()
     for (const uid of here) {
+      // نقاط الوكالات على نشاط LiveKit، بحد أقصى دقيقة واحدة في كل دورة لكل عضو.
+      try { require(`${__hooks}/agencylib.js`).credit($app, uid) } catch (err) { console.log("agency activity: " + err) }
       // ⭐ دقيقة في الغرفة الصوتية = نقطة
       try { require(`${__hooks}/levellib.js`).add($app, uid, 1, true) } catch (_) {}
       try {

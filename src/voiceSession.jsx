@@ -27,6 +27,12 @@ export function useLiveVoice(roomId, me, onSys) {
   const [st, setSt] = useState({ status: 'connecting', speakers: new Set(), people: [], canPlay: true, canPublish: false, mic: false, royal: false, error: '' })
   const [chat, setChat] = useState([])
   const [flies, setFlies] = useState([])
+  const [coupleInvite, setCoupleInvite] = useState(null)
+  useEffect(() => {
+    if (!coupleInvite) return
+    const timer = setTimeout(() => setCoupleInvite(null), 30000)
+    return () => clearTimeout(timer)
+  }, [coupleInvite])
   // الورد والطماطم اللي اترمت على كل واحد (بتختفي بعد ثانيتين)
   const [hits, setHits] = useState({})
   const hitRef = useRef(null)
@@ -130,6 +136,9 @@ export function useLiveVoice(roomId, me, onSys) {
           .on(RoomEvent.DataReceived, (payload, p) => {
             try {
               const d = JSON.parse(new TextDecoder().decode(payload))
+              if (d.t === 'couple-mic' && p?.identity && d.to === me) {
+                setCoupleInvite({ roomId, from: p.identity })
+              }
               if (d.t === 'chat' && typeof d.text === 'string') setChat((c) => [...c.slice(-40), { id: Math.random(), name: p?.name || '', uid: p?.identity, text: d.text.slice(0, 200), s: Number.isInteger(d.s) && d.s >= 100 && d.s < 100000 ? d.s : null }])
               if (d.t === 'react' && REACTS.includes(d.e)) fly(d.e, p?.name, p?.identity)
               if (d.t === 'react' && Number.isInteger(d.s) && d.s >= 100 && d.s < 100000) fly(d.s, p?.name, p?.identity)
@@ -185,6 +194,16 @@ export function useLiveVoice(roomId, me, onSys) {
   const send = (obj) => room()?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(obj)), { reliable: true }).catch(() => {})
   return {
     st, chat, flies, hits, audioBox, skewRef,
+    coupleInvite: coupleInvite?.roomId === roomId ? coupleInvite : null,
+    dismissCoupleInvite: () => setCoupleInvite(null),
+    inviteCouple: async (to) => {
+      const active = room()
+      if (active?.state !== 'connected' || !active.remoteParticipants.has(to)) throw new Error('شريكك مش متصل بالغرفة دلوقتي')
+      await active.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: 'couple-mic', to })), {
+        reliable: true,
+        destinationIdentities: [to],
+      })
+    },
     reconnect: () => { retries.current = 0; setKey((k) => k + 1) },
     unlock: (pin) => { pinRef.current = pin; setKey((k) => k + 1) },
     startAudio: () => room()?.startAudio().then(() => setSt((s) => ({ ...s, canPlay: true }))).catch(() => {}),
