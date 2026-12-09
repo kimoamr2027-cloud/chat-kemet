@@ -6,6 +6,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Avatar, Sheet } from '../ui.jsx'
+import { Camera } from '../Icons.jsx'
 import { colorIndex } from '../../rooms.js'
 // أرقام لاتيني زي التصميم المرجعي (ID والإحصائيات والمستوى)
 const ar = (n) => String(n)
@@ -109,16 +110,16 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
     <UnitCtx.Provider value={u}>
     <div ref={box} className={`up ${embedded ? 'up-embedded' : 'up-full'}`} style={{ '--u': `${u}px`, '--ub': `${u * sb}px`, '--k': k, '--vh': `${vh}px` }}>
       <div className="up-in">
-        <span className="up-pillar up-pillar-l" aria-hidden="true" />
-        <span className="up-pillar up-pillar-r" aria-hidden="true" />
-
         <ProfileHeader uid={uid} person={person} mine={mine} embedded={embedded} admin={admin} showToast={showToast} />
+        {mine && !embedded && (guest
+          ? <button type="button" className="up-avatar-edit" onClick={() => setSheet('signup')}><Camera aria-hidden="true" /> تغيير الصورة</button>
+          : <Link to="/profile" className="up-avatar-edit"><Camera aria-hidden="true" /> تغيير الصورة</Link>)}
         <ProfileInfoRow uid={uid} person={person} />
         {person?.bio && <div className="up-bio"><img src={A.heartSmall} alt="" /><p>{person.bio}</p><img src={A.heartSmall} alt="" /></div>}
         <SongButton uid={uid} mine={mine} />
         <i className="up-gap" aria-hidden="true" />
-        <CoupleCard uid={uid} person={person} mine={mine} />
         <LevelRow uid={uid} onInfo={() => setSheet('level')} />
+        <CoupleCard uid={uid} person={person} mine={mine} />
         <i className="up-gap" aria-hidden="true" />
         <StatsPanel uid={uid} mine={mine} own={own} onList={setSheet} />
         <i className="up-gap" aria-hidden="true" />
@@ -146,7 +147,6 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
 
         <ProfileExtras uid={uid} mine={mine} onPhoto={(src) => setSheet({ photo: src })} />
         <i className="up-gap up-gap-end" aria-hidden="true" />
-        <img className="up-floor" src={A.floor} alt="" aria-hidden="true" />
       </div>
 
       {(sheet === 'followers' || sheet === 'following') && <FollowListSheet uid={uid} kind={sheet} name={name} onClose={() => setSheet(null)} />}
@@ -198,7 +198,6 @@ function ProfileHeader({ uid, person, mine, embedded, admin, showToast }) {
   const copy = () => { try { navigator.clipboard?.writeText(String(person?.num)); showToast?.('📋 اتنسخ الرقم') } catch { /* مش مهم */ } }
   return (
     <header className={`up-head ${cover ? 'up-head-cover' : ''}`}>
-      <img className="up-bg" src={A.bgTop} alt="" aria-hidden="true" />
       {cover && <span className="up-cover" style={{ backgroundImage: `url(${cover})` }} aria-hidden="true" />}
       {/* جوه الغرفة الصوتية مفيش ترس: الإعدادات صفحة تانية وتطلّعه من الغرفة */}
       {mine && !embedded && <Link to="/settings" className="up-gear" aria-label="الإعدادات"><img src={A.settings} alt="" /></Link>}
@@ -212,7 +211,7 @@ function ProfileHeader({ uid, person, mine, embedded, admin, showToast }) {
           : <span className="up-face-photo">{person?.avatar ? <img src={person.avatar} alt="" /> : <i style={{ '--c': colorIndex(uid) }}>{name.charAt(0)}</i>}</span>}
         {presence.online && <span className="up-online" aria-label="متصل" />}
       </span>
-      {!frame && <img className="up-ring" src={A.frameAvatar} alt="" aria-hidden="true" />}
+      {!frame && <img className="up-ring" src={A.royalFrame} alt="" aria-hidden="true" />}
       {crown && <img className="up-crown" src={A.crown} alt="" aria-hidden="true" />}
 
       {couple && (
@@ -294,6 +293,7 @@ function CoupleCard({ uid, person, mine }) {
           ? <button type="button" onClick={() => navigate(`/u/${couple.partner}`)} aria-label={`بروفايل ${pName}`}><CoupleFrame ring={couple.ring || 1}>{face(couple.partner, pName, partner?.avatar, Math.round(112 * u))}</CoupleFrame></button>
           : <i className="up-couple-q">?</i>}
       </span>
+      {couple && <span className="up-couple-link" aria-hidden="true">∞</span>}
       <div className="up-couple-side up-couple-l">
         <b>الكابل</b>
         <small>{couple ? (meter?.name || 'بداية الحكاية') : mine ? 'ادخل بروفايل حد واطلب الارتباط' : ''}</small>
