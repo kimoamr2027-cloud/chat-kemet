@@ -34,7 +34,8 @@ import { GiftWall } from './GiftWall.jsx'
 import { ProfileExtras } from './ProfileExtras.jsx'
 import { AdminTools } from './AdminTools.jsx'
 import { CoverEditor, supportsProfileCover } from './CoverEditor.jsx'
-import { A, coverStyle, coverUrl, hasCover } from './assets.js'
+import { A, coverStyle, coverUrl, coverVideoUrl, hasCover } from './assets.js'
+import { CoverMedia } from './CoverMedia.jsx'
 import './unified-profile.css'
 
 // 👑 التاج: للفرعون (VIP ٦ — «تاج جنب اسمك في كل حتة») والأدمن بس
@@ -106,16 +107,18 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const iAdmin = isAdminUid(roles, user.uid)
   const admin = isAdminUid(roles, uid)
   const cover = hasCover(person) ? coverUrl(person, { full: true }) : ''
+  const coverVideo = coverVideoUrl(person)
+  const hasWallpaper = !!(cover || coverVideo)
 
   const openWallet = (tab) => (guest ? setSheet('signup') : setWalletTab(tab))
 
   return (
     <UnitCtx.Provider value={u}>
-    <div ref={box} className={`up ${embedded ? 'up-embedded' : 'up-full'}${cover ? ' up-with-cover' : ''}`}
+    <div ref={box} className={`up ${embedded ? 'up-embedded' : 'up-full'}${hasWallpaper ? ' up-with-cover' : ''}`}
       style={{ '--u': `${u}px`, '--ub': `${u * sb}px`, '--k': k, '--vh': `${vh}px`, ...coverStyle(cover, person?.coverY) }}>
-      {cover && <span className="profile-cover-wallpaper" aria-hidden="true" />}
+      {hasWallpaper && <CoverMedia video={coverVideo} />}
       <div className="up-in">
-        <ProfileHeader uid={uid} person={person} mine={mine} embedded={embedded} admin={admin} cover={cover}
+        <ProfileHeader uid={uid} person={person} mine={mine} embedded={embedded} admin={admin} cover={hasWallpaper}
           onSignup={guest ? () => setSheet('signup') : undefined}
           onEditCover={supportsProfileCover && mine && !embedded ? () => setSheet(guest ? 'signup' : 'cover') : undefined}
           showToast={showToast} />

@@ -20,10 +20,13 @@ export function coverUrl(person, { full = false } = {}) {
   try { return pb.files.getURL(person, person.cover, full ? undefined : { thumb: '720x0' }) } catch { return '' }
 }
 
+export function coverVideoUrl(person) {
+  return IS_PB && person?.coverVideo && person?.collectionId ? pb.files.getURL(person, person.coverVideo) : ''
+}
+
 export function coverStyle(url, position = 0) {
-  if (!url) return {}
   return {
-    '--cover-photo': `url("${url}")`,
+    '--cover-photo': url ? `url("${url}")` : undefined,
     '--cover-y': `${Math.min(100, Math.max(0, Number(position) || 0))}%`,
   }
 }

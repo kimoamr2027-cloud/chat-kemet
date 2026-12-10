@@ -1,22 +1,23 @@
 .profile-cover-wallpaper {
   position: absolute;
   inset: calc(-.16 * var(--cover-y, 0%)) 0 0;
-  background-image: linear-gradient(180deg, #170d1e08 5%, #170d1e2e 32%, #170d1e66 100%), var(--cover-photo);
+  background-image: linear-gradient(180deg, #170d1e08 5%, #170d1e2e 32%, #170d1e66 100%), var(--cover-photo, none);
   background-position: center var(--cover-y, 0%);
   background-size: cover;
   background-repeat: no-repeat;
   pointer-events: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .up-with-cover > .profile-cover-wallpaper {
-    transform-origin: center var(--cover-y, 0%);
-    animation: profile-cover-motion 16s ease-in-out infinite alternate;
-  }
+.profile-cover-wallpaper video, .profile-cover-video-shade {
+  position: absolute;
+  inset: 0;
 }
-@keyframes profile-cover-motion {
-  from { transform: scale(1); }
-  to { transform: scale(1.075); }
+.profile-cover-wallpaper video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center var(--cover-y, 0%);
 }
+.profile-cover-video-shade { background: linear-gradient(180deg, #170d1e08 5%, #170d1e2e 32%, #170d1e66 100%); }
 .cover-edit .cover-position-preview {
   position: relative;
   align-self: center;
