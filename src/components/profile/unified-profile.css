@@ -231,12 +231,6 @@
 .up-pill b { font-weight: 800; min-width: 0; overflow-wrap: anywhere; }
 .up-pill small { font-size: 11px; font-weight: 700; }
 .up-pill-l { border-inline-start: 1px solid var(--profile-edge); }
-.up-pill-r {
-  border-top: 1px solid var(--profile-shine);
-  grid-column: 1 / -1;
-  grid-row: 2;
-}
-.up-pill-r img { width: 12px; height: 11px; flex: none; }
 .up-dot { width: calc(26 * var(--u)); height: calc(26 * var(--u)); border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 35%, #B8FFB0, #2FBF4A 60%, #137A2A); box-shadow: 0 0 calc(8 * var(--u)) #34D35A; }
 .up-vip { width: calc(82 * var(--u)); height: calc(40 * var(--u)); flex: none; }
 
@@ -246,7 +240,10 @@
 .up-bio img { width: calc(40 * var(--u)); height: calc(36 * var(--u)); flex: none; }
 
 /* ===== بطاقة الكابل ===== */
-.up-couple { position: relative; z-index: 2; margin: calc(8 * var(--u)) auto 0; width: calc(1010 * var(--u)); max-width: 96%; height: max(calc(223 * var(--u)), 83px); border: 1px solid var(--profile-edge); border-radius: 15px; background: var(--profile-surface); box-shadow: inset 0 1px 2px var(--profile-shine); }
+.up-couple { position: relative; z-index: 2; margin: calc(8 * var(--u)) auto 0; width: calc(1010 * var(--u)); max-width: 96%; border: 1px solid var(--profile-edge); border-radius: 15px; background: var(--profile-surface); box-shadow: inset 0 1px 2px var(--profile-shine); }
+.up-couple-main { position: relative; height: max(calc(223 * var(--u)), 81px); }
+.up-couple-status { border-top: 1px solid var(--profile-shine); }
+.up-couple-status img { width: 12px; height: 11px; flex: none; }
 .up-couple-link {
   position: absolute;
   left: 50%;

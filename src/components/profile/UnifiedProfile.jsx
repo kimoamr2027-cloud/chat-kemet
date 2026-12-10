@@ -119,7 +119,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
           onSignup={guest ? () => setSheet('signup') : undefined}
           onEditCover={supportsProfileCover && mine && !embedded ? () => setSheet(guest ? 'signup' : 'cover') : undefined}
           showToast={showToast} />
-        <ProfileInfoRow uid={uid} person={person} onLevelInfo={() => setSheet('level')} />
+        <ProfileInfoRow uid={uid} onLevelInfo={() => setSheet('level')} />
         {person?.bio && <div className="up-bio"><img src={A.heartSmall} alt="" /><p>{person.bio}</p><img src={A.heartSmall} alt="" /></div>}
         <i className="up-gap" aria-hidden="true" />
         <CoupleCard uid={uid} person={person} mine={mine} />
@@ -269,22 +269,11 @@ function ProfileHeader({ uid, person, mine, embedded, admin, cover, onSignup, on
 }
 
 // ===== بيانات العضو: الظهور، الرتبة والـ VIP والمستوى، الارتباط =====
-function ProfileInfoRow({ uid, person, onLevelInfo }) {
+function ProfileInfoRow({ uid, onLevelInfo }) {
   const seen = useUserPresence(uid)
   const vip = useVip(uid)
-  const couple = useCouple(uid)
-  const fem = person?.gender === 'female'
-  const rel = couple && relInfo(couple.rel)
-  const days = couple?.since ? Math.floor((Date.now() - couple.since) / 86400000) : null
   return (
     <div className="up-info">
-      {couple && (
-        <span className="up-pill up-pill-r">
-          <b>{rel.label(fem)} · {couple.partnerName}</b>
-          <img src={A.link} alt="" />
-          {days !== null && <small>{days >= 1 ? `منذ ${ar(days)} يوم` : 'من النهارده'}</small>}
-        </span>
-      )}
       <div className="up-pill up-pill-m">
         <LevelRow uid={uid} onInfo={onLevelInfo} />
         {vip > 0 && <img className="up-vip" src={A.badgeVip} alt={VIP_LEVELS[vip - 1]?.name || 'VIP'} />}
@@ -310,27 +299,37 @@ function CoupleCard({ uid, person, mine }) {
   const name = person?.name || ''
   const pName = partner?.name || couple?.partnerName || ''
   const rel = relInfo(couple?.rel)
+  const days = couple?.since ? Math.floor((Date.now() - couple.since) / 86400000) : null
   const u = useContext(UnitCtx)
   const face = (id, n, src, size) => <Avatar text={(n || '؟').charAt(0)} c={colorIndex(id)} size={size} round src={src} />
   return (
     <section className={`up-couple ${couple ? '' : 'up-couple-off'}`} aria-label="الكابل">
-      <div className="up-couple-side up-couple-r">
-        <b>الكابل</b>
-        <small>{couple ? `${rel.icon} ${rel.name}` : mine ? 'لسه مش مرتبط' : 'مش مرتبط'}</small>
-        {couple && <span className="up-cbar"><i style={{ width: `${meter ? Math.min(100, meter.pct) : 0}%` }} /><em>{big(meter?.n || 0)}</em></span>}
+      <div className="up-couple-main">
+        <div className="up-couple-side up-couple-r">
+          <b>الكابل</b>
+          <small>{couple ? `${rel.icon} ${rel.name}` : mine ? 'لسه مش مرتبط' : 'مش مرتبط'}</small>
+          {couple && <span className="up-cbar"><i style={{ width: `${meter ? Math.min(100, meter.pct) : 0}%` }} /><em>{big(meter?.n || 0)}</em></span>}
+        </div>
+        <span className="up-couple-face up-couple-me">{couple ? <CoupleFrame ring={couple.ring || 1}>{face(uid, name, person?.avatar, Math.round(112 * u))}</CoupleFrame> : face(uid, name, person?.avatar, Math.round(112 * u))}</span>
+        <span className="up-couple-face up-couple-them">
+          {couple
+            ? <button type="button" onClick={() => navigate(`/u/${couple.partner}`)} aria-label={`بروفايل ${pName}`}><CoupleFrame ring={couple.ring || 1}>{face(couple.partner, pName, partner?.avatar, Math.round(112 * u))}</CoupleFrame></button>
+            : <i className="up-couple-q">?</i>}
+        </span>
+        {couple && <img className="up-couple-link" src={A.frameHeart} alt="" />}
+        <div className="up-couple-side up-couple-l">
+          <b>الكابل</b>
+          <small>{couple ? (meter?.name || 'بداية الحكاية') : mine ? 'ادخل بروفايل حد واطلب الارتباط' : ''}</small>
+          {couple && <span className="up-cbar"><i style={{ width: `${meter ? Math.min(100, meter.pct) : 0}%` }} /><em>{ar(meter ? meter.pct : 0)}%</em></span>}
+        </div>
       </div>
-      <span className="up-couple-face up-couple-me">{couple ? <CoupleFrame ring={couple.ring || 1}>{face(uid, name, person?.avatar, Math.round(112 * u))}</CoupleFrame> : face(uid, name, person?.avatar, Math.round(112 * u))}</span>
-      <span className="up-couple-face up-couple-them">
-        {couple
-          ? <button type="button" onClick={() => navigate(`/u/${couple.partner}`)} aria-label={`بروفايل ${pName}`}><CoupleFrame ring={couple.ring || 1}>{face(couple.partner, pName, partner?.avatar, Math.round(112 * u))}</CoupleFrame></button>
-          : <i className="up-couple-q">?</i>}
-      </span>
-      {couple && <img className="up-couple-link" src={A.frameHeart} alt="" />}
-      <div className="up-couple-side up-couple-l">
-        <b>الكابل</b>
-        <small>{couple ? (meter?.name || 'بداية الحكاية') : mine ? 'ادخل بروفايل حد واطلب الارتباط' : ''}</small>
-        {couple && <span className="up-cbar"><i style={{ width: `${meter ? Math.min(100, meter.pct) : 0}%` }} /><em>{ar(meter ? meter.pct : 0)}%</em></span>}
-      </div>
+      {couple && (
+        <div className="up-pill up-couple-status">
+          <b>{rel.label(person?.gender === 'female')} · {pName}</b>
+          <img src={A.link} alt="" />
+          {days !== null && <small>{days >= 1 ? `منذ ${ar(days)} يوم` : 'من النهارده'}</small>}
+        </div>
+      )}
     </section>
   )
 }
