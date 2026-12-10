@@ -9,10 +9,12 @@ import { tierOf, SUPPORT_TIERS } from './pk.js'
 import { useAvatar } from './dm.js'
 import { logDiag } from './diag.js'
 import { setVoiceActive } from './sound.js'
+import { useVoiceRoomAudio } from './voiceRoomAudio.js'
 
 // الاتصال بالصوت (LiveKit) — بيتحمّل بس لما تدخل الغرفة
 export function useLiveVoice(roomId, me, onSys) {
   const roomRef = useRef(null)
+  const roomAudio = useVoiceRoomAudio(roomRef)
   const audioBox = useRef(null)
   const [key, setKey] = useState(0)
   // 🔒 الرقم السري اللي العضو كتبه للغرفة المقفولة
@@ -97,6 +99,7 @@ export function useLiveVoice(roomId, me, onSys) {
         const refresh = () => {
           if (roomRef.current !== room) return
           const lp = room.localParticipant
+          roomAudio.syncRemote()
           setSt((s) => ({
             ...s,
             people: [lp, ...room.remoteParticipants.values()].map((p) => ({ uid: p.identity, name: p.name || '' })),
@@ -120,8 +123,15 @@ export function useLiveVoice(roomId, me, onSys) {
           })
           .on(RoomEvent.ParticipantDisconnected, refresh)
           .on(RoomEvent.ActiveSpeakersChanged, (sp) => setSt((s) => ({ ...s, speakers: new Set(sp.map((p) => p.identity)) })))
-          .on(RoomEvent.TrackSubscribed, (track) => { if (track.kind === Track.Kind.Audio) audioBox.current?.appendChild(track.attach()) })
+          .on(RoomEvent.TrackSubscribed, (track, publication) => {
+            if (track.kind !== Track.Kind.Audio) return
+            roomAudio.applyVolume(track, publication)
+            audioBox.current?.appendChild(track.attach())
+            roomAudio.syncRemote()
+          })
           .on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((el) => el.remove()))
+          .on(RoomEvent.TrackPublished, refresh)
+          .on(RoomEvent.TrackUnpublished, refresh)
           .on(RoomEvent.AudioPlaybackStatusChanged, refresh)
           .on(RoomEvent.LocalTrackPublished, refresh)
           .on(RoomEvent.LocalTrackUnpublished, refresh)
@@ -129,7 +139,10 @@ export function useLiveVoice(roomId, me, onSys) {
           .on(RoomEvent.TrackUnmuted, refresh)
           .on(RoomEvent.ParticipantPermissionsChanged, (_, p) => {
             if (p && p !== room.localParticipant) return
-            if (!room.localParticipant.permissions?.canPublish) room.localParticipant.setMicrophoneEnabled(false).catch(() => {})
+            if (!room.localParticipant.permissions?.canPublish) {
+              roomAudio.stopShare()
+              room.localParticipant.setMicrophoneEnabled(false).catch(() => {})
+            }
             else restoreMic(room)
             refresh()
           })
@@ -152,6 +165,7 @@ export function useLiveVoice(roomId, me, onSys) {
           .on(RoomEvent.Reconnected, () => { setSt((s) => ({ ...s, status: 'on' })); refresh(); restoreMic(room) })
           .on(RoomEvent.Disconnected, () => {
             if (roomRef.current !== room) return
+            roomAudio.stopShare()
             setSt((s) => ({ ...s, status: 'off' }))
             // الاتصال وقع (الموبايل نام، أو النت فصل): نرجع نتوصّل لوحدنا
             scheduleRetry(1500)
@@ -184,7 +198,9 @@ export function useLiveVoice(roomId, me, onSys) {
     return () => {
       dead = true
       const r = roomRef.current
+      roomAudio.stopShare()
       roomRef.current = null
+      roomAudio.syncRemote()
       if (r) r.disconnect()
       if (audioBox.current) audioBox.current.innerHTML = ''
     }
@@ -193,7 +209,7 @@ export function useLiveVoice(roomId, me, onSys) {
   const room = () => roomRef.current
   const send = (obj) => room()?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(obj)), { reliable: true }).catch(() => {})
   return {
-    st, chat, flies, hits, audioBox, skewRef,
+    st, chat, flies, hits, audioBox, skewRef, roomAudio,
     coupleInvite: coupleInvite?.roomId === roomId ? coupleInvite : null,
     dismissCoupleInvite: () => setCoupleInvite(null),
     inviteCouple: async (to) => {
@@ -280,6 +296,7 @@ function useRoomMusic(roomId, lk) {
   const [vol, setVolS] = useState(() => { try { return Number(localStorage.getItem('kemet-music-vol') || 0.6) } catch { return 0.6 } })
   const setMuted = (x) => { setMutedS(x); try { localStorage.setItem('kemet-music-muted', x ? '1' : '0') } catch { /* مش مهم */ } }
   const setVol = (x) => { setVolS(x); if (audio.current) audio.current.volume = x; try { localStorage.setItem('kemet-music-vol', String(x)) } catch { /* مش مهم */ } }
+  useEffect(() => { lk.roomAudio.setVolume('music', muted ? 0 : vol) }, [muted, vol]) // eslint-disable-line react-hooks/exhaustive-deps
   const royal = lk.st.royal || lk.st.staff
   const royalRef = useRef(royal)
   royalRef.current = royal

@@ -1,4 +1,6 @@
 import './voice-couple.css'
+import './voice-audio.css'
+import { supportsRoomAudioShare } from '../voiceRoomAudio.js'
 import { useIsGuest, GuestWall } from '../components/Signup.jsx'
 import { GoldIcon } from '../components/SkinArt.jsx'
 import { MiniGamesSheet, useRoomWins } from '../components/MiniGames.jsx'
@@ -548,19 +550,7 @@ function VoiceRoomInner() {
       }} />
       {!pk.cur && <PkResult pk={pk.last} />}
 
-      {v?.music && (
-        <div className={`v-music ${v.music.playing ? 'on' : ''}`}>
-          <span className="v-music-ic">{v.music.playing ? <span className="v-eq"><i /><i /><i /><i /></span> : '⏸'}</span>
-          <span className="v-music-t"><small>🎵 {v.music.playing ? 'شغّالة دلوقتي' : 'واقفة'}</small><b>{v.music.title}</b></span>
-          {music.blocked && v.music.playing && !music.muted ? <button type="button" className="v-btn-gold v-music-go" onClick={music.unlock}>🎧 اسمع</button> : (
-            <button type="button" className="v-sbtn" aria-label={music.muted ? 'شغّل الصوت عندي' : 'اكتم الأغاني عندي'} onClick={() => music.setMuted(!music.muted)}>{music.muted ? '🔇' : '🔊'}</button>
-          )}
-          {royal && (v.music.playing
-            ? <button type="button" className="v-sbtn" aria-label="وقّف مؤقتًا" onClick={() => musicAct(id, 'pause').catch(() => {})}>⏸</button>
-            : <button type="button" className="v-sbtn" aria-label="كمّل" onClick={() => musicAct(id, 'resume').catch(() => {})}>▶️</button>)}
-          {royal && <button type="button" className="v-sbtn" aria-label="اللي بعدها" onClick={() => musicAct(id, 'next', {}).catch(() => {})}>⏭</button>}
-        </div>
-      )}
+
       {st.status === 'nortc' && (
         IOS_OTHER
           ? <div className="v-error v-error-col"><span>📵 المتصفح ده مش بيشغّل الصوت على الآيفون — افتح الغرفة في Safari وهتشتغل على طول</span><div className="v-error-act"><a className="v-btn-gold" href={safariHref()}>🧭 افتح في Safari</a><button type="button" className="v-btn-line" onClick={() => setMicFix('nortc')}>طريقة تانية</button></div></div>
@@ -659,13 +649,47 @@ function VoiceRoomInner() {
           {!play && <button type="button" className="v-btn v-btn-env" aria-label="عيدية" onClick={() => setEnvSheet(true)}><EnvIcon size={24} /></button>}
           <button type="button" className="v-btn" aria-label="هدية" onClick={() => openGift()}><GoldIcon name="gift" size={28} /></button>
         </div>
-        <button type="button" className={`v-btn v-mic-btn ${st.mic ? 'v-mic-on' : 'v-mic-off'}`} aria-label={st.mic ? 'اقفل المايك' : 'افتح المايك'} onClick={toggleMic}><MicIcon off={!st.mic} /></button>
+        <div className={`v-btn v-mic-split ${st.mic ? 'v-mic-on' : 'v-mic-off'}`}>
+          <button type="button" className="v-mic-toggle" aria-label={st.mic ? 'اقفل المايك' : 'افتح المايك'} onClick={toggleMic}><MicIcon off={!st.mic} /></button>
+          <button type="button" className="v-mic-menu" aria-label="إعدادات الصوت" aria-haspopup="dialog" aria-expanded={sheet?.kind === 'audio'} onClick={() => setSheet({ kind: 'audio' })}>⌄</button>
+          {(v?.music?.playing || lk.roomAudio.sharing || lk.roomAudio.remoteSharing) && <span className="v-mic-music" role="img" aria-label="موسيقى شغّالة">♪</span>}
+        </div>
       </footer>
 
       {/* 🔔 رسايل الخاص وانت في الغرفة: إشعار + رد سريع (ليك انت بس) */}
       <RoomDMNotice showToast={showToast} />
 
       {!play && <EnvelopeLayer room={id} me={me} sheetOpen={envSheet} onSheet={setEnvSheet} showToast={showToast} />}
+
+      {sheet?.kind === 'audio' && (
+        <Sheet onClose={() => setSheet(null)}>
+          <span className="grabber" aria-hidden="true" />
+          <h2 className="sheet-title">الصوت</h2>
+          <div className="v-sound-panel" role="dialog" aria-label="إعدادات الصوت">
+            <label className="v-sound-level"><span>صوت المايكات عندك</span><input type="range" min="0" max="1" step="0.05" value={lk.roomAudio.voiceVolume} onChange={(e) => lk.roomAudio.setVolume('voice', Number(e.target.value))} /></label>
+            <label className="v-sound-level"><span>صوت الموسيقى عندك</span><input type="range" min="0" max="1" step="0.05" value={music.muted ? 0 : music.vol} onChange={(e) => { music.setVol(Number(e.target.value)); if (music.muted) music.setMuted(false) }} /></label>
+            {v?.music && (
+        <div className={`v-music ${v.music.playing ? 'on' : ''}`}>
+          <span className="v-music-ic">{v.music.playing ? <span className="v-eq"><i /><i /><i /><i /></span> : '⏸'}</span>
+          <span className="v-music-t"><small>🎵 {v.music.playing ? 'شغّالة دلوقتي' : 'واقفة'}</small><b>{v.music.title}</b></span>
+          {music.blocked && v.music.playing && !music.muted ? <button type="button" className="v-btn-gold v-music-go" onClick={music.unlock}>🎧 اسمع</button> : (
+            <button type="button" className="v-sbtn" aria-label={music.muted ? 'شغّل الصوت عندي' : 'اكتم الأغاني عندي'} onClick={() => music.setMuted(!music.muted)}>{music.muted ? '🔇' : '🔊'}</button>
+          )}
+          {royal && (v.music.playing
+            ? <button type="button" className="v-sbtn" aria-label="وقّف مؤقتًا" onClick={() => musicAct(id, 'pause').catch(() => {})}>⏸</button>
+            : <button type="button" className="v-sbtn" aria-label="كمّل" onClick={() => musicAct(id, 'resume').catch(() => {})}>▶️</button>)}
+          {royal && <button type="button" className="v-sbtn" aria-label="اللي بعدها" onClick={() => musicAct(id, 'next', {}).catch(() => {})}>⏭</button>}
+        </div>
+      )}
+            {lk.roomAudio.sharing ? (
+              <button type="button" className="menu-item" onClick={lk.roomAudio.stopShare}>⏹ إيقاف مشاركة الصوت</button>
+            ) : supportsRoomAudioShare() && (
+              <button type="button" className="menu-item" disabled={!mySeat || !st.canPublish || st.status !== 'on'} onClick={() => lk.roomAudio.share().catch((e) => { if (e?.name !== 'NotAllowedError') showToast(e?.message || 'مقدرناش نشارك الصوت') })}>🎵 شارك صوت التبويب</button>
+            )}
+            {royal && <details className="v-sound-songs"><summary>تشغيل موسيقى في الروم</summary><SongsBox room={id} v={v} showToast={showToast} /></details>}
+          </div>
+        </Sheet>
+      )}
 
       {sheet?.kind === 'teams' && (
         <Sheet onClose={() => setSheet(null)}>
