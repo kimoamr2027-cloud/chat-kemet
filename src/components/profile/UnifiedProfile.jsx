@@ -6,6 +6,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Avatar, Sheet } from '../ui.jsx'
+import { Camera } from '../Icons.jsx'
 import { colorIndex } from '../../rooms.js'
 // أرقام لاتيني زي التصميم المرجعي (ID والإحصائيات والمستوى)
 const ar = (n) => String(n)
@@ -15,7 +16,7 @@ import { useAuth, blockUser } from '../../auth.jsx'
 import { useUser, reportUser } from '../../dm.js'
 import { useVip, VIP_LEVELS } from '../../vip.js'
 import { useCouple, relInfo, useFrame } from '../../perks.js'
-import { useLevel, tierOf } from '../../levels.jsx'
+import { useLevel } from '../../levels.jsx'
 import { useFollowStats, followUser } from '../../follow.js'
 import { useFriends, useNewVisits, recordVisit, friendState, friendAct } from '../../social.js'
 import { useUserPresence } from '../../presence.js'
@@ -32,12 +33,12 @@ import CoupleFrame from '../CoupleFrame.jsx'
 import { GiftWall } from './GiftWall.jsx'
 import { ProfileExtras } from './ProfileExtras.jsx'
 import { AdminTools } from './AdminTools.jsx'
+import { CoverEditor, supportsProfileCover } from './CoverEditor.jsx'
 import { A, coverUrl, hasCover } from './assets.js'
 import './unified-profile.css'
 
 // 👑 التاج: للفرعون (VIP ٦ — «تاج جنب اسمك في كل حتة») والأدمن بس
 const crownOf = (vip, admin) => admin || vip >= 6
-const TIER_NAMES = ['برونزي', 'فضي', 'دهبي', 'ملكي', 'أسطوري']
 // وحدة المقاس (بكسل لكل بكسل في المرجع) — من عرض البروفايل الحقيقي (الصفحة أو الشيت)
 const UnitCtx = createContext(390 / 1092)
 function useUnit(ref) {
@@ -103,19 +104,23 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const name = person?.name || '...'
   const iAdmin = isAdminUid(roles, user.uid)
   const admin = isAdminUid(roles, uid)
+  const cover = hasCover(person) ? coverUrl(person, { full: true }) : ''
 
   const openWallet = (tab) => (guest ? setSheet('signup') : setWalletTab(tab))
 
   return (
     <UnitCtx.Provider value={u}>
-    <div ref={box} className={`up ${embedded ? 'up-embedded' : 'up-full'}`} style={{ '--u': `${u}px`, '--ub': `${u * sb}px`, '--k': k, '--vh': `${vh}px` }}>
+    <div ref={box} className={`up ${embedded ? 'up-embedded' : 'up-full'}${cover ? ' up-with-cover' : ''}`}
+      style={{ '--u': `${u}px`, '--ub': `${u * sb}px`, '--k': k, '--vh': `${vh}px`, '--cover-photo': cover ? `url("${cover}")` : undefined }}>
       <div className="up-in">
-        <ProfileHeader uid={uid} person={person} mine={mine} embedded={embedded} admin={admin} onSignup={guest ? () => setSheet('signup') : undefined} showToast={showToast} />
-        <ProfileInfoRow uid={uid} person={person} />
+        <ProfileHeader uid={uid} person={person} mine={mine} embedded={embedded} admin={admin} cover={cover}
+          onSignup={guest ? () => setSheet('signup') : undefined}
+          onEditCover={supportsProfileCover && mine && !embedded ? () => setSheet(guest ? 'signup' : 'cover') : undefined}
+          showToast={showToast} />
+        <ProfileInfoRow uid={uid} person={person} onLevelInfo={() => setSheet('level')} />
         {person?.bio && <div className="up-bio"><img src={A.heartSmall} alt="" /><p>{person.bio}</p><img src={A.heartSmall} alt="" /></div>}
         <SongButton uid={uid} mine={mine} autoPlay={!own && !embedded} />
         <i className="up-gap" aria-hidden="true" />
-        <LevelRow uid={uid} onInfo={() => setSheet('level')} />
         <CoupleCard uid={uid} person={person} mine={mine} />
         <i className="up-gap" aria-hidden="true" />
         <StatsPanel uid={uid} mine={mine} own={own} onList={setSheet} />
@@ -148,6 +153,12 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
 
       {(sheet === 'followers' || sheet === 'following') && <FollowListSheet uid={uid} kind={sheet} name={name} onClose={() => setSheet(null)} />}
       {sheet === 'level' && <LevelSheet mine={mine} onClose={() => setSheet(null)} />}
+      {sheet === 'cover' && mine && !embedded && !guest && (
+        <Sheet onClose={() => setSheet(null)}>
+          <span className="grabber" aria-hidden="true" />
+          <CoverEditor uid={uid} person={person} showToast={showToast} />
+        </Sheet>
+      )}
       {sheet === 'gifts' && <Sheet onClose={() => setSheet(null)}><span className="grabber" aria-hidden="true" /><GiftWall uid={uid} name={name} mine={mine} /></Sheet>}
       {sheet === 'sups' && <Sheet onClose={() => setSheet(null)}><span className="grabber" aria-hidden="true" /><h2 className="sheet-title">👑 الداعمين</h2><div className="pv3-card pv3-sups"><SupPodium uid={uid} mine={mine} /></div></Sheet>}
       {sheet === 'signup' && <SignupSheet onClose={() => setSheet(null)} showToast={showToast} icon="🔒" title="سجّل حسابك ببلاش" why="علشان تشتري من المتجر، وتلبس إطارات، وتاخد ID، وتتابع الناس" />}
@@ -185,7 +196,7 @@ function EditPencil() {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L20 7l-4-4L4 15z" /></svg>
 }
 
-function ProfileHeader({ uid, person, mine, embedded, admin, onSignup, showToast }) {
+function ProfileHeader({ uid, person, mine, embedded, admin, cover, onSignup, onEditCover, showToast }) {
   const navigate = useNavigate()
   const name = person?.name || '...'
   const vip = useVip(uid)
@@ -196,11 +207,15 @@ function ProfileHeader({ uid, person, mine, embedded, admin, onSignup, showToast
   const presence = useUserPresence(uid)
   const crown = crownOf(vip, admin)
   const agency = useProfileAgency(embedded ? null : uid)
-  const cover = hasCover(person) ? coverUrl(person) : null
   const copy = () => { try { navigator.clipboard?.writeText(String(person?.num)); showToast?.('📋 اتنسخ الرقم') } catch { /* مش مهم */ } }
   return (
     <header className={`up-head ${cover ? 'up-head-cover' : ''}`}>
-      {cover && <span className="up-cover" style={{ backgroundImage: `url(${cover})` }} aria-hidden="true" />}
+      {onEditCover && (
+        <button type="button" className="up-avatar-edit up-cover-edit" aria-label={cover ? 'تغيير صورة الغلاف' : 'إضافة صورة غلاف'}
+          aria-haspopup="dialog" onClick={onEditCover}>
+          <Camera />
+        </button>
+      )}
       {/* جوه الغرفة الصوتية مفيش ترس: الإعدادات صفحة تانية وتطلّعه من الغرفة */}
       {mine && !embedded && (
         <div className="up-header-actions">
@@ -215,21 +230,21 @@ function ProfileHeader({ uid, person, mine, embedded, admin, onSignup, showToast
       <div className="up-core">
       <span className="up-halo" aria-hidden="true" />
       <span className="up-face">
-        {frame
+        {frame && !cover
           ? <span className="up-face-framed"><Avatar text={name.charAt(0)} c={colorIndex(uid)} size={Math.round(330 * u)} round src={person?.avatar} uid={uid} /></span>
           : <span className="up-face-photo">{person?.avatar ? <img src={person.avatar} alt="" /> : <i style={{ '--c': colorIndex(uid) }}>{name.charAt(0)}</i>}</span>}
         {presence.online && <span className="up-online" aria-label="متصل" />}
       </span>
-      {!frame && <img className="up-ring" src={A.royalFrame} alt="" aria-hidden="true" />}
-      {crown && <img className="up-crown" src={A.crown} alt="" aria-hidden="true" />}
+      {!frame && !cover && <img className="up-ring" src={A.royalFrame} alt="" aria-hidden="true" />}
+      {crown && !cover && <img className="up-crown" src={A.crown} alt="" aria-hidden="true" />}
 
-      {couple && (
+      {couple && !cover && (
         <button type="button" className="up-partner" onClick={() => navigate(`/u/${couple.partner}`)} aria-label={`بروفايل ${partner?.name || couple.partnerName || ''}`}>
           <span className="up-partner-photo">{partner?.avatar ? <img src={partner.avatar} alt="" /> : <i>{(partner?.name || couple.partnerName || '؟').charAt(0)}</i>}</span>
           <img className="up-partner-frame" src={A.frameHeart} alt="" />
         </button>
       )}
-      {couple && <img className="up-heart" src={A.heartSmall} alt="" aria-hidden="true" />}
+      {couple && !cover && <img className="up-heart" src={A.heartSmall} alt="" aria-hidden="true" />}
 
       <h1 className="up-name">{crown && <img src={A.crownSmall} alt="" />}<span>{name}</span></h1>
       {person?.num ? (
@@ -249,13 +264,11 @@ function ProfileHeader({ uid, person, mine, embedded, admin, onSignup, showToast
 }
 
 // ===== بيانات العضو: الظهور، الرتبة والـ VIP والمستوى، الارتباط =====
-function ProfileInfoRow({ uid, person }) {
+function ProfileInfoRow({ uid, person, onLevelInfo }) {
   const seen = useUserPresence(uid)
   const vip = useVip(uid)
-  const { lv } = useLevel(uid)
   const couple = useCouple(uid)
   const fem = person?.gender === 'female'
-  const rank = vip > 0 ? VIP_LEVELS[vip - 1]?.name : TIER_NAMES[tierOf(lv) - 1]
   const rel = couple && relInfo(couple.rel)
   const days = couple?.since ? Math.floor((Date.now() - couple.since) / 86400000) : null
   return (
@@ -267,11 +280,10 @@ function ProfileInfoRow({ uid, person }) {
           {days !== null && <small>{days >= 1 ? `منذ ${ar(days)} يوم` : 'من النهارده'}</small>}
         </span>
       )}
-      <span className="up-pill up-pill-m">
-        <span className="up-lv"><b>Lv{ar(lv)}</b></span>
-        {vip > 0 && <img className="up-vip" src={A.badgeVip} alt="VIP" />}
-        <b className="up-rank">{rank}</b>
-      </span>
+      <div className="up-pill up-pill-m">
+        <LevelRow uid={uid} onInfo={onLevelInfo} />
+        {vip > 0 && <img className="up-vip" src={A.badgeVip} alt={VIP_LEVELS[vip - 1]?.name || 'VIP'} />}
+      </div>
       <span className="up-pill up-pill-l">
         {seen.online ? <><i className="up-dot" />متصل الآن</> : seen.at ? <>آخر ظهور {ago(new Date(seen.at))}</> : 'مش متصل دلوقتي'}
       </span>
@@ -308,7 +320,7 @@ function CoupleCard({ uid, person, mine }) {
           ? <button type="button" onClick={() => navigate(`/u/${couple.partner}`)} aria-label={`بروفايل ${pName}`}><CoupleFrame ring={couple.ring || 1}>{face(couple.partner, pName, partner?.avatar, Math.round(112 * u))}</CoupleFrame></button>
           : <i className="up-couple-q">?</i>}
       </span>
-      {couple && <span className="up-couple-link" aria-hidden="true">∞</span>}
+      {couple && <img className="up-couple-link" src={A.frameHeart} alt="" />}
       <div className="up-couple-side up-couple-l">
         <b>الكابل</b>
         <small>{couple ? (meter?.name || 'بداية الحكاية') : mine ? 'ادخل بروفايل حد واطلب الارتباط' : ''}</small>
@@ -327,7 +339,6 @@ function LevelRow({ uid, onInfo }) {
       <span className="up-level-badge">Lv{ar(lv)}</span>
       <span className="up-level-track"><i style={{ width: `${pct}%` }} /></span>
       <small>{lv >= 99 ? 'أعلى مستوى 👑' : `فاضل ${ar(next - xp)} نقطة`}</small>
-      <img src={A.info} alt="" />
     </button>
   )
 }

@@ -16,6 +16,6 @@ export const A = {
 const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
 // 🖼 خلفية العضو المخصوصة (الغلاف اللي رفعه) — من غيرها الخلفية الفرعونية الافتراضية
 export const hasCover = (person) => !!(IS_PB && person?.cover && person?.collectionId)
-export function coverUrl(person) {
-  try { return pb.files.getURL(person, person.cover, { thumb: '720x0' }) } catch { return '' }
+export function coverUrl(person, { full = false } = {}) {
+  try { return pb.files.getURL(person, person.cover, full ? undefined : { thumb: '720x0' }) } catch { return '' }
 }
