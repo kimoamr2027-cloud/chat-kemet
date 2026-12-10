@@ -643,17 +643,21 @@ function VoiceRoomInner() {
           </button>
         </form>
         <button type="button" className="v-btn" aria-label="تفاعل" onClick={() => setSheet({ kind: 'react' })}>😀</button>
-        {/* الهدية والعيدية والألعاب: عمود فوق المايك */}
+        {/* اختصارات الغرفة في العمود فوق المايك */}
         <div className="v-side">
           <button type="button" className="v-btn v-btn-games" aria-label="الألعاب" onClick={() => setSheet({ kind: 'games' })}><GoldIcon name="games" size={30} /></button>
           {!play && <button type="button" className="v-btn v-btn-env" aria-label="عيدية" onClick={() => setEnvSheet(true)}><EnvIcon size={24} /></button>}
           <button type="button" className="v-btn" aria-label="هدية" onClick={() => openGift()}><GoldIcon name="gift" size={28} /></button>
+          <button type="button" className={`v-btn v-btn-music${v?.music?.playing || lk.roomAudio.sharing || lk.roomAudio.remoteSharing ? ' v-btn-music-on' : ''}`}
+            aria-label="إعدادات الصوت" aria-haspopup="dialog" aria-expanded={sheet?.kind === 'audio'}
+            onClick={() => setSheet({ kind: 'audio' })}>
+            <span aria-hidden="true">♪</span>
+          </button>
         </div>
-        <div className={`v-btn v-mic-split ${st.mic ? 'v-mic-on' : 'v-mic-off'}`}>
-          <button type="button" className="v-mic-toggle" aria-label={st.mic ? 'اقفل المايك' : 'افتح المايك'} onClick={toggleMic}><MicIcon off={!st.mic} /></button>
-          <button type="button" className="v-mic-menu" aria-label="إعدادات الصوت" aria-haspopup="dialog" aria-expanded={sheet?.kind === 'audio'} onClick={() => setSheet({ kind: 'audio' })}>⌄</button>
-          {(v?.music?.playing || lk.roomAudio.sharing || lk.roomAudio.remoteSharing) && <span className="v-mic-music" role="img" aria-label="موسيقى شغّالة">♪</span>}
-        </div>
+        <button type="button" className={`v-btn ${st.mic ? 'v-mic-on' : 'v-mic-off'}`}
+          aria-label={st.mic ? 'اقفل المايك' : 'افتح المايك'} onClick={toggleMic}>
+          <MicIcon off={!st.mic} />
+        </button>
       </footer>
 
       {/* 🔔 رسايل الخاص وانت في الغرفة: إشعار + رد سريع (ليك انت بس) */}

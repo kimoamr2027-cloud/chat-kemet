@@ -1,35 +1,8 @@
-.v-mic-split {
-  position: relative;
-  display: flex;
-  align-items: stretch;
-  padding: 0;
-  direction: ltr;
-}
-.v-mic-split button {
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  color: inherit;
-  background: transparent;
-  cursor: pointer;
-}
-.v-mic-toggle { flex: 1; border-radius: 50% 0 0 50%; }
-.v-mic-toggle svg { width: 19px; height: 19px; }
-.v-mic-split .v-mic-menu { width: 16px; border-inline-start: 1px solid currentColor; border-radius: 0 50% 50% 0; font: 800 13px/1 system-ui, sans-serif; }
-.v-mic-split button:focus-visible { outline: 2px solid #f5d797; outline-offset: 2px; }
-.v-mic-music {
-  position: absolute;
-  inset: -5px auto auto -4px;
-  width: 17px;
-  height: 17px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: #171325;
-  background: #f5d797;
-  font: 800 12px/1 system-ui, sans-serif;
-  pointer-events: none;
+.v-side .v-btn-music { color: #f5d797; font: 700 28px/1 system-ui, sans-serif; }
+.v-side .v-btn.v-btn-music-on {
+  background: linear-gradient(135deg, #f7dc8c, #d4a23c);
+  color: #3b2a10;
+  box-shadow: 0 0 12px rgba(247, 220, 140, .55);
 }
 .v-sound-panel { display: grid; gap: 9px; }
 .v-sound-level { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; font-size: 13px; }
