@@ -232,7 +232,9 @@
 .up-pill small { font-size: 11px; font-weight: 700; }
 .up-pill-l { border-inline-start: 1px solid var(--profile-edge); }
 .up-dot { width: calc(26 * var(--u)); height: calc(26 * var(--u)); border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 35%, #B8FFB0, #2FBF4A 60%, #137A2A); box-shadow: 0 0 calc(8 * var(--u)) #34D35A; }
-.up-vip { width: calc(82 * var(--u)); height: calc(40 * var(--u)); flex: none; }
+.up-vip { display: inline-flex; flex: none; align-items: center; gap: 3px; color: var(--gold2); }
+.up-vip img { width: calc(76 * var(--u)); height: calc(40 * var(--u)); }
+.up-vip b { font-size: 11px; font-variant-numeric: tabular-nums; }
 
 .up-bio { position: relative; z-index: 2; margin: 9px auto 0; width: 95%; min-height: 31px; display: flex; align-items: center; gap: calc(12 * var(--u)); padding: 0 calc(26 * var(--u));
   border: 1px solid var(--profile-edge); border-radius: 999px; background: var(--profile-surface); }

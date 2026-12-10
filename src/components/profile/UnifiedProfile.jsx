@@ -276,7 +276,12 @@ function ProfileInfoRow({ uid, onLevelInfo }) {
     <div className="up-info">
       <div className="up-pill up-pill-m">
         <LevelRow uid={uid} onInfo={onLevelInfo} />
-        {vip > 0 && <img className="up-vip" src={A.badgeVip} alt={VIP_LEVELS[vip - 1]?.name || 'VIP'} />}
+        {vip > 0 && (
+          <span className="up-vip" dir="ltr" title={VIP_LEVELS[vip - 1]?.name}>
+            <img src={A.badgeVip} alt="VIP" />
+            <b>{vip}</b>
+          </span>
+        )}
       </div>
       <span className="up-pill up-pill-l">
         {seen.online ? <><i className="up-dot" />متصل الآن</> : seen.at ? <>آخر ظهور {ago(new Date(seen.at))}</> : 'مش متصل دلوقتي'}
