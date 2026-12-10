@@ -50,14 +50,28 @@ export function useLiveVoice(roomId, me, onSys) {
   stRef.current = st
   const retries = useRef(0)
   const retryTimer = useRef(null)
+  const micRecovery = useRef(null)
   // الاتصال رجع أو الصلاحية رجعت: لو كان المايك مفتوح قبلها يرجع يتفتح
-  const restoreMic = (r) => {
+  const restoreMic = (r, recoverCapture = false) => {
     if (!r || roomRef.current !== r || !wantMic.current || r.state !== 'connected') return
     const lp = r.localParticipant
-    if (!lp.permissions?.canPublish || lp.isMicrophoneEnabled) return
-    lp.setMicrophoneEnabled(true)
+    if (!lp.permissions?.canPublish || micRecovery.current === r) return
+    const track = lp.getTrackPublication('microphone')?.audioTrack
+    const capture = track?.mediaStreamTrack
+    const restart = recoverCapture && lp.isMicrophoneEnabled &&
+      (capture?.readyState === 'ended' || capture?.muted)
+    if (lp.isMicrophoneEnabled && !restart) return
+    micRecovery.current = r
+    const operation = restart ? track.restartTrack() : lp.setMicrophoneEnabled(true)
+    operation
+      .then(async () => {
+        if (roomRef.current === r && (!wantMic.current || !lp.permissions?.canPublish)) {
+          await lp.setMicrophoneEnabled(false)
+        }
+      })
       .then(() => { if (roomRef.current === r) setSt((s) => ({ ...s, mic: lp.isMicrophoneEnabled })) })
       .catch((e) => logDiag('voice.micrestore', e, { name: e?.name || '' }))
+      .finally(() => { if (micRecovery.current === r) micRecovery.current = null })
   }
   const scheduleRetry = (ms) => {
     clearTimeout(retryTimer.current)
@@ -67,19 +81,24 @@ export function useLiveVoice(roomId, me, onSys) {
   }
   useEffect(() => {
     if (!roomId) return
+    let captureTimer
     const back = () => {
+      clearTimeout(captureTimer)
       if (document.visibilityState !== 'visible' || !navigator.onLine) return
       const s = stRef.current.status
       const r = roomRef.current
       if (s === 'locked' || s === 'connecting') return
       if (s === 'error' || s === 'off' || !r || r.state === 'disconnected') { retries.current = 0; clearTimeout(retryTimer.current); setKey((k) => k + 1); return }
       // الاتصال لسه شغال بس الموبايل قفل المايك وهو نايم: نرجّعه
-      restoreMic(r)
+      // نسيب فرصة للنظام يرجّع مسار الصوت بنفسه قبل ما نطلب مايك جديد.
+      captureTimer = setTimeout(() => {
+        if (document.visibilityState === 'visible') restoreMic(r, true)
+      }, 1200)
     }
     document.addEventListener('visibilitychange', back)
     window.addEventListener('online', back)
     window.addEventListener('pageshow', back)
-    return () => { document.removeEventListener('visibilitychange', back); window.removeEventListener('online', back); window.removeEventListener('pageshow', back); clearTimeout(retryTimer.current) }
+    return () => { document.removeEventListener('visibilitychange', back); window.removeEventListener('online', back); window.removeEventListener('pageshow', back); clearTimeout(retryTimer.current); clearTimeout(captureTimer) }
   }, [roomId])
 
   useEffect(() => {

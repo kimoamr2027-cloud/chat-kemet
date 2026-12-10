@@ -683,10 +683,12 @@ function VoiceRoomInner() {
       )}
             {lk.roomAudio.sharing ? (
               <button type="button" className="menu-item" onClick={lk.roomAudio.stopShare}>⏹ إيقاف مشاركة الصوت</button>
-            ) : supportsRoomAudioShare() && (
-              <button type="button" className="menu-item" disabled={!mySeat || !st.canPublish || st.status !== 'on'} onClick={() => lk.roomAudio.share().catch((e) => { if (e?.name !== 'NotAllowedError') showToast(e?.message || 'مقدرناش نشارك الصوت') })}>🎵 شارك صوت التبويب</button>
+            ) : supportsRoomAudioShare() ? (
+              <button type="button" className="menu-item" disabled={!mySeat || !st.canPublish || st.status !== 'on'} onClick={() => lk.roomAudio.share().catch((e) => { if (e?.name !== 'NotAllowedError') showToast(e?.message || 'مقدرناش نشارك الصوت') })}>🎵 شغّل صوت تبويب في الروم</button>
+            ) : (
+              <p className="sheet-sub">تشغيل أغاني من تطبيق تاني زي Spotify في الروم غير متاح في النسخة دي.</p>
             )}
-            {royal && <details className="v-sound-songs"><summary>تشغيل موسيقى في الروم</summary><SongsBox room={id} v={v} showToast={showToast} /></details>}
+            {royal && <details className="v-sound-songs"><summary>مكتبة الروم والملفات المرفوعة</summary><SongsBox room={id} v={v} showToast={showToast} /></details>}
           </div>
         </Sheet>
       )}
