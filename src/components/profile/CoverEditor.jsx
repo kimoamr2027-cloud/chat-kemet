@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { pb } from '../../pb/client.js'
 import { compressImage } from '../../media.js'
 import { logDiag } from '../../diag.js'
@@ -7,6 +7,22 @@ import { CoverMedia } from './CoverMedia.jsx'
 
 export const supportsProfileCover = import.meta.env.VITE_BACKEND === 'pb'
 const MAX_VIDEO_BYTES = 5 * 1024 * 1024
+const DEFAULT_FRAMING = { coverX: 0, coverY: 0, coverZoom: 0 }
+const bound = (value, min, max) => Math.min(max, Math.max(min, Math.round(value)))
+const moveCover = (framing, x, y) => ({
+  ...framing,
+  coverX: bound(framing.coverX + x, -50, 50),
+  coverY: bound(framing.coverY + y, 0, 100),
+})
+function measureGesture(pointers) {
+  const [first, second] = pointers.values()
+  if (!second) return { ...first, distance: 0 }
+  return {
+    x: (first.x + second.x) / 2,
+    y: (first.y + second.y) / 2,
+    distance: Math.hypot(first.x - second.x, first.y - second.y),
+  }
+}
 
 function coverErrorMessage(error) {
   const details = Object.values(error?.response?.data || {})
@@ -21,8 +37,8 @@ function coverErrorMessage(error) {
   return error?.response?.message || 'مقدرناش نحفظ الغلاف، جرّب تاني'
 }
 
-async function saveCover(uid, draft, position) {
-  if (!draft) return pb.collection('users').update(uid, { coverY: position })
+async function saveCover(uid, draft, framing) {
+  if (!draft) return pb.collection('users').update(uid, framing)
   const data = new FormData()
   if (draft.video) {
     data.append('coverVideo', draft.file, 'cover.mp4')
@@ -31,31 +47,35 @@ async function saveCover(uid, draft, position) {
     data.append('cover', await (await fetch(dataUrl)).blob(), 'cover.jpg')
     data.append('coverVideo', '')
   }
-  data.append('coverY', String(position))
+  for (const [key, value] of Object.entries(framing)) data.append(key, String(value))
   return pb.collection('users').update(uid, data)
 }
 
 export function CoverEditor({ uid, person, showToast, guest, onGuest }) {
   const [busy, setBusy] = useState(false)
   const [draft, setDraft] = useState(null)
-  const [position, setPosition] = useState(null)
+  const [framing, setFraming] = useState(null)
   const [saved, setSaved] = useState(null)
   const file = useRef(null)
   const videoFile = useRef(null)
-  const drag = useRef(null)
-  const sliderId = useId()
+  const pointers = useRef(new Map())
+  const gesture = useRef(null)
   const draftUrl = draft?.url
   useEffect(() => () => { if (draftUrl) URL.revokeObjectURL(draftUrl) }, [draftUrl])
-  useEffect(() => { setSaved(null) }, [uid, person?.cover, person?.coverVideo, person?.coverY])
+  useEffect(() => { setSaved(null) }, [uid, person?.cover, person?.coverVideo, person?.coverX, person?.coverY, person?.coverZoom])
   if (!supportsProfileCover) return null
 
   const record = saved || person
-  const savedPosition = record?.coverY || 0
-  const currentPosition = position ?? savedPosition
+  const savedFraming = {
+    coverX: record?.coverX || 0,
+    coverY: record?.coverY || 0,
+    coverZoom: record?.coverZoom || 0,
+  }
+  const current = framing || savedFraming
   const photo = draft && !draft.video ? draft.url : (hasCover(record) ? coverUrl(record, { full: true }) : '')
   const video = draft ? (draft.video ? draft.url : '') : coverVideoUrl(record)
   const hasMedia = !!(photo || video)
-  const changed = !!draft || currentPosition !== savedPosition
+  const changed = !!draft || Object.keys(savedFraming).some((key) => current[key] !== savedFraming[key])
   const pick = async (event, isVideo) => {
     const selected = event.target.files?.[0]
     event.target.value = ''
@@ -69,7 +89,7 @@ export function CoverEditor({ uid, person, showToast, guest, onGuest }) {
       // Read from the Android file picker once. Preview and upload use the same bytes.
       const stableFile = isVideo ? new Blob([await selected.arrayBuffer()], { type: 'video/mp4' }) : selected
       setDraft({ file: stableFile, url: URL.createObjectURL(stableFile), video: isVideo, valid: isVideo ? null : true })
-      setPosition(0)
+      setFraming(DEFAULT_FRAMING)
     } catch {
       showToast?.('مقدرناش نقرأ الفيديو. نزّله على الموبايل واختاره من الملفات')
     } finally {
@@ -80,13 +100,47 @@ export function CoverEditor({ uid, person, showToast, guest, onGuest }) {
     setDraft((current) => current?.video && current?.url === video && current.valid !== valid
       ? { ...current, valid } : current)
   }
+  const startGesture = (target, framingAtStart) => {
+    gesture.current = {
+      ...measureGesture(pointers.current),
+      width: target.clientWidth,
+      height: target.clientHeight,
+      start: framingAtStart,
+      latest: framingAtStart,
+    }
+  }
+  const pointerDown = (event) => {
+    if (guest || busy || event.button !== 0 || pointers.current.size >= 2) return
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    startGesture(event.currentTarget, gesture.current?.latest || current)
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  const pointerMove = (event) => {
+    const active = gesture.current
+    if (!active?.width || !active.height || !pointers.current.has(event.pointerId)) return
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    const point = measureGesture(pointers.current)
+    const next = moveCover(active.start, (active.x - point.x) * 400 / active.width,
+      (active.y - point.y) * 400 / active.height)
+    if (active.distance && point.distance) {
+      const scale = (1 + active.start.coverZoom / 100) * (point.distance / active.distance)
+      next.coverZoom = bound((scale - 1) * 100, 0, 100)
+    }
+    active.latest = next
+    setFraming(next)
+  }
+  const releasePointer = (event) => {
+    if (!pointers.current.delete(event.pointerId)) return
+    if (pointers.current.size) startGesture(event.currentTarget, gesture.current.latest)
+    else gesture.current = null
+  }
   const save = async () => {
     setBusy(true)
     try {
-      const updated = await saveCover(uid, draft, currentPosition)
+      const updated = await saveCover(uid, draft, current)
       setSaved(updated)
       setDraft(null)
-      setPosition(null)
+      setFraming(null)
       showToast?.('🖼 غلاف البروفايل اتحفظ')
     } catch (error) {
       logDiag('profile.cover.save', error?.status || 'unknown', {
@@ -102,37 +156,30 @@ export function CoverEditor({ uid, person, showToast, guest, onGuest }) {
   return (
     <section className="card cover-edit">
       <b>صورة الغلاف</b>
-      <small>{hasMedia && !guest ? 'اسحب الغلاف لفوق أو لتحت واضغط حفظ الغلاف' : 'اختار صورة ثابتة أو فيديو للغلاف'}</small>
+      <small>{hasMedia && !guest ? 'اسحب الغلاف بإصبع، وكبّره أو صغّره بإصبعين' : 'اختار صورة ثابتة أو فيديو للغلاف'}</small>
       {hasMedia && (
-        <div className="cover-position-preview" role="img" aria-label="معاينة صورة الغلاف"
-          style={coverStyle(photo, currentPosition)}
-          onPointerDown={(event) => {
-            if (busy || guest || event.button !== 0) return
-            const height = event.currentTarget.clientHeight
-            drag.current = { id: event.pointerId, y: event.clientY, height, position: currentPosition }
-            event.currentTarget.setPointerCapture(event.pointerId)
+        <div className="cover-position-preview" role="group" aria-label="معاينة صورة الغلاف"
+          tabIndex={guest || busy ? undefined : 0}
+          style={coverStyle(photo, current)}
+          onKeyDown={(event) => {
+            if (guest || busy) return
+            if (event.key === '+' || event.key === '-') {
+              event.preventDefault()
+              setFraming({ ...current, coverZoom: bound(current.coverZoom + (event.key === '+' ? 10 : -10), 0, 100) })
+              return
+            }
+            const arrow = { ArrowLeft: [5, 0], ArrowRight: [-5, 0], ArrowUp: [0, 5], ArrowDown: [0, -5] }[event.key]
+            if (!arrow) return
+            event.preventDefault()
+            setFraming(moveCover(current, ...arrow))
           }}
-          onPointerMove={(event) => {
-            const active = drag.current
-            if (!active?.height || active.id !== event.pointerId) return
-            const next = active.position + (active.y - event.clientY) * 400 / active.height
-            setPosition(Math.min(100, Math.max(0, Math.round(next))))
-          }}
-          onLostPointerCapture={() => { drag.current = null }}>
+          onPointerDown={pointerDown} onPointerMove={pointerMove} onLostPointerCapture={releasePointer}>
           <CoverMedia key={video} video={video} onError={() => checkVideo(false)}
             onLoadedMetadata={(event) => {
               const duration = event.currentTarget.duration
               checkVideo(duration >= 5 && duration <= 8)
             }} />
         </div>
-      )}
-      {hasMedia && !guest && (
-        <label className="cover-position-control" htmlFor={sliderId}>
-          مكان صورة الغلاف
-          <input id={sliderId} type="range" dir="ltr" min="0" max="100" value={currentPosition}
-            disabled={busy} onChange={(event) => setPosition(Number(event.target.value))} />
-          <span aria-hidden="true"><small>أسفل الصورة</small><small>أعلى الصورة</small></span>
-        </label>
       )}
       <button type="button" className="btn-outline" disabled={busy}
         onClick={() => (guest ? onGuest?.() : file.current?.click())}>

@@ -115,7 +115,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   return (
     <UnitCtx.Provider value={u}>
     <div ref={box} className={`up ${embedded ? 'up-embedded' : 'up-full'}${hasWallpaper ? ' up-with-cover' : ''}`}
-      style={{ '--u': `${u}px`, '--ub': `${u * sb}px`, '--k': k, '--vh': `${vh}px`, ...coverStyle(cover, person?.coverY) }}>
+      style={{ '--u': `${u}px`, '--ub': `${u * sb}px`, '--k': k, '--vh': `${vh}px`, ...coverStyle(cover, person) }}>
       {hasWallpaper && <CoverMedia video={coverVideo} />}
       <div className="up-in">
         <ProfileHeader uid={uid} person={person} mine={mine} embedded={embedded} admin={admin} cover={hasWallpaper}

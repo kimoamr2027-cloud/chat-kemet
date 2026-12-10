@@ -1,11 +1,15 @@
 .profile-cover-wallpaper {
   position: absolute;
   inset: calc(-.16 * var(--cover-y, 0%)) 0 0;
+  left: calc(-.32 * max(0%, var(--cover-x-offset, 0%)));
+  right: calc(.32 * min(0%, var(--cover-x-offset, 0%)));
   background-image: linear-gradient(180deg, #170d1e08 5%, #170d1e2e 32%, #170d1e66 100%), var(--cover-photo, none);
-  background-position: center var(--cover-y, 0%);
+  background-position: var(--cover-x, 50%) var(--cover-y, 0%);
   background-size: cover;
   background-repeat: no-repeat;
   pointer-events: none;
+  transform: scale(var(--cover-zoom, 1));
+  transform-origin: var(--cover-x, 50%) var(--cover-y, 0%);
 }
 .profile-cover-wallpaper video, .profile-cover-video-shade {
   position: absolute;
@@ -15,7 +19,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center var(--cover-y, 0%);
+  object-position: var(--cover-x, 50%) var(--cover-y, 0%);
 }
 .profile-cover-video-shade { background: linear-gradient(180deg, #170d1e08 5%, #170d1e2e 32%, #170d1e66 100%); }
 .cover-edit .cover-position-preview {
@@ -27,9 +31,8 @@
   border-radius: 14px;
   overflow: hidden;
   touch-action: none;
-  cursor: ns-resize;
+  cursor: grab;
   background: var(--bg);
 }
-.cover-position-control { display: grid; gap: 6px; }
-.cover-position-control span { display: flex; justify-content: space-between; font-size: 12px; }
-.cover-position-control input { width: 100%; margin: 0; accent-color: var(--accent); }
+.cover-position-preview:active { cursor: grabbing; }
+.cover-position-preview:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

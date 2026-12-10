@@ -24,9 +24,17 @@ export function coverVideoUrl(person) {
   return IS_PB && person?.coverVideo && person?.collectionId ? pb.files.getURL(person, person.coverVideo) : ''
 }
 
-export function coverStyle(url, position = 0) {
+const clamp = (value, min, max) => Math.min(max, Math.max(min, Number(value) || 0))
+
+export function coverStyle(url, framing) {
+  const x = clamp(framing?.coverX, -50, 50)
+  const y = clamp(framing?.coverY, 0, 100)
+  const zoom = clamp(framing?.coverZoom, 0, 100)
   return {
     '--cover-photo': url ? `url("${url}")` : undefined,
-    '--cover-y': `${Math.min(100, Math.max(0, Number(position) || 0))}%`,
+    '--cover-x': `${50 + x}%`,
+    '--cover-x-offset': `${x}%`,
+    '--cover-y': `${y}%`,
+    '--cover-zoom': 1 + zoom / 100,
   }
 }
