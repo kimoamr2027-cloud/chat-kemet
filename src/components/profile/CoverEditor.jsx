@@ -1,11 +1,25 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { pb } from '../../pb/client.js'
 import { compressImage } from '../../media.js'
+import { logDiag } from '../../diag.js'
 import { coverStyle, coverUrl, coverVideoUrl, hasCover } from './assets.js'
 import { CoverMedia } from './CoverMedia.jsx'
 
 export const supportsProfileCover = import.meta.env.VITE_BACKEND === 'pb'
 const MAX_VIDEO_BYTES = 5 * 1024 * 1024
+
+function coverErrorMessage(error) {
+  const details = Object.values(error?.response?.data || {})
+  if (error?.status === 413 || details.some((item) => /too_large|size/.test(item?.code || ''))) {
+    return 'حجم الملف أكبر من الحد المسموح. جرّب ملف أصغر'
+  }
+  if (details.some((item) => /mime|file_type/.test(item?.code || ''))) {
+    return 'صيغة الملف مش مدعومة. للفيديو اختار ملف MP4'
+  }
+  if (error?.status === 401 || error?.status === 403) return 'اتأكد إنك داخل بحسابك وحاول تحفظ تاني'
+  if (error?.status === 0) return 'الرفع ما وصلش للسيرفر. اتأكد من النت واضغط حفظ الغلاف تاني'
+  return error?.response?.message || 'مقدرناش نحفظ الغلاف، جرّب تاني'
+}
 
 async function saveCover(uid, draft, position) {
   if (!draft) return pb.collection('users').update(uid, { coverY: position })
@@ -42,7 +56,7 @@ export function CoverEditor({ uid, person, showToast, guest, onGuest }) {
   const video = draft ? (draft.video ? draft.url : '') : coverVideoUrl(record)
   const hasMedia = !!(photo || video)
   const changed = !!draft || currentPosition !== savedPosition
-  const pick = (event, isVideo) => {
+  const pick = async (event, isVideo) => {
     const selected = event.target.files?.[0]
     event.target.value = ''
     if (!selected) return
@@ -50,8 +64,17 @@ export function CoverEditor({ uid, person, showToast, guest, onGuest }) {
       showToast?.('الفيديو أكبر من ٥ ميجا')
       return
     }
-    setDraft({ file: selected, url: URL.createObjectURL(selected), video: isVideo, valid: isVideo ? null : true })
-    setPosition(0)
+    setBusy(true)
+    try {
+      // Read from the Android file picker once. Preview and upload use the same bytes.
+      const stableFile = isVideo ? new Blob([await selected.arrayBuffer()], { type: 'video/mp4' }) : selected
+      setDraft({ file: stableFile, url: URL.createObjectURL(stableFile), video: isVideo, valid: isVideo ? null : true })
+      setPosition(0)
+    } catch {
+      showToast?.('مقدرناش نقرأ الفيديو. نزّله على الموبايل واختاره من الملفات')
+    } finally {
+      setBusy(false)
+    }
   }
   const checkVideo = (valid) => {
     setDraft((current) => current?.video && current?.url === video && current.valid !== valid
@@ -66,7 +89,11 @@ export function CoverEditor({ uid, person, showToast, guest, onGuest }) {
       setPosition(null)
       showToast?.('🖼 غلاف البروفايل اتحفظ')
     } catch (error) {
-      showToast?.(error?.response?.message || 'مقدرناش نحفظ الغلاف، جرّب تاني')
+      logDiag('profile.cover.save', error?.status || 'unknown', {
+        video: !!draft?.video,
+        fields: Object.values(error?.response?.data || {}).map((item) => item?.code).filter(Boolean),
+      })
+      showToast?.(coverErrorMessage(error))
     } finally {
       setBusy(false)
     }
@@ -117,8 +144,8 @@ export function CoverEditor({ uid, person, showToast, guest, onGuest }) {
       </button>
       <small role="status">{draft?.video && draft.valid === false ? 'اختار فيديو MP4 صالح من ٥ لـ٨ ثواني' : 'الفيديو من ٥ لـ٨ ثواني، لحد ٥ ميجا، وبيتكرر من غير صوت'}</small>
       {hasMedia && !guest && <button type="button" className="btn-primary" disabled={!changed || busy || (!!draft && !draft.valid)} onClick={save}>{busy ? 'بيتحفظ...' : 'حفظ الغلاف'}</button>}
-      <input ref={file} type="file" accept="image/*" hidden onChange={(event) => pick(event, false)} />
-      <input ref={videoFile} type="file" accept="video/mp4,.mp4" hidden onChange={(event) => pick(event, true)} />
+      <input ref={file} type="file" accept="image/*" hidden disabled={busy} onChange={(event) => pick(event, false)} />
+      <input ref={videoFile} type="file" accept="video/mp4,.mp4" hidden disabled={busy} onChange={(event) => pick(event, true)} />
     </section>
   )
 }
