@@ -246,21 +246,20 @@
 .up-couple-main { position: relative; height: max(calc(223 * var(--u)), 81px); }
 .up-couple-status { border-top: 1px solid var(--profile-shine); }
 .up-couple-status img { width: 12px; height: 11px; flex: none; }
-.up-couple-link {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -54%);
-  width: calc(84 * var(--u));
-  height: auto;
-  pointer-events: none;
+.up-couple:not(.up-couple-off) .up-couple-main { height: auto; aspect-ratio: 2.35; }
+.up-couple-neon { position: absolute; width: 73%; aspect-ratio: 424 / 234; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.up-couple-neon-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.up-couple-neon-photo {
+  position: absolute; width: 30.65%; aspect-ratio: 1; padding: 0; border: 0;
+  background: none; border-radius: 50%; transform: translate(-50%, -50%);
 }
+.up-couple-neon-blue { left: 35.7%; top: 53.8%; }
+.up-couple-neon-pink { left: 65.1%; top: 54.3%; }
+.up-couple-neon-photo > .avatar { width: 100% !important; height: 100% !important; object-fit: cover; }
+.up-couple:not(.up-couple-off) .up-couple-side { top: 50%; transform: translateY(-50%); z-index: 1; }
 .up-couple-face { position: absolute; top: 50%; transform: translateY(-50%); width: calc(180 * var(--u)); height: calc(180 * var(--u)); display: grid; place-items: center; }
 .up-couple-me { left: 28%; }
 .up-couple-them { right: 28%; }
-.up-couple-face button { padding: 0; border: 0; background: none; width: 100%; height: 100%; }
-.up-couple .cpf { width: calc(180 * var(--u)) !important; max-width: none; margin: 0; }
-.up-couple .cpf-photo .avatar { font-size: calc(50 * var(--u)) !important; }
 .up-couple-off .up-couple-face > .avatar, .up-couple-off .up-couple-face > img { width: calc(112 * var(--u)) !important; height: calc(112 * var(--u)) !important; border: calc(4 * var(--u)) solid var(--gold2); }
 .up-couple-q { font-style: normal; width: calc(112 * var(--u)); height: calc(112 * var(--u)); border-radius: 50%; display: grid; place-items: center; font-size: calc(56 * var(--u)); font-weight: 900; color: var(--accent-text); background: var(--sel); border: calc(4 * var(--u)) dashed var(--profile-edge); }
 .up-couple-side { position: absolute; top: calc(20 * var(--u)); width: calc(222 * var(--u)); display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--u)); }

@@ -29,7 +29,6 @@ import { FollowListSheet } from '../Follow.jsx'
 import { SupPodium } from '../Supporters.jsx'
 import { useProfileSong } from '../ProfileSong.jsx'
 import { useIsGuest, SignupSheet } from '../Signup.jsx'
-import CoupleFrame from '../CoupleFrame.jsx'
 import { GiftWall } from './GiftWall.jsx'
 import { ProfileExtras } from './ProfileExtras.jsx'
 import { AdminTools } from './AdminTools.jsx'
@@ -318,13 +317,24 @@ function CoupleCard({ uid, person, mine }) {
           <small>{couple ? `${rel.icon} ${rel.name}` : mine ? 'لسه مش مرتبط' : 'مش مرتبط'}</small>
           {couple && <span className="up-cbar"><i style={{ width: `${meter ? Math.min(100, meter.pct) : 0}%` }} /><em>{big(meter?.n || 0)}</em></span>}
         </div>
-        <span className="up-couple-face up-couple-me">{couple ? <CoupleFrame ring={couple.ring || 1}>{face(uid, name, person?.avatar, Math.round(112 * u))}</CoupleFrame> : face(uid, name, person?.avatar, Math.round(112 * u))}</span>
-        <span className="up-couple-face up-couple-them">
-          {couple
-            ? <button type="button" onClick={() => navigate(`/u/${couple.partner}`)} aria-label={`بروفايل ${pName}`}><CoupleFrame ring={couple.ring || 1}>{face(couple.partner, pName, partner?.avatar, Math.round(112 * u))}</CoupleFrame></button>
-            : <i className="up-couple-q">?</i>}
-        </span>
-        {couple && <img className="up-couple-link" src={A.frameHeart} alt="" />}
+        {couple ? (
+          <div className="up-couple-neon">
+            <span className={`up-couple-neon-photo ${person?.gender === 'female' ? 'up-couple-neon-pink' : 'up-couple-neon-blue'}`}>
+              {face(uid, name, person?.avatar, Math.round(190 * u))}
+            </span>
+            <button type="button" className={`up-couple-neon-photo ${person?.gender === 'female' ? 'up-couple-neon-blue' : 'up-couple-neon-pink'}`}
+              onClick={() => navigate(`/u/${couple.partner}`)} aria-label={`بروفايل ${pName}`}>
+              {face(couple.partner, pName, partner?.avatar, Math.round(190 * u))}
+            </button>
+            <img className="up-couple-neon-art" src={`${import.meta.env.BASE_URL}assets/profile-premium/couple-neon-original.webp`}
+              width="424" height="234" decoding="async" alt="" />
+          </div>
+        ) : (
+          <>
+            <span className="up-couple-face up-couple-me">{face(uid, name, person?.avatar, Math.round(112 * u))}</span>
+            <span className="up-couple-face up-couple-them"><i className="up-couple-q">?</i></span>
+          </>
+        )}
         <div className="up-couple-side up-couple-l">
           <b>الكابل</b>
           <small>{couple ? (meter?.name || 'بداية الحكاية') : mine ? 'ادخل بروفايل حد واطلب الارتباط' : ''}</small>
