@@ -3146,13 +3146,6 @@ html { touch-action: manipulation; }
 .me-cp { border-bottom: 0 !important; padding-bottom: 2px !important; }
 
 /* 🎵 أغنية البروفايل */
-.psong { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 4px 12px 4px 4px; border-radius: 999px; border: 1.4px solid #D4A23C; background: rgba(0, 0, 0, .18); color: inherit; font: inherit; cursor: pointer; }
-.psong i { --p: 0%; width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 900; color: #3B2A10; background: conic-gradient(#FFF1B8 var(--p), #E9B23A var(--p)); box-shadow: 0 0 0 2px rgba(233, 178, 58, .35); }
-.psong.on i { animation: psong-pulse 1.2s ease-in-out infinite; }
-@keyframes psong-pulse { 50% { box-shadow: 0 0 0 5px rgba(233, 178, 58, .25); } }
-.psong span { display: flex; flex-direction: column; min-width: 0; text-align: start; line-height: 1.2; }
-.psong small { font-size: 10px; color: var(--sub); font-weight: 800; }
-.psong b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
 .psong-ed .psong-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .psong-ed .psong-row b { flex: 1; min-width: 0; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .psong-start { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; font-size: 12.5px; font-weight: 800; }
@@ -4556,7 +4549,6 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .pv3-extra { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
 .pv3-extra .lv-bar small, .pv3-extra .lv-bar em { color: #E9D7F0; border-color: #E9D7F0; }
 .pv3-screen .me-tribe b { color: #fff; }
-.pv3-screen .psong small { color: #E9D7F0; }
 .pv3-stats, .pv3-tabs, .pv3-card, .pv3-tile { background: linear-gradient(160deg, rgba(74, 18, 56, .9), rgba(36, 16, 46, .92)); box-shadow: 0 0 0 1.4px rgba(233, 178, 58, .55), 0 8px 20px rgba(0, 0, 0, .35); }
 .pv3-stats { display: grid; margin: 14px 16px 0; border-radius: 16px; padding: 10px 0; }
 .pv3-stats button { border: 0; background: none; font: inherit; color: #fff; display: flex; flex-direction: column; align-items: center; cursor: pointer; padding: 0 2px; }

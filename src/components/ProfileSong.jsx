@@ -21,21 +21,19 @@ export function usePSong(uid) {
   return [s?.id && s.id !== uid ? undefined : s, () => setK((x) => x + 1)]
 }
 
-// زرار التشغيل في البروفايل
-export function SongButton({ uid, mine, autoPlay }) {
+// الجلسة مرتبطة بالبروفايل، علشان فتح قائمة التحكم ما يعيدش تشغيل المقطع.
+export function useProfileSong(uid, autoPlay) {
   const [s] = usePSong(uid)
   const voice = useVoiceSession()
   const a = useRef(null)
   const canAutoplay = useRef(false)
   canAutoplay.current = autoPlay && !voice?.roomId
   const [on, setOn] = useState(false)
-  const [t, setT] = useState(0)
   const src = fileUrl(s)
   const start = s?.start || 0
 
   useEffect(() => {
     setOn(false)
-    setT(0)
     if (!src) return
     const el = new Audio(src)
     a.current = el
@@ -45,15 +43,12 @@ export function SongButton({ uid, mine, autoPlay }) {
       el.pause()
       el.currentTime = start
       setOn(false)
-      setT(0)
     }
     const whenHidden = () => { if (document.hidden) stop() }
     el.onplaying = () => setOn(true)
     el.onpause = () => setOn(false)
     el.ontimeupdate = () => {
-      const elapsed = Math.max(0, el.currentTime - start)
-      if (elapsed >= CLIP) stop()
-      else setT(elapsed)
+      if (el.currentTime - start >= CLIP) stop()
     }
     el.onended = stop
     document.addEventListener('visibilitychange', whenHidden)
@@ -69,18 +64,13 @@ export function SongButton({ uid, mine, autoPlay }) {
   }, [src, start])
 
   if (!src) return null
-  const play = () => {
+  const toggle = () => {
     const el = a.current
     if (!el) return
     if (!el.paused) el.pause()
     else el.play().catch(() => {})
   }
-  return (
-    <button type="button" className={`psong ${on ? 'on' : ''}`} onClick={play} aria-label={on ? 'وقّف الأغنية' : 'اسمع الأغنية'}>
-      <i style={{ '--p': `${Math.min(100, (t / CLIP) * 100)}%` }}>{on ? '❚❚' : '▶'}</i>
-      <span><small>{mine ? '🎵 أغنيتي' : '🎵 أغنيته'}</small><b>{s.title}</b></span>
-    </button>
-  )
+  return { on, toggle }
 }
 
 // تعديل الأغنية (في صفحة تعديل البيانات)

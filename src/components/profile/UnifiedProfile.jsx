@@ -27,7 +27,7 @@ import { useMyCoins, WalletSheet, GiftButton } from '../Coins.jsx'
 import { RingButton } from '../Perks.jsx'
 import { FollowListSheet } from '../Follow.jsx'
 import { SupPodium } from '../Supporters.jsx'
-import { SongButton } from '../ProfileSong.jsx'
+import { useProfileSong } from '../ProfileSong.jsx'
 import { useIsGuest, SignupSheet } from '../Signup.jsx'
 import CoupleFrame from '../CoupleFrame.jsx'
 import { GiftWall } from './GiftWall.jsx'
@@ -83,6 +83,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const { user, profile, roles } = useAuth()
   const { wallet } = useMyCoins()
   const own = uid === user.uid
+  const song = useProfileSong(own ? null : uid, !embedded)
   const mine = own && !publicView
   const fetched = useUser(own ? null : uid)
   const person = own ? profile : fetched
@@ -119,7 +120,6 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
           showToast={showToast} />
         <ProfileInfoRow uid={uid} person={person} onLevelInfo={() => setSheet('level')} />
         {person?.bio && <div className="up-bio"><img src={A.heartSmall} alt="" /><p>{person.bio}</p><img src={A.heartSmall} alt="" /></div>}
-        <SongButton uid={uid} mine={mine} autoPlay={!own && !embedded} />
         <i className="up-gap" aria-hidden="true" />
         <CoupleCard uid={uid} person={person} mine={mine} />
         <i className="up-gap" aria-hidden="true" />
@@ -163,10 +163,17 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
       {sheet === 'sups' && <Sheet onClose={() => setSheet(null)}><span className="grabber" aria-hidden="true" /><h2 className="sheet-title">👑 الداعمين</h2><div className="pv3-card pv3-sups"><SupPodium uid={uid} mine={mine} /></div></Sheet>}
       {sheet === 'signup' && <SignupSheet onClose={() => setSheet(null)} showToast={showToast} icon="🔒" title="سجّل حسابك ببلاش" why="علشان تشتري من المتجر، وتلبس إطارات، وتاخد ID، وتتابع الناس" />}
       {sheet === 'more' && (
-        <Sheet onClose={() => setSheet(null)}>
+        <Sheet className="up-profile-menu" onClose={() => setSheet(null)}>
           <span className="grabber" aria-hidden="true" />
           <div className="pv3-more">
-            <h2 className="sheet-title">{name}</h2>
+            <h2 className="sr-only">{name}</h2>
+            {song && (
+              <button type="button" className="up-profile-song" onClick={song.toggle}
+                aria-label={song.on ? 'إيقاف الأغنية' : 'تشغيل الأغنية'}>
+                <i aria-hidden="true">{song.on ? '❚❚' : '▶'}</i>
+                <span><b>{song.on ? 'إيقاف الأغنية' : 'تشغيل الأغنية'}</b><small>أغنية البروفايل</small></span>
+              </button>
+            )}
             <FriendButton uid={uid} name={name} showToast={showToast} />
             <RingButton uid={uid} name={name} showToast={showToast} />
             {iAdmin && <GiftButton uid={uid} name={name} showToast={showToast} />}

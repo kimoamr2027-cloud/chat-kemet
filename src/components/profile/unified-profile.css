@@ -30,15 +30,23 @@
   font-family: 'Cairo', 'Tahoma', sans-serif;
 }
 .up-with-cover {
-  background-image: linear-gradient(180deg, #170d1e0c 5%, #170d1e45 32%, #170d1e9c 100%), var(--cover-photo);
+  --up-cover-text-shadow: 0 1px 3px var(--bg);
+  background-image: linear-gradient(180deg, #170d1e08 5%, #170d1e2e 32%, #170d1e66 100%), var(--cover-photo);
   background-position: center top;
   background-size: cover;
   background-repeat: no-repeat;
 }
 @supports (color: color-mix(in srgb, white, transparent)) {
   .up-with-cover {
-    --profile-surface: linear-gradient(152deg, color-mix(in srgb, var(--sel) 91%, transparent), color-mix(in srgb, var(--card) 88%, transparent) 70%);
+    --profile-surface: linear-gradient(152deg, color-mix(in srgb, var(--sel) 48%, transparent), color-mix(in srgb, var(--card) 42%, transparent) 70%);
+    --royal-depth: 0 2px 5px #100c0b55;
   }
+  :root[data-theme='light'] .up-with-cover {
+    --profile-surface: linear-gradient(152deg, color-mix(in srgb, var(--sel) 60%, transparent), color-mix(in srgb, var(--card) 56%, transparent) 70%);
+  }
+}
+.up-with-cover :is(.up-info, .up-couple, .up-bio, .up-stats, .up-pair, .up-act) {
+  text-shadow: var(--up-cover-text-shadow);
 }
 .up-in { position: relative; display: flex; flex-direction: column; align-items: stretch; padding-bottom: 16px; }
 .up img { -webkit-user-drag: none; user-select: none; }
@@ -240,7 +248,6 @@
   border: 1px solid var(--profile-edge); border-radius: 999px; background: var(--profile-surface); }
 .up-bio p { flex: 1; margin: 0; text-align: center; font-size: max(calc(27 * var(--u)), 11.5px); font-weight: 700; overflow-wrap: anywhere; padding-block: 3px; }
 .up-bio img { width: calc(40 * var(--u)); height: calc(36 * var(--u)); flex: none; }
-.up .song-btn, .up .psong { position: relative; z-index: 4; align-self: center; margin-top: calc(8 * var(--u)); }
 
 /* ===== بطاقة الكابل ===== */
 .up-couple { position: relative; z-index: 2; margin: calc(8 * var(--u)) auto 0; width: calc(1010 * var(--u)); max-width: 96%; height: max(calc(223 * var(--u)), 83px); border: 1px solid var(--profile-edge); border-radius: 15px; background: var(--profile-surface); box-shadow: inset 0 1px 2px var(--profile-shine); }
@@ -380,6 +387,46 @@
 }
 
 .up-extras { position: relative; z-index: 4; width: calc(876 * var(--u)); margin: calc(16 * var(--u)) auto 0; display: flex; flex-direction: column; gap: 10px; }
+.up-profile-menu .pv3-more { gap: 0; }
+.up-profile-menu .pv3-more > :is(.btn-outline, .profile-btn, .up-profile-song) {
+  min-height: 48px;
+  margin: 0;
+  padding: 7px 10px;
+  justify-content: flex-start;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--profile-shine);
+  border-radius: 0;
+}
+.up-profile-menu .pv3-more > :last-child { border-bottom: 0; }
+.up-profile-song {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: start;
+  color: var(--profile-text);
+}
+.up-profile-song span { display: grid; gap: 2px; }
+.up-profile-song small { color: var(--sub); }
+.up-profile-song i {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border: 1px solid var(--profile-edge);
+  border-radius: 50%;
+  color: var(--gold2);
+  font: bold 12px system-ui, sans-serif;
+}
+@supports (color: color-mix(in srgb, white, transparent)) {
+  .up-with-cover .up-profile-menu {
+    background: color-mix(in srgb, var(--card) 92%, transparent);
+    border: 1px solid var(--profile-edge);
+  }
+  .up-with-cover .scrim:has(+ .up-profile-menu) { background: #110a1833; }
+}
 .up-nav-space { display: none; }
 .up-embedded { border-radius: 18px 18px 0 0; }
 .up-screen { padding: 0; background: var(--bg); }
@@ -394,6 +441,20 @@
 .up-screen .nav-on { color: var(--accent-text); }
 .up-screen .nav-item :is(img, svg) { filter: drop-shadow(0 2px 2px #15101b55); }
 .up-screen > .scroll { padding: 0; }
+@supports selector(:has(.up-with-cover)) {
+  .up-screen:has(.up-with-cover) { --up-nav-size: calc(68px + var(--safe-bottom)); }
+  .up-screen .up-with-cover > .up-nav-space {
+    display: block;
+    flex: 0 0 var(--up-nav-size, 0px);
+  }
+  :root .up-screen:has(.up-with-cover) > .bottom-nav {
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--up-nav-size);
+    background: var(--card);
+    background: color-mix(in srgb, var(--card) 75%, transparent);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) { .up-heart { animation: none; } }
 
