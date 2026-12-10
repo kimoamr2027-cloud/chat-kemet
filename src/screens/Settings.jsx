@@ -13,6 +13,7 @@ import PasswordLogin from '../components/PasswordLogin.jsx'
 import { useIsGuest, SignupSheet } from '../components/Signup.jsx'
 import { ar } from '../utils.js'
 import { InviteCard } from '../components/Invite.jsx'
+import { SongEditor } from '../components/ProfileSong.jsx'
 
 export default function Settings() {
   const navigate = useNavigate()
@@ -54,6 +55,11 @@ export default function Settings() {
             <small>سجّل حسابك ببلاش وخد ٢٠٠ كوين كمان، وتدخل الغرفة الصوتية، ومحدش ياخد اسمك. اسمك ورسايلك هيفضلوا زي ما هم.</small>
             <button type="button" className="btn-primary" onClick={() => setSignup(true)}>سجّل حسابك</button>
           </div>
+        )}
+        {!guest && import.meta.env.VITE_BACKEND === 'pb' && (
+          <section aria-label="أغنية البروفايل">
+            <div className="set-card"><SongEditor uid={user.uid} showToast={showToast} /></div>
+          </section>
         )}
         {isAdminUid(roles, user.uid) && (
           <section>

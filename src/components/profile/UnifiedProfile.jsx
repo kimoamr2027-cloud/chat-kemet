@@ -113,7 +113,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
         <ProfileHeader uid={uid} person={person} mine={mine} embedded={embedded} admin={admin} onSignup={guest ? () => setSheet('signup') : undefined} showToast={showToast} />
         <ProfileInfoRow uid={uid} person={person} />
         {person?.bio && <div className="up-bio"><img src={A.heartSmall} alt="" /><p>{person.bio}</p><img src={A.heartSmall} alt="" /></div>}
-        <SongButton uid={uid} mine={mine} />
+        <SongButton uid={uid} mine={mine} autoPlay={!own && !embedded} />
         <i className="up-gap" aria-hidden="true" />
         <LevelRow uid={uid} onInfo={() => setSheet('level')} />
         <CoupleCard uid={uid} person={person} mine={mine} />
