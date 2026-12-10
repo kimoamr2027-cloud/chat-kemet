@@ -15,7 +15,7 @@ import { AGENCIES_ON, useProfileAgency } from '../../agencies.js'
 import { useAuth, blockUser } from '../../auth.jsx'
 import { useUser, reportUser } from '../../dm.js'
 import { useVip, VIP_LEVELS } from '../../vip.js'
-import { useCouple, relInfo, useFrame } from '../../perks.js'
+import { useCouple, relInfo } from '../../perks.js'
 import { useLevel } from '../../levels.jsx'
 import { useFollowStats, followUser } from '../../follow.js'
 import { useFriends, useNewVisits, recordVisit, friendState, friendAct } from '../../social.js'
@@ -202,8 +202,6 @@ function ProfileHeader({ uid, person, mine, embedded, admin, cover, onSignup, on
   const vip = useVip(uid)
   const couple = useCouple(uid)
   const partner = useUser(couple?.partner || null)
-  const frame = useFrame(uid)
-  const u = useContext(UnitCtx)
   const presence = useUserPresence(uid)
   const crown = crownOf(vip, admin)
   const agency = useProfileAgency(embedded ? null : uid)
@@ -230,12 +228,11 @@ function ProfileHeader({ uid, person, mine, embedded, admin, cover, onSignup, on
       <div className="up-core">
       <span className="up-halo" aria-hidden="true" />
       <span className="up-face">
-        {frame && !cover
-          ? <span className="up-face-framed"><Avatar text={name.charAt(0)} c={colorIndex(uid)} size={Math.round(330 * u)} round src={person?.avatar} uid={uid} /></span>
-          : <span className="up-face-photo">{person?.avatar ? <img src={person.avatar} alt="" /> : <i style={{ '--c': colorIndex(uid) }}>{name.charAt(0)}</i>}</span>}
+        <span className="up-face-photo">
+          {person?.avatar ? <img src={person.avatar} alt="" /> : <i>{name.charAt(0)}</i>}
+        </span>
         {presence.online && <span className="up-online" aria-label="متصل" />}
       </span>
-      {!frame && !cover && <img className="up-ring" src={A.royalFrame} alt="" aria-hidden="true" />}
       {crown && !cover && <img className="up-crown" src={A.crown} alt="" aria-hidden="true" />}
 
       {couple && !cover && (

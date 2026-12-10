@@ -91,7 +91,7 @@
 .up-head-cover .up-core { height: calc(var(--cover-head) * var(--u)); }
 .up-head-cover .up-halo { display: none; }
 .up-head-cover .up-face { top: calc(350 * var(--u)); width: calc(220 * var(--u)); height: calc(220 * var(--u)); }
-.up-head-cover .up-face-photo { border: 2px solid var(--gold2); box-shadow: 0 3px 10px #180c205c; }
+.up-head-cover .up-face-photo { box-shadow: 0 3px 10px #180c205c; }
 .up-head-cover .up-face-photo i { font-size: calc(96 * var(--u)); }
 .up-head-cover .up-online { right: 3%; bottom: 3%; }
 .up-head-cover .up-name { top: calc(586 * var(--u)); }
@@ -108,21 +108,7 @@
 .up-face-photo { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: var(--card); display: grid; place-items: center; box-shadow: inset 0 0 calc(20 * var(--u)) rgba(0, 0, 0, .6); }
 .up-face-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .up-face-photo i { font-style: normal; font-weight: 900; font-size: calc(120 * var(--u)); color: var(--gold2); }
-/* إطار مشتري من المتجر: بيتحط مكان الإطار الملكي الافتراضي */
-.up-face-framed { position: absolute; width: calc(330 * var(--u)); height: calc(330 * var(--u)); display: grid; place-items: center; }
-.up-face-framed > * { transform: scale(var(--fs, 1)); }
 .up-online { position: absolute; right: calc(28 * var(--u)); bottom: calc(26 * var(--u)); width: calc(34 * var(--u)); height: calc(34 * var(--u)); border-radius: 50%; background: #2FD266; border: calc(5 * var(--u)) solid #2A0A2E; box-shadow: 0 0 calc(12 * var(--u)) #2FD266; z-index: 5; }
-.up-ring {
-  position: absolute;
-  left: 50%;
-  top: calc(27 * var(--u));
-  transform: translateX(-50%);
-  width: calc(690 * var(--u));
-  height: auto;
-  filter: drop-shadow(0 4px 5px #120c126e);
-  z-index: 3;
-  pointer-events: none;
-}
 .up-avatar-edit {
   display: grid;
   place-items: center;
