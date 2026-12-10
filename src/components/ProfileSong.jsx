@@ -38,24 +38,35 @@ export function useProfileSong(uid, autoPlay) {
     const el = new Audio(src)
     a.current = el
     el.volume = 0.35
-    el.currentTime = start
+    let clipStart = Math.max(0, start)
+    el.currentTime = clipStart
+    el.onloadedmetadata = () => {
+      if (clipStart >= el.duration) {
+        clipStart = 0
+        el.currentTime = 0
+      }
+    }
     const stop = () => {
       el.pause()
-      el.currentTime = start
+      el.currentTime = clipStart
       setOn(false)
     }
     const whenHidden = () => { if (document.hidden) stop() }
     el.onplaying = () => setOn(true)
     el.onpause = () => setOn(false)
     el.ontimeupdate = () => {
-      if (el.currentTime - start >= CLIP) stop()
+      if (!el.paused && el.currentTime - clipStart >= CLIP) el.currentTime = clipStart
     }
-    el.onended = stop
+    el.onended = () => {
+      if (document.hidden || !el.ended) return
+      el.currentTime = clipStart
+      el.play().catch(() => setOn(false))
+    }
     document.addEventListener('visibilitychange', whenHidden)
     if (canAutoplay.current && !document.hidden) el.play().catch(() => {})
     return () => {
       document.removeEventListener('visibilitychange', whenHidden)
-      el.onplaying = el.onpause = el.ontimeupdate = el.onended = null
+      el.onloadedmetadata = el.onplaying = el.onpause = el.ontimeupdate = el.onended = null
       el.pause()
       el.removeAttribute('src')
       el.load()
@@ -111,11 +122,11 @@ export function SongEditor({ uid, showToast }) {
     if (!el.paused) return el.pause()
     el.src = fileUrl(s); el.currentTime = start
     el.ontimeupdate = () => { if (el.currentTime - start >= CLIP) el.pause() }
-    el.play().catch(() => {})
+    el.play().catch(() => showToast?.('مقدرناش نشغّل الملف، جرّب أغنية تانية'))
   }
   return (
     <div className="field psong-ed">
-      <div className="row-line"><span>🎵 أغنية البروفايل</span><span className="row-time">مقطع {ar(CLIP)} ثانية للزوار</span></div>
+      <div className="row-line"><span>🎵 أغنية البروفايل</span><span className="row-time">مقطع {ar(CLIP)} ثانية بيتكرر في البروفايل</span></div>
       {s === undefined ? <small className="pw-hint">بيحمّل...</small> : s ? (
         <>
           <div className="psong-row"><b>🎵 {s.title}</b><button type="button" className="pill-btn" onClick={preview}>▶ اسمع</button><button type="button" className="pill-btn" onClick={remove}>شيل</button></div>

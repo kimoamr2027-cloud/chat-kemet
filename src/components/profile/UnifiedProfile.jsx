@@ -34,7 +34,7 @@ import { GiftWall } from './GiftWall.jsx'
 import { ProfileExtras } from './ProfileExtras.jsx'
 import { AdminTools } from './AdminTools.jsx'
 import { CoverEditor, supportsProfileCover } from './CoverEditor.jsx'
-import { A, coverUrl, hasCover } from './assets.js'
+import { A, coverStyle, coverUrl, hasCover } from './assets.js'
 import './unified-profile.css'
 
 // 👑 التاج: للفرعون (VIP ٦ — «تاج جنب اسمك في كل حتة») والأدمن بس
@@ -83,7 +83,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const { user, profile, roles } = useAuth()
   const { wallet } = useMyCoins()
   const own = uid === user.uid
-  const song = useProfileSong(own ? null : uid, !embedded)
+  const song = useProfileSong(uid, !embedded)
   const mine = own && !publicView
   const fetched = useUser(own ? null : uid)
   const person = own ? profile : fetched
@@ -112,7 +112,8 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   return (
     <UnitCtx.Provider value={u}>
     <div ref={box} className={`up ${embedded ? 'up-embedded' : 'up-full'}${cover ? ' up-with-cover' : ''}`}
-      style={{ '--u': `${u}px`, '--ub': `${u * sb}px`, '--k': k, '--vh': `${vh}px`, '--cover-photo': cover ? `url("${cover}")` : undefined }}>
+      style={{ '--u': `${u}px`, '--ub': `${u * sb}px`, '--k': k, '--vh': `${vh}px`, ...coverStyle(cover, person?.coverY) }}>
+      {cover && <span className="profile-cover-wallpaper" aria-hidden="true" />}
       <div className="up-in">
         <ProfileHeader uid={uid} person={person} mine={mine} embedded={embedded} admin={admin} cover={cover}
           onSignup={guest ? () => setSheet('signup') : undefined}

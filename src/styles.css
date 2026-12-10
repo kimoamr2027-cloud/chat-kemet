@@ -4626,4 +4626,3 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 /* 🖼 خلفية البروفايل في «تعديل بياناتي» */
 .cover-edit { display: flex; flex-direction: column; gap: 8px; padding: 14px; }
 .cover-edit small { opacity: .75; }
-.cover-edit-prev { display: block; height: 110px; border-radius: 14px; background-size: cover; background-position: center; }

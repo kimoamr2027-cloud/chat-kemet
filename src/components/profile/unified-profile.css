@@ -31,10 +31,6 @@
 }
 .up-with-cover {
   --up-cover-text-shadow: 0 1px 3px var(--bg);
-  background-image: linear-gradient(180deg, #170d1e08 5%, #170d1e2e 32%, #170d1e66 100%), var(--cover-photo);
-  background-position: center top;
-  background-size: cover;
-  background-repeat: no-repeat;
 }
 @supports (color: color-mix(in srgb, white, transparent)) {
   .up-with-cover {

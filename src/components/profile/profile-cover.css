@@ -1,0 +1,24 @@
+.profile-cover-wallpaper {
+  position: absolute;
+  inset: calc(-.16 * var(--cover-y, 0%)) 0 0;
+  background-image: linear-gradient(180deg, #170d1e08 5%, #170d1e2e 32%, #170d1e66 100%), var(--cover-photo);
+  background-position: center var(--cover-y, 0%);
+  background-size: cover;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+.cover-edit .cover-position-preview {
+  position: relative;
+  align-self: center;
+  width: min(100%, 210px);
+  aspect-ratio: 9 / 16;
+  max-height: 34vh;
+  border-radius: 14px;
+  overflow: hidden;
+  touch-action: none;
+  cursor: ns-resize;
+  background: var(--bg);
+}
+.cover-position-control { display: grid; gap: 6px; }
+.cover-position-control span { display: flex; justify-content: space-between; font-size: 12px; }
+.cover-position-control input { width: 100%; margin: 0; accent-color: var(--accent); }

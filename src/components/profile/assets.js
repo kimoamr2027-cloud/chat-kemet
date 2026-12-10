@@ -19,3 +19,11 @@ export const hasCover = (person) => !!(IS_PB && person?.cover && person?.collect
 export function coverUrl(person, { full = false } = {}) {
   try { return pb.files.getURL(person, person.cover, full ? undefined : { thumb: '720x0' }) } catch { return '' }
 }
+
+export function coverStyle(url, position = 0) {
+  if (!url) return {}
+  return {
+    '--cover-photo': `url("${url}")`,
+    '--cover-y': `${Math.min(100, Math.max(0, Number(position) || 0))}%`,
+  }
+}
