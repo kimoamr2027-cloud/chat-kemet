@@ -3,7 +3,7 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { pb } from '../pb/client.js'
 import { Link, useNavigate } from 'react-router-dom'
 import BottomNav from '../components/BottomNav.jsx'
-import { Bell, User } from '../components/Icons.jsx'
+import { Bell, Search, User } from '../components/Icons.jsx'
 import { Avatar, Sheet, useToast } from '../components/ui.jsx'
 import { roomInitial } from '../data.js'
 import { useRooms, useLastMessage, fmtWhen, preview, createRoom, createMyRoom } from '../rooms.js'
@@ -23,11 +23,8 @@ import { ar } from '../utils.js'
 import { useLives } from '../live.js'
 
 const LivesPanel = lazy(() => import('./Lives.jsx').then((m) => ({ default: m.LivesPanel })))
-// القسم اللي العضو فاتحه: بيتفتكر وهو جوه التطبيق بس (لو راح غرفة ورجع)،
-// وكل مرة التطبيق يتفتح من الأول بيبدأ على «💬 الدردشة»
-const SEC_KEY = 'kemet-rooms-sec'
-try { localStorage.removeItem(SEC_KEY) } catch { /* النسخة القديمة كانت بتفتكره على طول */ }
-const readSec = () => { try { return sessionStorage.getItem(SEC_KEY) || 'chat' } catch { return 'chat' } }
+// Keep the selected section while navigating in the app. A fresh launch starts in parties.
+let currentSection = 'party'
 const busyParty = (p) => p.seated.length > 0 || p.here > 0
 
 // 🔍 دوّر على غرفة برقمها (ID) أو باسمها
@@ -116,7 +113,7 @@ export default function Rooms() {
   const onLast = () => {}
   const here = useRoomsLive()
   const parties = useParties()
-  const [sec, setSecRaw] = useState(readSec)
+  const [sec, setSecRaw] = useState(currentSection)
   const [partyOpen, setPartyOpen] = useState(false)
   const [activeOnly, setActiveOnly] = useState(false)
   const myParty = (parties || []).find((p) => p.owner === user.uid)
@@ -128,7 +125,7 @@ export default function Rooms() {
   const partyBusy = partyList.filter(busyParty)
   const shownParties = activeOnly ? partyBusy : [...partyBusy, ...partyList.filter((p) => !busyParty(p))]
   const lives = useLives()
-  const setSec = (x) => { setSecRaw(x); try { sessionStorage.setItem(SEC_KEY, x) } catch { /* مش مهم */ } }
+  const setSec = (section) => { currentSection = section; setSecRaw(section) }
   const nLive = (lives || []).length
   const [findOpen, setFindOpen] = useState(false)
 
@@ -137,9 +134,10 @@ export default function Rooms() {
 
   return (
     <main className="screen">
-      <header className="head head-col">
+      <header className="head head-col rooms-header">
         <div className="head-row">
           <h1 className="h-big">{sec === 'party' ? 'الحفلات' : sec === 'live' ? 'لايف' : 'غرف الدردشة'}</h1>
+          <button type="button" className="circle-btn" aria-label="البحث عن غرفة" aria-haspopup="dialog" onClick={() => setFindOpen(true)}><Search size={22} /></button>
           <Link to="/honor" aria-label="لوحة الشرف" className="circle-btn circle-trophy"><GoldIcon name="trophy" size={26} /></Link>
           <Link to="/notifications" aria-label={unreadNotifs ? 'الإشعارات، فيه جديد' : 'الإشعارات'} className="circle-btn">
             <Bell size={22} />{unreadNotifs > 0 && <span className="red-dot" aria-hidden="true" />}
@@ -147,13 +145,12 @@ export default function Rooms() {
           <Link to="/me" aria-label="صفحتي" className="circle-btn circle-gold"><User size={22} /></Link>
         </div>
         <div className="sec-bar" role="tablist">
-          {[['chat', '💬 الدردشة', 0], ['party', '🎙 الحفلات', partyBusy.length], ['live', '🔴 لايف', nLive]].map(([k, l, n]) => (
+          {[['party', '🎙 الحفلات', partyBusy.length], ['chat', '💬 الدردشة', 0], ['live', '🔴 لايف', nLive]].map(([k, l, n]) => (
             <button key={k} type="button" role="tab" aria-selected={sec === k} className={`sec-btn ${sec === k ? 'on' : ''}`} onClick={() => setSec(k)}>
               {l}{n > 0 && <i className={`sec-n ${k === 'live' ? 'sec-n-live' : ''}`}>{ar(n)}</i>}
             </button>
           ))}
         </div>
-        <button type="button" className="room-find-bar" onClick={() => setFindOpen(true)}>🔍 <span>دوّر على غرفة بالـ ID أو بالاسم</span></button>
         {sec === 'chat' && iAdmin && (
           <div className="room-add-row">
             <button type="button" className="room-add" onClick={() => setNewOpen(true)}>＋ غرفة جديدة</button>
@@ -194,7 +191,6 @@ export default function Rooms() {
         <SkinHero />
         <IosInstallCard />
         <PushPrompt showToast={showToast} />
-        {findOpen && <RoomFind onClose={() => setFindOpen(false)} />}
         <KemetStrip showToast={showToast} />
         {error && <p className="empty">مقدرناش نجيب الغرف. اتأكد من النت وجرب تاني.</p>}
         {!error && rooms === null && <p className="empty">بيحمّل الغرف...</p>}
@@ -205,6 +201,7 @@ export default function Rooms() {
       </div>}
 
       <BottomNav />
+      {findOpen && <RoomFind onClose={() => setFindOpen(false)} />}
 
       {newOpen && (
         <Sheet onClose={() => setNewOpen(false)}>
