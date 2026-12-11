@@ -7,6 +7,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { Link, useNavigate } from 'react-router-dom'
 import { Avatar, Sheet } from '../ui.jsx'
 import { Camera } from '../Icons.jsx'
+import { APK_URL } from '../../browser.js'
 import { colorIndex } from '../../rooms.js'
 // أرقام لاتيني زي التصميم المرجعي (ID والإحصائيات والمستوى)
 const ar = (n) => String(n)
@@ -149,6 +150,12 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
           <button type="button" className="up-btn up-btn-gifts" onClick={() => setSheet('gifts')}><span>الهدايا</span></button>
           <button type="button" className="up-btn up-btn-sups" onClick={() => setSheet('sups')}><span>الداعمين</span></button>
         </div>
+
+        {!embedded && (
+          <div className="up-pair up-pair-btn">
+            <a className="up-act" href={APK_URL}><span>تحميل تطبيق أندرويد <span aria-hidden="true">📲</span></span></a>
+          </div>
+        )}
 
         <ProfileExtras uid={uid} mine={mine} onPhoto={(src) => setSheet({ photo: src })} />
         <i className="up-gap up-gap-end" aria-hidden="true" />
