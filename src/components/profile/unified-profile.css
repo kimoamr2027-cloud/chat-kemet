@@ -338,6 +338,10 @@
 /* ===== المحفظة والمتجر / الهدايا والداعمين ===== */
 .up-pair { position: relative; z-index: 2; margin: 8px auto 0; width: 95%; min-height: max(calc(156 * var(--u)), 61px); display: flex; gap: 8px; }
 .up-pair-btn { min-height: max(calc(108 * var(--u)), 48px); }
+.up-profile-download-row .up-btn { gap: 4px; padding-inline: 4px; }
+.up-btn-apk { text-decoration: none; text-align: center; }
+.up-profile-download-row .up-btn-apk span { font-size: max(calc(32 * var(--u)), 12px); }
+.up-profile-download-row .up-btn-apk::before { content: none; }
 .up-tile, .up-btn {
   flex: 1 1 0;
   min-width: 0;
