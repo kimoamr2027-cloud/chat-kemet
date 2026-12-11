@@ -1,4 +1,5 @@
 name: بناء تطبيق أندرويد (APK + AAB لجوجل بلاي)
+run-name: Android ${{ github.ref_name }} • ${{ github.run_number }}
 
 on:
   push:
