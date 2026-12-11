@@ -250,17 +250,14 @@ function WalletValue({ admin }) {
   return <em>{admin ? '∞' : wallet ? big(wallet.coins) : '…'}</em>
 }
 
-// ===== الرأس: الخلفية، الترس، الصورة بالإطار والتاج، قلب الشريك، الاسم، الـ ID =====
+// ===== الرأس: الخلفية، الترس، الصورة والتاج، الاسم، الـ ID =====
 function EditPencil() {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L20 7l-4-4L4 15z" /></svg>
 }
 
 function ProfileHeader({ uid, person, mine, embedded, admin, cover, onSignup, onEditCover, showToast }) {
-  const navigate = useNavigate()
   const name = person?.name || '...'
   const vip = useVip(uid)
-  const couple = useCouple(uid)
-  const partner = useUser(couple?.partner || null)
   const presence = useUserPresence(uid)
   const crown = crownOf(vip, admin)
   const agency = useProfileAgency(embedded ? null : uid)
@@ -293,14 +290,6 @@ function ProfileHeader({ uid, person, mine, embedded, admin, cover, onSignup, on
         {presence.online && <span className="up-online" aria-label="متصل" />}
       </span>
       {crown && !cover && <img className="up-crown" src={A.crown} alt="" aria-hidden="true" />}
-
-      {couple && !cover && (
-        <button type="button" className="up-partner" onClick={() => navigate(`/u/${couple.partner}`)} aria-label={`بروفايل ${partner?.name || couple.partnerName || ''}`}>
-          <span className="up-partner-photo">{partner?.avatar ? <img src={partner.avatar} alt="" /> : <i>{(partner?.name || couple.partnerName || '؟').charAt(0)}</i>}</span>
-          <img className="up-partner-frame" src={A.frameHeart} alt="" />
-        </button>
-      )}
-      {couple && !cover && <img className="up-heart" src={A.heartSmall} alt="" aria-hidden="true" />}
 
       <h1 className="up-name">{crown && <img src={A.crownSmall} alt="" />}<span>{name}</span></h1>
       {person?.num ? (
