@@ -233,7 +233,7 @@ export default function DM() {
       {chat === undefined || (chat && raw === null) ? (
         <div className="kemet-bg messages"><p className="chat-empty">بيحمّل...</p></div>
       ) : (
-        <MessageList chat={chatApi} empty={person?.bio ? `«${person.bio}»\nابدأ الكلام مع ${name} 👋` : `ابدأ الكلام مع ${name} 👋`} />
+        <MessageList key={other} chat={chatApi} empty={person?.bio ? `«${person.bio}»\nابدأ الكلام مع ${name} 👋` : `ابدأ الكلام مع ${name} 👋`} />
       )}
 
       {myBan ? (

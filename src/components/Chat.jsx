@@ -1,4 +1,5 @@
-import { Fragment, memo, useEffect, useRef, useState } from 'react'
+import './chat-message-area.css'
+import { Fragment, memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { GoldIcon } from './SkinArt.jsx'
 import { Shield, Play, Wave, Smile, Image, Send, Mic, Trash, Close } from './Icons.jsx'
 import { useMediaData } from '../media.js'
@@ -158,10 +159,40 @@ export const MessageList = memo(MessageListInner, (a, b) => a.chat.msgs === b.ch
   && a.chat.typing === b.chat.typing && a.chat.more === b.chat.more && a.typingLabel === b.typingLabel
   && a.empty === b.empty && a.people === b.people)
 function MessageListInner({ chat, people = [], typingLabel, empty }) {
-  const endRef = useRef(null)
-  const last = chat.msgs[chat.msgs.length - 1]
-  // ننزل لآخر الشات بس لما رسالة جديدة توصل (مش لما نجيب رسايل أقدم)
-  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }) }, [last?.id, chat.typing])
+  const messageList = useRef(null)
+  const following = useRef(true)
+  const previousLast = useRef(null)
+  const [hasNewMessages, setHasNewMessages] = useState(false)
+  const lastId = chat.msgs[chat.msgs.length - 1]?.id ?? null
+
+  function goToLatest() {
+    const list = messageList.current
+    following.current = true
+    chat.setReadingHistory?.(false)
+    setHasNewMessages(false)
+    if (list) list.scrollTop = list.scrollHeight
+  }
+
+  function trackScroll(event) {
+    const { scrollHeight, scrollTop, clientHeight } = event.currentTarget
+    const atBottom = scrollHeight - scrollTop - clientHeight <= 3
+    if (following.current !== atBottom) {
+      following.current = atBottom
+      chat.setReadingHistory?.(!atBottom)
+    }
+    if (atBottom && hasNewMessages) setHasNewMessages(false)
+  }
+
+  useLayoutEffect(() => {
+    const prior = previousLast.current
+    previousLast.current = lastId
+    if (following.current) {
+      const list = messageList.current
+      if (list) list.scrollTop = list.scrollHeight
+    } else if (prior !== null && lastId !== null && prior !== lastId && chat.msgs.some((m) => m.id === prior)) {
+      setHasNewMessages(true)
+    }
+  }, [lastId, chat.typing, chat.msgs])
   const person = (n) => people.find((p) => p.name === n) || { c: 0 }
   const hasDays = chat.msgs.some((m) => m.dayLabel)
   const [viewer, setViewer] = useState(null)
@@ -188,112 +219,116 @@ function MessageListInner({ chat, people = [], typingLabel, empty }) {
   }
 
   return (
-    <div className="kemet-bg messages">
-      {chat.more && <button type="button" className="older-btn" onClick={chat.loadMore}>⬆ رسايل أقدم</button>}
-      {!hasDays && <div className="day-chip">النهارده</div>}
-      {chat.msgs.length === 0 && empty && <p className="chat-empty">{empty}</p>}
-      {chat.msgs.map((m, i) => {
-        const selected = chat.sel === m.id
-        let reactLabel = m.reactLabel
-        if (reactLabel === undefined) {
-          const reacts = [m.other, m.mine].filter(Boolean)
-          reactLabel = reacts.length === 2 && reacts[0] === reacts[1] ? reacts[0] + ' ٢' : reacts.join(' ')
-        }
-        const p = person(m.who)
-        const color = COLORS[m.c ?? p.c]
-        const isMod = m.mod ?? p.mod
-        const showDay = m.dayLabel && m.dayLabel !== chat.msgs[i - 1]?.dayLabel
-        // فقاعة مميزة (اشتراها صاحب الرسالة): للكلام والفويس بس
-        const sty = (m.kind === 'text' || m.kind === 'voice') ? bubbleOf(perks, m.me ? meId : (m.dmUid || p.dm)) : null
-        const bubbleCls = sty ? `bubble bub bub-${sty} ${m.me ? 'bubble-me' : 'bubble-other'}` : m.kind === 'ludo' || m.kind === 'snakes' || m.kind === 'domino' || m.kind === 'carrom' || m.kind === 'cards' || m.kind === 'pool' ? 'bubble bubble-ludo' : m.kind === 'sticker' ? 'bubble bubble-sticker' : m.kind === 'image' ? `bubble bubble-image ${m.me ? 'bubble-me' : 'bubble-other'}` : m.me ? 'bubble bubble-me' : 'bubble bubble-other'
-        return (
-          <Fragment key={m.id}>
-            {showDay && <div className="day-chip">{m.dayLabel}</div>}
-            {m.kind === 'join' ? <div className="join-chip"><span aria-hidden="true">👋</span> <Link to={`/u/${m.uid}`}>{m.text}</Link></div> : (
-            <div className={`msg-row ${m.me ? 'row-me' : 'row-other'}`}>
-              {!m.me && !chat.dm && (
-                <span className="msg-who">
-                  {(m.dmUid || p.dm) && <WhoFace uid={m.dmUid || p.dm} name={m.who} c={m.c ?? p.c} />}
-                  {m.king && <span className="king-crown" title="ملك الغرفة الساعة دي">👑</span>}
-                  {/* تدوس على الاسم: بيتكتب في خانة الكتابة */}
-                  <button type="button" className="who-mention" title={`اكتب ${m.who}`} onClick={() => mentionName(m.who)}>
-                    <UserName name={m.who} role={m.role || (isMod ? 'mod' : null)} color={color} uid={m.dmUid || p.dm} />
-                  </button>
-                </span>
-              )}
-              {selected && (
-                <div className="react-bar">
-                  {REACTIONS.map(([e, label]) => (
-                    <button key={e} type="button" aria-label={label} className={m.mine === e ? 'on' : ''} onClick={() => chat.react(m.id, e)}>{e}</button>
-                  ))}
-                  <button type="button" className="react-reply" onClick={() => chat.reply(m)}>رد</button>
-                  {chat.canEdit?.(m) && <button type="button" className="react-reply" onClick={() => chat.startEdit(m)}>تعديل</button>}
-                  {chat.canPin?.(m) && <button type="button" className="react-reply" onClick={() => chat.pin(m)}>📌 تثبيت</button>}
-                  {chat.canBoost?.(m) && <button type="button" className="react-reply" onClick={() => chat.boost(m)}>📣 ارفعها (١٠٠)</button>}
-                  {chat.openGift && !m.me && (m.dmUid || p.dm) && !isBot(m.dmUid || p.dm) && <button type="button" className="react-reply" onClick={() => chat.openGift(m.dmUid || p.dm)}>🎁 هدية</button>}
-                  {chat.canDelete?.(m) && (
-                    <button type="button" className="react-delete" onClick={() => {
-                      if (confirmDel !== m.id) { setConfirmDel(m.id); return }
-                      setConfirmDel(null); chat.remove(m)
-                    }}>{confirmDel === m.id ? 'متأكد؟' : 'مسح'}</button>
-                  )}
-                </div>
-              )}
-              <button type="button" aria-label="اختيارات الرسالة" className={`${bubbleCls} ${selected ? 'bubble-sel' : ''}`}
-                onPointerDown={() => startPress(m.id)} onPointerUp={endPress} onPointerLeave={endPress} onPointerCancel={endPress}
-                onContextMenu={(e) => e.preventDefault()}
-                onClick={() => { if (wasLongPress()) return; chat.pick(m.id) }}>
-                {m.replyTo && (
-                  <span className="quote"><b>{m.replyTo.who}</b>{m.replyTo.text}</span>
-                )}
-                {(m.kind === 'text' || m.kind === 'signup') && <span className="msg-text">{m.text}</span>}
-                {m.kind === 'signup' && <><SignupButtons /><WelcomeButtons /></>}
-                {(m.kind === 'ludo' || m.kind === 'snakes' || m.kind === 'domino' || m.kind === 'carrom' || m.kind === 'cards' || m.kind === 'pool') && <LudoInvite table={m.table} kind={m.kind} />}
-                {m.kind === 'voice' && <VoicePlayer m={m} />}
-                {m.kind === 'image' && <ChatImage m={m} onOpen={(v) => { setViewerDel(false); setViewer(v) }} wasLongPress={wasLongPress} />}
-                {!KNOWN.includes(m.kind) && <span className="msg-unknown">حدّث التطبيق علشان تشوف الرسالة دي</span>}
-                {m.kind === 'sticker' && (
-                  <span className="sticker-msg">
-                    <Sticker i={m.sticker} size={130} />
-                    {m.sticker < 6 && <span className="sticker-cap">{STICKERS[m.sticker]}</span>}
+    <div className="chat-message-area">
+      <div className="kemet-bg messages" ref={messageList} onScroll={trackScroll}>
+        {chat.more && <button type="button" className="older-btn" onClick={chat.loadMore}>⬆ رسايل أقدم</button>}
+        {!hasDays && <div className="day-chip">النهارده</div>}
+        {chat.msgs.length === 0 && empty && <p className="chat-empty">{empty}</p>}
+        {chat.msgs.map((m, i) => {
+          const selected = chat.sel === m.id
+          let reactLabel = m.reactLabel
+          if (reactLabel === undefined) {
+            const reacts = [m.other, m.mine].filter(Boolean)
+            reactLabel = reacts.length === 2 && reacts[0] === reacts[1] ? reacts[0] + ' ٢' : reacts.join(' ')
+          }
+          const p = person(m.who)
+          const color = COLORS[m.c ?? p.c]
+          const isMod = m.mod ?? p.mod
+          const showDay = m.dayLabel && m.dayLabel !== chat.msgs[i - 1]?.dayLabel
+          // فقاعة مميزة (اشتراها صاحب الرسالة): للكلام والفويس بس
+          const sty = (m.kind === 'text' || m.kind === 'voice') ? bubbleOf(perks, m.me ? meId : (m.dmUid || p.dm)) : null
+          const bubbleCls = sty ? `bubble bub bub-${sty} ${m.me ? 'bubble-me' : 'bubble-other'}` : m.kind === 'ludo' || m.kind === 'snakes' || m.kind === 'domino' || m.kind === 'carrom' || m.kind === 'cards' || m.kind === 'pool' ? 'bubble bubble-ludo' : m.kind === 'sticker' ? 'bubble bubble-sticker' : m.kind === 'image' ? `bubble bubble-image ${m.me ? 'bubble-me' : 'bubble-other'}` : m.me ? 'bubble bubble-me' : 'bubble bubble-other'
+          return (
+            <Fragment key={m.id}>
+              {showDay && <div className="day-chip">{m.dayLabel}</div>}
+              {m.kind === 'join' ? <div className="join-chip"><span aria-hidden="true">👋</span> <Link to={`/u/${m.uid}`}>{m.text}</Link></div> : (
+              <div className={`msg-row ${m.me ? 'row-me' : 'row-other'}`}>
+                {!m.me && !chat.dm && (
+                  <span className="msg-who">
+                    {(m.dmUid || p.dm) && <WhoFace uid={m.dmUid || p.dm} name={m.who} c={m.c ?? p.c} />}
+                    {m.king && <span className="king-crown" title="ملك الغرفة الساعة دي">👑</span>}
+                    {/* تدوس على الاسم: بيتكتب في خانة الكتابة */}
+                    <button type="button" className="who-mention" title={`اكتب ${m.who}`} onClick={() => mentionName(m.who)}>
+                      <UserName name={m.who} role={m.role || (isMod ? 'mod' : null)} color={color} uid={m.dmUid || p.dm} />
+                    </button>
                   </span>
                 )}
-              </button>
-              {reactLabel && <span className="react-chip">{reactLabel}</span>}
-              <span className="msg-meta">
-                <span>{m.pending ? 'بيتبعت...' : m.time}</span>
-                {m.edited && <span className="edited">· اتعدّلت</span>}
-                {chat.dm && m.me && (
-                  <svg role="img" aria-label={m.status === 'read' ? 'اتقرت' : 'وصلت'} width="18" height="14" viewBox="0 0 22 16" fill="none"
-                    stroke={m.status === 'read' ? '#B07A1A' : '#8A8178'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M1.5 8.5l4 4 8-9" /><path d="M9.5 12.5l8-9" />
-                  </svg>
+                {selected && (
+                  <div className="react-bar">
+                    {REACTIONS.map(([e, label]) => (
+                      <button key={e} type="button" aria-label={label} className={m.mine === e ? 'on' : ''} onClick={() => chat.react(m.id, e)}>{e}</button>
+                    ))}
+                    <button type="button" className="react-reply" onClick={() => chat.reply(m)}>رد</button>
+                    {chat.canEdit?.(m) && <button type="button" className="react-reply" onClick={() => chat.startEdit(m)}>تعديل</button>}
+                    {chat.canPin?.(m) && <button type="button" className="react-reply" onClick={() => chat.pin(m)}>📌 تثبيت</button>}
+                    {chat.canBoost?.(m) && <button type="button" className="react-reply" onClick={() => chat.boost(m)}>📣 ارفعها (١٠٠)</button>}
+                    {chat.openGift && !m.me && (m.dmUid || p.dm) && !isBot(m.dmUid || p.dm) && <button type="button" className="react-reply" onClick={() => chat.openGift(m.dmUid || p.dm)}>🎁 هدية</button>}
+                    {chat.canDelete?.(m) && (
+                      <button type="button" className="react-delete" onClick={() => {
+                        if (confirmDel !== m.id) { setConfirmDel(m.id); return }
+                        setConfirmDel(null); chat.remove(m)
+                      }}>{confirmDel === m.id ? 'متأكد؟' : 'مسح'}</button>
+                    )}
+                  </div>
                 )}
-              </span>
-            </div>
+                <button type="button" aria-label="اختيارات الرسالة" className={`${bubbleCls} ${selected ? 'bubble-sel' : ''}`}
+                  onPointerDown={() => startPress(m.id)} onPointerUp={endPress} onPointerLeave={endPress} onPointerCancel={endPress}
+                  onContextMenu={(e) => e.preventDefault()}
+                  onClick={() => { if (wasLongPress()) return; chat.pick(m.id) }}>
+                  {m.replyTo && (
+                    <span className="quote"><b>{m.replyTo.who}</b>{m.replyTo.text}</span>
+                  )}
+                  {(m.kind === 'text' || m.kind === 'signup') && <span className="msg-text">{m.text}</span>}
+                  {m.kind === 'signup' && <><SignupButtons /><WelcomeButtons /></>}
+                  {(m.kind === 'ludo' || m.kind === 'snakes' || m.kind === 'domino' || m.kind === 'carrom' || m.kind === 'cards' || m.kind === 'pool') && <LudoInvite table={m.table} kind={m.kind} />}
+                  {m.kind === 'voice' && <VoicePlayer m={m} />}
+                  {m.kind === 'image' && <ChatImage m={m} onOpen={(v) => { setViewerDel(false); setViewer(v) }} wasLongPress={wasLongPress} />}
+                  {!KNOWN.includes(m.kind) && <span className="msg-unknown">حدّث التطبيق علشان تشوف الرسالة دي</span>}
+                  {m.kind === 'sticker' && (
+                    <span className="sticker-msg">
+                      <Sticker i={m.sticker} size={130} />
+                      {m.sticker < 6 && <span className="sticker-cap">{STICKERS[m.sticker]}</span>}
+                    </span>
+                  )}
+                </button>
+                {reactLabel && <span className="react-chip">{reactLabel}</span>}
+                <span className="msg-meta">
+                  <span>{m.pending ? 'بيتبعت...' : m.time}</span>
+                  {m.edited && <span className="edited">· اتعدّلت</span>}
+                  {chat.dm && m.me && (
+                    <svg role="img" aria-label={m.status === 'read' ? 'اتقرت' : 'وصلت'} width="18" height="14" viewBox="0 0 22 16" fill="none"
+                      stroke={m.status === 'read' ? '#B07A1A' : '#8A8178'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M1.5 8.5l4 4 8-9" /><path d="M9.5 12.5l8-9" />
+                    </svg>
+                  )}
+                </span>
+              </div>
+              )}
+            </Fragment>
+          )
+        })}
+        {chat.typing && (
+          <div className="msg-row row-other">
+            {typingLabel && <span className="msg-meta">{typingLabel}</span>}
+            <div className="typing" aria-label="بيكتب"><span /><span /><span /></div>
+          </div>
+        )}
+        {viewer && (
+          <div className="viewer" role="dialog" aria-label="الصورة" onClick={() => setViewer(null)}>
+            <img src={viewer.src} alt="صورة" />
+            <button type="button" className="viewer-close" aria-label="إغلاق"><Close size={22} /></button>
+            {chat.canDelete?.(viewer.m) && (
+              <button type="button" className="viewer-delete" onClick={(e) => {
+                e.stopPropagation()
+                if (!viewerDel) { setViewerDel(true); return }
+                setViewer(null); chat.remove(viewer.m)
+              }}>{viewerDel ? 'متأكد؟ دوس تاني للمسح' : '🗑 مسح الصورة'}</button>
             )}
-          </Fragment>
-        )
-      })}
-      {chat.typing && (
-        <div className="msg-row row-other">
-          {typingLabel && <span className="msg-meta">{typingLabel}</span>}
-          <div className="typing" aria-label="بيكتب"><span /><span /><span /></div>
-        </div>
-      )}
-      <div ref={endRef} />
-      {viewer && (
-        <div className="viewer" role="dialog" aria-label="الصورة" onClick={() => setViewer(null)}>
-          <img src={viewer.src} alt="صورة" />
-          <button type="button" className="viewer-close" aria-label="إغلاق"><Close size={22} /></button>
-          {chat.canDelete?.(viewer.m) && (
-            <button type="button" className="viewer-delete" onClick={(e) => {
-              e.stopPropagation()
-              if (!viewerDel) { setViewerDel(true); return }
-              setViewer(null); chat.remove(viewer.m)
-            }}>{viewerDel ? 'متأكد؟ دوس تاني للمسح' : '🗑 مسح الصورة'}</button>
-          )}
-        </div>
+          </div>
+        )}
+      </div>
+      {hasNewMessages && (
+        <button type="button" className="older-btn new-messages-btn" onClick={goToLatest}>↓ رسائل جديدة</button>
       )}
     </div>
   )

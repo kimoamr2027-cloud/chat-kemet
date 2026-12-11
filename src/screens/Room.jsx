@@ -77,7 +77,7 @@ function RoomContent({ id }) {
   const restrictions = useRestrictions(id)
   const mine = restrictions[user.uid]
   const kicked = mine?.type === 'ban'
-  const { msgs: raw, error, more, loadMore } = useMessages(id, !kicked)
+  const { msgs: raw, error, more, loadMore, setReadingHistory } = useMessages(id, !kicked)
   const iAdmin = isAdminUid(roles, user.uid)
   const iMod = canModerate(roles, id, user.uid)
   const [sureClear, setSureClear] = useState(false)
@@ -244,7 +244,7 @@ function RoomContent({ id }) {
     setBusy('')
   }
   const chat = {
-    msgs: shown, more, loadMore, sel, draft, setDraft, replyTo, stickersOpen, typing: false, dm: false, ...voice, sendImage,
+    msgs: shown, more, loadMore, setReadingHistory, sel, draft, setDraft, replyTo, stickersOpen, typing: false, dm: false, ...voice, sendImage,
     pick: (mid) => { setSel((s) => (s === mid ? null : mid)); setStickersOpen(false) },
     clearSel: () => setSel(null),
     react: (mid, e) => {

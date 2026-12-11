@@ -1,0 +1,3 @@
+.chat-message-area { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
+.chat-message-area > .messages { min-height: 0; }
+.chat-message-area > .new-messages-btn { position: absolute; z-index: 3; bottom: 8px; left: 50%; transform: translateX(-50%); white-space: nowrap; }

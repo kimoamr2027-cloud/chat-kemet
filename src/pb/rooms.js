@@ -1,5 +1,5 @@
 // الغرف والرسايل من سيرفر PocketBase (نفس شكل src/rooms.js بالظبط علشان الشاشات ماتتغيرش)
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { pb, q, live, toDate, cacheGet, cacheSet } from './client.js'
 export { DEFAULT_ROOMS, preview, fmtTime, fmtWhen, fmtDay, colorIndex, EDIT_WINDOW_MS, canEditMsg, PAGE } from '../roomsShared.js'
 import { PAGE } from '../roomsShared.js'
@@ -70,6 +70,7 @@ export function useMessages(roomId, enabled = true) {
   const fromCache = () => (cacheGet('msgs-' + roomId) || null)?.map(revive) ?? null
   const [msgs, setMsgs] = useState(fromCache)
   const [error, setError] = useState(null)
+  const readingHistory = useRef(false)
   const [lim, setLim] = useState(PAGE)
   const [more, setMore] = useState(false)
   useEffect(() => { setLim(PAGE); setMsgs(fromCache()) }, [roomId]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -96,7 +97,7 @@ export function useMessages(roomId, enabled = true) {
     const off = live('messages', '*', (ev) => {
       if (!list) return early.push(ev)
       apply(ev)
-      if (list.length > lim) {
+      if (!readingHistory.current && list.length > lim) {
         list = list.slice(-lim)
         setMore(true)
       }
@@ -124,7 +125,10 @@ export function useMessages(roomId, enabled = true) {
       })
     return () => { alive = false; off(); if (cacheTimer !== null) flushCache() }
   }, [roomId, enabled, lim])
-  return { msgs, error, more, loadMore: () => setLim((l) => Math.min(l + PAGE, 400)) }
+  return {
+    msgs, error, more, loadMore: () => setLim((l) => Math.min(l + PAGE, 400)),
+    setReadingHistory: (reading) => { readingHistory.current = reading },
+  }
 }
 
 export function sendRoomMessage(roomId, profile, uid, { kind, text, sticker, media, w, h, dur, replyTo, table, thumb }) {
