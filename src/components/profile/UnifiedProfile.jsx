@@ -111,6 +111,16 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const hasWallpaper = !!(cover || coverVideo)
 
   const openWallet = (tab) => (guest ? setSheet('signup') : setWalletTab(tab))
+  const bio = person?.bio && (
+    <div className="up-bio"><img src={A.heartSmall} alt="" /><p>{person.bio}</p><img src={A.heartSmall} alt="" /></div>
+  )
+  const profileInfo = <ProfileInfoRow uid={uid} onLevelInfo={() => setSheet('level')} />
+  const activity = (
+    <>
+      <StatsPanel uid={uid} mine={mine} own={own} onList={setSheet} />
+      {!own && <OtherActions uid={uid} name={name} showToast={showToast} onMore={() => setSheet('more')} />}
+    </>
+  )
 
   return (
     <UnitCtx.Provider value={u}>
@@ -122,16 +132,15 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
           onSignup={guest ? () => setSheet('signup') : undefined}
           onEditCover={supportsProfileCover && mine && !embedded ? () => setSheet(guest ? 'signup' : 'cover') : undefined}
           showToast={showToast} />
-        <ProfileInfoRow uid={uid} onLevelInfo={() => setSheet('level')} />
-        {person?.bio && <div className="up-bio"><img src={A.heartSmall} alt="" /><p>{person.bio}</p><img src={A.heartSmall} alt="" /></div>}
+        {embedded ? profileInfo : activity}
+        {bio}
         <i className="up-gap" aria-hidden="true" />
         <CoupleCard uid={uid} person={person} mine={mine} />
         <i className="up-gap" aria-hidden="true" />
-        <StatsPanel uid={uid} mine={mine} own={own} onList={setSheet} />
+        {embedded ? activity : profileInfo}
         <i className="up-gap" aria-hidden="true" />
 
         {mine && guest && <button type="button" className="up-wide" onClick={() => setSheet('signup')}><span>🔓 سجّل حسابك ببلاش</span></button>}
-        {!own && <OtherActions uid={uid} name={name} showToast={showToast} onMore={() => setSheet('more')} />}
         {roomTag && <p className="up-roomtag">{roomTag}</p>}
         {roomActions && <div className="up-room-acts">{roomActions}</div>}
 
