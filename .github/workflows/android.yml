@@ -114,7 +114,7 @@ jobs:
             chat-kemet.apk
             chat-kemet-play.aab
           body: |
-            حمّل **chat-kemet.apk** من تحت وسطّبه على الموبايل.
+            حمّل **chat-kemet.apk** لتثبيت الإصدار الرسمي من شات كيمت على أندرويد. التطبيق يفتح النسخة الحالية من موقع شات كيمت.
             **chat-kemet-play.aab** ده لجوجل بلاي بس (بيترفع على Play Console، مش بيتسطّب على الموبايل).
             التوقيع: ${{ env.SIGNING }}
             SHA-256: `${{ env.FINGERPRINT }}`
