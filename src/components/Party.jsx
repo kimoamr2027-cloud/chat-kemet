@@ -73,7 +73,7 @@ export function PartyCard({ p }) {
         <span className={`party-tile-count${count ? ' is-active' : ''}`} aria-label={`${ar(count)} موجودين`}><Members size={14} />{ar(count)}</span>
       </span>
       <span className="party-tile-info">
-        <b className="party-tile-name">{p.rank ? ['🥇', '🥈', '🥉'][p.rank - 1] + ' ' : ''}{p.fav ? '❤️ ' : ''}{p.locked ? '🔒 ' : ''}{p.name}</b>
+        <b className="party-tile-name">{p.fav ? '❤️ ' : ''}{p.locked ? '🔒 ' : ''}{p.name}</b>
         <small className="party-tile-host">{p.ownerName}{p.num ? <span dir="ltr">ID {p.num}</span> : null}</small>
         {microphones.length > 0 && <small className="party-tile-mics">🎤 {microphones.slice(0, 3).join('، ')}{microphones.length > 3 ? ` +${ar(microphones.length - 3)}` : ''}</small>}
       </span>

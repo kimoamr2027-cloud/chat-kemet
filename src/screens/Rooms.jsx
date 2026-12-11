@@ -1,7 +1,6 @@
 import './room-parties.css'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { pb } from '../pb/client.js'
-import { fmtCoins } from '../components/Coins.jsx'
 import { Link, useNavigate } from 'react-router-dom'
 import BottomNav from '../components/BottomNav.jsx'
 import { Bell, User } from '../components/Icons.jsx'
@@ -123,11 +122,9 @@ export default function Rooms() {
   const myParty = (parties || []).find((p) => p.owner === user.uid)
   // ❤️ الحفلات اللي بتابعها فوق
   const favs = useFollowedParties()
-  // 🏆 أنشط الرومات الأسبوع ده: فوق بتاج
-  const [weekTop, setWeekTop] = useState([])
-  useEffect(() => { if (sec === 'party') pb.send('/api/kemet/rooms/weektop', { method: 'GET', requestKey: null }).then((r) => setWeekTop(Array.isArray(r) ? r : [])).catch(() => {}) }, [sec])
-  const rankOf = (id) => weekTop.find((x) => x.id === id)?.rank || 0
-  const partyList = [...(parties || [])].map((p) => ({ ...p, fav: favs.includes(p.id), rank: rankOf(p.id) })).sort((a, b) => (b.fav - a.fav) || ((a.rank || 9) - (b.rank || 9)) || (Math.max(b.here, b.seated.length) - Math.max(a.here, a.seated.length)))
+  const partyList = (parties || [])
+    .map((p) => ({ ...p, fav: favs.includes(p.id) }))
+    .sort((a, b) => (b.fav - a.fav) || (Math.max(b.here, b.seated.length) - Math.max(a.here, a.seated.length)))
   const partyBusy = partyList.filter(busyParty)
   const shownParties = activeOnly ? partyBusy : [...partyBusy, ...partyList.filter((p) => !busyParty(p))]
   const lives = useLives()
@@ -167,18 +164,6 @@ export default function Rooms() {
       {myBan && <p className="ban-banner">حسابك اتحظر من الأدمن — تقدر تقرا بس</p>}
       {sec === 'party' && (
         <div className="kemet-bg list">
-          {weekTop.length > 0 && (
-            <section className="week-rooms">
-              <h3>🏆 أنشط الرومات الأسبوع ده</h3>
-              <div>
-                {weekTop.map((r) => (
-                  <Link key={r.id} to={`/voice/${r.id}`} className={`week-room week-room-${r.rank}`}>
-                    {r.cover ? <img className="week-room-bg" src={pb.files.getURL({ collectionName: 'voice', id: r.id }, r.cover, { thumb: '320x400' })} alt="" loading="lazy" /> : <em className="week-room-bg">👑</em>}<i>{['🥇', '🥈', '🥉'][r.rank - 1]}</i><b>{r.name}</b><small>🎁 {fmtCoins(r.n)}</small>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
           <VoiceCard />
           <section className="party-sec">
             <div className="party-head"><h3>🎉 حفلات الأعضاء</h3>
