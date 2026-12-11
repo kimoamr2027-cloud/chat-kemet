@@ -56,7 +56,6 @@
 .up-profile-top > :not(.up-head):not(.up-gap),
 .up-profile-bottom > :not(.up-gap) { --u: var(--ub, var(--u)); }
 .up-full .up-profile-top, .up-full .up-profile-bottom { display: flex; flex-direction: column; }
-.up-full .up-profile-bottom { flex: 1 0 auto; }
 .up-full.up-split { height: 100%; }
 .up-full.up-split > .up-in { flex: 1 1 auto; min-height: 0; padding-bottom: 0; }
 .up-split .up-profile-top { flex: none; }
@@ -453,7 +452,7 @@
 .up-screen .nav-item { color: var(--text); }
 .up-screen .nav-on { color: var(--accent-text); }
 .up-screen .nav-item :is(img, svg) { filter: drop-shadow(0 2px 2px #15101b55); }
-.up-screen > .scroll { padding: 0; }
+.up-screen > .scroll { padding: 0; overflow: hidden; overscroll-behavior: none; }
 @supports selector(:has(.up-with-cover)) {
   .up-screen:has(.up-with-cover) { --up-nav-size: calc(68px + var(--safe-bottom)); }
   .up-screen .up-with-cover > .up-nav-space {

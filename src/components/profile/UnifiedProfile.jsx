@@ -95,7 +95,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const guest = useIsGuest()
   const box = useRef(null)
   const profileTop = useRef(null)
-  const [split, setSplit] = useState(false)
+  const [topScale, setTopScale] = useState(1)
   const u = useUnit(box)
   const vh = useViewH()
   const k = embedded ? 1 : headScale(u, vh) * .77
@@ -114,13 +114,17 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   useLayoutEffect(() => {
     const top = profileTop.current
     const scroll = box.current?.parentElement
-    const nav = scroll?.nextElementSibling
+    const nav = scroll?.parentElement?.querySelector(':scope > .bottom-nav')
     if (embedded || !top || !scroll) return
     const check = () => {
       const overlap = nav?.matches('.bottom-nav')
         ? Math.max(0, scroll.getBoundingClientRect().bottom - nav.getBoundingClientRect().top)
         : 0
-      setSplit(scroll.clientHeight - overlap - top.offsetHeight >= 84)
+      const available = scroll.clientHeight - overlap
+      if (!available || !top.offsetHeight) return
+      const reserved = Math.min(90, available * .18)
+      const scale = Math.min(1, (available - reserved) / top.offsetHeight)
+      setTopScale(Math.floor(scale * 100) / 100)
     }
     check()
     if (typeof ResizeObserver === 'undefined') {
@@ -150,11 +154,11 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
 
   return (
     <UnitCtx.Provider value={u}>
-    <div ref={box} className={`up ${embedded ? 'up-embedded' : split ? 'up-full up-split' : 'up-full'}${hasWallpaper ? ' up-with-cover' : ''}`}
+    <div ref={box} className={`up ${embedded ? 'up-embedded' : 'up-full up-split'}${hasWallpaper ? ' up-with-cover' : ''}`}
       style={{ '--u': `${u}px`, '--ub': `${u * sb}px`, '--k': k, '--vh': `${vh}px`, ...coverStyle(cover, person) }}>
       {hasWallpaper && <CoverMedia video={coverVideo} />}
       <div className="up-in">
-        <div className="up-profile-top" ref={profileTop}>
+        <div className="up-profile-top" ref={profileTop} style={embedded ? undefined : { zoom: topScale }}>
           <ProfileHeader uid={uid} person={person} mine={mine} embedded={embedded} admin={admin} cover={hasWallpaper}
             onSignup={guest ? () => setSheet('signup') : undefined}
             onEditCover={supportsProfileCover && mine && !embedded ? () => setSheet(guest ? 'signup' : 'cover') : undefined}
