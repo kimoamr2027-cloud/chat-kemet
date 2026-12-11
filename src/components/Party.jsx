@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Avatar, Sheet } from './ui.jsx'
+import { Members, Mic, Temple } from './Icons.jsx'
 import { useAvatar } from '../dm.js'
 import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
@@ -58,27 +59,23 @@ export function BannerCarousel() {
 }
 
 export function PartyCard({ p }) {
-  const avatar = useAvatar(p.owner)
+  const avatar = useAvatar(p.cover ? null : p.owner)
   const src = p.cover || avatar
-  const live = p.seated.length > 0 || p.here > 0
-  const n = Math.max(p.here, p.seated.length)
-  // اللي قاعدين على الكراسي ومش مكتومين (المايك مفتوحلهم)
-  const mic = p.seated.filter((s) => !p.muted?.[s.uid]).map((s) => s.name)
+  const count = Math.max(p.here, p.seated.length)
+  const microphones = p.seated.filter((s) => !p.muted?.[s.uid]).map((s) => s.name)
   return (
-    <Link to={`/voice/${p.id}`} className="card party">
-      <span className="party-cover">
-        {src ? <img src={src} alt="" /> : <span className="party-ph">{(p.ownerName || '؟').charAt(0)}</span>}
-        {live && <i className="party-live"><b /><b /><b /></i>}
+    <Link to={`/voice/${p.id}`} className="party-tile">
+      {src
+        ? <img className="party-tile-cover" src={src} alt="" loading="lazy" decoding="async" />
+        : <span className="party-tile-fallback" aria-hidden="true"><Temple size={49} /></span>}
+      <span className="party-tile-top">
+        <span className="party-tile-kind"><Mic size={12} /> غرفة صوتية</span>
+        <span className={`party-tile-count${count ? ' is-active' : ''}`} aria-label={`${ar(count)} موجودين`}><Members size={14} />{ar(count)}</span>
       </span>
-      <span className="party-b">
-        <b className="party-name">{p.rank ? <span className={`party-rank party-rank-${p.rank}`}>{['🥇', '🥈', '🥉'][p.rank - 1]} </span> : null}{p.fav ? <span className="party-fav">❤️ </span> : null}{p.locked ? '🔒 ' : ''}{p.name}</b>
-        <span className="party-tag">🎙 حفلة {p.ownerName}{p.num ? <i className="room-idt">ID {p.num}</i> : null}</span>
-        {mic.length > 0 && <span className="party-mic">🎤 على المايك: <b>{mic.slice(0, 3).join('، ')}</b>{mic.length > 3 ? ` و${ar(mic.length - 3)} كمان` : ''}</span>}
-        <span className="party-row">
-          <Faces list={p.seated} n={p.seated.length} size={22} />
-          {!p.seated.length && <small className="party-empty">فاضية — ادخل وافتح الكلام</small>}
-          {n > 0 && <span className="party-n">👥 {ar(n)}</span>}
-        </span>
+      <span className="party-tile-info">
+        <b className="party-tile-name">{p.rank ? ['🥇', '🥈', '🥉'][p.rank - 1] + ' ' : ''}{p.fav ? '❤️ ' : ''}{p.locked ? '🔒 ' : ''}{p.name}</b>
+        <small className="party-tile-host">{p.ownerName}{p.num ? <span dir="ltr">ID {p.num}</span> : null}</small>
+        {microphones.length > 0 && <small className="party-tile-mics">🎤 {microphones.slice(0, 3).join('، ')}{microphones.length > 3 ? ` +${ar(microphones.length - 3)}` : ''}</small>}
       </span>
     </Link>
   )

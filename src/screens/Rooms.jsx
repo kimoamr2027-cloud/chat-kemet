@@ -1,3 +1,4 @@
+import './room-parties.css'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { pb } from '../pb/client.js'
 import { fmtCoins } from '../components/Coins.jsx'
@@ -118,6 +119,7 @@ export default function Rooms() {
   const parties = useParties()
   const [sec, setSecRaw] = useState(readSec)
   const [partyOpen, setPartyOpen] = useState(false)
+  const [activeOnly, setActiveOnly] = useState(false)
   const myParty = (parties || []).find((p) => p.owner === user.uid)
   // ❤️ الحفلات اللي بتابعها فوق
   const favs = useFollowedParties()
@@ -127,7 +129,7 @@ export default function Rooms() {
   const rankOf = (id) => weekTop.find((x) => x.id === id)?.rank || 0
   const partyList = [...(parties || [])].map((p) => ({ ...p, fav: favs.includes(p.id), rank: rankOf(p.id) })).sort((a, b) => (b.fav - a.fav) || ((a.rank || 9) - (b.rank || 9)) || (Math.max(b.here, b.seated.length) - Math.max(a.here, a.seated.length)))
   const partyBusy = partyList.filter(busyParty)
-  const partyIdle = partyList.filter((p) => !busyParty(p))
+  const shownParties = activeOnly ? partyBusy : [...partyBusy, ...partyList.filter((p) => !busyParty(p))]
   const lives = useLives()
   const setSec = (x) => { setSecRaw(x); try { sessionStorage.setItem(SEC_KEY, x) } catch { /* مش مهم */ } }
   const nLive = (lives || []).length
@@ -182,9 +184,19 @@ export default function Rooms() {
             <div className="party-head"><h3>🎉 حفلات الأعضاء</h3>
               {!guest && (myParty ? <Link to={`/voice/${myParty.id}`} className="pill-btn pill-gold">🎙 ادخل حفلتك</Link> : <button type="button" className="pill-btn pill-gold" onClick={() => setPartyOpen(true)}>＋ افتح حفلتك</button>)}
             </div>
-            {partyBusy.map((p) => <PartyCard key={p.id} p={p} />)}
-            {parties && !partyBusy.length && <p className="party-none">{partyIdle.length ? 'مفيش حد في الحفلات دلوقتي — ادخل واحدة وابدأ الكلام 🎤' : 'لسه مفيش حفلات مفتوحة. افتح حفلتك باسمك وادعي صحابك 🎉'}</p>}
-            {partyIdle.map((p) => <PartyCard key={p.id} p={p} />)}
+            <div className="party-filters" role="group" aria-label="فلترة حفلات الأعضاء">
+              <button type="button" aria-pressed={!activeOnly} onClick={() => setActiveOnly(false)}>كل الحفلات</button>
+              <button type="button" aria-pressed={activeOnly} onClick={() => setActiveOnly(true)}><i aria-hidden="true" /> نشطة الآن</button>
+            </div>
+            {shownParties.length > 0 ? (
+              <div className="party-tile-grid">
+                {shownParties.map((p) => <PartyCard key={p.id} p={p} />)}
+              </div>
+            ) : parties === null ? (
+              <p className="party-none" role="status">بيحمّل الحفلات…</p>
+            ) : (
+              <p className="party-none">{activeOnly ? 'مفيش حفلات نشطة دلوقتي' : 'لسه مفيش حفلات مفتوحة. افتح حفلتك وادعي صحابك 🎉'}</p>
+            )}
           </section>
         </div>
       )}
