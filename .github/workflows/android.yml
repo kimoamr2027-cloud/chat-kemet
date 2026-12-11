@@ -2,7 +2,7 @@ name: بناء تطبيق أندرويد (APK + AAB لجوجل بلاي)
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'beta/android-install']
     paths:
       - 'android/**'
       - '.github/workflows/android.yml'
