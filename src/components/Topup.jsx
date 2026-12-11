@@ -180,7 +180,7 @@ export function Earnings() {
   if (!d) return null
   const max = Math.max(1, ...d.days.map((x) => x.egp))
   const spentTotal = SPENT.reduce((a, [k]) => a + (d.spent[k] || 0), 0)
-  const dayName = (at, i) => (i === 6 ? 'النهارده' : i === 5 ? 'أمس' : new Date(at + 7200000).toLocaleDateString('ar-EG', { weekday: 'short', timeZone: 'UTC' }))
+  const dayName = (at, i) => (i === 6 ? 'النهارده' : i === 5 ? 'أمس' : new Date(at + 12 * 3600000).toLocaleDateString('ar-EG', { weekday: 'short', timeZone: 'Africa/Cairo' }))
   return (
     <div className="card earn">
       <span className="row-title">💰 المكسب (من الشحن)</span>

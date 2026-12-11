@@ -1,11 +1,12 @@
 // حاجات للمتعة: صندوق الكنز، الهرم اللي بنبنيه سوا، ملك الغرفة، الخريطة الحية
+const SR = require(`${__hooks}/securerand.js`) // عشوائية آمنة (crypto) بدل Math.random
 const iso = (ms) => new Date(ms).toISOString().replace("T", " ")
 const BOTS = ["kemetbot", "nefertari"]
 
 // ===== صندوق الكنز =====
 const CHEST_MS = 30000 // بيفضل ٣٠ ثانية
 const CHEST_DAY = 40 // أقصى عدد في اليوم
-function rand(n) { return Math.floor(Math.random() * n) }
+function rand(n) { return Math.floor(SR.random() * n) }
 // كل دقيقة: فرصة ١ من ٢٠ إن صندوق يظهر في غرفة فيها ٢ على الأقل (ومفيش صندوق تاني مفتوح)
 function maybeChest(app, force) {
   const now = Date.now()
@@ -119,7 +120,7 @@ const DAYCHEST_MS = 60000
 function dayChestCoins() { const r = rand(100); return r < 70 ? 3 + rand(6) : r < 95 ? 8 + rand(6) : 15 }
 // فاضل كام النهارده، ولسه قد إيه على الجاية
 function dayChestState(app, uid) {
-  const dayStart = Math.floor((Date.now() + 7200000) / 86400000) * 86400000 - 7200000
+  const dayStart = require(`${__hooks}/cairo.js`).todayStart()
   const list = app.findRecordsByFilter("coinlog", "owner = {:u} && kind = 'daychest' && created >= {:d}", "-created", DAYCHEST_MAX, 0, { u: uid, d: iso(dayStart) })
   const last = list.length ? new Date(list[0].getString("created").replace(" ", "T")).getTime() : 0
   return { left: Math.max(0, DAYCHEST_MAX - list.length), wait: Math.max(0, last + DAYCHEST_MS - Date.now()), max: DAYCHEST_MAX }

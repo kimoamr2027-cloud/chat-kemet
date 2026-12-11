@@ -7,7 +7,7 @@ const PARTY_MIN_DAYS = 0 // اتلغى: أي عضو مسجّل يفتح حفلة
 const BANNER_COLORS = ["gold", "purple", "blue", "green", "red", "night"]
 
 // بداية اليوم بتوقيت مصر
-function dayStart() { const d = new Date(Date.now() + 7200000); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - 7200000 }
+function dayStart() { return require(`${__hooks}/cairo.js`).todayStart() }
 function since(period) { return period === "week" ? require(`${__hooks}/starlib.js`).weekStart() : dayStart() }
 
 // مين موجود في كل غرفة كتابة دلوقتي (العدد + أحدث ٤)

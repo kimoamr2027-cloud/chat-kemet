@@ -55,152 +55,158 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
   const b = e.requestInfo().body || {}
   const action = String(b.action || "")
   if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
-  const v = vl.readRoom(e.app, b.room)
-  const royal = vl.isRoyal(e.app, me.id, v.rec)
-  const room = v.rec.id
+  // 🔒 كل التعديل على الكراسي جوه transaction واحدة: اتنين بيقعدوا على نفس الكرسي في نفس اللحظة
+  // مايبقوش الاتنين واخدين المايك (قبل كده آخر واحد كان بيمسح التاني من الكرسي والمايك مفتوح للاتنين)
+  let room = "", roomName = "", notifySeat = false
   const name = me.getString("name")
-  const target = String(b.uid || "")
   const after = [] // [uid, canPublish] نبلّغ بيه LiveKit بعد الحفظ
+  e.app.runInTransaction((tx) => {
+    const v = vl.readRoom(tx, b.room)
+    const royal = vl.isRoyal(e.app, me.id, v.rec)
+    room = v.rec.id; roomName = v.rec.getString("name")
+    const target = String(b.uid || "")
 
-  if ((action === "sit" || action === "hand") && !vl.canEnter(e.app, me.id, v.rec)) lib.forbid("الغرفة مقفولة برقم سري 🔒")
-  if ((action === "sit" || action === "hand") && vl.isBanned(v.rec, me.id) && !royal) lib.forbid("صاحب الروم مانعك من الروم دي ⛔")
-  if (action === "sit") {
-    // اقعد على كرسي: أي عضو يقعد على كرسي فاضي في الدايرة على طول (مجلس العرش للأدمن والمشرفين بس)
-    const side = b.side === "center" ? "center" : "ring"
-    const i = parseInt(b.seat, 10)
-    if (!(i >= 0 && i < v.seats[side].length)) lib.fail("كرسي غلط")
-    if (side === "center" && !royal) lib.forbid("مجلس العرش للأدمن والمشرفين بس 👑")
-    if (!royal && v.seats.locked.indexOf(i) >= 0) lib.forbid("الكرسي ده مقفول")
-    if (v.seats[side][i] && v.seats[side][i].uid !== me.id) lib.fail("الكرسي ده عليه حد")
-    vl.clearSeat(v.seats, me.id)
-    const wasSeated = !!vl.seatOf(v.seats, me.id)
-    v.seats[side][i] = { uid: me.id, name, at: Date.now() }
-    delete v.hands[me.id]
-    after.push([me.id, !v.muted[me.id]])
-    // 🔔 المتابعين: «فلان على الكرسي دلوقتي» (مرة كل ساعتين بالكتير)
-    if (!wasSeated && !me.getBool("guest")) {
-      try { require(`${__hooks}/followlib.js`).notify(e.app, [me.id], me.id, name, "fseat", "قعد على كرسي في «" + v.rec.getString("name") + "» — ادخل اسمعه", "/voice/" + room, "🎤 " + name + " على الكرسي دلوقتي") } catch (err) { console.log("seat notify: " + err) }
-    }
-  } else if (action === "leave") {
-    vl.clearSeat(v.seats, me.id)
-    after.push([me.id, false])
-  } else if (action === "hand") {
-    // طلب كرسي (ممكن كرسي معيّن)
-    if (b.up) {
-      const want = parseInt(b.seat, 10)
-      v.hands[me.id] = { name, at: Date.now() }
-      if (want >= 0 && want < v.seats.ring.length) v.hands[me.id].seat = want
-    } else delete v.hands[me.id]
-  } else {
-    // ===== حاجات المشرفين =====
-    if (!royal) lib.forbid("المشرفين بس")
-    const owner = v.rec.getString("owner")
-    const iAdmin = lib.isAdmin(e.app, me.id)
-    const iBoss = iAdmin || (owner && owner === me.id)
-    // المشرف مايقدرش يكتم/ينزّل مشرف تاني، وصاحب الحفلة يقدر على مشرفينه (بس مش الأدمن)
-    const protectedTarget = target && (lib.isAdmin(e.app, target) ? !iAdmin : (vl.isRoyal(e.app, target, v.rec) && !iBoss))
-    if (action === "mod") {
-      // 🛡 تعيين/شيل مشرف للغرفة دي: الأدمن أو صاحب الحفلة بس
-      if (!iBoss) lib.forbid("الأدمن أو صاحب الحفلة بس اللي يعيّن مشرفين")
-      if (!target || target === owner) lib.fail("حركة غلط")
-      let mods = vl.roomMods(v.rec).filter((m) => m.uid !== target)
-      if (b.on) {
-        if (mods.length >= 10) lib.fail("أقصى حاجة ١٠ مشرفين")
-        let tu
-        try { tu = e.app.findRecordById("users", target) } catch (_) { lib.fail("العضو مش موجود") }
-        if (tu.getBool("guest")) lib.fail("الزائر مايبقاش مشرف — لازم يسجّل حسابه الأول")
-        mods.push({ uid: target, name: tu.getString("name") })
-      }
-      v.rec.set("mods", mods)
-    } else if (action === "kick") {
-      // ينزّل حد من الكرسي
-      if (protectedTarget) lib.forbid("مش هتقدر تنزّل مشرف")
-      vl.clearSeat(v.seats, target)
-      after.push([target, false])
-    } else if (action === "mute") {
-      if (protectedTarget) lib.forbid("مش هتقدر تكتم مشرف")
-      if (b.on) v.muted[target] = true
-      else delete v.muted[target]
-      after.push([target, !b.on && !!vl.seatOf(v.seats, target)])
-    } else if (action === "invite") {
-      // يوافق على طلب الكرسي: الكرسي اللي طلبه لو فاضي، وإلا أول كرسي فاضي في الدايرة
-      const free = (k) => k >= 0 && k < v.seats.ring.length && !v.seats.ring[k] && v.seats.locked.indexOf(k) < 0
-      const ask = v.hands[target] && v.hands[target].seat
-      let i = free(parseInt(b.seat, 10)) ? parseInt(b.seat, 10) : free(ask) ? ask : -1
-      if (i < 0) i = v.seats.ring.findIndex((s, k) => free(k))
-      if (i < 0) lib.fail("مفيش كرسي فاضي")
-      let tname = ""
-      try { tname = e.app.findRecordById("users", target).getString("name") } catch (_) { lib.fail("العضو مش موجود") }
-      vl.clearSeat(v.seats, target)
-      v.seats.ring[i] = { uid: target, name: tname, at: Date.now() }
-      delete v.hands[target]
-      after.push([target, !v.muted[target]])
-    } else if (action === "lock") {
+    if ((action === "sit" || action === "hand") && !vl.canEnter(e.app, me.id, v.rec)) lib.forbid("الغرفة مقفولة برقم سري 🔒")
+    if ((action === "sit" || action === "hand") && vl.isBanned(v.rec, me.id) && !royal) lib.forbid("صاحب الروم مانعك من الروم دي ⛔")
+    if (action === "sit") {
+      // اقعد على كرسي: أي عضو يقعد على كرسي فاضي في الدايرة على طول (مجلس العرش للأدمن والمشرفين بس)
+      const side = b.side === "center" ? "center" : "ring"
       const i = parseInt(b.seat, 10)
-      if (!(i >= 0 && i < v.seats.ring.length)) lib.fail("كرسي غلط")
-      v.seats.locked = v.seats.locked.filter((x) => x !== i)
-      if (b.on) {
-        v.seats.locked.push(i)
-        const s = v.seats.ring[i]
-        if (s) { v.seats.ring[i] = null; after.push([s.uid, false]) }
-      }
-    } else if (action === "seatcount") {
-      // 🪑 عدد كراسي الأعضاء (من ٥ لـ ٢٠): لو قلّلت، اللي قاعدين على الكراسي اللي اتشالت بينزلوا
-      if (!v.rec.getString("owner")) lib.forbid("عدد كراسي الغرفة الرسمية ثابت")
-      const n = parseInt(b.n, 10)
-      if (!(n >= 5 && n <= 20)) lib.fail("عدد الكراسي من ٥ لـ ٢٠")
-      while (v.seats.ring.length < n) v.seats.ring.push(null)
-      while (v.seats.ring.length > n) { const s = v.seats.ring.pop(); if (s) after.push([s.uid, false]) }
-      v.seats.locked = v.seats.locked.filter((x) => x < n)
-    } else if (action === "topic") {
-      const t = String(b.text || "").trim().slice(0, 120)
-      if (t && !lib.clean(e.app, t)) lib.fail("الموضوع فيه كلمة ممنوعة")
-      v.rec.set("topic", t)
-    } else if (action === "clearhand") {
-      delete v.hands[target]
-    } else if (action === "welcome" || action === "pin") {
-      // 📣 رسالة الترحيب / 📌 الرسالة المثبّتة
-      const t = String(b.text || "").trim().slice(0, 200)
-      if (t && !lib.clean(e.app, t)) lib.fail("فيها كلمة ممنوعة")
-      v.rec.set(action === "welcome" ? "welcome" : "pinned", t)
-    } else if (action === "ban") {
-      // ⛔ منع حد من الروم دي بس (الأدمن أو صاحب الروم)
-      if (!iBoss) lib.forbid("صاحب الروم بس اللي يمنع حد")
-      if (!target || target === owner || target === me.id) lib.fail("حركة غلط")
-      if (lib.isAdmin(e.app, target)) lib.forbid("مش هتقدر تمنع الأدمن")
-      let list = (lib.readJSON(v.rec, "banned") || []).filter((x) => x.uid !== target)
-      if (b.on) {
-        if (list.length >= 200) lib.fail("القايمة مليانة (٢٠٠)")
+      if (!(i >= 0 && i < v.seats[side].length)) lib.fail("كرسي غلط")
+      if (side === "center" && !royal) lib.forbid("مجلس العرش للأدمن والمشرفين بس 👑")
+      if (!royal && v.seats.locked.indexOf(i) >= 0) lib.forbid("الكرسي ده مقفول")
+      if (v.seats[side][i] && v.seats[side][i].uid !== me.id) lib.fail("الكرسي ده عليه حد")
+      // (لازم نعرف كان قاعد ولا لأ قبل ما نشيله من كرسيه القديم — قبل كده كانت دايمًا false)
+      const wasSeated = !!vl.clearSeat(v.seats, me.id)
+      v.seats[side][i] = { uid: me.id, name, at: Date.now() }
+      delete v.hands[me.id]
+      after.push([me.id, !v.muted[me.id]])
+      // 🔔 المتابعين: «فلان على الكرسي دلوقتي» (مرة كل ساعتين بالكتير)
+      if (!wasSeated && !me.getBool("guest")) notifySeat = true // الإشعار بيتبعت بعد الحفظ (برّه الـ transaction)
+    } else if (action === "leave") {
+      vl.clearSeat(v.seats, me.id)
+      after.push([me.id, false])
+    } else if (action === "hand") {
+      // طلب كرسي (ممكن كرسي معيّن)
+      if (b.up) {
+        const want = parseInt(b.seat, 10)
+        v.hands[me.id] = { name, at: Date.now() }
+        if (want >= 0 && want < v.seats.ring.length) v.hands[me.id].seat = want
+      } else delete v.hands[me.id]
+    } else {
+      // ===== حاجات المشرفين =====
+      if (!royal) lib.forbid("المشرفين بس")
+      const owner = v.rec.getString("owner")
+      const iAdmin = lib.isAdmin(e.app, me.id)
+      const iBoss = iAdmin || (owner && owner === me.id)
+      // المشرف مايقدرش يكتم/ينزّل مشرف تاني، وصاحب الحفلة يقدر على مشرفينه (بس مش الأدمن)
+      const protectedTarget = target && (lib.isAdmin(e.app, target) ? !iAdmin : (vl.isRoyal(e.app, target, v.rec) && !iBoss))
+      if (action === "mod") {
+        // 🛡 تعيين/شيل مشرف للغرفة دي: الأدمن أو صاحب الحفلة بس
+        if (!iBoss) lib.forbid("الأدمن أو صاحب الحفلة بس اللي يعيّن مشرفين")
+        if (!target || target === owner) lib.fail("حركة غلط")
+        let mods = vl.roomMods(v.rec).filter((m) => m.uid !== target)
+        if (b.on) {
+          if (mods.length >= 10) lib.fail("أقصى حاجة ١٠ مشرفين")
+          let tu
+          try { tu = e.app.findRecordById("users", target) } catch (_) { lib.fail("العضو مش موجود") }
+          if (tu.getBool("guest")) lib.fail("الزائر مايبقاش مشرف — لازم يسجّل حسابه الأول")
+          mods.push({ uid: target, name: tu.getString("name") })
+        }
+        v.rec.set("mods", mods)
+      } else if (action === "kick") {
+        // ينزّل حد من الكرسي
+        if (protectedTarget) lib.forbid("مش هتقدر تنزّل مشرف")
+        vl.clearSeat(v.seats, target)
+        after.push([target, false])
+      } else if (action === "mute") {
+        if (protectedTarget) lib.forbid("مش هتقدر تكتم مشرف")
+        if (b.on) v.muted[target] = true
+        else delete v.muted[target]
+        after.push([target, !b.on && !!vl.seatOf(v.seats, target)])
+      } else if (action === "invite") {
+        // يوافق على طلب الكرسي: الكرسي اللي طلبه لو فاضي، وإلا أول كرسي فاضي في الدايرة
+        const free = (k) => k >= 0 && k < v.seats.ring.length && !v.seats.ring[k] && v.seats.locked.indexOf(k) < 0
+        const ask = v.hands[target] && v.hands[target].seat
+        let i = free(parseInt(b.seat, 10)) ? parseInt(b.seat, 10) : free(ask) ? ask : -1
+        if (i < 0) i = v.seats.ring.findIndex((s, k) => free(k))
+        if (i < 0) lib.fail("مفيش كرسي فاضي")
         let tname = ""
         try { tname = e.app.findRecordById("users", target).getString("name") } catch (_) { lib.fail("العضو مش موجود") }
-        list.push({ uid: target, name: tname, at: Date.now() })
-        // ينزل من الكرسي، ويتشال من المشرفين، ويطلع من الصوت
         vl.clearSeat(v.seats, target)
+        v.seats.ring[i] = { uid: target, name: tname, at: Date.now() }
         delete v.hands[target]
-        v.rec.set("mods", vl.roomMods(v.rec).filter((m) => m.uid !== target))
-        after.push([target, false])
-        try { vl.call("RemoveParticipant", { room, identity: target }) } catch (_) {}
-      }
-      v.rec.set("banned", list)
-    } else if (action === "chatlock") {
-      // 🔒 قفل الشات: الأعضاء مايكتبوش، والمشرفين بس
-      v.rec.set("chatLock", !!b.on)
-    } else if (action === "move") {
-      // 🔀 نقل حد من كرسي لكرسي فاضي
-      if (protectedTarget) lib.forbid("مش هتقدر تنقل مشرف")
-      const from = vl.seatOf(v.seats, target)
-      if (!from) lib.fail("العضو مش قاعد على كرسي")
-      const i = parseInt(b.seat, 10)
-      if (!(i >= 0 && i < v.seats.ring.length)) lib.fail("كرسي غلط")
-      if (v.seats.ring[i]) lib.fail("الكرسي ده عليه حد")
-      if (v.seats.locked.indexOf(i) >= 0) lib.fail("الكرسي ده مقفول")
-      const s = v.seats[from.side][from.i]
-      v.seats[from.side][from.i] = null
-      v.seats.ring[i] = s
-    } else lib.fail("حركة غلط")
-  }
-  vl.save(e.app, v)
+        after.push([target, !v.muted[target]])
+      } else if (action === "lock") {
+        const i = parseInt(b.seat, 10)
+        if (!(i >= 0 && i < v.seats.ring.length)) lib.fail("كرسي غلط")
+        v.seats.locked = v.seats.locked.filter((x) => x !== i)
+        if (b.on) {
+          v.seats.locked.push(i)
+          const s = v.seats.ring[i]
+          if (s) { v.seats.ring[i] = null; after.push([s.uid, false]) }
+        }
+      } else if (action === "seatcount") {
+        // 🪑 عدد كراسي الأعضاء (من ٥ لـ ٢٠): لو قلّلت، اللي قاعدين على الكراسي اللي اتشالت بينزلوا
+        if (!v.rec.getString("owner")) lib.forbid("عدد كراسي الغرفة الرسمية ثابت")
+        const n = parseInt(b.n, 10)
+        if (!(n >= 5 && n <= 20)) lib.fail("عدد الكراسي من ٥ لـ ٢٠")
+        while (v.seats.ring.length < n) v.seats.ring.push(null)
+        while (v.seats.ring.length > n) { const s = v.seats.ring.pop(); if (s) after.push([s.uid, false]) }
+        v.seats.locked = v.seats.locked.filter((x) => x < n)
+      } else if (action === "topic") {
+        const t = String(b.text || "").trim().slice(0, 120)
+        if (t && !lib.clean(e.app, t)) lib.fail("الموضوع فيه كلمة ممنوعة")
+        v.rec.set("topic", t)
+      } else if (action === "clearhand") {
+        delete v.hands[target]
+      } else if (action === "welcome" || action === "pin") {
+        // 📣 رسالة الترحيب / 📌 الرسالة المثبّتة
+        const t = String(b.text || "").trim().slice(0, 200)
+        if (t && !lib.clean(e.app, t)) lib.fail("فيها كلمة ممنوعة")
+        v.rec.set(action === "welcome" ? "welcome" : "pinned", t)
+      } else if (action === "ban") {
+        // ⛔ منع حد من الروم دي بس (الأدمن أو صاحب الروم)
+        if (!iBoss) lib.forbid("صاحب الروم بس اللي يمنع حد")
+        if (!target || target === owner || target === me.id) lib.fail("حركة غلط")
+        if (lib.isAdmin(e.app, target)) lib.forbid("مش هتقدر تمنع الأدمن")
+        let list = (lib.readJSON(v.rec, "banned") || []).filter((x) => x.uid !== target)
+        if (b.on) {
+          if (list.length >= 200) lib.fail("القايمة مليانة (٢٠٠)")
+          let tname = ""
+          try { tname = e.app.findRecordById("users", target).getString("name") } catch (_) { lib.fail("العضو مش موجود") }
+          list.push({ uid: target, name: tname, at: Date.now() })
+          // ينزل من الكرسي، ويتشال من المشرفين، ويطلع من الصوت
+          vl.clearSeat(v.seats, target)
+          delete v.hands[target]
+          v.rec.set("mods", vl.roomMods(v.rec).filter((m) => m.uid !== target))
+          after.push([target, false])
+          try { vl.call("RemoveParticipant", { room, identity: target }) } catch (_) {}
+        }
+        v.rec.set("banned", list)
+      } else if (action === "chatlock") {
+        // 🔒 قفل الشات: الأعضاء مايكتبوش، والمشرفين بس
+        v.rec.set("chatLock", !!b.on)
+      } else if (action === "move") {
+        // 🔀 نقل حد من كرسي لكرسي فاضي
+        if (protectedTarget) lib.forbid("مش هتقدر تنقل مشرف")
+        const from = vl.seatOf(v.seats, target)
+        if (!from) lib.fail("العضو مش قاعد على كرسي")
+        const i = parseInt(b.seat, 10)
+        if (!(i >= 0 && i < v.seats.ring.length)) lib.fail("كرسي غلط")
+        if (v.seats.ring[i]) lib.fail("الكرسي ده عليه حد")
+        if (v.seats.locked.indexOf(i) >= 0) lib.fail("الكرسي ده مقفول")
+        const s = v.seats[from.side][from.i]
+        v.seats[from.side][from.i] = null
+        v.seats.ring[i] = s
+      } else lib.fail("حركة غلط")
+    }
+    vl.save(tx, v)
+  })
   for (const [uid, on] of after) vl.setPublish(room, uid, on)
+  if (notifySeat) {
+    try { require(`${__hooks}/followlib.js`).notify(e.app, [me.id], me.id, name, "fseat", "قعد على كرسي في «" + roomName + "» — ادخل اسمعه", "/voice/" + room, "🎤 " + name + " على الكرسي دلوقتي") } catch (err) { console.log("seat notify: " + err) }
+  }
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))
 
@@ -449,8 +455,7 @@ routerAdd("POST", "/api/kemet/voice/cover", (e) => {
 // 🎁 لوحة الهدايا: أكبر ٣ داعمين في المكان ده النهارده + أكتر الهدايا اللي اتبعتت آخر ٧ أيام (في كل الأماكن)
 routerAdd("GET", "/api/kemet/gifts/board", (e) => {
   const room = String(e.request.url.query().get("room") || "")
-  const t = new Date(Date.now() + 7200000)
-  const start = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) - 7200000).toISOString().replace("T", " ")
+  const start = new Date(require(`${__hooks}/cairo.js`).todayStart()).toISOString().replace("T", " ") // النهارده بتوقيت مصر
   const admins = require(`${__hooks}/lib.js`).roles(e.app).admins
   const rows = arrayOf(new DynamicModel({ uid: "", name: "", n: 0 }))
   if (room) e.app.db().newQuery("SELECT [[from]] AS uid, MAX(fromName) AS name, SUM(price) AS n FROM gifts WHERE room = {:r} AND created >= {:a} AND [[from]] != '' GROUP BY [[from]] ORDER BY n DESC LIMIT 8").bind({ r: room, a: start }).all(rows)
@@ -463,8 +468,7 @@ routerAdd("GET", "/api/kemet/gifts/board", (e) => {
 
 routerAdd("GET", "/api/kemet/voice/topsup", (e) => {
   const room = String(e.request.url.query().get("room") || "")
-  const t = new Date(Date.now() + 7200000)
-  const start = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) - 7200000).toISOString().replace("T", " ")
+  const start = new Date(require(`${__hooks}/cairo.js`).todayStart()).toISOString().replace("T", " ") // النهارده بتوقيت مصر
   const rows = arrayOf(new DynamicModel({ uid: "", name: "", n: 0 }))
   e.app.db().newQuery("SELECT [[from]] AS uid, MAX(fromName) AS name, SUM(price) AS n FROM gifts WHERE room = {:r} AND created >= {:a} AND [[from]] != '' GROUP BY [[from]] ORDER BY n DESC LIMIT 1").bind({ r: room, a: start }).all(rows)
   const admins = require(`${__hooks}/lib.js`).roles(e.app).admins

@@ -7,9 +7,7 @@ const DAY = 86400000
 const iso = (ms) => new Date(ms).toISOString().replace("T", " ")
 // بداية الأسبوع ده (الاتنين ١٢ بالليل بتوقيت مصر) بالـ UTC
 function weekStart(now) {
-  const t = new Date((now || Date.now()) + 7200000)
-  const dow = (t.getUTCDay() + 6) % 7
-  return Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - dow) - 7200000
+  return require(`${__hooks}/cairo.js`).weekStart(now || Date.now())
 }
 function pickStar(app) {
   const lib = require(`${__hooks}/lib.js`)

@@ -1,17 +1,18 @@
 // الكوينز: الحاجات المشتركة (Firebase وسيرفر PocketBase)
 import { serverNow } from './presence.js'
+import * as CT from './cairoTime.js' // توقيت مصر بالصيفي (نفس كود السيرفر)
 
 export const WELCOME = 300
 export const FEES = [0, 20, 50, 100]
 export const DAILY = [50, 50, 75, 75, 100, 100, 250]
 export const FREE_WIN = 30 // مكافأة الفوز (ومع الدخولية بتتزوّد عليها الحصالة)
 export const QUIZ_COINS = 20
-export const dayNum = () => Math.floor((serverNow() + 7200000) / 86400000)
+export const dayNum = () => CT.dayNum(serverNow())
 export const GAME_AR = { ludo: 'لودو', snakes: 'السلم والتعبان', domino: 'دومينو' }
 
 // هدية التسجيل: كل يوم هدية لمدة ٧ أيام من يوم ما العضو سجّل، وبعدها بتختفي
 // joined = تاريخ التسجيل. اليوم الكام من السبعة = النهارده - يوم التسجيل + ١ (ولو فوّت يوم هديته بتروح)
-export const dayOf = (at) => { const ms = typeof at === 'number' ? at : new Date(String(at).replace(' ', 'T')).getTime(); return Math.floor((ms + 7200000) / 86400000) }
+export const dayOf = (at) => { const ms = typeof at === 'number' ? at : new Date(String(at).replace(' ', 'T')).getTime(); return CT.dayNum(ms) }
 export function dailyState(w, joined) {
   if (!w) return null
   if (!joined) return { claimed: true, over: true }

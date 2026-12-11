@@ -4,7 +4,7 @@ const GOALS = [1000, 2000, 3000]
 const REWARD = [15, 25, 40]
 const MAX_PEOPLE = 40
 const iso = (ms) => new Date(ms).toISOString().replace("T", " ")
-function day() { return new Date(Date.now() + 2 * 3600000).toISOString().slice(0, 10) }
+function day() { return require(`${__hooks}/cairo.js`).dateStr() } // توقيت مصر بالصيفي
 function state(app, room) {
   let r = null
   try { r = app.findRecordById("wishes", room) } catch (_) {}
@@ -66,7 +66,7 @@ function add(app, room, kind, price) {
 }
 // الهدايا اللي جات لكل واحد في الغرفة النهارده (بالكوينز)
 function received(app, room) {
-  const start = Date.parse(day() + "T00:00:00Z") - 2 * 3600000
+  const start = require(`${__hooks}/cairo.js`).todayStart()
   const rows = arrayOf(new DynamicModel({ to: "", n: 0 }))
   app.db().newQuery("SELECT [[to]] AS [[to]], SUM(price) AS n FROM gifts WHERE room = {:r} AND created >= {:a} GROUP BY [[to]]").bind({ r: room, a: iso(start) }).all(rows)
   const out = {}
