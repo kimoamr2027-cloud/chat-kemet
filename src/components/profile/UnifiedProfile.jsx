@@ -94,21 +94,47 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const [walletTab, setWalletTab] = useState(null)
   const guest = useIsGuest()
   const box = useRef(null)
+  const profileTop = useRef(null)
+  const [split, setSplit] = useState(false)
   const u = useUnit(box)
   const vh = useViewH()
-  const k = embedded ? 1 : headScale(u, vh)
+  const k = embedded ? 1 : headScale(u, vh) * .77
   const sb = embedded ? 1 : bodyScale(u, vh)
 
   useEffect(() => { if (uid && !own) recordVisit(uid) }, [uid, own])
   useEffect(() => setSheet(null), [uid])
 
-  if (person === null) return <p ref={box} className="empty">العضو ده مش موجود.</p>
   const name = person?.name || '...'
   const iAdmin = isAdminUid(roles, user.uid)
   const admin = isAdminUid(roles, uid)
   const cover = hasCover(person) ? coverUrl(person, { full: true }) : ''
   const coverVideo = coverVideoUrl(person)
   const hasWallpaper = !!(cover || coverVideo)
+
+  useLayoutEffect(() => {
+    const top = profileTop.current
+    const scroll = box.current?.parentElement
+    const nav = scroll?.nextElementSibling
+    if (embedded || !top || !scroll) return
+    const check = () => {
+      const overlap = nav?.matches('.bottom-nav')
+        ? Math.max(0, scroll.getBoundingClientRect().bottom - nav.getBoundingClientRect().top)
+        : 0
+      setSplit(scroll.clientHeight - overlap - top.offsetHeight >= 84)
+    }
+    check()
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', check)
+      return () => window.removeEventListener('resize', check)
+    }
+    const observer = new ResizeObserver(check)
+    observer.observe(top)
+    observer.observe(scroll)
+    if (nav) observer.observe(nav)
+    return () => observer.disconnect()
+  }, [embedded, hasWallpaper, person === null])
+
+  if (person === null) return <p ref={box} className="empty">العضو ده مش موجود.</p>
 
   const openWallet = (tab) => (guest ? setSheet('signup') : setWalletTab(tab))
   const bio = person?.bio && (
@@ -124,49 +150,53 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
 
   return (
     <UnitCtx.Provider value={u}>
-    <div ref={box} className={`up ${embedded ? 'up-embedded' : 'up-full'}${hasWallpaper ? ' up-with-cover' : ''}`}
+    <div ref={box} className={`up ${embedded ? 'up-embedded' : split ? 'up-full up-split' : 'up-full'}${hasWallpaper ? ' up-with-cover' : ''}`}
       style={{ '--u': `${u}px`, '--ub': `${u * sb}px`, '--k': k, '--vh': `${vh}px`, ...coverStyle(cover, person) }}>
       {hasWallpaper && <CoverMedia video={coverVideo} />}
       <div className="up-in">
-        <ProfileHeader uid={uid} person={person} mine={mine} embedded={embedded} admin={admin} cover={hasWallpaper}
-          onSignup={guest ? () => setSheet('signup') : undefined}
-          onEditCover={supportsProfileCover && mine && !embedded ? () => setSheet(guest ? 'signup' : 'cover') : undefined}
-          showToast={showToast} />
-        {embedded ? profileInfo : activity}
-        {bio}
-        <i className="up-gap" aria-hidden="true" />
-        <CoupleCard uid={uid} person={person} mine={mine} />
-        <i className="up-gap" aria-hidden="true" />
-        {embedded ? activity : profileInfo}
-        <i className="up-gap" aria-hidden="true" />
+        <div className="up-profile-top" ref={profileTop}>
+          <ProfileHeader uid={uid} person={person} mine={mine} embedded={embedded} admin={admin} cover={hasWallpaper}
+            onSignup={guest ? () => setSheet('signup') : undefined}
+            onEditCover={supportsProfileCover && mine && !embedded ? () => setSheet(guest ? 'signup' : 'cover') : undefined}
+            showToast={showToast} />
+          {embedded ? profileInfo : activity}
+          {bio}
+          <i className="up-gap" aria-hidden="true" />
+          <CoupleCard uid={uid} person={person} mine={mine} />
+          <i className="up-gap" aria-hidden="true" />
+          {embedded ? activity : profileInfo}
+          <i className="up-gap" aria-hidden="true" />
 
-        {mine && guest && <button type="button" className="up-wide" onClick={() => setSheet('signup')}><span>🔓 سجّل حسابك ببلاش</span></button>}
-        {roomTag && <p className="up-roomtag">{roomTag}</p>}
-        {roomActions && <div className="up-room-acts">{roomActions}</div>}
+          {mine && guest && <button type="button" className="up-wide" onClick={() => setSheet('signup')}><span>🔓 سجّل حسابك ببلاش</span></button>}
+          {roomTag && <p className="up-roomtag">{roomTag}</p>}
+          {roomActions && <div className="up-room-acts">{roomActions}</div>}
 
-        {mine && (
-          <div className="up-pair">
-            <button type="button" className="up-tile up-tile-wallet" onClick={() => openWallet('wallet')}>
-              <span className="up-tile-t"><b>محفظتي</b><WalletValue admin={iAdmin} /></span>
-            </button>
-            <button type="button" className="up-tile up-tile-store" onClick={() => openWallet('frame')}>
-              <span className="up-tile-t"><small>إطارات، دخلات، VIP</small><b>المتجر</b></span>
-            </button>
-          </div>
-        )}
-        <i className="up-gap" aria-hidden="true" />
-        <div className={`up-pair up-pair-btn${embedded ? '' : ' up-profile-download-row'}`}>
-          <button type="button" className="up-btn up-btn-gifts" onClick={() => setSheet('gifts')}><span>الهدايا</span></button>
-          {!embedded && (
-            <a className="up-btn up-btn-apk" href={APK_URL} aria-label="تحميل تطبيق أندرويد">
-              <span aria-hidden="true">📲</span><span>تحميل أندرويد</span>
-            </a>
+          {mine && (
+            <div className="up-pair">
+              <button type="button" className="up-tile up-tile-wallet" onClick={() => openWallet('wallet')}>
+                <span className="up-tile-t"><b>محفظتي</b><WalletValue admin={iAdmin} /></span>
+              </button>
+              <button type="button" className="up-tile up-tile-store" onClick={() => openWallet('frame')}>
+                <span className="up-tile-t"><small>إطارات، دخلات، VIP</small><b>المتجر</b></span>
+              </button>
+            </div>
           )}
-          <button type="button" className="up-btn up-btn-sups" onClick={() => setSheet('sups')}><span>الداعمين</span></button>
         </div>
+        <div className="up-profile-bottom">
+          <i className="up-gap" aria-hidden="true" />
+          <div className={`up-pair up-pair-btn${embedded ? '' : ' up-profile-download-row'}`}>
+            <button type="button" className="up-btn up-btn-gifts" onClick={() => setSheet('gifts')}><span>الهدايا</span></button>
+            {!embedded && (
+              <a className="up-btn up-btn-apk" href={APK_URL} aria-label="تحميل تطبيق أندرويد">
+                <span aria-hidden="true">📲</span><span>تحميل أندرويد</span>
+              </a>
+            )}
+            <button type="button" className="up-btn up-btn-sups" onClick={() => setSheet('sups')}><span>الداعمين</span></button>
+          </div>
 
-        <ProfileExtras uid={uid} mine={mine} onPhoto={(src) => setSheet({ photo: src })} />
-        <i className="up-gap up-gap-end" aria-hidden="true" />
+          <ProfileExtras uid={uid} mine={mine} onPhoto={(src) => setSheet({ photo: src })} />
+          <i className="up-gap up-gap-end" aria-hidden="true" />
+        </div>
       </div>
 
       {(sheet === 'followers' || sheet === 'following') && <FollowListSheet uid={uid} kind={sheet} name={name} onClose={() => setSheet(null)} />}

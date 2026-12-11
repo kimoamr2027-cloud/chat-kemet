@@ -52,7 +52,22 @@
 .up-full > .up-in { flex: 1 0 auto; }
 .up-gap { display: block; flex: 0 0 5px; }
 /* الأقسام اللي تحت الرأس: وحدة أكبر شوية (--ub) في الشاشات الطويلة، ومتوسّطة */
-.up-in > :not(.up-head):not(.up-gap) { --u: var(--ub, var(--u)); }
+.up-in > :is(.up-profile-top, .up-profile-bottom) { display: contents; }
+.up-profile-top > :not(.up-head):not(.up-gap),
+.up-profile-bottom > :not(.up-gap) { --u: var(--ub, var(--u)); }
+.up-full .up-profile-top, .up-full .up-profile-bottom { display: flex; flex-direction: column; }
+.up-full .up-profile-bottom { flex: 1 0 auto; }
+.up-full.up-split { height: 100%; }
+.up-full.up-split > .up-in { flex: 1 1 auto; min-height: 0; padding-bottom: 0; }
+.up-split .up-profile-top { flex: none; }
+.up-split .up-profile-bottom {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding-bottom: 12px;
+}
+.up-split .up-profile-bottom > .up-extras { flex-shrink: 0; }
 .up-info, .up-stats, .up-pair { align-self: center; flex: none; }
 .up-gap-end {
   position: relative;
