@@ -87,7 +87,7 @@ function Who({ p, on, onPick, star }) {
  * groups: true = يظهر «الكل» و«الكراسي» (الغرف الصوتية)
  * lucky / anon / couple: مميزات بتظهر لو متاحة في المكان ده
  */
-export default function GiftPanel({ room, people = [], to, fixedTo, groups, lucky, anon, couple, onClose, showToast }) {
+export default function GiftPanel({ room, people = [], to, fixedTo, groups, lucky, anon, couple, voiceLayout = false, onClose, showToast }) {
   const { user } = useAuth()
   const { wallet, admin } = useMyCoins()
   const { isStar } = useStars()
@@ -181,8 +181,14 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
   return (
     <>
     <div className="gp-back" onClick={onClose}>
-      <div className="gp" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="ابعت هدية">
+      <div className={`gp${voiceLayout ? ' gp-voice-depth' : ''}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="ابعت هدية">
         <span className="gp-grab" aria-hidden="true" />
+        {voiceLayout && (
+          <div className="gp-voice-head">
+            <h2>هدايا الروم</h2>
+            <button type="button" className="gp-voice-close" aria-label="إغلاق الهدايا" onClick={onClose}>×</button>
+          </div>
+        )}
         <button type="button" className="gp-snd" aria-label={sound ? 'اقفل الصوت' : 'شغّل الصوت'} aria-pressed={sound} onClick={() => { const v = !sound; setSound(v); save(SND_KEY, v ? '1' : '0'); if (v) beep('tick') }}>{sound ? '🔊' : '🔇'}</button>
         <TopSup list={board?.top} />
         {/* لمين؟ */}
@@ -228,6 +234,12 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
             </>
           )}
         </div>
+        {voiceLayout && tab !== 'couple' && tab !== 'celeb' && (
+          <div className="gp-voice-total">
+            <span>{toName ? `إرسال إلى ${toName}` : 'اختار المستلم'}</span>
+            <b>الإجمالي <Coin size="sm" /> {fmtCoins(targets.length ? total : 0)}</b>
+          </div>
+        )}
         {/* الشريط الثابت */}
         {tab !== 'couple' && tab !== 'celeb' && (
           <div className="gp-bar">
@@ -250,7 +262,7 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
                 </div>
               )}
               <button type="button" className="gp-send" disabled={busy || !targets.length} onClick={send}>
-                {busy ? '...' : <>ابعت<small>{toName ? `لـ ${toName}` : ''}{total ? ` · ${fmtCoins(total)}` : ''}</small></>}
+                {busy ? '...' : <>ابعت<small>{toName ? `لـ ${toName}` : ''}{!voiceLayout && total ? ` · ${fmtCoins(total)}` : ''}</small></>}
               </button>
             </div>
           </div>
