@@ -33,5 +33,9 @@ export const ludoInfo = (t, seat) => t && ({ st: t.status, turn: t.turn, ph: t.p
 
 if (typeof window !== 'undefined') {
   window.addEventListener('error', (e) => logDiag('window.error', e.error || e.message, `${e.filename || ''}:${e.lineno || ''}`))
-  window.addEventListener('unhandledrejection', (e) => logDiag('promise', e.reason))
+  window.addEventListener('unhandledrejection', (e) => {
+    const err = e.reason
+    const screen = location.hash.replace(/^#\/?/, '').split(/[/?]/, 1)[0] || 'home'
+    logDiag('promise', err, { screen, type: err?.name, status: err?.status })
+  })
 }

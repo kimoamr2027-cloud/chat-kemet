@@ -17,13 +17,22 @@ const toVoice = (r) => ({
 })
 
 export function useVoiceRoom(id) {
-  const [v, setV] = useState(undefined)
+  const [result, setResult] = useState(null)
   useEffect(() => {
-    if (!id) return
-    pb.collection('voice').getOne(id).then((r) => setV(toVoice(r))).catch(() => setV(null))
-    return live('voice', id, (ev) => setV(ev.action === 'delete' ? null : toVoice(ev.record)))
+    if (!id) { setResult(null); return }
+    let active = true
+    let receivedUpdate = false
+    const put = (room) => { if (active) setResult({ id, room }) }
+    const off = live('voice', id, (ev) => {
+      receivedUpdate = true
+      put(ev.action === 'delete' ? null : toVoice(ev.record))
+    })
+    pb.collection('voice').getOne(id)
+      .then((r) => { if (!receivedUpdate) put(toVoice(r)) })
+      .catch(() => { if (!receivedUpdate) put(null) })
+    return () => { active = false; off() }
   }, [id])
-  return v
+  return result?.id === id ? result?.room : undefined
 }
 
 export const joinVoice = (room, pin) => pb.send('/api/kemet/voice/join', { method: 'POST', body: { room, pin: pin || '' } })

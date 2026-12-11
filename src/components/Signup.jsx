@@ -20,7 +20,7 @@ export function SignupSheet({ onClose, title = 'سجّل حسابك ببلاش',
   const done = () => { showToast?.('🎉 اتسجّلت! حسابك واسمك زي ما هم'); onClose?.() }
   async function google() {
     setErr(''); setBusy(true)
-    try { await guestToGoogle(); done() } catch (e) { logDiag('signup.google', e); setErr(signupErrorText(e)) }
+    try { await guestToGoogle(); done() } catch (e) { if (e?.code !== 'auth/popup-closed-by-user') { logDiag('signup.google', e); setErr(signupErrorText(e)) } }
     setBusy(false)
   }
   async function byUser(e) {

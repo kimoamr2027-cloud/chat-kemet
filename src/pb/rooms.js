@@ -78,8 +78,14 @@ export function useMessages(roomId, enabled = true) {
     setError(null)
     let alive = true
     let list = null
-    // آخر ٥٠ رسالة بتتحفظ على الموبايل علشان الغرفة تفتح على طول المرة الجاية
-    const save = () => { if (list) cacheSet('msgs-' + roomId, list.slice(-PAGE)) }
+    let cacheTimer = null
+    const flushCache = () => {
+      clearTimeout(cacheTimer)
+      cacheTimer = null
+      if (list) cacheSet('msgs-' + roomId, list.slice(-PAGE))
+    }
+    // نجمع تحديثات الحفظ بدل الكتابة على الموبايل مع كل رسالة.
+    const save = () => { if (cacheTimer === null) cacheTimer = setTimeout(flushCache, 1000) }
     const early = [] // أحداث وصلت قبل ما الرسايل الأولى تتحمّل
     const apply = (ev) => {
       const m = toMsg(ev.record)
@@ -90,20 +96,33 @@ export function useMessages(roomId, enabled = true) {
     const off = live('messages', '*', (ev) => {
       if (!list) return early.push(ev)
       apply(ev)
+      if (list.length > lim) {
+        list = list.slice(-lim)
+        setMore(true)
+      }
       if (alive) setMsgs(list)
       save()
     }, { filter: `room=${q(roomId)}` })
-    pb.collection('messages').getList(1, lim, { filter: `room=${q(roomId)}`, sort: '-created' })
+    pb.collection('messages').getList(1, lim + 1, { filter: `room=${q(roomId)}`, sort: '-created', skipTotal: true })
       .then((r) => {
+        if (!alive) return
         list = r.items.map(toMsg).reverse()
         early.forEach(apply)
-        if (!alive) return
-        setMore(r.totalItems > r.items.length)
+        early.length = 0
+        setMore(r.items.length > lim || list.length > lim)
+        list = list.slice(-lim)
         setMsgs(list)
         save()
       })
-      .catch((e) => alive && setError(e))
-    return () => { alive = false; off() }
+      .catch((e) => {
+        if (!alive) return
+        list = fromCache() || []
+        early.forEach(apply)
+        early.length = 0
+        setMsgs(list)
+        setError(e)
+      })
+    return () => { alive = false; off(); if (cacheTimer !== null) flushCache() }
   }, [roomId, enabled, lim])
   return { msgs, error, more, loadMore: () => setLim((l) => Math.min(l + PAGE, 400)) }
 }

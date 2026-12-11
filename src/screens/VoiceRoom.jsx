@@ -205,25 +205,25 @@ function PartyRename({ v, showToast }) {
 }
 
 export default function VoiceRoom() {
+  const { id = 'kings' } = useParams()
   const guest = useIsGuest()
   if (guest) return <main className="screen"><GuestWall icon="🎙🔒" title="الغرفة الصوتية للأعضاء المسجّلين" why="سجّل حسابك ببلاش في ثانية، وتقدر تتكلم وتسمع وتبعت هدايا" /><BottomNav /></main>
-  return <VoiceRoomInner />
+  return <VoiceRoomInner key={id} id={id} />
 }
 
-function VoiceRoomInner() {
-  const { id = 'kings' } = useParams()
+function VoiceRoomInner({ id }) {
   const { user, profile, myBan, roles } = useAuth()
   const me = user.uid
   const navigate = useNavigate()
   const v = useVoiceRoom(id)
   const [toast, showToast] = useToast()
   // الصوت شغال من مكان عام (voiceSession) علشان يفضل شغال لو رحت أي شاشة تانية
-  const { lk, sys, enter, exit, music } = useVoiceSession()
+  const { roomId, lk, sys, enter, exit, music } = useVoiceSession()
   // 🎮 اللي بيكسب في ألعاب الغرفة بيظهر للكل
   useRoomWins(id, (t) => showToast(t))
   useEffect(() => { enter(id) }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
   // الحفلة اتقفلت وانت جوه: نخرج من الصوت
-  useEffect(() => { if (v === null) exit() }, [v === null]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (v === null && roomId === id) exit() }, [v, roomId, id]) // eslint-disable-line react-hooks/exhaustive-deps
   const { st } = lk
   const badWords = useFilter()
   const [draft, setDraft] = useState('')
@@ -467,6 +467,7 @@ function VoiceRoomInner() {
   }
 
   if (v === null) return <main className="screen voice-screen"><p className="v-msg">الحفلة دي اتقفلت أو الغرفة مش موجودة 🌙</p><button type="button" className="v-btn-gold" style={{ margin: '0 auto' }} onClick={() => navigate('/rooms')}>ارجع للغرف</button></main>
+  if (!v || roomId !== id) return <main className="screen voice-screen" aria-busy="true"><p className="v-msg" role="status">جاري فتح الغرفة…</p><button type="button" className="v-btn-gold" style={{ margin: '0 auto' }} onClick={() => navigate('/rooms')}>ارجع للغرف</button></main>
   const center = v?.seats.center || [null, null, null]
   const ring = v?.seats.ring || []
   const throneOrder = [1, 0, 2]
@@ -562,7 +563,7 @@ function VoiceRoomInner() {
       {st.status === 'on' && !st.canPlay && (
         <button type="button" className="v-unlock" onClick={lk.startAudio}>🎧 دوس هنا علشان تسمع الصوت</button>
       )}
-      {micFix === 'tap' && mySeat && !st.mic && <button type="button" className="v-unlock v-micgo" onClick={micRetry}>🎙 دوس هنا علشان تفتح المايك وتتكلم</button>}
+      {(micFix === 'tap' || (st.micDenied && !micFix)) && mySeat && !st.mic && <button type="button" className="v-unlock v-micgo" onClick={micRetry}>🎙 دوس هنا علشان تفتح المايك وتتكلم</button>}
 
       {incomingCoupleInvite && (
         <div className="v-couple-invite" role="status">

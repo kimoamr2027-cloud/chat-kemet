@@ -28,6 +28,7 @@ export function useLiveVoice(roomId, me, onSys) {
   if (lastRoom.current !== roomId) { lastRoom.current = roomId; pinRef.current = ''; wantMic.current = false }
   const [st, setSt] = useState({ status: 'connecting', speakers: new Set(), people: [], canPlay: true, canPublish: false, mic: false, royal: false, error: '' })
   const [chat, setChat] = useState([])
+  useEffect(() => { setChat([]); setFlies([]); setHits({}); setCoupleInvite(null) }, [roomId])
   const [flies, setFlies] = useState([])
   const [coupleInvite, setCoupleInvite] = useState(null)
   useEffect(() => {
@@ -70,7 +71,14 @@ export function useLiveVoice(roomId, me, onSys) {
         }
       })
       .then(() => { if (roomRef.current === r) setSt((s) => ({ ...s, mic: lp.isMicrophoneEnabled })) })
-      .catch((e) => logDiag('voice.micrestore', e, { name: e?.name || '' }))
+      .catch((e) => {
+        if (roomRef.current !== r) return
+        if (e?.name === 'NotAllowedError') {
+          wantMic.current = false
+          setSt((s) => ({ ...s, mic: false, micDenied: true }))
+        }
+        logDiag('voice.micrestore', e, { name: e?.name || '', room: roomId })
+      })
       .finally(() => { if (micRecovery.current === r) micRecovery.current = null })
   }
   const scheduleRetry = (ms) => {
@@ -106,11 +114,16 @@ export function useLiveVoice(roomId, me, onSys) {
     let dead = false
     // 📵 المتصفح ده قافل الاتصال الصوتي (WebRTC) خالص: مفيش فايدة نحاول، ونقول للعضو السبب الحقيقي
     if (typeof RTCPeerConnection === 'undefined') { logDiag('voice.nortc', 'RTCPeerConnection undefined'); setSt((s) => ({ ...s, status: 'nortc', error: '' })); return }
-    setSt((s) => ({ ...s, status: 'connecting', error: '' }))
+    setSt((s) => ({ ...s, status: 'connecting', error: '', people: [], speakers: new Set(), canPublish: false, mic: false, micDenied: false, royal: false, staff: false }))
     ;(async () => {
       try {
         const [{ Room, RoomEvent, Track }, j] = await Promise.all([import('livekit-client'), (async () => { const t0 = Date.now(); const r = await joinVoice(roomId, pinRef.current); if (r?.now) skewRef.current = r.now - (t0 + Date.now()) / 2; return r })()])
         if (dead) return
+        if (j.room !== roomId) {
+          logDiag('voice.roomMismatch', 'Unexpected voice room', { requested: roomId, received: j.room })
+          setSt((s) => ({ ...s, status: 'error', error: 'مقدرناش نتأكد من الغرفة، جرب تاني' }))
+          return
+        }
         // صلاحيات المشرف من السيرفر على طول (حتى لو الصوت لسه بيتصل)
         setSt((s) => ({ ...s, royal: !!j.royal, staff: j.staff ?? !!j.royal }))
         const room = new Room({ adaptiveStream: true, dynacast: true, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
@@ -166,6 +179,7 @@ export function useLiveVoice(roomId, me, onSys) {
             refresh()
           })
           .on(RoomEvent.DataReceived, (payload, p) => {
+            if (dead || roomRef.current !== room) return
             try {
               const d = JSON.parse(new TextDecoder().decode(payload))
               if (d.t === 'couple-mic' && p?.identity && d.to === me) {
@@ -201,7 +215,7 @@ export function useLiveVoice(roomId, me, onSys) {
         if (e?.status === 423) { setSt((s) => ({ ...s, status: 'locked', error: pinRef.current ? (e?.response?.message || 'الرقم السري غلط') : '' })); return }
         // ⛔ صاحب الروم مانعه: مفيش إعادة
         if (e?.status === 403 && e?.response?.code === 'banned') { setSt((s) => ({ ...s, status: 'banned', error: e?.response?.message || 'صاحب الروم مانعك من الدخول ⛔' })); return }
-        logDiag('voice.join', e, { status: e?.status })
+        logDiag('voice.join', e, { status: e?.status, room: roomId })
         // المتصفح مش بيدعم الصوت أصلًا: مفيش فايدة نعيد
         const unsupported = /not.*supported|doesn't seem to be supported/i.test(String(e?.message || ''))
         if (unsupported) { setSt((s) => ({ ...s, status: 'nortc', error: '' })); return }
@@ -220,7 +234,7 @@ export function useLiveVoice(roomId, me, onSys) {
       roomAudio.stopShare()
       roomRef.current = null
       roomAudio.syncRemote()
-      if (r) r.disconnect()
+      if (r) Promise.resolve(r.disconnect()).catch((e) => logDiag('voice.disconnect', e, { room: roomId }))
       if (audioBox.current) audioBox.current.innerHTML = ''
     }
   }, [roomId, key])
@@ -246,7 +260,7 @@ export function useLiveVoice(roomId, me, onSys) {
       wantMic.current = !!on
       const r = room()
       if (!r) return Promise.resolve()
-      return r.localParticipant.setMicrophoneEnabled(on).then(() => setSt((s) => ({ ...s, mic: on })), (e) => { if (on) wantMic.current = false; throw e })
+      return r.localParticipant.setMicrophoneEnabled(on).then(() => setSt((s) => ({ ...s, mic: on, micDenied: false })), (e) => { if (on) wantMic.current = false; throw e })
     },
     say: (text) => { send({ t: 'chat', text }); setChat((c) => [...c.slice(-40), { id: Math.random(), name: 'انت', uid: me, text, mine: true }]) },
     // إيموشن كيمت كرسالة في الشات (للي مش قاعد على كرسي) — النسخ القديمة بتشوف ✨
@@ -289,7 +303,7 @@ export function VoiceProvider({ children }) {
     <Ctx.Provider value={{ roomId, lk, sys, enter, exit, music }}>
       {children}
       <div ref={lk.audioBox} className="v-audio" aria-hidden="true" />
-      {roomId && lk.st.status !== 'locked' && pathname !== `/voice/${roomId}` && <VoiceMiniBar roomId={roomId} lk={lk} exit={exit} me={user?.uid} />}
+      {roomId && lk.st.status !== 'locked' && !pathname.startsWith('/voice/') && <VoiceMiniBar roomId={roomId} lk={lk} exit={exit} me={user?.uid} />}
     </Ctx.Provider>
   )
 }

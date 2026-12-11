@@ -62,7 +62,12 @@ routerAdd("POST", "/api/kemet/party/close", (e) => {
 
 // مين في كل غرفة كتابة دلوقتي
 routerAdd("GET", "/api/kemet/rooms/live", (e) => {
-  return e.json(200, require(`${__hooks}/partylib.js`).liveRooms(e.app))
+  const now = Date.now()
+  const cached = e.app.store().get("roomsLiveSnapshot")
+  if (cached && now - cached.at < 5000) return e.json(200, cached.data)
+  const data = require(`${__hooks}/partylib.js`).liveRooms(e.app)
+  e.app.store().set("roomsLiveSnapshot", { at: now, data })
+  return e.json(200, data)
 }, $apis.requireAuth("users"))
 
 // 🏆 لوحة الشرف (النهارده / الأسبوع ده)

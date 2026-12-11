@@ -55,6 +55,10 @@ function MemberAvatar({ uid, name, c, size = 42 }) {
 
 export default function Room() {
   const { id } = useParams()
+  return <RoomContent key={id} id={id} />
+}
+
+function RoomContent({ id }) {
   const { user, profile, roles: appRoles, myBan } = useAuth()
   const room = useRoom(id)
   // صاحب غرفة الأعضاء = مشرفها
