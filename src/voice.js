@@ -13,6 +13,7 @@ const toVoice = (r) => ({
   seats: r.seats || { center: [null, null, null], ring: [], locked: [] },
   muted: r.muted || {}, hands: r.hands || {}, mods: Array.isArray(r.mods) ? r.mods : [], chatLock: !!r.chatLock, welcome: r.welcome || '', pinned: r.pinned || '', banned: Array.isArray(r.banned) ? r.banned : [],
   cover: r.cover ? pb.files.getURL(r, r.cover, { thumb: '160x160' }) : '', coverBy: String(r.coverBy || '').split(' · ')[0],
+  look: r.roomLook || {},
   music: r.music && r.music.song ? r.music : null, locked: !!r.locked, bg: r.bg ? pb.files.getURL(r, r.bg) : '', bgBy: String(r.bgBy || '').split(' · ')[0],
 })
 

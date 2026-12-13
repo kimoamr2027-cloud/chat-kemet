@@ -30,7 +30,7 @@ function coverErrorMessage(error) {
     return 'حجم الملف أكبر من الحد المسموح. جرّب ملف أصغر'
   }
   if (details.some((item) => /mime|file_type/.test(item?.code || ''))) {
-    return 'صيغة الملف مش مدعومة. للفيديو اختار ملف MP4'
+    return 'صيغة الملف مش مدعومة. للفيديو اختار ملف MP4 أو MOV'
   }
   if (error?.status === 401 || error?.status === 403) return 'اتأكد إنك داخل بحسابك وحاول تحفظ تاني'
   if (error?.status === 0) return 'الرفع ما وصلش للسيرفر. اتأكد من النت واضغط حفظ الغلاف تاني'
@@ -41,7 +41,7 @@ async function saveCover(uid, draft, framing) {
   if (!draft) return pb.collection('users').update(uid, framing)
   const data = new FormData()
   if (draft.video) {
-    data.append('coverVideo', draft.file, 'cover.mp4')
+    data.append('coverVideo', draft.file, draft.file.type === 'video/quicktime' ? 'cover.mov' : 'cover.mp4')
   } else {
     const { dataUrl } = await compressImage(draft.file, 1080, 900000)
     data.append('cover', await (await fetch(dataUrl)).blob(), 'cover.jpg')
@@ -81,13 +81,20 @@ export function CoverEditor({ uid, person, showToast, guest, onGuest }) {
     event.target.value = ''
     if (!selected) return
     if (isVideo && selected.size > MAX_VIDEO_BYTES) {
-      showToast?.('الفيديو أكبر من ٥ ميجا')
+      showToast?.('الفيديو أكبر من 5 ميجا')
       return
     }
     setBusy(true)
     try {
-      // Read from the Android file picker once. Preview and upload use the same bytes.
-      const stableFile = isVideo ? new Blob([await selected.arrayBuffer()], { type: 'video/mp4' }) : selected
+      let stableFile = selected
+      if (isVideo) {
+        const bytes = await selected.arrayBuffer()
+        const signature = String.fromCharCode(...new Uint8Array(bytes.slice(4, 12)))
+        const quickTime = signature.startsWith('ftyp')
+          ? signature === 'ftypqt  '
+          : selected.type === 'video/quicktime' || /\.mov$/i.test(selected.name)
+        stableFile = new Blob([bytes], { type: quickTime ? 'video/quicktime' : 'video/mp4' })
+      }
       setDraft({ file: stableFile, url: URL.createObjectURL(stableFile), video: isVideo, valid: isVideo ? null : true })
       setFraming(DEFAULT_FRAMING)
     } catch {
@@ -187,12 +194,12 @@ export function CoverEditor({ uid, person, showToast, guest, onGuest }) {
       </button>
       <button type="button" className="btn-outline" disabled={busy}
         onClick={() => (guest ? onGuest?.() : videoFile.current?.click())}>
-        اختار فيديو MP4
+        اختار فيديو MP4 أو MOV
       </button>
-      <small role="status">{draft?.video && draft.valid === false ? 'اختار فيديو MP4 صالح من ٥ لـ٨ ثواني' : 'الفيديو من ٥ لـ٨ ثواني، لحد ٥ ميجا، وبيتكرر من غير صوت'}</small>
+      <small role="status">{draft?.video && draft.valid === false ? 'اختار فيديو MP4 أو MOV صالح من 5 لـ8 ثواني' : 'الفيديو من 5 لـ8 ثواني، لحد 5 ميجا، وبيتكرر من غير صوت'}</small>
       {hasMedia && !guest && <button type="button" className="btn-primary" disabled={!changed || busy || (!!draft && !draft.valid)} onClick={save}>{busy ? 'بيتحفظ...' : 'حفظ الغلاف'}</button>}
       <input ref={file} type="file" accept="image/*" hidden disabled={busy} onChange={(event) => pick(event, false)} />
-      <input ref={videoFile} type="file" accept="video/mp4,.mp4" hidden disabled={busy} onChange={(event) => pick(event, true)} />
+      <input ref={videoFile} type="file" accept="video/mp4,video/quicktime,.mp4,.mov" hidden disabled={busy} onChange={(event) => pick(event, true)} />
     </section>
   )
 }

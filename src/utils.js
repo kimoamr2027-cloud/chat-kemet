@@ -1,5 +1,7 @@
-// تحويل الأرقام لأرقام عربية (٠١٢٣...) زي الديزين
-export const ar = (n) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])
+// Use Latin numerals while preserving Arabic labels and stored text.
+export const ar = (n) => String(n).replace(/[٠-٩۰-۹]/g, (digit) =>
+  String('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(digit) % 10)
+)
 export const dur = (s) => ar(Math.floor(s / 60)) + ':' + ar(String(s % 60).padStart(2, '0'))
 
 // ألوان الأفاتار (خلفية، لون الحرف)

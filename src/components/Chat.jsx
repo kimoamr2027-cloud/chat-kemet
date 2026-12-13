@@ -6,7 +6,7 @@ import { useMediaData } from '../media.js'
 import { UserName, Avatar } from './ui.jsx'
 import { useAvatar } from '../dm.js'
 import { Link } from 'react-router-dom'
-import { STICKERS, REACTIONS, dur } from '../utils.js'
+import { STICKERS, REACTIONS, dur, ar } from '../utils.js'
 import { useEmojis, CATEGORIES, PACKS } from '../emojis.jsx'
 import { AnimSticker } from '../stickerAnim.jsx'
 import { LudoInvite } from './LudoBits.jsx'
@@ -229,7 +229,7 @@ function MessageListInner({ chat, people = [], typingLabel, empty }) {
           let reactLabel = m.reactLabel
           if (reactLabel === undefined) {
             const reacts = [m.other, m.mine].filter(Boolean)
-            reactLabel = reacts.length === 2 && reacts[0] === reacts[1] ? reacts[0] + ' ٢' : reacts.join(' ')
+            reactLabel = reacts.length === 2 && reacts[0] === reacts[1] ? reacts[0] + ' 2' : reacts.join(' ')
           }
           const p = person(m.who)
           const color = COLORS[m.c ?? p.c]
@@ -241,7 +241,7 @@ function MessageListInner({ chat, people = [], typingLabel, empty }) {
           return (
             <Fragment key={m.id}>
               {showDay && <div className="day-chip">{m.dayLabel}</div>}
-              {m.kind === 'join' ? <div className="join-chip"><span aria-hidden="true">👋</span> <Link to={`/u/${m.uid}`}>{m.text}</Link></div> : (
+              {m.kind === 'join' ? <div className="join-chip"><span aria-hidden="true">👋</span> <Link to={`/u/${m.uid}`}>{ar(m.text ?? '')}</Link></div> : (
               <div className={`msg-row ${m.me ? 'row-me' : 'row-other'}`}>
                 {!m.me && !chat.dm && (
                   <span className="msg-who">
@@ -261,7 +261,7 @@ function MessageListInner({ chat, people = [], typingLabel, empty }) {
                     <button type="button" className="react-reply" onClick={() => chat.reply(m)}>رد</button>
                     {chat.canEdit?.(m) && <button type="button" className="react-reply" onClick={() => chat.startEdit(m)}>تعديل</button>}
                     {chat.canPin?.(m) && <button type="button" className="react-reply" onClick={() => chat.pin(m)}>📌 تثبيت</button>}
-                    {chat.canBoost?.(m) && <button type="button" className="react-reply" onClick={() => chat.boost(m)}>📣 ارفعها (١٠٠)</button>}
+                    {chat.canBoost?.(m) && <button type="button" className="react-reply" onClick={() => chat.boost(m)}>📣 ارفعها (100)</button>}
                     {chat.openGift && !m.me && (m.dmUid || p.dm) && !isBot(m.dmUid || p.dm) && <button type="button" className="react-reply" onClick={() => chat.openGift(m.dmUid || p.dm)}>🎁 هدية</button>}
                     {chat.canDelete?.(m) && (
                       <button type="button" className="react-delete" onClick={() => {
@@ -276,9 +276,9 @@ function MessageListInner({ chat, people = [], typingLabel, empty }) {
                   onContextMenu={(e) => e.preventDefault()}
                   onClick={() => { if (wasLongPress()) return; chat.pick(m.id) }}>
                   {m.replyTo && (
-                    <span className="quote"><b>{m.replyTo.who}</b>{m.replyTo.text}</span>
+                    <span className="quote"><b>{m.replyTo.who}</b>{ar(m.replyTo.text ?? '')}</span>
                   )}
-                  {(m.kind === 'text' || m.kind === 'signup') && <span className="msg-text">{m.text}</span>}
+                  {(m.kind === 'text' || m.kind === 'signup') && <span className="msg-text">{ar(m.text ?? '')}</span>}
                   {m.kind === 'signup' && <><SignupButtons /><WelcomeButtons /></>}
                   {(m.kind === 'ludo' || m.kind === 'snakes' || m.kind === 'domino' || m.kind === 'carrom' || m.kind === 'cards' || m.kind === 'pool') && <LudoInvite table={m.table} kind={m.kind} />}
                   {m.kind === 'voice' && <VoicePlayer m={m} />}
@@ -354,7 +354,7 @@ export function Composer({ chat, onImage, onMic, mentionables = [], busy = '' })
         <div className="reply-bar">
           <div className="reply-box">
             <b>رد على {chat.replyTo.who}</b>
-            <span>{chat.replyTo.text}</span>
+            <span>{ar(chat.replyTo.text ?? '')}</span>
           </div>
           <button type="button" className="icon-btn" aria-label="إلغاء الرد" onClick={chat.cancelReply}><Close /></button>
         </div>
@@ -366,7 +366,7 @@ export function Composer({ chat, onImage, onMic, mentionables = [], busy = '' })
         <div className="reply-bar">
           <div className="reply-box">
             <b>بتعدّل رسالتك</b>
-            <span>{chat.editing.text}</span>
+            <span>{ar(chat.editing.text ?? '')}</span>
           </div>
           <button type="button" className="icon-btn" aria-label="إلغاء التعديل" onClick={chat.cancelEdit}><Close /></button>
         </div>

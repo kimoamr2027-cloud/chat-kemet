@@ -95,7 +95,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const guest = useIsGuest()
   const box = useRef(null)
   const profileTop = useRef(null)
-  const [topScale, setTopScale] = useState(1)
+  const [topFit, setTopFit] = useState({ scale: 1, height: null })
   const u = useUnit(box)
   const vh = useViewH()
   const k = embedded ? 1 : headScale(u, vh) * .77
@@ -123,8 +123,10 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
       const available = scroll.clientHeight - overlap
       if (!available || !top.offsetHeight) return
       const reserved = Math.min(90, available * .18)
-      const scale = Math.min(1, (available - reserved) / top.offsetHeight)
-      setTopScale(Math.floor(scale * 100) / 100)
+      const naturalHeight = top.offsetHeight
+      const scale = Math.max(.5, Math.min(1, Math.floor((available - reserved) / naturalHeight * 100) / 100))
+      const height = Math.ceil(naturalHeight * scale)
+      setTopFit((current) => current.scale === scale && current.height === height ? current : { scale, height })
     }
     check()
     if (typeof ResizeObserver === 'undefined') {
@@ -158,7 +160,8 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
       style={{ '--u': `${u}px`, '--ub': `${u * sb}px`, '--k': k, '--vh': `${vh}px`, ...coverStyle(cover, person) }}>
       {hasWallpaper && <CoverMedia video={coverVideo} />}
       <div className="up-in">
-        <div className="up-profile-top" ref={profileTop} style={embedded ? undefined : { zoom: topScale }}>
+        <div className="up-profile-top-space" style={embedded ? undefined : { height: topFit.height ?? undefined }}>
+        <div className="up-profile-top" ref={profileTop} style={embedded ? undefined : { transform: `scale(${topFit.scale})` }}>
           <ProfileHeader uid={uid} person={person} mine={mine} embedded={embedded} admin={admin} cover={hasWallpaper}
             onSignup={guest ? () => setSheet('signup') : undefined}
             onEditCover={supportsProfileCover && mine && !embedded ? () => setSheet(guest ? 'signup' : 'cover') : undefined}
@@ -185,6 +188,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
               </button>
             </div>
           )}
+        </div>
         </div>
         <div className="up-profile-bottom">
           <i className="up-gap" aria-hidden="true" />
@@ -489,11 +493,11 @@ function LevelSheet({ mine, onClose }) {
       <h2 className="sheet-title">⭐ {mine ? 'مستواك في كيمت' : 'المستوى في كيمت'}</h2>
       <p className="sheet-sub">المستوى بيظهر جنب الاسم في كل حتة، وكل ما تتفاعل أكتر بيعلى.</p>
       <ul className="lv-how">
-        <li><span>🎙</span>كل دقيقة في غرفة صوتية<b>+١</b></li>
-        <li><span>💬</span>كل رسالة في غرفة دردشة<b>+١</b></li>
-        <li><small>(الاتنين لحد ٣٠٠ نقطة في اليوم)</small></li>
-        <li><span>🎁</span>كل ١٠ كوينز هدايا بتبعتها<b>+١</b></li>
-        <li><span>💝</span>كل ٢٠ كوين هدايا بتجيلك<b>+١</b></li>
+        <li><span>🎙</span>كل دقيقة في غرفة صوتية<b>+1</b></li>
+        <li><span>💬</span>كل رسالة في غرفة دردشة<b>+1</b></li>
+        <li><small>(الاتنين لحد 300 نقطة في اليوم)</small></li>
+        <li><span>🎁</span>كل 10 كوينز هدايا بتبعتها<b>+1</b></li>
+        <li><span>💝</span>كل 20 كوين هدايا بتجيلك<b>+1</b></li>
       </ul>
       <div className="lv-tiers">
         {[[1, 'برونزي'], [10, 'فضي'], [20, 'دهبي'], [30, 'ملكي'], [50, 'أسطوري']].map(([l, n], i) => <span key={l} className="lv-tier"><span className={`lv-chip lv-t${i + 1}`}>Lv{ar(l)}+</span>{n}</span>)}

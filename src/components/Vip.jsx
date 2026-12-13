@@ -7,7 +7,7 @@ import { usePerks, entryOf } from '../perks.js'
 import { EntryVideo } from './Entries.jsx'
 import { GiftPicker } from './Shop2.jsx'
 
-const fmt = (n) => Number(n || 0).toLocaleString('ar-EG')
+const fmt = (n) => Number(n || 0).toLocaleString('ar-EG-u-nu-latn')
 const daysLeft = (until) => Math.max(0, Math.ceil((until - Date.now()) / 86400000))
 
 export function VipShop({ uid, wallet, admin, showToast, Coin }) {
@@ -31,7 +31,7 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
           {VIP_LEVELS[cur - 1].badgeL ? <VipBadge className="vip-now-badge" src={VIP_LEVELS[cur - 1].badgeL} /> : <span className="vip-now-ic">{VIP_LEVELS[cur - 1].icon}</span>}
           <span><b>انت VIP {VIP_LEVELS[cur - 1].name}</b><small>فاضل {ar(daysLeft(until))} يوم</small></span>
         </div>
-      ) : <p className="vip-hint">اشترك في VIP بالكوينز لمدة ٣٠ يوم. كل مستوى بياخد مميزات اللي قبله كمان.</p>}
+      ) : <p className="vip-hint">اشترك في VIP بالكوينز لمدة 30 يوم. كل مستوى بياخد مميزات اللي قبله كمان.</p>}
       {VIP_LEVELS.map((l) => {
         const lower = cur > l.level
         const same = cur === l.level

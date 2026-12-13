@@ -271,7 +271,7 @@ function RoomContent({ id }) {
       if (editing) {
         const e = editing
         setEditing(null); setDraft('')
-        if (t && t !== e.text) editRoomMessage(id, e.id, t).catch(() => showToast('مقدرناش نعدّل الرسالة (التعديل خلال ١٥ دقيقة بس)'))
+        if (t && t !== e.text) editRoomMessage(id, e.id, t).catch(() => showToast('مقدرناش نعدّل الرسالة (التعديل خلال 15 دقيقة بس)'))
         return
       }
       if (t) {
@@ -298,7 +298,7 @@ function RoomContent({ id }) {
     boost: (m) => {
       setSel(null)
       pb.send('/api/kemet/boost', { method: 'POST', body: { msg: m.id } })
-        .then(() => showToast('📣 رسالتك مرفوعة فوق الغرفة ١٠ دقايق'))
+        .then(() => showToast('📣 رسالتك مرفوعة فوق الغرفة 10 دقايق'))
         .catch((e) => showToast(e?.response?.message || 'مقدرناش نرفعها، جرب تاني'))
     },
     pin: (m) => { setSel(null); doPin(m.text) },

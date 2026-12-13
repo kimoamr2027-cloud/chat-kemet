@@ -197,7 +197,7 @@ export function signupErrorText(e) {
   const c = e?.code || ''
   if (c.includes('credential-already-in-use') || c.includes('email-already-in-use')) return 'الحساب ده متسجّل قبل كده — اخرج وادخل بيه من صفحة الدخول'
   if (c.includes('invalid-email')) return 'الإيميل مكتوب غلط'
-  if (c.includes('weak-password')) return 'الباسورد لازم ٦ حروف أو أرقام على الأقل'
+  if (c.includes('weak-password')) return 'الباسورد لازم 6 حروف أو أرقام على الأقل'
   if (c.includes('popup-closed') || c.includes('cancelled-popup')) return 'قفلت نافذة جوجل قبل ما تكمل'
   if (c.includes('network')) return 'في مشكلة في النت، جرب تاني'
   if (c.includes('provider-already-linked')) return 'حسابك مسجّل بجوجل خلاص'
@@ -317,7 +317,7 @@ export function passwordErrorText(e) {
   const c = e?.code || ''
   if (c.includes('email-already-in-use') || c.includes('credential-already-in-use')) return 'اسم المستخدم ده محجوز، اختار اسم تاني'
   if (c.includes('provider-already-linked')) return 'انت عامل اسم مستخدم وباسورد قبل كده'
-  if (c.includes('weak-password')) return 'الباسورد ضعيف، لازم ٦ حروف أو أرقام على الأقل'
+  if (c.includes('weak-password')) return 'الباسورد ضعيف، لازم 6 حروف أو أرقام على الأقل'
   if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found') || c.includes('invalid-email'))
     return 'الإيميل/اسم المستخدم أو الباسورد غلط'
   if (c.includes('too-many-requests')) return 'محاولات كتير غلط، استنى شوية وجرب تاني'

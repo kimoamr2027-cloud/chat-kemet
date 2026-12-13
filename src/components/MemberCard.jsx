@@ -1,3 +1,4 @@
+import { ar } from '../utils.js'
 // كارت العضوية الفرعوني: صورة على شكل بردية فيها اسمك بالهيروغليفي وقبيلتك وتاريخ دخولك، وتشاركها بلينك دعوتك
 import { useEffect, useState } from 'react'
 import { Sheet } from './ui.jsx'
@@ -7,7 +8,7 @@ import { useVip, vipInfo } from '../vip.js'
 import { toHiero, loadHieroFont, HIERO_FONT } from '../hiero.js'
 
 const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src })
-const digits = (t) => String(t ?? '').replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])
+
 
 export async function makeCard({ name, avatar, tribe, vip, joined, uid }) {
   const W = 1080, H = 1350
@@ -49,7 +50,7 @@ export async function makeCard({ name, avatar, tribe, vip, joined, uid }) {
   const rows = [
     tribe ? [`${tribe.icon} قبيلة`, tribe.name] : null,
     vip ? [`${vipInfo(vip).icon} VIP`, vipInfo(vip).name] : null,
-    joined ? ['📅 عضو من', digits(joined.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long' }))] : null,
+    joined ? ['📅 عضو من', ar(joined.toLocaleDateString('ar-EG-u-nu-latn', { year: 'numeric', month: 'long' }))] : null,
   ].filter(Boolean)
   let y = 900
   for (const [k, v] of rows) {
@@ -96,7 +97,7 @@ export function MemberCardButton({ className = '' }) {
           <h2 className="sheet-title">🪪 كارت عضويتك</h2>
           {img ? <img src={img} alt="كارت العضوية" className="member-card-img" /> : <p className="empty">بيرسم الكارت...</p>}
           <button type="button" className="btn-primary" disabled={!blob} onClick={share}>📤 شارك كارتي</button>
-          <p className="sheet-sub">الكارت فيه لينك دعوتك — كل صاحب يسجّل بيه ويتكلم = ٢٠٠ كوين ليك وليه.</p>
+          <p className="sheet-sub">الكارت فيه لينك دعوتك — كل صاحب يسجّل بيه ويتكلم = 200 كوين ليك وليه.</p>
         </Sheet>
       )}
     </>

@@ -6,6 +6,7 @@ import { pb, live } from '../pb/client.js'
 import { useAuth } from '../auth.jsx'
 import { giftOf } from '../gifts.js'
 import { ar } from '../utils.js'
+import { useRoomAnnouncements, useRoomSpeedMode } from '../roomAnnouncements.js'
 
 export const BIG_GIFT = 500 // من إيزيس وطالع
 
@@ -71,6 +72,9 @@ export function BigGiftBanner() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const loc = useLocation()
+  const announcements = useRoomAnnouncements(user?.uid)
+  const speedMode = useRoomSpeedMode(user?.uid) && loc.pathname.startsWith('/voice/')
+  const mutedInRoom = loc.pathname.startsWith('/voice/') && !announcements
   const [cur, setCur] = useState(null)
   const q = useRef([])
   const timer = useRef(null)
@@ -78,7 +82,7 @@ export function BigGiftBanner() {
   const path = useRef(loc.pathname)
   path.current = loc.pathname
   useEffect(() => {
-    if (!user) return
+    if (!user || mutedInRoom) return
     // الهدية الكبيرة بتفضل أطول، والصغيرة بتعدّي بسرعة علشان الشريط مايزحمش
     const next = () => {
       const g = q.current.shift() || null
@@ -101,14 +105,14 @@ export function BigGiftBanner() {
       if (q.current.length > 8) { const i = q.current.findIndex((x) => (x.price || 0) < BIG_GIFT); q.current.splice(i >= 0 ? i : 0, 1) }
       if (!timer.current) next()
     }, { filter: "kind!=''" })
-    return () => { off?.(); clearTimeout(timer.current); timer.current = null }
-  }, [user?.uid]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!cur) return null
+    return () => { off?.(); clearTimeout(timer.current); timer.current = null; q.current = []; shown.current = null; setCur(null) }
+  }, [user?.uid, mutedInRoom]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!cur || mutedInRoom) return null
   const g = giftOf(cur.gift)
   const to = where(cur)
   const big = (cur.price || 0) >= BIG_GIFT
   return (
-    <button type="button" key={cur.id} className={`biggift ${big ? '' : 'biggift-sm'}`} onClick={() => { if (to) navigate(to) }}>
+    <button type="button" key={cur.id} className={`biggift ${big ? '' : 'biggift-sm'} ${speedMode ? 'biggift-static' : ''}`} onClick={() => { if (to) navigate(to) }}>
       <span className="biggift-ic">{g?.img ? <img src={g.img} alt="" /> : g?.e || '🎁'}</span>
       <span className="biggift-t"><b>{cur.fromName || 'مجهول'}</b> أهدى {g?.name || 'هدية'}{cur.n > 1 ? <i className="biggift-n"> ×{ar(cur.n)}</i> : null} لـ <b>{cur.toName}</b></span>
       {to && <span className="biggift-go">{cur.kind === 'live' ? '🔴 شوف' : 'ادخل'} ›</span>}

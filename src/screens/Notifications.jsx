@@ -1,3 +1,4 @@
+import { ar } from '../utils.js'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Back, NOTIF_ICONS } from '../components/Icons.jsx'
@@ -47,7 +48,7 @@ export default function Notifications() {
             </div>
             <div className="row-body">
               <span className="notif-text"><b>{n.fromName}</b> {notifAction(n)}</span>
-              {n.text && !['friend', 'plike', 'pwin'].includes(n.type) && <span className="row-sub">{n.text}</span>}
+              {n.text && !['friend', 'plike', 'pwin'].includes(n.type) && <span className="row-sub">{ar(n.text)}</span>}
               <span className="row-time">{ago(n.at)}</span>
             </div>
             {!n.read && <span className="new-dot" aria-label="جديد" />}

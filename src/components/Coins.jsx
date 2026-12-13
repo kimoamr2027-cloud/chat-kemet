@@ -15,7 +15,7 @@ import { EntryShop } from './Entries.jsx'
 import { WaveShop, ThemeShop } from './Shop2.jsx'
 import { CoupleShop } from './CoupleGifts.jsx'
 
-export const fmtCoins = (n) => ar(Number(n || 0).toLocaleString('en-US').replace(/,/g, '٬'))
+export const fmtCoins = (n) => Number(n || 0).toLocaleString('en-US')
 
 // الكوين: عملة دهب بقناع توت عنخ آمون (الصورة اللي اختارها الأدمن)
 const BASE = import.meta.env.BASE_URL
@@ -57,8 +57,8 @@ export function DailyPopup({ uid, wallet, onClose, showToast }) {
     <div className="coin-scrim" role="dialog" aria-label="مكافأة اليوم">
       <div className="coin-pop">
         <div className="l-ribbon">🎁 هدية التسجيل</div>
-        <h2>{st.streak === 1 ? 'أهلًا بيك في شات كيمت! 👋' : `اليوم ${['', 'الأول', 'التاني', 'التالت', 'الرابع', 'الخامس', 'السادس', 'السابع'][st.streak]} من ٧ 🔥`}</h2>
-        <p>أول ٧ أيام من تسجيلك بتنزلك هدية كل يوم، وكل يوم أكبر من اللي قبله. لو فوّت يوم، هديته بتروح.</p>
+        <h2>{st.streak === 1 ? 'أهلًا بيك في شات كيمت! 👋' : `اليوم ${['', 'الأول', 'التاني', 'التالت', 'الرابع', 'الخامس', 'السادس', 'السابع'][st.streak]} من 7 🔥`}</h2>
+        <p>أول 7 أيام من تسجيلك بتنزلك هدية كل يوم، وكل يوم أكبر من اللي قبله. لو فوّت يوم، هديته بتروح.</p>
         <div className="coin-days">
           {DAILY.map((v, i) => (
             <div key={i} className={`coin-day ${i + 1 < st.streak ? 'done' : ''} ${i + 1 === st.streak ? 'today' : ''} ${i === 6 ? 'big' : ''}`}>
@@ -90,7 +90,7 @@ export function WalletSheet({ uid, wallet, admin, onClose, showToast, start = 'f
         <div className="coin-big"><Coin size="lg" />{admin ? '∞' : fmtCoins(wallet?.coins)}</div>
         <small>{admin ? 'انت الأدمن: رصيدك غير محدود، وبتقدر تهادي الأعضاء من بروفايلهم' : 'الكوينز بتتكسب من الألعاب، والغرفة الصوتية، والهدايا اللي بتجيلك'}</small>
       </div>
-      {walletOnly ? (locked ? <GuestWall icon="🔒" title="الشحن للأعضاء المسجّلين" why="سجّل حسابك ببلاش وخد ٢٠٠ كوين كمان، وهدايا كل يوم لمدة أسبوع" /> : !play && <TopupPanel uid={uid} Coin={Coin} showToast={showToast || ((m) => alert(m))} />) : <>
+      {walletOnly ? (locked ? <GuestWall icon="🔒" title="الشحن للأعضاء المسجّلين" why="سجّل حسابك ببلاش وخد 200 كوين كمان، وهدايا كل يوم لمدة أسبوع" /> : !play && <TopupPanel uid={uid} Coin={Coin} showToast={showToast || ((m) => alert(m))} />) : <>
       <div className="coin-tabs">
         <button type="button" className={`coin-tab-vip ${tab === 'vip' ? 'on' : ''}`} onClick={() => setTab('vip')}>👑 VIP</button>
         <button type="button" className={`coin-tab-vip ${tab === 'bub' ? 'on' : ''}`} onClick={() => setTab('bub')}>💬 فقاعات</button>
@@ -102,7 +102,7 @@ export function WalletSheet({ uid, wallet, admin, onClose, showToast, start = 'f
         <button type="button" className={`coin-tab-vip ${tab === 'id' ? 'on' : ''}`} onClick={() => setTab('id')}>🆔 ID مميز</button>
         <button type="button" className={`coin-tab-vip ${tab === 'bag' ? 'on' : ''}`} onClick={() => setTab('bag')}>🎒 حقيبتي</button>
       </div>
-      {locked ? <GuestWall icon="🔒" title={play ? 'VIP والفقاعات للأعضاء المسجّلين' : 'الشحن وVIP والفقاعات للأعضاء المسجّلين'} why="سجّل حسابك ببلاش وخد ٢٠٠ كوين كمان، وهدايا كل يوم لمدة أسبوع" /> : tab === 'cgift' ? <CoupleShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'wave' ? <WaveShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'theme' ? <ThemeShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'entry' ? <EntryShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'frame' ? <FrameShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'bag' ? <Bag showToast={showToast || ((m) => alert(m))} /> : tab === 'id' ? <IdShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'bub' ? <BubbleShop uid={uid} wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} /> : tab === 'vip' ? <VipShop uid={uid} wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : null}
+      {locked ? <GuestWall icon="🔒" title={play ? 'VIP والفقاعات للأعضاء المسجّلين' : 'الشحن وVIP والفقاعات للأعضاء المسجّلين'} why="سجّل حسابك ببلاش وخد 200 كوين كمان، وهدايا كل يوم لمدة أسبوع" /> : tab === 'cgift' ? <CoupleShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'wave' ? <WaveShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'theme' ? <ThemeShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'entry' ? <EntryShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'frame' ? <FrameShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'bag' ? <Bag showToast={showToast || ((m) => alert(m))} /> : tab === 'id' ? <IdShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'bub' ? <BubbleShop uid={uid} wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} /> : tab === 'vip' ? <VipShop uid={uid} wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : null}
       </>}
     </Sheet>
   )
@@ -123,13 +123,13 @@ export function GiftButton({ uid, name, showToast }) {
   const [busy, setBusy] = useState(false)
   const [amount, setAmount] = useState('')
   const give = async (n) => {
-    if (!(n >= 1 && n <= 100000)) return showToast('اكتب رقم من ١ لحد ١٠٠٬٠٠٠')
+    if (!(n >= 1 && n <= 100000)) return showToast('اكتب رقم من 1 لحد 100٬000')
     setBusy(true)
     try { await giftCoins(uid, n); showToast(`🎁 ${name} خد ${fmtCoins(n)} كوين`); setOpen(false); setAmount('') } catch (e) { showToast(e?.response?.message || 'مقدرناش نبعت الهدية، جرب تاني') }
     setBusy(false)
   }
   // الأرقام العربي (٠-٩) بتتحوّل لإنجليزي علشان الحساب
-  const typed = parseInt(String(amount).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, ''), 10) || 0
+  const typed = parseInt(ar(amount).replace(/\D/g, ''), 10) || 0
   return (
     <>
       <button type="button" className="btn-outline profile-btn" onClick={() => setOpen(true)}>🎁 هدية كوينز</button>

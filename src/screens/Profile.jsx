@@ -66,7 +66,7 @@ export default function Profile() {
   async function save() {
     if (!admin && !p.name.trim()) return showToast('الاسم مينفعش يبقى فاضي')
     const age = admin || p.age === '' ? null : parseInt(p.age, 10)
-    if (age !== null && !(age >= 13 && age <= 100)) return showToast('السن لازم يكون بين ١٣ و ١٠٠')
+    if (age !== null && !(age >= 13 && age <= 100)) return showToast('السن لازم يكون بين 13 و 100')
     setBusy(true)
     try {
       await saveProfile(user.uid, { ...p, age })
@@ -98,7 +98,7 @@ export default function Profile() {
           {!guest && <IdChip num={profile?.num} vip={profile?.numVip} onCopied={() => showToast('📋 اتنسخ رقمك')} />}
           <span className="avatar-hint">{guest ? '🔒 الصورة للأعضاء المسجّلين — دوس وسجّل' : 'تغيير صورة البروفايل'}</span>
         </div>
-        <Link to="/visitors" className="card visitors-link">👀 مين زار بروفايلك{newVisits > 0 && <span className="badge badge-sm">{newVisits > 99 ? '٩٩+' : newVisits.toLocaleString('ar-EG')} جديد</span>}<span className="tribe-go" aria-hidden="true">‹</span></Link>
+        <Link to="/visitors" className="card visitors-link">👀 مين زار بروفايلك{newVisits > 0 && <span className="badge badge-sm">{newVisits > 99 ? '99+' : newVisits.toLocaleString('ar-EG-u-nu-latn')} جديد</span>}<span className="tribe-go" aria-hidden="true">‹</span></Link>
         <MemberCardButton />
         <CoverEditor uid={user.uid} person={profile} showToast={showToast} guest={guest} onGuest={() => setSignup(true)} />
 
@@ -127,7 +127,7 @@ export default function Profile() {
           {!admin && (
           <div className="field">
             <label htmlFor="p-age">السن</label>
-            <input id="p-age" className="input" type="number" inputMode="numeric" placeholder="مثلاً ٢٥" value={p.age} onChange={set('age')} />
+            <input id="p-age" className="input" type="number" inputMode="numeric" placeholder="مثلاً 25" value={p.age} onChange={set('age')} />
           </div>
           )}
         </div>
@@ -149,7 +149,7 @@ export default function Profile() {
         <div className="field">
           <div className="row-line">
             <span>صوري</span>
-            <span className="row-time">{photoBusy ? 'بتترفع...' : `${ar(photos.length)} من ٦`}</span>
+            <span className="row-time">{photoBusy ? 'بتترفع...' : `${ar(photos.length)} من 6`}</span>
           </div>
           <div className="photo-grid">
             {photos.map((ph) => (

@@ -65,8 +65,12 @@ function Splash() {
 // الشاشات دي محتاجة تسجيل دخول وبيانات كاملة
 function Private({ children }) {
   const { user, profile } = useAuth()
+  const { pathname } = useLocation()
   if (user === undefined || (user && profile === undefined)) return <Splash />
-  if (!user || !profile) return <Navigate to="/login" replace />
+  if (!user || !profile) {
+    const voiceRoom = /^\/voice\/([a-zA-Z0-9_-]{1,64})$/.exec(pathname)?.[1]
+    return <Navigate to={voiceRoom ? `/login?voiceRoom=${encodeURIComponent(voiceRoom)}` : '/login'} replace />
+  }
   return children
 }
 

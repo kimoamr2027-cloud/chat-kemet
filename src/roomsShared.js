@@ -16,7 +16,7 @@ export const preview = (m) => (m.kind === 'sticker' ? 'ستيكر' : m.kind === 
 // شكل الوقت: ٩:١٥ م / أمس / الإثنين / ١٢‏/١١
 export function fmtTime(d) {
   if (!d) return ''
-  return d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })
+  return d.toLocaleTimeString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit' })
 }
 export function fmtWhen(d) {
   if (!d) return ''
@@ -25,8 +25,8 @@ export function fmtWhen(d) {
   const diff = Math.round((day(now) - day(d)) / 86400000)
   if (diff <= 0) return fmtTime(d)
   if (diff === 1) return 'أمس'
-  if (diff < 7) return d.toLocaleDateString('ar-EG', { weekday: 'long' })
-  return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric' })
+  if (diff < 7) return d.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long' })
+  return d.toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'numeric' })
 }
 export function fmtDay(d) {
   const now = new Date()
@@ -34,7 +34,7 @@ export function fmtDay(d) {
   const diff = Math.round((day(now) - day(d)) / 86400000)
   if (diff <= 0) return 'النهارده'
   if (diff === 1) return 'أمس'
-  return d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' })
+  return d.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
 // لون ثابت لكل عضو حسب الـ uid

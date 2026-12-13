@@ -11,3 +11,13 @@
 .v-sound-panel .v-music { margin: 0; }
 .v-sound-songs summary { padding: 8px 10px; cursor: pointer; font-weight: 700; }
 .v-sound-panel button:disabled { opacity: .55; }
+.v-music-icon {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 2px 4px #482b16a8);
+}
+.v-music-now { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.v-music-now .v-music-icon { width: 42px; height: 42px; flex: 0 0 42px; }
+.v-music-now b { overflow-wrap: anywhere; }

@@ -1,3 +1,4 @@
+import { ar } from '../utils.js'
 // «شارك الفوز»: بنرسم صورة «كسبت في شات كيمت 🏆» فيها لينك الدعوة بتاع اللي كسب، وبنشاركها على واتساب وفيسبوك
 import { useState } from 'react'
 import pyramids from '../assets/pyramids-night.png'
@@ -20,11 +21,11 @@ export async function makeWinImage({ game, detail, name }) {
   x.direction = 'rtl'; x.textAlign = 'center'
   x.shadowColor = 'rgba(0,0,0,.75)'; x.shadowBlur = 18
   const gold = (y1, y2) => { const g = x.createLinearGradient(0, y1, 0, y2); g.addColorStop(0, '#FFF1C9'); g.addColorStop(0.55, '#F7D277'); g.addColorStop(1, '#E9A93A'); return g }
-  const digits = (t) => String(t || '').replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])
+
   x.font = '140px serif'; x.fillText('🏆', S / 2, 190)
   x.fillStyle = gold(220, 330); x.font = '900 110px Cairo, sans-serif'; x.fillText('كسبت!', S / 2, 320)
-  x.fillStyle = '#FFE9B8'; x.font = '800 60px Cairo, sans-serif'; x.fillText(digits(game), S / 2, 410)
-  if (detail) { x.fillStyle = '#E8D8B4'; x.font = '700 40px Cairo, sans-serif'; x.fillText(digits(detail), S / 2, 470) }
+  x.fillStyle = '#FFE9B8'; x.font = '800 60px Cairo, sans-serif'; x.fillText(ar(game), S / 2, 410)
+  if (detail) { x.fillStyle = '#E8D8B4'; x.font = '700 40px Cairo, sans-serif'; x.fillText(ar(detail), S / 2, 470) }
   x.fillStyle = '#FFFFFF'; x.font = '800 52px Cairo, sans-serif'; x.fillText(name || '', S / 2, detail ? 545 : 490)
   x.shadowBlur = 0
   // الشريط اللي تحت

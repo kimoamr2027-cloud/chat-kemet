@@ -1,3 +1,4 @@
+import { ar } from '../utils.js'
 // 🖼 بيبدّل الإيموجي في كلام الألعاب بصور 3D (والإيموجي اللي مالوش صورة بيتشال)
 const B = import.meta.env.BASE_URL
 const A = (n) => `games/art/${n}.webp`
@@ -17,7 +18,7 @@ const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const RE = new RegExp(`(${Object.keys(IMG).concat(DROP).sort((a, b) => b.length - a.length).map(esc).join('|')})`, 'u')
 
 export function E3({ t, size }) {
-  const s = t == null ? '' : String(t)
+  const s = t == null ? '' : ar(t)
   return s.split(RE).map((p, i) => {
     if (!p) return null
     if (DROP.includes(p)) return null

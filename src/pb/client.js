@@ -39,39 +39,87 @@ export const q = (v) => `'${String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'"
 // والإلغاء بيستنى ٣ ثواني: مكتبة PocketBase فيها مشكلة لو اشتراك اتلغى واتعمل تاني
 // بنفس الشكل بسرعة (الشاشة بتبطّل تسمع من غير ما حد يحس)
 const subs = new Map()
-const realtimeIssue = (operation, collection, error) => {
-  if (error?.isAbort) return
+let realtimeClient = newRealtimeClient()
+let retryTimer = null
+let retryDelay = 1000
+let lastRealtimeReport = 0
+
+function newRealtimeClient() {
+  const client = new PocketBase(PB_URL, pb.authStore)
+  client.autoCancellation(false)
+  return client
+}
+
+function realtimeIssue(operation, collection, error) {
+  if (error?.isAbort || Date.now() - lastRealtimeReport < 30000) return
+  lastRealtimeReport = Date.now()
   import('../diag.js').then(({ logDiag }) => logDiag(`realtime.${operation}`, error, { collection, status: error?.status })).catch(() => {})
 }
-const stopSubscription = (unsub, collection) => {
-  Promise.resolve().then(unsub).catch((e) => realtimeIssue('unsubscribe', collection, e))
-}
-export function live(collection, topic, cb, opts) {
-  const key = `${collection}|${topic}|${JSON.stringify(opts || {})}`
-  let s = subs.get(key)
-  if (!s) {
-    s = { cbs: new Set(), unsub: null, timer: null, dead: false }
-    subs.set(key, s)
-    const me = s
-    pb.collection(collection).subscribe(topic, (ev) => me.cbs.forEach((f) => f(ev)), opts)
-      .then((u) => { me.unsub = u; if (me.dead) stopSubscription(u, collection) })
-      .catch((e) => {
-        realtimeIssue('subscribe', collection, e)
-        if (subs.get(key) === me) subs.delete(key)
-      })
+
+function recoverRealtime(client, operation, collection, error) {
+  if (client !== realtimeClient) return
+  if (error?.status && error.status < 500 && error.status !== 429 && !error.isAbort) {
+    realtimeIssue(operation, collection, error)
+    return
   }
-  clearTimeout(s.timer)
-  const w = (ev) => cb(ev)
-  s.cbs.add(w)
+  if (operation !== 'unsubscribe' || error?.status !== 0) realtimeIssue(operation, collection, error)
+  realtimeClient = newRealtimeClient()
+  // The SDK can keep a listener even when subscribe() rejects. Reset the
+  // dedicated connection once, then reattach the app's still-active callbacks.
+  client.realtime.unsubscribe().catch(() => {})
+  for (const sub of subs.values()) { sub.unsubscribe = null; sub.invalidated = true }
+  retryTimer = setTimeout(() => {
+    retryTimer = null
+    for (const sub of subs.values()) if (sub.callbacks.size) subscribeRealtime(sub)
+  }, retryDelay)
+  retryDelay = Math.min(retryDelay * 2, 30000)
+}
+
+function subscribeRealtime(sub) {
+  const client = realtimeClient
+  sub.invalidated = false
+  client.collection(sub.collection).subscribe(sub.topic, (event) => {
+    if (client === realtimeClient) sub.callbacks.forEach((callback) => callback(event))
+  }, sub.options).then((unsubscribe) => {
+    if (client !== realtimeClient || !subs.has(sub.key) || subs.get(sub.key) !== sub) {
+      unsubscribe().catch(() => {})
+      return
+    }
+    sub.unsubscribe = unsubscribe
+    retryDelay = 1000
+  }).catch((error) => {
+    if (subs.get(sub.key) === sub) recoverRealtime(client, 'subscribe', sub.collection, error)
+  })
+}
+
+export function live(collection, topic, callback, options) {
+  const key = `${collection}|${topic}|${JSON.stringify(options || {})}`
+  let sub = subs.get(key)
+  const listener = (event) => callback(event)
+  if (!sub) {
+    sub = { key, collection, topic, options, callbacks: new Set([listener]), unsubscribe: null, timer: null }
+    subs.set(key, sub)
+    if (retryTimer === null) subscribeRealtime(sub)
+  } else {
+    clearTimeout(sub.timer)
+    const wasIdle = sub.callbacks.size === 0
+    sub.callbacks.add(listener)
+    if (wasIdle && !sub.unsubscribe && retryTimer === null && sub.invalidated) subscribeRealtime(sub)
+  }
   return () => {
-    s.cbs.delete(w)
-    if (s.cbs.size) return
-    clearTimeout(s.timer)
-    s.timer = setTimeout(() => {
-      if (s.cbs.size || subs.get(key) !== s) return
+    sub.callbacks.delete(listener)
+    if (sub.callbacks.size) return
+    clearTimeout(sub.timer)
+    sub.timer = setTimeout(() => {
+      if (sub.callbacks.size || subs.get(key) !== sub) return
       subs.delete(key)
-      s.dead = true
-      if (s.unsub) stopSubscription(s.unsub, collection)
+      const client = realtimeClient
+      sub.unsubscribe?.().catch((error) => recoverRealtime(client, 'unsubscribe', collection, error))
+      if (!subs.size && retryTimer !== null) {
+        clearTimeout(retryTimer)
+        retryTimer = null
+        retryDelay = 1000
+      }
     }, 3000)
   }
 }

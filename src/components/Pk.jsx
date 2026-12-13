@@ -1,3 +1,4 @@
+import './room-support-board.css'
 // ⚔️ شريط التحدي في الغرفة الصوتية + 💪 لوحة الداعمين
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -9,7 +10,7 @@ import { useAvatar } from '../dm.js'
 import { colorIndex } from '../rooms.js'
 import { GIFTS } from '../gifts.js'
 
-const fmt = (n) => Number(n || 0).toLocaleString('ar-EG')
+const fmt = (n) => Number(n || 0).toLocaleString('ar-EG-u-nu-latn')
 
 // ⚡ الدعم السريع: دوسة على صورة المتسابق = الهدية السريعة بتاعتك على طول (العادي وردة ببلاش)
 const QG_KEY = 'kemet-quick-gift'
@@ -70,7 +71,7 @@ export function PkBar({ room, pk, me, royal, showToast, act, onSupport }) {
       <div className="pk-top">
         {onSupport && <SideFace uid={pk.a} name={pk.aName} team={isTeam && 'A'} onTap={() => support('A')} pops={pops.A} />}
         <span className="pk-side pk-a"><b>{pk.aName}</b><i>{fmt(a)}</i></span>
-        <span className={`pk-timer ${left * 1000 <= DOUBLE_MS ? 'pk-x2' : ''}`}>{left * 1000 <= DOUBLE_MS ? '🔥×٢ ' : '⚔️ '}{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
+        <span className={`pk-timer ${left * 1000 <= DOUBLE_MS ? 'pk-x2' : ''}`}>{left * 1000 <= DOUBLE_MS ? '🔥×2 ' : '⚔️ '}{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
         <span className="pk-side pk-b"><i>{fmt(b)}</i><b>{pk.bName}</b></span>
         {onSupport && <SideFace uid={pk.b} name={pk.bName} team={isTeam && 'B'} onTap={() => support('B')} pops={pops.B} />}
       </div>
@@ -139,7 +140,7 @@ export function PkBoard() {
   return (
     <>
       <h3 className="admin-sub">⚔️ أبطال التحديات (الأسبوع ده)</h3>
-      <p className="game-hint">كل اتنين: الأول ٢٠٠ كوين، والتاني ١٠٠، والتالت ٥٠</p>
+      <p className="game-hint">كل اتنين: الأول 200 كوين، والتاني 100، والتالت 50</p>
       {!d ? <p className="game-hint">بيحمّل...</p> : !d.length ? <p className="game-hint">محدش كسب تحدي الأسبوع ده لسه</p> : d.map((r, i) => (
         <Link key={r.uid} to={`/u/${r.uid}`} className="top-member"><span className="top-rank">{['🥇', '🥈', '🥉'][i] || ar(i + 1)}</span><span className="top-name">{r.name}{r.streak >= 2 && ` 🔥${ar(r.streak)}`}</span><span className="hbar-val">{ar(r.n)} انتصار</span></Link>
       ))}
@@ -147,22 +148,69 @@ export function PkBoard() {
   )
 }
 
-export function SupportBoard() {
-  const [d, setD] = useState(null)
-  useEffect(() => { supportBoard().then(setD).catch(() => setD({ givers: [], takers: [] })) }, [])
-  const List = ({ rows, empty }) => (rows?.length ? rows.map((r, i) => (
-    <Link key={r.uid} to={`/u/${r.uid}`} className="top-member"><span className="top-rank">{ar(i + 1)}</span><span className="top-name">{r.name}</span><span className="hbar-val">{fmt(r.n)} 🪙</span></Link>
-  )) : <p className="game-hint">{empty}</p>)
+function RankedSupporter({ member, rank, podium, onClose }) {
+  const avatar = useAvatar(member.uid)
   return (
-    <div className="support-board">
-      <h2 className="sheet-title">💪 الداعمين — الأسبوع ده</h2>
-      <h3 className="admin-sub">🎁 أكبر الداعمين</h3>
-      {d ? <List rows={d.givers} empty="محدش بعت هدايا الأسبوع ده لسه" /> : <p className="game-hint">بيحمّل...</p>}
-      <h3 className="admin-sub">⭐ أكتر ناس اتدعموا</h3>
-      {d && <List rows={d.takers} empty="لسه" />}
-      <PkBoard />
-      <h3 className="admin-sub">🏅 مستويات الداعم (كل شهر من جديد)</h3>
-      <p className="game-hint">{SUPPORT_TIERS.slice(1).map((t) => `${t.icon} ${t.name}: ${fmt(t.min)}`).join(' · ')}</p>
-    </div>
+    <Link to={`/u/${member.uid}`} className={`support-rank support-rank-${rank}${podium ? ' support-podium-card' : ''}`} onClick={onClose}>
+      <span className="support-rank-number">{ar(rank)}</span>
+      <span className={podium ? 'support-podium-avatar' : undefined}>
+        <Avatar text={(member.name || '؟').charAt(0)} c={colorIndex(member.uid)} size={podium ? (rank === 1 ? 39 : 34) : 38} round src={avatar} uid={member.uid} />
+      </span>
+      <b>{member.name || 'عضو كيمت'}</b>
+      <span className="support-rank-value"><Coin size="sm" />{fmtCoins(member.n)}</span>
+    </Link>
+  )
+}
+
+const periods = [['day', 'اليومي'], ['week', 'الأسبوعي'], ['all', 'كل الوقت']]
+
+export function SupportBoard({ onClose }) {
+  const [period, setPeriod] = useState('week')
+  const [kind, setKind] = useState('givers')
+  const [data, setData] = useState(null)
+  const [retry, setRetry] = useState(0)
+  useEffect(() => {
+    let active = true
+    supportBoard(period).then((value) => { if (active) setData(value) })
+      .catch(() => { if (active) setData({ error: true }) })
+    return () => { active = false }
+  }, [period, retry])
+  const rows = data?.[kind] || []
+  const selectPeriod = (next) => {
+    if (next === period) return
+    setData(null)
+    setPeriod(next)
+  }
+  return (
+    <section className="support-board support-board-room" role="dialog" aria-modal="true" aria-labelledby="room-support-title">
+      <header className="support-board-head">
+        <span aria-hidden="true">🏆</span>
+        <h2 id="room-support-title">ترتيب الداعمين</h2>
+        <button type="button" aria-label="إغلاق ترتيب الداعمين" onClick={onClose}>×</button>
+      </header>
+      <div className="support-board-categories" role="group" aria-label="نوع الترتيب">
+        <button type="button" aria-pressed={kind === 'givers'} onClick={() => setKind('givers')}>أكبر الداعمين</button>
+        <button type="button" aria-pressed={kind === 'takers'} onClick={() => setKind('takers')}>الأكثر دعمًا</button>
+      </div>
+      <div className="support-board-periods" role="group" aria-label="فترة الترتيب">
+        {periods.map(([value, label]) => <button key={value} type="button" aria-pressed={period === value} onClick={() => selectPeriod(value)}>{label}</button>)}
+      </div>
+      {data?.error ? <div className="support-board-message" role="status">تعذّر تحميل الترتيب <button type="button" onClick={() => { setData(null); setRetry(retry + 1) }}>جرّب تاني</button></div>
+        : !data ? <p className="support-board-message" role="status">جاري تحميل الترتيب…</p>
+        : rows.length === 0 ? <p className="support-board-message">لسه مفيش هدايا في الفترة دي.</p>
+        : <>
+          <div className="support-board-podium">
+            {[0, 1, 2].map((index) => rows[index] && <RankedSupporter key={rows[index].uid} member={rows[index]} onClose={onClose} rank={index + 1} podium />)}
+          </div>
+          {rows.length > 3 && <div className="support-board-list">
+            {rows.slice(3).map((member, index) => <RankedSupporter key={member.uid} member={member} onClose={onClose} rank={index + 4} />)}
+          </div>}
+        </>}
+      <details className="support-board-more">
+        <summary>أبطال التحديات ومستويات الداعم</summary>
+        <PkBoard />
+        <p className="game-hint">{SUPPORT_TIERS.slice(1).map((t) => `${t.icon} ${t.name}: ${fmt(t.min)}`).join(' · ')}</p>
+      </details>
+    </section>
   )
 }
