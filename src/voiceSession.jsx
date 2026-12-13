@@ -343,7 +343,7 @@ function useMicGuard(roomId, me, lk) {
 // عيّنة صامتة قصيرة لتفعيل نفس عنصر الصوت من ضغطة دخول الغرفة.
 const ROOM_AUDIO_PRIMER = 'data:audio/wav;base64,UklGRjgAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRQAAACAgICAgICAgICAgICAgICAgICAgA=='
 function useRoomMusic(roomId, lk) {
-  const v = useVoiceRoom(roomId)
+  const v = useVoiceRoom(roomId, true)
   const m = roomId ? v?.music : null
   const audio = useRef(null)
   const prime = useCallback(() => {
@@ -359,6 +359,8 @@ function useRoomMusic(roomId, lk) {
     if (audio.current) audio.current.muted = roomMuted
   }, [roomMuted])
   const [blocked, setBlocked] = useState(false)
+  const [mediaError, setMediaError] = useState('')
+  const retryPlayback = useRef(null)
   const [muted, setMutedS] = useState(() => { try { return localStorage.getItem('kemet-music-muted') === '1' } catch { return false } })
   const [vol, setVolS] = useState(() => { try { return Number(localStorage.getItem('kemet-music-vol') || 0.6) } catch { return 0.6 } })
   const setMuted = (x) => { setMutedS(x); try { localStorage.setItem('kemet-music-muted', x ? '1' : '0') } catch { /* مش مهم */ } }
@@ -371,35 +373,85 @@ function useRoomMusic(roomId, lk) {
     let a = audio.current
     if (!a) { a = new Audio(); a.preload = 'auto'; a.muted = roomMuted; audio.current = a }
     a.volume = vol
-    if (!m || !m.playing || muted) { a.pause(); if (!m) { a.removeAttribute('src'); delete a.dataset.song; setBlocked(false) } return }
-    if (a.dataset.song !== m.song) { a.src = songUrl(m); a.dataset.song = m.song }
+    setBlocked(false)
+    setMediaError('')
+    if (!m || !m.playing || muted) {
+      a.pause()
+      if (!m) { a.removeAttribute('src'); delete a.dataset.song }
+      return
+    }
+    let active = true
+    let pendingPlay = false
+    let needsGesture = false
+    let failed = false
     let timer = null
-    let sentNext = false
+    let nextTimer = null
+    const reportFailure = () => {
+      if (!active || a.error?.code === 1) return
+      failed = true
+      setBlocked(false)
+      setMediaError(a.error?.code === 3 || a.error?.code === 4
+        ? 'صيغة الأغنية مش شغالة على جهازك'
+        : 'مقدرناش نحمّل الأغنية')
+    }
+    const play = () => {
+      if (pendingPlay || failed || needsGesture || !a.paused) return
+      pendingPlay = true
+      a.play().then(() => {
+        if (active) setBlocked(false)
+      }).catch((error) => {
+        if (!active || error?.name === 'AbortError') return
+        if (error?.name === 'NotAllowedError') {
+          needsGesture = true
+          setBlocked(true)
+        } else reportFailure()
+      }).finally(() => { pendingPlay = false })
+    }
     const ended = () => {
-      // خلصت: واحد من المشرفين اللي جوه يشغّل اللي بعدها (السيرفر بيقبل أول طلب بس)
-      if (sentNext || !royalRef.current) return
-      sentNext = true
-      setTimeout(() => musicAct(roomId, 'next', { from: m.song }).catch(() => {}), Math.random() * 1500)
+      if (nextTimer !== null || !royalRef.current) return
+      nextTimer = setTimeout(() => musicAct(roomId, 'next', { from: m.song }).catch(() => {}), Math.random() * 1500)
     }
     const sync = () => {
+      if (failed) return
       const pos = (Date.now() + (lk.skewRef.current || 0) - m.at) / 1000
       if (pos < 0) { a.pause(); clearTimeout(timer); timer = setTimeout(sync, -pos * 1000); return }
       const dur = a.duration || m.dur || 0
       if (dur && pos > dur + 1) { a.pause(); ended(); return }
-      if (Math.abs((a.currentTime || 0) - pos) > 1.5) { try { a.currentTime = pos } catch { /* لسه بيحمّل */ } }
-      if (a.paused) a.play().then(() => setBlocked(false)).catch(() => setBlocked(true))
+      if (Math.abs((a.currentTime || 0) - pos) > 1.5) { try { a.currentTime = pos } catch { /* الملف لسه بيحمّل */ } }
+      play()
     }
     a.onloadedmetadata = sync
     a.onended = ended
+    a.onerror = reportFailure
+    if (a.dataset.song !== m.song) { a.src = songUrl(m); a.dataset.song = m.song }
+    else if (a.error) reportFailure()
+    retryPlayback.current = () => {
+      if (failed) {
+        failed = false
+        setMediaError('')
+        a.load()
+      }
+      needsGesture = false
+      sync()
+    }
     sync()
     const iv = setInterval(sync, 4000)
-    return () => { clearInterval(iv); clearTimeout(timer); a.onended = null; a.onloadedmetadata = null }
+    return () => {
+      active = false
+      retryPlayback.current = null
+      clearInterval(iv)
+      clearTimeout(timer)
+      clearTimeout(nextTimer)
+      a.onended = null
+      a.onloadedmetadata = null
+      a.onerror = null
+    }
   }, [roomId, m?.song, m?.at, m?.playing, muted]) // eslint-disable-line react-hooks/exhaustive-deps
   // خرج من الغرفة خالص
   useEffect(() => () => { audio.current?.pause() }, [])
   return {
-    now: m, muted, setMuted, vol, setVol, blocked, prime,
-    unlock: () => audio.current?.play().then(() => setBlocked(false)).catch(() => {}),
+    now: m, muted, setMuted, vol, setVol, blocked, mediaError, prime,
+    unlock: () => retryPlayback.current?.(),
   }
 }
 

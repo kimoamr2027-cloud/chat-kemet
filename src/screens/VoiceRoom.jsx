@@ -400,11 +400,11 @@ function RoomMusicPlayer({ room, current, list, run, canManage }) {
   </div>
 }
 
-function SongsBox({ room, v, showToast, music, canManage }) {
+function SongsBox({ room, showToast, music, canManage }) {
   const list = useSongs(room, canManage)
   const ref = useRef(null)
   const [busy, setBusy] = useState('')
-  const cur = v?.music
+  const cur = music.now
   const run = (p, ok) => p.then(() => ok && showToast(ok)).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
   async function uploadFiles(files) {
     if (!files.length || busy) return
@@ -427,6 +427,10 @@ function SongsBox({ room, v, showToast, music, canManage }) {
     <div className="v-songs">
       <RoomMusicPlayer room={room} current={cur} list={list || []} run={run} canManage={canManage} />
       <label className="v-sound-level"><span>صوت الموسيقى عندي</span><input type="range" min="0" max="1" step="0.05" value={music.muted ? 0 : music.vol} onChange={(e) => { music.setVol(Number(e.target.value)); if (music.muted) music.setMuted(false) }} /></label>
+      {music.mediaError && cur?.playing && !music.muted && <div role="status">
+        <small>{music.mediaError}</small>
+        <button type="button" className="pill-btn" onClick={music.unlock}>جرّب تاني</button>
+      </div>}
       {music.blocked && cur?.playing && !music.muted && <button type="button" className="pill-btn pill-gold" onClick={music.unlock}>فعّل صوت الموسيقى</button>}
       {canManage && <>
       <button type="button" className="pill-btn pill-gold v-songup" disabled={!!busy} onClick={() => ref.current?.click()}>{busy ? `بيتّحمّل ${busy}` : 'إضافة أغاني'}</button>
@@ -665,7 +669,7 @@ function VoiceRoomInner({ id }) {
     lk.roomAudio.setRoomMuted(!roomMuted)
     if (roomMuted) {
       lk.startAudio()
-      if (v?.music?.playing && !music.muted) music.unlock()
+      if (music.now?.playing && !music.muted) music.unlock()
     }
   }
 
@@ -891,8 +895,8 @@ function VoiceRoomInner({ id }) {
       {st.status === 'error' && (
         <div className="v-error"><span>{st.error}</span><button type="button" className="v-btn-gold" onClick={lk.reconnect}>جرب تاني</button></div>
       )}
-      {(!roomMuted && ((st.status === 'on' && !st.canPlay) || (music.blocked && v?.music?.playing && !music.muted))) && (
-        <button type="button" className="v-unlock" onClick={() => { lk.startAudio(); if (v?.music?.playing && !music.muted) music.unlock() }}>فعّل صوت الغرفة</button>
+      {(!roomMuted && ((st.status === 'on' && !st.canPlay) || (music.blocked && music.now?.playing && !music.muted))) && (
+        <button type="button" className="v-unlock" onClick={() => { lk.startAudio(); if (music.now?.playing && !music.muted) music.unlock() }}>فعّل صوت الغرفة</button>
       )}
       {(micFix === 'tap' || (st.micDenied && !micFix)) && mySeat && !st.mic && <button type="button" className="v-unlock v-micgo" onClick={micRetry}>🎙 دوس هنا علشان تفتح المايك وتتكلم</button>}
 
@@ -989,7 +993,7 @@ function VoiceRoomInner({ id }) {
         <div className="v-side">
           <button type="button" className="v-btn v-btn-games" aria-label="الألعاب" onClick={() => setSheet({ kind: 'games' })}><GoldIcon name="games" size={30} /></button>
           {!play && <button type="button" className="v-btn v-btn-env" aria-label="عيدية" onClick={() => setEnvSheet(true)}><EnvIcon size={24} /></button>}
-          <button type="button" className={`v-btn v-btn-music${v?.music?.playing || lk.roomAudio.sharing || lk.roomAudio.remoteSharing ? ' v-btn-music-on' : ''}`}
+          <button type="button" className={`v-btn v-btn-music${music.now?.playing || lk.roomAudio.sharing || lk.roomAudio.remoteSharing ? ' v-btn-music-on' : ''}`}
             aria-label="موسيقى الغرفة" aria-haspopup="dialog" aria-expanded={sheet?.kind === 'topic' && sheet.section === 'موسيقى الغرفة'}
             onClick={() => setSheet({ kind: 'topic', section: 'موسيقى الغرفة' })}>
             <RoomMusicIcon />
@@ -1057,14 +1061,14 @@ function VoiceRoomInner({ id }) {
             }}>اختبار المايك</button>
             <label className="v-sound-level"><span>صوت المايكات عندك</span><input type="range" min="0" max="1" step="0.05" value={lk.roomAudio.voiceVolume} onChange={(e) => lk.roomAudio.setVolume('voice', Number(e.target.value))} /></label>
             <label className="v-sound-level"><span>صوت الموسيقى عندك</span><input type="range" min="0" max="1" step="0.05" value={music.muted ? 0 : music.vol} onChange={(e) => { music.setVol(Number(e.target.value)); if (music.muted) music.setMuted(false) }} /></label>
-            {v?.music && (
-        <div className={`v-music ${v.music.playing ? 'on' : ''}`}>
-          <span className="v-music-ic">{v.music.playing ? <span className="v-eq"><i /><i /><i /><i /></span> : '⏸'}</span>
-          <span className="v-music-t"><small>🎵 {v.music.playing ? 'شغّالة دلوقتي' : 'واقفة'}</small><b>{v.music.title}</b></span>
-          {music.blocked && v.music.playing && !music.muted ? <button type="button" className="v-btn-gold v-music-go" onClick={music.unlock}>🎧 اسمع</button> : (
+            {music.now && (
+        <div className={`v-music ${music.now.playing ? 'on' : ''}`}>
+          <span className="v-music-ic">{music.now.playing ? <span className="v-eq"><i /><i /><i /><i /></span> : '⏸'}</span>
+          <span className="v-music-t"><small>🎵 {music.now.playing ? 'شغّالة دلوقتي' : 'واقفة'}</small><b>{music.now.title}</b></span>
+          {music.blocked && music.now.playing && !music.muted ? <button type="button" className="v-btn-gold v-music-go" onClick={music.unlock}>🎧 اسمع</button> : (
             <button type="button" className="v-sbtn" aria-label={music.muted ? 'شغّل الصوت عندي' : 'اكتم الأغاني عندي'} onClick={() => music.setMuted(!music.muted)}>{music.muted ? '🔇' : '🔊'}</button>
           )}
-          {canAppoint && (v.music.playing
+          {canAppoint && (music.now.playing
             ? <button type="button" className="v-sbtn" aria-label="وقّف مؤقتًا" onClick={() => musicAct(id, 'pause').catch(() => {})}>⏸</button>
             : <button type="button" className="v-sbtn" aria-label="كمّل" onClick={() => musicAct(id, 'resume').catch(() => {})}>▶️</button>)}
           {canAppoint && <button type="button" className="v-sbtn" aria-label="اللي بعدها" onClick={() => musicAct(id, 'next', {}).catch(() => {})}>⏭</button>}
@@ -1171,7 +1175,7 @@ function VoiceRoomInner({ id }) {
             </div>
           </>}
           {sheet.section === 'موسيقى الغرفة' && <div className="v-settings-content">
-            <SongsBox room={id} v={v} showToast={showToast} music={music} canManage={canAppoint} />
+            <SongsBox room={id} showToast={showToast} music={music} canManage={canAppoint} />
           </div>}
           {royal && <>
             {sheet.section === 'إدارة الغرفة' && <div className="v-settings-content">
