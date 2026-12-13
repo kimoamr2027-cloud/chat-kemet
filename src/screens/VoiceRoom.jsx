@@ -400,6 +400,26 @@ function RoomMusicPlayer({ room, current, list, run, canManage }) {
   </div>
 }
 
+function RoomMusicBroadcast({ audio, canManage, ready, showToast }) {
+  if (audio.sharing) return <div className="v-songs">
+    <small role="status">صوت المشغّل بيتشارك في الغرفة</small>
+    <button type="button" className="menu-item" onClick={audio.stopShare}>⏹ إيقاف بث الموسيقى</button>
+  </div>
+  if (!canManage) return audio.remoteSharing ? <small role="status">فيه بث موسيقى في الغرفة</small> : null
+  if (!supportsRoomAudioShare()) return <p className="sheet-sub">بث صوت مشغّل خارجي متاح من متصفح كمبيوتر بيدعم مشاركة الصوت.</p>
+  return <div className="v-songs">
+    <button type="button" className="menu-item" disabled={!ready || audio.startingShare}
+      onClick={() => audio.share().catch((error) => {
+        if (error?.name !== 'NotAllowedError') showToast(error?.message || 'مقدرناش نبث الموسيقى')
+      })}>
+      {audio.startingShare ? 'مستني اختيار مصدر الصوت…' : '🎵 بث موسيقى من الكمبيوتر'}
+    </button>
+    <small className="sheet-sub">{ready
+      ? 'اختار تبويب الأغاني وفعّل مشاركة صوته. لمشغّل على الكمبيوتر اختار مشاركة صوت النظام لو ظهرت.'
+      : 'اقعد على مايك واتأكد إن الصوت متصل عشان تبدأ البث.'}</small>
+  </div>
+}
+
 function SongsBox({ room, showToast, music, canManage }) {
   const list = useSongs(room, canManage)
   const ref = useRef(null)
@@ -1074,13 +1094,8 @@ function VoiceRoomInner({ id }) {
           {canAppoint && <button type="button" className="v-sbtn" aria-label="اللي بعدها" onClick={() => musicAct(id, 'next', {}).catch(() => {})}>⏭</button>}
         </div>
       )}
-            {lk.roomAudio.sharing ? (
-              <button type="button" className="menu-item" onClick={lk.roomAudio.stopShare}>⏹ إيقاف مشاركة الصوت</button>
-            ) : supportsRoomAudioShare() ? (
-              <button type="button" className="menu-item" disabled={!mySeat || !st.canPublish || st.status !== 'on'} onClick={() => lk.roomAudio.share().catch((e) => { if (e?.name !== 'NotAllowedError') showToast(e?.message || 'مقدرناش نشارك الصوت') })}>🎵 شغّل صوت تبويب في الروم</button>
-            ) : (
-              <p className="sheet-sub">تشغيل أغاني من تطبيق تاني زي Spotify في الروم غير متاح في النسخة دي.</p>
-            )}
+            <RoomMusicBroadcast audio={lk.roomAudio} canManage={canAppoint}
+              ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} />
             <button type="button" className="pill-btn" onClick={() => setSheet({ kind: 'topic', section: 'موسيقى الغرفة' })}>مشغّل موسيقى الغرفة</button>
           </div>
         </Sheet>
@@ -1175,6 +1190,8 @@ function VoiceRoomInner({ id }) {
             </div>
           </>}
           {sheet.section === 'موسيقى الغرفة' && <div className="v-settings-content">
+            <RoomMusicBroadcast audio={lk.roomAudio} canManage={canAppoint}
+              ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} />
             <SongsBox room={id} showToast={showToast} music={music} canManage={canAppoint} />
           </div>}
           {royal && <>
