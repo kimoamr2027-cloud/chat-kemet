@@ -1,0 +1,38 @@
+name: Release verified Chat Kemet music fixes
+on:
+  push:
+    branches: [room-music-release]
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-pages
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_BACKEND: pb
+          VITE_BASE: /
+      - name: Verify preview build and current production
+        run: |
+          set -euo pipefail
+          curl -fsSL --max-time 25 https://chatkemet.pages.dev/ -o "$RUNNER_TEMP/chatkemet-current.html"
+          grep -Fq 'assets/index-DOXWnCTk.js' "$RUNNER_TEMP/chatkemet-current.html"
+          grep -Fq 'assets/index-BsQNR6zD.js' dist/index.html
+          for file in dist/assets/index-BsQNR6zD.js dist/assets/VoiceRoom-*.js; do
+            curl -fsSL --max-time 25 "https://room-fixes-preview.chatkemet.pages.dev/${file#dist/}" -o "$RUNNER_TEMP/chatkemet-preview.js"
+            cmp "$file" "$RUNNER_TEMP/chatkemet-preview.js"
+          done
+      - name: Deploy approved music fix to production
+        run: npx --yes wrangler@3 pages deploy dist --project-name chatkemet --branch main
+        env:
+          CLOUDFLARE_ACCOUNT_ID: '96703188d383944407548666457a1692'
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PREVIEW_API_TOKEN }}
