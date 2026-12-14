@@ -122,21 +122,33 @@ function SeatFace({ uid, name }) {
   return <span ref={ref} className="vs-face">{size > 0 && <Face uid={uid} name={name} size={size} fillFrame />}</span>
 }
 
-const BEAR_SEAT_ART = `${import.meta.env.BASE_URL}skins/winged-bear-seat.webp`
-function BearSeatArt() {
-  return <img className="v-winged-bear-art" src={BEAR_SEAT_ART} alt="" aria-hidden="true" decoding="async" />
+const ILLUSTRATED_SEATS = {
+  bear: ['winged-bear-seat'],
+  velvet: ['velvet-chair-seat'],
+  pets: ['plush-bunny-seat', 'plush-kitten-seat'],
+}
+const SEAT_LOOK_NAMES = {
+  classic: 'كرسي كيمت', mic: 'مايك', celebrate: 'نجمة',
+  bear: 'الدب المجنّح', velvet: 'الكرسي القطيفة', pets: 'الأرانب والقطط',
 }
 
-function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, team, got, mod, love, emo, wave, curse, coupleMark, seatNumber, host, bear, reduceMotion }) {
+function IllustratedSeatArt({ look, index = 0 }) {
+  const images = ILLUSTRATED_SEATS[look]
+  const src = `${import.meta.env.BASE_URL}skins/${images[index % images.length]}.webp`
+  return <img className="v-illustrated-seat-art" src={src} alt="" aria-hidden="true" decoding="async" />
+}
+
+function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, team, got, mod, love, emo, wave, curse, coupleMark, seatNumber, host, look, index, reduceMotion }) {
+  const illustrated = side !== 'center' && Object.prototype.hasOwnProperty.call(ILLUSTRATED_SEATS, look)
   const talking = s && speaking && !muted
   const wtop = useWeekTop()
   return (
-    <button type="button" data-occ={s ? '1' : undefined} data-uid={s?.uid || undefined} aria-label={seatNumber ? `مايك ${seatNumber}${s ? `، ${s.name}` : locked ? '، مقفول' : ''}` : undefined} className={`vs ${bear && !s && !locked ? 'vs-bear-empty' : ''} ${host ? 'vs-host' : ''} ${s && curse ? `vs-mum vs-curse-${curse}` : ''} ${big ? 'vs-big' : ''} ${side === 'center' ? 'vs-royal' : ''} ${talking ? 'vs-talk' : ''} ${team ? `vs-team-${team}` : ''} ${s && wave ? `vs-w vs-w-${wave}` : ''}`} onClick={onTap}>
+    <button type="button" data-occ={s ? '1' : undefined} data-uid={s?.uid || undefined} aria-label={seatNumber ? `مايك ${seatNumber}${s ? `، ${s.name}` : locked ? '، مقفول' : ''}` : undefined} className={`vs ${illustrated && !s && !locked ? 'vs-illustrated-empty' : ''} ${host ? 'vs-host' : ''} ${s && curse ? `vs-mum vs-curse-${curse}` : ''} ${big ? 'vs-big' : ''} ${side === 'center' ? 'vs-royal' : ''} ${talking ? 'vs-talk' : ''} ${team ? `vs-team-${team}` : ''} ${s && wave ? `vs-w vs-w-${wave}` : ''}`} onClick={onTap}>
       <span className="vs-av">
         {talking && <><i className="vs-wave" /><i className="vs-wave vs-wave2" /></>}
-        {talking && bear && !reduceMotion && <span aria-hidden="true" className="v-bear-voice-sparks"><i>✦</i><i>♥</i><i>✧</i></span>}
+        {talking && illustrated && !reduceMotion && <span aria-hidden="true" className="v-bear-voice-sparks"><i>✦</i><i>♥</i><i>✧</i></span>}
         {s ? <SeatFace uid={s.uid} name={s.name} />
-          : <span className="vs-empty">{locked ? '🔒' : side === 'center' ? '👑' : bear ? <BearSeatArt /> : <><span className="v-seat-classic">+</span><span className="v-seat-mic-icon"><Mic /></span><span className="v-seat-celebrate-icon">✦</span></>}</span>}
+          : <span className="vs-empty">{locked ? '🔒' : side === 'center' ? '👑' : illustrated ? <IllustratedSeatArt look={look} index={index} /> : <><span className="v-seat-classic">+</span><span className="v-seat-mic-icon"><Mic /></span><span className="v-seat-celebrate-icon">✦</span></>}</span>}
         {/* 🧟 لعنة المومياء: الصورة بتتغطّى بالمومياء المتحركة وبترجع لوحدها (الكرسي الفاضي والمايك مالهمش دعوة) */}
         {s && curse && <img className="vs-mummy" src={CURSE_FACE[curse]} alt="" aria-hidden="true" />}
         {s && curse === 'army' && <i className="vs-army-halo" aria-hidden="true" />}
@@ -291,7 +303,7 @@ function RoomPresets({ v, onAction }) {
       {presets.map((preset) => <div className="v-room-preset" key={preset.key}>
         {preset.room && <img src={`${import.meta.env.BASE_URL}skins/${preset.room}.webp`} alt="" />}
         <b>{preset.name}</b>
-        <small>{ar(preset.count)} كراسي · {{ classic: 'كرسي كيمت', mic: 'مايك', celebrate: 'نجمة', bear: 'الدب المجنّح' }[preset.seat]}</small>
+        <small>{ar(preset.count)} كراسي · {SEAT_LOOK_NAMES[preset.seat] || SEAT_LOOK_NAMES.classic}</small>
         <button type="button" className="pill-btn pill-gold" onClick={() => onAction('applypreset', { key: preset.key }, 'شكل الغرفة اتطبّق')}>طبّق الشكل</button>
         <button type="button" className="pill-btn" aria-label={`حذف ${preset.name}`} onClick={() => onAction('deletepreset', { key: preset.key }, 'الشكل اتمسح')}>حذف</button>
       </div>)}
@@ -983,7 +995,7 @@ function VoiceRoomInner({ id }) {
           <div className="v-grid" dir="rtl">
             {ring.map((s, i) => (
               <div key={i} className="v-pos">
-                <Seat bear={v.look.seat === 'bear'} reduceMotion={speedMode} seatNumber={i + 1} host={!!s && s.uid === v.owner} coupleMark={seatCoupleMark(s, 'ring', i)} curse={curseOn} s={s} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} emo={s && emoOf(s.uid)} wave={s && itemOn(perksAll, s.uid, 'wave')} side="ring" got={!gravity && s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} love={s && loveOf(s.uid)} onTap={() => tapSeat('ring', i)} />
+                <Seat look={v.look.seat} index={i} reduceMotion={speedMode} seatNumber={i + 1} host={!!s && s.uid === v.owner} coupleMark={seatCoupleMark(s, 'ring', i)} curse={curseOn} s={s} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} emo={s && emoOf(s.uid)} wave={s && itemOn(perksAll, s.uid, 'wave')} side="ring" got={!gravity && s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} love={s && loveOf(s.uid)} onTap={() => tapSeat('ring', i)} />
               </div>
             ))}
           </div>
@@ -1006,7 +1018,7 @@ function VoiceRoomInner({ id }) {
           </div>
           {ring.map((s, i) => (
             <div key={i} className="v-pos" style={RING_POS[i]}>
-              <Seat bear={v.look.seat === 'bear'} reduceMotion={speedMode} coupleMark={seatCoupleMark(s, 'ring', i)} curse={curseOn} s={s} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} emo={s && emoOf(s.uid)} wave={s && itemOn(perksAll, s.uid, 'wave')} side="ring" got={!gravity && s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} love={s && loveOf(s.uid)} onTap={() => tapSeat('ring', i)} />
+              <Seat look={v.look.seat} index={i} reduceMotion={speedMode} coupleMark={seatCoupleMark(s, 'ring', i)} curse={curseOn} s={s} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} emo={s && emoOf(s.uid)} wave={s && itemOn(perksAll, s.uid, 'wave')} side="ring" got={!gravity && s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} love={s && loveOf(s.uid)} onTap={() => tapSeat('ring', i)} />
             </div>
           ))}
         </div>
@@ -1271,8 +1283,8 @@ function VoiceRoomInner({ id }) {
             </div>}
             {sheet.section === 'سجل عمليات الغرفة' && <RoomOperations room={id} />}
             {sheet.section === 'مظهر المايك' && <div className="v-settings-grid">
-              {[['classic', 'كرسي كيمت', <RoomSeat />], ['mic', 'مايك', <Mic />], ['celebrate', 'نجمة', '✦'], ['bear', 'الدب المجنّح', <BearSeatArt />]].map(([value, label, icon]) => (
-                <RoomSettingsTile key={value} label={label} icon={icon} pressed={(v.look.seat || 'classic') === value} onClick={() => act('look', { key: 'seat', value })} />
+              {Object.entries(SEAT_LOOK_NAMES).map(([value, label]) => (
+                <RoomSettingsTile key={value} label={label} icon={value === 'classic' ? <RoomSeat /> : value === 'mic' ? <Mic /> : value === 'celebrate' ? '✦' : <IllustratedSeatArt look={value} />} pressed={(v.look.seat || 'classic') === value} onClick={() => act('look', { key: 'seat', value })} />
               ))}
             </div>}
             {sheet.section === 'أشكال الغرفة المحفوظة' && v.owner && canAppoint && <RoomPresets v={v} onAction={act} />}
