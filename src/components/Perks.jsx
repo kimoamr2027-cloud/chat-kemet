@@ -1,6 +1,7 @@
 // فقاعات الرسايل والارتباط: المتجر، طلب الارتباط، الرد عليه، وإعلان «مبروك»
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useRoomAnnouncements } from '../roomAnnouncements.js'
 import { NAME_COLORS, COLOR_PRICE, colorOf, buyColor, BUBBLES, RINGS, ringInfo, RELS, relInfo, usePerks, bubbleOf, coupleOf, buyBubble, propose, answerProposal, cancelProposal, breakUp, useProposals, useCoupleEvents } from '../perks.js'
 import { useAuth } from '../auth.jsx'
 import { ar } from '../utils.js'
@@ -8,7 +9,7 @@ import { Sheet } from './ui.jsx'
 import { Coin } from './Coins.jsx'
 import { GiftPicker } from './Shop2.jsx'
 
-const fmt = (n) => Number(n || 0).toLocaleString('ar-EG')
+const fmt = (n) => Number(n || 0).toLocaleString('ar-EG-u-nu-latn')
 const daysLeft = (until) => Math.max(0, Math.ceil((until - Date.now()) / 86400000))
 const errMsg = (e) => e?.response?.message || e?.data?.message || 'مقدرناش نكمّل، جرب تاني'
 
@@ -26,7 +27,7 @@ export function BubbleShop({ uid, wallet, admin, showToast }) {
   }
   return (
     <div className="bub-shop">
-      <p className="vip-hint">{cur ? <>شكل رسايلك دلوقتي: <b>{BUBBLES.find((b) => b.id === cur)?.name}</b> — فاضل {ar(daysLeft(until))} يوم</> : 'شكل رسايلك يبقى مميز في كل الغرف والخاص — لمدة ٣٠ يوم'}</p>
+      <p className="vip-hint">{cur ? <>شكل رسايلك دلوقتي: <b>{BUBBLES.find((b) => b.id === cur)?.name}</b> — فاضل {ar(daysLeft(until))} يوم</> : 'شكل رسايلك يبقى مميز في كل الغرف والخاص — لمدة 30 يوم'}</p>
       <div className="bub-grid">
         {BUBBLES.map((b) => {
           const same = cur === b.id
@@ -195,6 +196,14 @@ function IncomingProposal({ uid }) {
 }
 
 function CoupleCelebration() {
+  const { user } = useAuth()
+  const { pathname } = useLocation()
+  const announcements = useRoomAnnouncements(user?.uid)
+  if (pathname.startsWith('/voice/') && !announcements) return null
+  return <CoupleCelebrationBanner />
+}
+
+function CoupleCelebrationBanner() {
   const [cur, setCur] = useState(null)
   useCoupleEvents((ev) => setCur({ ...ev, key: ev.id }))
   useEffect(() => {

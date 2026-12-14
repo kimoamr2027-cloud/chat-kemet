@@ -42,6 +42,7 @@ routerAdd("POST", "/api/kemet/party/rename", (e) => {
   const flat = name.toLowerCase().replace(/[أإآ]/g, "ا").replace(/[\sـ._-]+/g, "")
   if (!admin && ["ادمن", "admin", "مشرف", "الادارة", "شاتكيمت", "kemet"].some((w) => flat.indexOf(w) >= 0)) lib.fail("الاسم ده محجوز، اختار اسم تاني")
   r.set("name", name)
+  vl.logOp(r, e.auth, "rename")
   e.app.save(r)
   return e.json(200, { ok: true, name })
 }, $apis.requireAuth("users"))

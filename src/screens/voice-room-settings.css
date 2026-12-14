@@ -1,0 +1,286 @@
+.voice-screen .v-settings {
+  box-sizing: border-box;
+  width: min(100%, 420px);
+  margin-inline: auto;
+  max-height: 72dvh;
+  gap: 8px;
+  padding: 8px 14px calc(10px + var(--safe-bottom, 0px));
+  background: var(--bg);
+  border-top: 1px solid var(--accent);
+}
+.v-settings-head {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+}
+.v-settings .v-settings-head .sheet-title {
+  grid-column: 2;
+  margin: 0;
+  font-size: 16px;
+  text-align: center;
+}
+.v-settings-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--sub);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.v-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.v-settings-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 66px;
+  padding: 4px 2px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+}
+.v-settings-icon-defs { position: absolute; pointer-events: none; }
+.v-settings-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 32px;
+  color: var(--accent-text);
+  font-size: 24px;
+  font-weight: 800;
+}
+.v-settings-tile:active .v-settings-icon { transform: translateY(1px); }
+.v-settings-tile[aria-pressed="true"] { background: var(--sel); border-color: var(--accent); }
+.v-settings-quick { border-top: 1px solid var(--line); padding-top: 7px; }
+.v-settings-quick h3 { margin: 0 0 6px; color: var(--sub); font-size: 11px; }
+.v-settings-quick .v-settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.v-settings-quick .v-settings-tile { flex-direction: row; min-height: 44px; }
+.v-settings .v-settings-end { align-self: center; min-height: 44px; }
+.v-settings-content { display: grid; gap: 8px; padding: 8px 2px; border-top: 1px solid var(--line); }
+.v-settings-content .v-chatlock { margin: 0; padding: 8px; font-size: 13px; }
+.v-settings-content .v-rtext-row { margin: 3px 0 0; }
+.v-settings-content .rename-lbl { margin: 0; }
+.v-settings-icon svg { width: 27px; height: 27px; overflow: visible; }
+.v-settings-pk {
+  display: flex;
+  font-size: 21px;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+}
+.v-settings-pk i:first-child { color: #a92032; }
+.v-settings-pk i:last-child { color: #174eaa; }
+.v-seat-mic-icon, .v-seat-celebrate-icon { display: none; }
+.v-seat-mic .v-seat-classic, .v-seat-celebrate .v-seat-classic { display: none; }
+.v-seat-mic .v-seat-mic-icon, .v-seat-celebrate .v-seat-celebrate-icon { display: grid; place-items: center; }
+.v-seat-mic .v-seat-mic-icon svg { width: 24px; height: 24px; }
+.v-music-player {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--sel);
+  text-align: center;
+}
+.v-music-player progress { width: 100%; accent-color: var(--accent); }
+.v-music-buttons { display: flex; justify-content: center; gap: 12px; }
+.v-music-buttons .v-sbtn { width: 44px; height: 44px; }
+.v-theme-swatch img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+.v-operation-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.v-operation-list li { display: grid; gap: 3px; padding: 8px; border-bottom: 1px solid var(--line); }
+.v-operation-list small { color: var(--sub); }
+.v-game-announcement {
+  position: fixed;
+  z-index: 62;
+  inset-block-start: calc(var(--safe-top, 0px) + 76px);
+  inset-inline: 0;
+  width: min(420px, calc(100% - 24px));
+  margin-inline: auto;
+  padding: 8px 12px;
+  border: 1px solid #d3a957;
+  border-radius: 12px;
+  background: #281918;
+  color: #ffe7a5;
+  text-align: center;
+  font-size: 13px;
+  pointer-events: none;
+}
+.v-speed-dialog {
+  box-sizing: border-box;
+  width: min(360px, calc(100% - 32px));
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--text);
+  text-align: start;
+}
+.v-speed-dialog::backdrop { background: #0009; }
+.v-speed-dialog h2 { margin: 0 0 8px; font-size: 18px; }
+.v-speed-dialog p { margin: 0 0 16px; font-size: 14px; line-height: 1.65; }
+.v-speed-actions { display: flex; gap: 8px; }
+.v-speed-actions > button { flex: 1; min-height: 44px; }
+.biggift.biggift-static { animation: none; }
+
+
+/* The overview keeps enough contrast for the crystal icons over bright room art. */
+.voice-screen .v-settings-overview {
+  --text: #fbf4e9;
+  --sub: #d8c9b6;
+  --line: #d3b48730;
+  --accent: #d3b487;
+  --card: transparent;
+  --sel: #332b24;
+  border-top-color: #d6b58780;
+  background: radial-gradient(ellipse at 50% 0%, #302b28, #201d1b 55%, #131211);
+  box-shadow: 0 -12px 36px #08070660;
+  color: var(--text);
+}
+.v-settings-overview .v-settings-tile { border-color: transparent; }
+.v-settings-overview .v-settings-tile:active { background: #3d3228; }
+.v-settings-overview .v-settings-tile[aria-pressed="true"] { border-color: #caab7970; }
+.v-settings-overview .v-settings-quick .v-settings-tile { border-color: var(--line); }
+.v-settings-overview .v-settings-quick .v-settings-tile[aria-pressed="true"] { border-color: #caab7970; }
+.v-settings-overview .v-settings-icon {
+  color: #e8cda4;
+  text-shadow: 0 2px #695039, 0 0 7px #d9b17b65;
+}
+.v-settings-overview .v-settings-icon svg {
+  filter: drop-shadow(0 2px 0 #705237) drop-shadow(0 0 5px #d2a77765);
+}
+.v-settings-overview .v-settings-icon svg [fill="currentColor"] { fill: url(#v-settings-crystal); }
+.v-settings-overview .v-settings-icon svg[stroke="currentColor"] { stroke: url(#v-settings-crystal); }
+.v-settings-overview .v-settings-pk i:first-child { color: #ffa1bc; text-shadow: 0 2px #8f2855, 0 0 7px #ff659877; }
+.v-settings-overview .v-settings-pk i:last-child { color: #a0dcff; text-shadow: 0 2px #285a99, 0 0 7px #75b9ff77; }
+.v-settings-overview .v-settings-end { color: #ffd1c5; background: #66392d50; }
+.v-settings-tile-label { min-width: 0; }
+.v-settings-tile-label small { display: block; color: var(--sub); font-size: 10px; margin-top: 2px; }
+.v-settings-quick .v-settings-tile { padding: 6px 7px; min-height: 52px; text-align: start; }
+.v-settings-quick .v-settings-icon { width: 25px; }
+.v-settings-switch {
+  flex: none;
+  margin-inline-start: auto;
+  width: 25px;
+  height: 14px;
+  border-radius: 99px;
+  padding: 2px;
+  background: #554a3f;
+  display: flex;
+}
+.v-settings-switch::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #fff2de; }
+.v-settings-tile[aria-pressed="true"] .v-settings-switch { background: #a67843; justify-content: flex-end; }
+.v-connection-state { display: grid; gap: 7px; border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+.v-connection-state b { font-size: 13px; color: var(--accent-text); }
+.v-connection-state .v-connection-on { color: #268348; }
+:root[data-theme='dark'] .v-connection-state .v-connection-on { color: #9ce7a4; }
+.v-room-invite input { width: 100%; }
+.v-gift-preferences { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.v-settings-quick .v-settings-headphone-tile { grid-column: 2; }
+.v-room-headphones { position: relative; display: inline-grid; place-items: center; line-height: 1; width: 24px; height: 24px; }
+.v-room-headphones img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.v-room-headphones.is-muted::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 2px;
+  border-radius: 2px;
+  background: #ffb3b3;
+  box-shadow: 0 0 0 1px #402137;
+  transform: rotate(-45deg);
+}
+.v-mic-meter { width: 100%; height: 22px; }
+.v-room-presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.v-room-preset { min-width: 0; display: grid; align-content: start; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; }
+.v-room-preset b { overflow-wrap: anywhere; }
+.v-room-preset small { color: var(--sub); }
+.v-room-preset img { width: 100%; height: 52px; object-fit: cover; border-radius: 6px; }
+
+.v-depth .v-bar .v-btn.v-room-settings-trigger {
+  border-radius: 50%;
+  background: linear-gradient(145deg, #342650, #160f2c 70%);
+  border-color: #ffffff18;
+  box-shadow: inset 0 1px 1px #ffffff29, 0 2px 4px #0b071d73;
+  padding: 0;
+}
+.v-room-settings-trigger:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.v-settings-petals {
+  display: grid;
+  grid-template-columns: repeat(2, 8px);
+  grid-template-rows: repeat(2, 8px);
+  gap: 2px;
+  direction: ltr;
+}
+.v-settings-petals i {
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 22%, #fff 22%, #f7f3ff 54%, #c7bada 88%);
+  box-shadow: inset 0 1px 1px #fff, 0 1.5px 1px #a093b7, 0 2.5px 2px #0c051d99;
+}
+.v-settings-petals i:nth-child(1) { border-bottom-right-radius: 30%; }
+.v-settings-petals i:nth-child(2) { border-bottom-left-radius: 30%; }
+.v-settings-petals i:nth-child(3) { border-top-right-radius: 30%; }
+.v-settings-petals i:nth-child(4) { border-top-left-radius: 30%; }
+
+.v-settings .v-neon-palace-swatch {
+  min-height: 86px;
+  padding: 8px;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 14px;
+  color: #fff1d0;
+  font-size: 16px;
+  background: radial-gradient(ellipse at 76% 0%, #8435a4, transparent 70%),
+              linear-gradient(145deg, #452466, #1c1031 78%);
+  border: 1px solid #c398dc;
+  box-shadow: inset 0 1px 0 #ffe5b9b0, inset 0 -5px 0 #1d1034,
+              0 4px 0 #2c164a, 0 7px 11px #0c051bcc;
+}
+.v-settings .v-neon-palace-swatch[aria-pressed="true"] {
+  border-color: #ffdc94;
+  box-shadow: inset 0 1px 0 #ffe5b9, 0 3px 0 #442350, 0 0 14px #bc6de799;
+}
+.v-settings .v-neon-palace-swatch img {
+  width: 67px;
+  height: 67px;
+  border: 1px solid #ebc885;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.voice-screen.v-neon-palace .v-room-header,
+.voice-screen.v-neon-palace .v-room-header-actions button,
+.voice-screen.v-neon-palace .v-btn {
+  border-color: #d5a7eb99;
+  background: linear-gradient(155deg, #522c71, #221135);
+  box-shadow: inset 0 1px 0 #ffe4aa87, 0 3px 0 #210e36, 0 5px 8px #12071caa;
+}
+.voice-screen .v-settings-overview.v-neon-palace-settings {
+  --text: #fff4ec;
+  --sub: #eed5f4;
+  --accent: #ecca92;
+  --line: #ae80c376;
+  background: radial-gradient(ellipse at 25% 0%, #613775, #221333 63%, #100919);
+}
+.v-neon-palace-settings .v-settings-tile {
+  border-color: #ae80c376;
+  background: linear-gradient(155deg, #482761, #251235 73%);
+  box-shadow: inset 0 1px 0 #ffe6b460, inset 0 -3px 0 #1e1029, 0 3px 7px #0e061d;
+}

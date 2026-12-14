@@ -44,7 +44,12 @@ export function useSupportTier(uid) {
   return useSyncExternalStore((f) => { start(); subs.add(f); return () => subs.delete(f) }, () => tierOf(uid), () => 0)
 }
 export const supportersOf = (uid) => pb.send(`/api/kemet/supporters/of?uid=${encodeURIComponent(uid)}`, { method: 'GET' })
-export const supportBoard = () => pb.send('/api/kemet/support/board', { method: 'GET' })
+export const supportBoard = (period = 'week', room) => pb.send('/api/kemet/support/board', {
+  method: 'GET', query: room ? { period, room } : { period }, requestKey: null,
+}).then((board) => {
+  if (room && board.room !== room) throw new Error('Room ranking unavailable')
+  return board
+})
 
 // تحدي لايف للايف ده (هو اللي بدأ أو اللي اتحدى)
 export function useLivePk(liveId) {
@@ -66,7 +71,7 @@ export const livePkAct = (body) => pb.send('/api/kemet/live/pk', { method: 'POST
 export const DARES = [
   'يغنّي حتة من أغنية بيحبها 🎤', 'يقول نكتة تضحّك 😂', 'يقلّد صوت حيوان 🐐', 'يتكلم بلهجة صعيدي دقيقة 🌾',
   'يمدح الكسبان قدام الكل 👑', 'يقول حكمة فرعونية 📜', 'يعمل صوت معلّق كورة في جول ⚽', 'يحكي موقف محرج حصله 🙈',
-  'يقول بيت شعر أو أغنية قديمة 🎭', 'يقول ٣ حاجات حلوة عن الكسبان 💐',
+  'يقول بيت شعر أو أغنية قديمة 🎭', 'يقول 3 حاجات حلوة عن الكسبان 💐',
 ]
 export function dareFor(pk) { let h = 0; for (const c of String(pk?.id || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return DARES[h % DARES.length] }
 export const PUNISH_MS = 60000

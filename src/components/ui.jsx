@@ -5,7 +5,7 @@ import { useVip, vipVars, vipInfo } from '../vip.js'
 import { useFrame } from '../perks.js'
 import { Framed, innerSize } from './Frames.jsx'
 import { Search as SearchIcon } from './Icons.jsx'
-import { tint } from '../utils.js'
+import { tint, ar } from '../utils.js'
 import { useQuizTitles, titleOf } from '../titles.js'
 import { useStar } from '../star.js'
 import { useTribeOf } from '../tribes.js'
@@ -13,11 +13,11 @@ import { isBot } from '../bots.js'
 import { useSupportTier, SUPPORT_TIERS, useStreak } from '../pk.js'
 import { useCouple, ringInfo, useNameColor } from '../perks.js'
 
-export function Avatar({ text, c = 0, size = 52, round = false, src, uid }) {
+export function Avatar({ text, c = 0, size = 52, round = false, src, uid, fillFrame = false }) {
   const vip = useVip(uid)
   const frame = useFrame(uid)
   // 🖼 لابس إطار: الإطار بيبقى حوالين الصورة (مدوّرة) بدل برواز الـ VIP
-  if (frame && uid) return <Framed id={frame} size={size}><Avatar text={text} c={c} size={innerSize(size, frame)} round src={src} /></Framed>
+  if (frame && uid) return <Framed id={frame} size={size} aperture={fillFrame ? size : undefined}><Avatar text={text} c={c} size={fillFrame ? size : innerSize(size, frame)} round src={src} /></Framed>
   // VIP القائد وفوق: برواز بلون المستوى حوالين الصورة
   if (vip >= 3) return <span className="vip-frame" style={{ ...vipVars(vip), borderRadius: round ? '50%' : size > 46 ? 18 : 16 }}><Avatar text={text} c={c} size={size} round={round} src={src} /></span>
   const [bg, fg] = tint(c)
@@ -75,7 +75,7 @@ export function useToast() {
     clearTimeout(timer.current)
     timer.current = setTimeout(() => setToast(''), 2600)
   }
-  const node = toast ? <div role="status" className="toast"><span>{toast}</span></div> : null
+  const node = toast ? <div role="status" className="toast"><span>{typeof toast === 'string' ? ar(toast) : toast}</span></div> : null
   return [node, show]
 }
 
@@ -124,7 +124,7 @@ export function VipChip({ level }) {
   if (!level) return null
   const v = vipInfo(level)
   if (v?.badge) return <VipBadge src={v.badge} className="vip-badge" alt={`VIP ${level}`} />
-  return <span className="vip-chip" style={vipVars(level)}>VIP {'١٢٣٤٥٦'[level - 1]}{level === 6 && <i aria-hidden="true">👑</i>}</span>
+  return <span className="vip-chip" style={vipVars(level)}>VIP {'123456'[level - 1]}{level === 6 && <i aria-hidden="true">👑</i>}</span>
 }
 
 // الخاتم جنب اسم المرتبطين

@@ -65,13 +65,13 @@ function Dice({ room, mine, reload, showToast }) {
         <Die3D n={res?.d?.[0] || 6} rolling={res?.rolling} k={res?.d ? res.d.join() : 'a'} />
         <Die3D n={res?.d?.[1] || 1} rolling={res?.rolling} k={res?.d ? res.d.join() + 'b' : 'b'} />
       </div>
-      {res?.d && <p className={`mg-res ${res.won ? 'win' : 'lose'}`}>المجموع {ar(res.sum)} — <E3 t={res.won ? `🎉 كسبت ${ar(res.win)} 🪙` : res.sum === 7 ? '٧ — البيت كسب' : 'خسرت المرة دي'} /></p>}
+      {res?.d && <p className={`mg-res ${res.won ? 'win' : 'lose'}`}>المجموع {ar(res.sum)} — <E3 t={res.won ? `🎉 كسبت ${ar(res.win)} 🪙` : res.sum === 7 ? '7 — البيت كسب' : 'خسرت المرة دي'} /></p>}
       <Bets bets={mine?.bets} bet={bet} setBet={setBet} />
       <div className="mg-two">
-        <button type="button" className="mg-btn" disabled={busy} onClick={() => play('small')}>صغير<small>٢ لـ ٦</small></button>
-        <button type="button" className="mg-btn" disabled={busy} onClick={() => play('big')}>كبير<small>٨ لـ ١٢</small></button>
+        <button type="button" className="mg-btn" disabled={busy} onClick={() => play('small')}>صغير<small>2 لـ 6</small></button>
+        <button type="button" className="mg-btn" disabled={busy} onClick={() => play('big')}>كبير<small>8 لـ 12</small></button>
       </div>
-      <small className="mg-note">زهرتين: لو طلع اللي اخترته تاخد الضعف. لو طلع ٧ البيت بيكسب.</small>
+      <small className="mg-note">زهرتين: لو طلع اللي اخترته تاخد الضعف. لو طلع 7 البيت بيكسب.</small>
     </div>
   )
 }
@@ -90,7 +90,7 @@ function W3Img({ cls, name }) {
   return <img className={cls} src={`${import.meta.env.BASE_URL}games/art/${name}.${k ? 'png' : 'webp'}?v=3`} alt="" aria-hidden="true" onError={() => setK((x) => x + 1)} />
 }
 function Wheel({ room, mine, reload, showToast }) {
-  const labels = mine?.wheel || ['حظ أوفر', 'نص', 'رجّعت', '×١٫٥', '×٢', '×٣', 'كنز الفرعون ×١٠']
+  const labels = mine?.wheel || ['حظ أوفر', 'نص', 'رجّعت', '×1٫5', '×2', '×3', 'كنز الفرعون ×10']
   const [rot, setRot] = useState(0)
   const [res, setRes] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -279,17 +279,17 @@ export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '' }
 
 const LUCK_NAMES = { lgift: '🍀 الهدية المحظوظة', ...Object.fromEntries(LUCK_GAMES.map((g) => [g.k, `${g.e} ${g.name}`])) }
 // اللي بيكسب في الغرفة بيظهر للكل
-export function useRoomWins(room, onWin) {
+export function useRoomWins(room, onWin, { enabled = true, acrossRooms = false } = {}) {
   useEffect(() => {
-    if (!room) return
+    if (!room || !enabled) return
     return live('miniplays', '*', (ev) => {
       const r = ev.record
-      if (ev.action !== 'create' || r.room !== room || r.win <= r.bet) return
+      if (ev.action !== 'create' || (!acrossRooms && r.room !== room) || r.win <= r.bet) return
       const lk = LUCK_NAMES[r.game]
       // ألعاب الحظ: بيظهر بس المكسب الكبير (×٥ وأكتر) علشان الشات مايتملاش
       if (lk && (r.game === 'lgift' ? r.detail?.x < 5 : r.win < r.bet * 5)) return
       const g = lk || (r.game === 'dice' ? '🎲 الزهر' : r.game === 'wheel' ? '🎡 عجلة الحظ' : '✊ حجر ورقة مقص')
       onWin(`🎉 ${r.name} كسب ${ar(r.win)} ${lk ? "🍀" : "🪙"} في ${g}`)
     })
-  }, [room]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [room, enabled, acrossRooms]) // eslint-disable-line react-hooks/exhaustive-deps
 }

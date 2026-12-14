@@ -175,14 +175,15 @@ function RoseHeart({ g, cur }) {
   )
 }
 
-export default function GiftFX({ cur, onStart }) {
+export default function GiftFX({ cur, onStart, backdrop, showRibbon = true }) {
   if (!cur) return null
   const g = giftOf(cur.gift)
   if (!g) return null
   return (
     <div className={`gx ${g.fx ? `gx-${g.fx}` : g.big ? 'gx-big' : 'gx-small'} ${g.vip ? 'gx-celeb' : ''}`} key={cur.id}>
+      {backdrop && g.big && <div className="gx-dim" aria-hidden="true" style={{ backgroundImage: `linear-gradient(#0008, #0008), url("${backdrop}")`, backgroundSize: 'cover', backgroundPosition: 'center' }} />}
       {g.fx === 'kemet' ? <Suspense fallback={null}><KemetFX g={g} cur={cur} Face={Face} /></Suspense> : g.fx === 'video' ? <VideoGift g={g} cur={cur} onStart={onStart} /> : g.fx === 'heart' ? <RoseHeart g={g} cur={cur} /> : <>
-      {g.big && <div className="gx-dim" />}
+      {g.big && !backdrop && <div className="gx-dim" />}
       {g.big && <div className="gx-rays" />}
       {g.vip && <><div className="gx-spot gx-spot-l" /><div className="gx-spot gx-spot-r" /><div className="gx-stars" /></>}
       <div className="gx-glow" />
@@ -194,7 +195,7 @@ export default function GiftFX({ cur, onStart }) {
       </>}
       {/* الشريط اللي على الجنب: مين بعت لمين + العدّاد (قلب الورد ليه كارت لوحده) */}
       {/* ✦ أسرار كيميت: نفس شريط الإشعار الفرعوني (أزرق للعادية، بنفسجي بجعارين من ٥٠٠ وطالع) */}
-      {g.fx === 'kemet' ? <div className={`biggift gx-rib ${g.price >= 500 ? '' : 'biggift-sm'}`} key={`rib-${cur.id}`}>
+      {showRibbon && (g.fx === 'kemet' ? <div className={`biggift gx-rib ${g.price >= 500 ? '' : 'biggift-sm'}`} key={`rib-${cur.id}`}>
         <span className="biggift-ic"><img src={g.img} alt="" /></span>
         <span className="biggift-t"><b>{cur.fromName}</b> أهدى {g.name}{cur.combo > 1 ? <i className="biggift-n"> ×{ar(cur.combo)}</i> : null} لـ <b>{cur.toName}</b></span>
       </div> : g.fx !== 'heart' && <div className="gx-banner">
@@ -202,7 +203,7 @@ export default function GiftFX({ cur, onStart }) {
         <span className="gx-who"><b>{cur.fromName}</b><small>أهدى {g.name} لـ {cur.toName}</small></span>
         <span className="gx-mini">{g.img ? <img src={g.img} alt="" /> : g.e}</span>
         <span className="gx-combo" key={cur.bump}>x{ar(cur.combo)}</span>
-      </div>}
+      </div>)}
     </div>
   )
 }

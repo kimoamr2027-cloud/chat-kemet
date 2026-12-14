@@ -13,25 +13,52 @@ const toVoice = (r) => ({
   seats: r.seats || { center: [null, null, null], ring: [], locked: [] },
   muted: r.muted || {}, hands: r.hands || {}, mods: Array.isArray(r.mods) ? r.mods : [], chatLock: !!r.chatLock, welcome: r.welcome || '', pinned: r.pinned || '', banned: Array.isArray(r.banned) ? r.banned : [],
   cover: r.cover ? pb.files.getURL(r, r.cover, { thumb: '160x160' }) : '', coverBy: String(r.coverBy || '').split(' · ')[0],
+  look: r.roomLook || {},
   music: r.music && r.music.song ? r.music : null, locked: !!r.locked, bg: r.bg ? pb.files.getURL(r, r.bg) : '', bgBy: String(r.bgBy || '').split(' · ')[0],
 })
 
-export function useVoiceRoom(id) {
+export function useVoiceRoom(id, refreshMusic = false) {
   const [result, setResult] = useState(null)
   useEffect(() => {
     if (!id) { setResult(null); return }
     let active = true
-    let receivedUpdate = false
+    let revision = 0
+    let reading = false
     const put = (room) => { if (active) setResult({ id, room }) }
     const off = live('voice', id, (ev) => {
-      receivedUpdate = true
+      revision += 1
       put(ev.action === 'delete' ? null : toVoice(ev.record))
     })
-    pb.collection('voice').getOne(id)
-      .then((r) => { if (!receivedUpdate) put(toVoice(r)) })
-      .catch(() => { if (!receivedUpdate) put(null) })
-    return () => { active = false; off() }
-  }, [id])
+    const read = async (initial = false) => {
+      if (reading) return
+      reading = true
+      const startedAt = revision
+      try {
+        const room = await pb.collection('voice').getOne(id)
+        if (revision === startedAt) put(toVoice(room))
+      } catch (error) {
+        if (revision === startedAt && (error?.status === 404 || (initial && !refreshMusic))) put(null)
+      } finally {
+        reading = false
+      }
+    }
+    void read(true)
+    const refresh = () => { if (!document.hidden && navigator.onLine) void read() }
+    const timer = refreshMusic ? setInterval(refresh, 15000) : null
+    if (refreshMusic) {
+      window.addEventListener('online', refresh)
+      document.addEventListener('visibilitychange', refresh)
+    }
+    return () => {
+      active = false
+      off()
+      if (refreshMusic) {
+        clearInterval(timer)
+        window.removeEventListener('online', refresh)
+        document.removeEventListener('visibilitychange', refresh)
+      }
+    }
+  }, [id, refreshMusic])
   return result?.id === id ? result?.room : undefined
 }
 

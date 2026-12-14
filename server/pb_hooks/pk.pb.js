@@ -23,15 +23,20 @@ routerAdd("POST", "/api/kemet/pk", (e) => {
     e.app.save(p)
     return p
   }
-  const mins = [3, 5, 10].indexOf(parseInt(b.mins, 10)) >= 0 ? parseInt(b.mins, 10) : 5
+  const requestedMins = Number(b.mins)
+  const mins = [3, 5, 10, 15, 30].includes(requestedMins) ? requestedMins : 5
   // 🔴🔵 تحدي فرق (المشرف): كراسي ١–٤ ضد ٥–٨
   if (action === "teams") {
     if (!royal) lib.forbid("المشرفين بس")
     if (cur) lib.fail("فيه تحدي شغال دلوقتي، استنى لما يخلص")
     const half = Math.ceil(v.seats.ring.length / 2)
-    const tA = v.seats.ring.slice(0, half).filter(Boolean).map((s) => s.uid)
-    const tB = v.seats.ring.slice(half).filter(Boolean).map((s) => s.uid)
-    if (!tA.length || !tB.length) lib.fail("لازم حد قاعد في الناحيتين (كراسي ١–" + half + " وكراسي " + (half + 1) + "–" + v.seats.ring.length + ")")
+    const aSeats = v.seats.ring.slice(0, half).filter(Boolean)
+    const bSeats = v.seats.ring.slice(half).filter(Boolean)
+    const size = b.size == null ? null : Number(b.size)
+    if (size !== null && ![1, 4, 6, 9].includes(size)) lib.fail("وضع التحدي غير متاح")
+    if (aSeats.length < (size || 1) || bSeats.length < (size || 1)) lib.fail("لازم يكون فيه " + (size || 1) + " على الأقل في كراسي كل ناحية")
+    const tA = aSeats.slice(0, size || aSeats.length).map((s) => s.uid)
+    const tB = bSeats.slice(0, size || bSeats.length).map((s) => s.uid)
     const p = new Record(e.app.findCollectionByNameOrId("pks"))
     p.set("room", room); p.set("a", "teamA"); p.set("aName", "🔴 الفريق الأحمر"); p.set("b", "teamB"); p.set("bName", "🔵 الفريق الأزرق"); p.set("from", me.id)
     p.set("teamA", tA); p.set("teamB", tB); p.set("mins", mins); p.set("status", "live"); p.set("startAt", now); p.set("endAt", now + mins * 60000)
@@ -100,7 +105,18 @@ cronAdd("kemetPk", "* * * * *", () => {
 // 💪 الداعمين
 routerAdd("GET", "/api/kemet/supporters", (e) => e.json(200, require(`${__hooks}/pklib.js`).supporters(e.app)), $apis.requireAuth("users"))
 routerAdd("GET", "/api/kemet/supporters/of", (e) => e.json(200, require(`${__hooks}/pklib.js`).supportersOf(e.app, String(e.request.url.query().get("uid") || ""))), $apis.requireAuth("users"))
-routerAdd("GET", "/api/kemet/support/board", (e) => e.json(200, require(`${__hooks}/pklib.js`).board(e.app)), $apis.requireAuth("users"))
+routerAdd("GET", "/api/kemet/support/board", (e) => {
+  const query = e.request.url.query()
+  const room = String(query.get("room") || "").trim()
+  if (room) {
+    const lib = require(`${__hooks}/lib.js`)
+    const vl = require(`${__hooks}/voicelib.js`)
+    const record = vl.readRoom(e.app, room).rec
+    if ((vl.isBanned(record, e.auth.id) && !vl.isStaff(e.app, e.auth.id, record)) ||
+        !vl.canEnter(e.app, e.auth.id, record)) lib.forbid("مش مسموح تشوف ترتيب الغرفة دي")
+  }
+  return e.json(200, require(`${__hooks}/pklib.js`).board(e.app, query.get("period"), room))
+}, $apis.requireAuth("users"))
 
 // ⚔️ تحدي لايف: مضيف عنده لايف شغال بيتحدى مضيف تاني عنده لايف شغال
 routerAdd("POST", "/api/kemet/live/pk", (e) => {

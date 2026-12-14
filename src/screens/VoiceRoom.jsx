@@ -1,17 +1,22 @@
+import { ROOM_SOUND_EFFECTS, playThemeSound } from '../sound.js'
 import './voice-couple.css'
 import './voice-room-depth.css'
+import './voice-room-settings.css'
 import './voice-audio.css'
+import { setRoomAnnouncements, setRoomGravity, setRoomSpeedMode, useRoomAnnouncements, useRoomGravity, useRoomSpeedMode } from '../roomAnnouncements.js'
 import { supportsRoomAudioShare } from '../voiceRoomAudio.js'
 import { useIsGuest, GuestWall } from '../components/Signup.jsx'
 import { GoldIcon } from '../components/SkinArt.jsx'
+import { Home, Back, Close, Gear, Lock, Members, Mic, RoomChat, RoomSeat, RoomTheme, RoomVolume } from '../components/Icons.jsx'
 import { MiniGamesSheet, useRoomWins } from '../components/MiniGames.jsx'
 import { usePk, pkAct, pkRose, pkSideOf } from '../pk.js'
 import { PkBar, PkResult, pkMark, SupportBoard } from '../components/Pk.jsx'
+import { useRoyalAudio } from '../components/support-royal-audio.js'
 import BottomNav from '../components/BottomNav.jsx'
 // الغرفة الصوتية "الملوك القدماء" — شكل الدايرة:
 // النص (مجلس العرش) للأدمن والمشرفين، والدايرة اللي برّه للأعضاء، واللي تحت بيسمعوا
 // الصوت مباشر عن طريق LiveKit (على سيرفرنا)، والكلام والتفاعلات بتتبعت جوه الغرفة ومش بتتحفظ
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Avatar, Sheet, UserName, useToast } from '../components/ui.jsx'
 import { isAdminUid } from '../roles.js'
@@ -31,21 +36,23 @@ import { logDiag } from '../diag.js'
 import { ar } from '../utils.js'
 import { useFollowStats, followParty } from '../follow.js'
 import UnifiedProfile from '../components/profile/UnifiedProfile.jsx'
+import roomMusicIcon from '../assets/room-music.webp'
+import roomHeadphonesIcon from '../assets/room-headphones.webp'
 import { useVoiceRoom, voiceAct, setVoiceBg, setVoiceCover, lockVoice, useSongs, uploadSong, deleteSong, musicAct, SONG_MAX_MB, seatOf, REACTS, THROWS_DAY } from '../voice.js'
 import { useVoiceSession } from '../voiceSession.jsx'
-import { GIFTS_ON, sendGift, useGiftFeed, useGiftQueue, useCurse, CURSE, CURSE_GIFTS } from '../gifts.js'
+import { GIFTS_ON, giftOf, sendGift, useGiftFeed, useGiftQueue, useCurse, CURSE, CURSE_GIFTS } from '../gifts.js'
 import GiftFX from '../components/GiftFX.jsx'
 import MicFix, { micErrKind, micPerm, IOS_OTHER, safariHref } from '../components/MicFix.jsx'
 import { VipEntry } from '../components/Vip.jsx'
 import { useWish, useWishDone, SeatGot } from '../components/Wish.jsx'
 import { closeParty, renameParty } from '../party.js'
 
-import { useMyCoins, fmtCoins, Coin } from '../components/Coins.jsx'
+import { useMyCoins } from '../components/Coins.jsx'
 import { isPlay } from '../browser.js'
 
-function Face({ uid, name, size }) {
+function Face({ uid, name, size, fillFrame }) {
   const u = useUser(uid)
-  return <Avatar text={(name || '؟').charAt(0)} c={colorIndex(uid)} size={size} round src={u?.avatar} uid={uid} />
+  return <Avatar text={(name || '؟').charAt(0)} c={colorIndex(uid)} size={size} round src={u?.avatar} uid={uid} fillFrame={fillFrame} />
 }
 
 
@@ -98,20 +105,33 @@ function CurseFly({ gift }) {
   )
 }
 
-function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, team, got, mod, dense, love, emo, wave, curse, coupleMark, seatNumber, host }) {
+function SeatFace({ uid, name }) {
+  const ref = useRef(null)
+  const [size, setSize] = useState(0)
+  useLayoutEffect(() => {
+    const el = ref.current
+    const updateSize = () => setSize(el.clientWidth)
+    updateSize()
+    const observer = new ResizeObserver(updateSize)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  return <span ref={ref} className="vs-face">{size > 0 && <Face uid={uid} name={name} size={size} fillFrame />}</span>
+}
+
+function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, team, got, mod, love, emo, wave, curse, coupleMark, seatNumber, host }) {
   const talking = s && speaking && !muted
   const wtop = useWeekTop()
   return (
-    <button type="button" data-occ={s ? '1' : undefined} data-uid={s?.uid || undefined} className={`vs ${host ? 'vs-host' : ''} ${s && curse ? `vs-mum vs-curse-${curse}` : ''} ${big ? 'vs-big' : ''} ${side === 'center' ? 'vs-royal' : ''} ${talking ? 'vs-talk' : ''} ${team ? `vs-team-${team}` : ''} ${s && wave ? `vs-w vs-w-${wave}` : ''}`} onClick={onTap}>
+    <button type="button" data-occ={s ? '1' : undefined} data-uid={s?.uid || undefined} aria-label={seatNumber ? `مايك ${seatNumber}${s ? `، ${s.name}` : locked ? '، مقفول' : ''}` : undefined} className={`vs ${host ? 'vs-host' : ''} ${s && curse ? `vs-mum vs-curse-${curse}` : ''} ${big ? 'vs-big' : ''} ${side === 'center' ? 'vs-royal' : ''} ${talking ? 'vs-talk' : ''} ${team ? `vs-team-${team}` : ''} ${s && wave ? `vs-w vs-w-${wave}` : ''}`} onClick={onTap}>
       <span className="vs-av">
         {talking && <><i className="vs-wave" /><i className="vs-wave vs-wave2" /></>}
-        {s ? <Face uid={s.uid} name={s.name} size={big ? 84 : side === 'center' ? 58 : dense === undefined ? 54 : dense ? 42 : 48} />
-          : <span className="vs-empty">{locked ? '🔒' : side === 'center' ? '👑' : '+'}</span>}
+        {s ? <SeatFace uid={s.uid} name={s.name} />
+          : <span className="vs-empty">{locked ? '🔒' : side === 'center' ? '👑' : <><span className="v-seat-classic">+</span><span className="v-seat-mic-icon"><Mic /></span><span className="v-seat-celebrate-icon">✦</span></>}</span>}
         {/* 🧟 لعنة المومياء: الصورة بتتغطّى بالمومياء المتحركة وبترجع لوحدها (الكرسي الفاضي والمايك مالهمش دعوة) */}
         {s && curse && <img className="vs-mummy" src={CURSE_FACE[curse]} alt="" aria-hidden="true" />}
         {s && curse === 'army' && <i className="vs-army-halo" aria-hidden="true" />}
-        {s && muted && <i className="vs-mic vs-off">🔇</i>}
-        {s && !muted && speaking && <i className="vs-mic vs-on">🔊</i>}
         {hand && <i className="vs-hand">✋</i>}
         {s && <SeatGot n={got} />}
         {mark === 'win' && <i className="vs-pkwin" aria-label="بطل التحدي">⚔️👑</i>}
@@ -122,9 +142,207 @@ function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, 
         {(hits || []).map((h) => <i key={h.id} className={`vs-hit ${h.e === '🍅' ? 'vs-splat' : 'vs-rose'}`} aria-hidden="true">{h.e}</i>)}
       </span>
       {coupleMark && <span className={`vs-couple-mark vs-couple-${coupleMark}`} role="img" aria-label="الكابل على المايك" />}
-      <span className="vs-nm">{s && wtop?.uid === s.uid ? '👑 ' : ''}{s && mod ? '🛡 ' : ''}{s ? s.name : locked ? 'مقفول' : side === 'center' ? 'للمشرفين' : 'فاضي'}</span>
-      {host && <small className="vs-host-label">صاحب الروم</small>}
-      {!s && seatNumber && <small className="vs-seat-id" aria-label={`كرسي ${ar(seatNumber)}`}>{ar(seatNumber)}</small>}
+      {!s && seatNumber && <small className="vs-seat-id" dir="ltr">{seatNumber}</small>}
+      {(s || locked || side === 'center') && (
+        <span className="vs-name-line">
+          {host && <span className="vs-host-icon" role="img" aria-label="صاحب الروم"><Home size={11} /></span>}
+          <span className="vs-nm">{s && wtop?.uid === s.uid ? '👑 ' : ''}{s && mod ? '🛡 ' : ''}{s ? s.name : locked ? 'مقفول' : 'للمشرفين'}</span>
+        </span>
+      )}
+    </button>
+  )
+}
+
+function SpeedModeDialog({ onCancel, onConfirm }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const dialog = ref.current
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+  return <dialog ref={ref} className="v-speed-dialog" aria-labelledby="v-speed-title" onCancel={(event) => { event.preventDefault(); onCancel() }}>
+    <h2 id="v-speed-title">وضع السرعة</h2>
+    <p>لتخفيف الحركة في الغرفة، وضع السرعة بيوقّف مؤثرات الهدايا عندك ويجمع الهدايا المتكررة في رسالة واحدة في الشات.</p>
+    <div className="v-speed-actions">
+      <button type="button" className="pill-btn pill-gold" onClick={onConfirm}>تأكيد</button>
+      <button type="button" className="pill-btn" autoFocus onClick={onCancel}>إلغاء</button>
+    </div>
+  </dialog>
+}
+
+function useGiftChat(speedMode) {
+  const [rows, setRows] = useState([])
+  const pending = useRef([])
+  const timer = useRef(null)
+  useEffect(() => {
+    if (!speedMode) setRows([])
+    return () => {
+      clearTimeout(timer.current)
+      timer.current = null
+      pending.current = []
+    }
+  }, [speedMode])
+  const add = (gift) => {
+    pending.current.push({ ...gift, at: Date.now() })
+    if (timer.current !== null) return
+    timer.current = setTimeout(() => {
+      const batch = pending.current
+      pending.current = []
+      timer.current = null
+      setRows((prev) => {
+        const next = [...prev]
+        for (const g of batch) {
+          const key = JSON.stringify([g.from || g.by || g.id, g.to, g.gift])
+          const match = next.findIndex((row) => row.giftKey === key && g.at - row.at <= 5000)
+          const previous = match < 0 ? null : next.splice(match, 1)[0]
+          const count = (previous?.count || 0) + (g.n || 1)
+          next.push({
+            id: previous?.id || `gift-${g.id}`, giftKey: key, at: g.at, count, sys: true,
+            text: `🎁 ${g.fromName || 'داعم'} أهدى ${giftOf(g.gift)?.name || 'هدية'}${count > 1 ? ` ×${ar(count)}` : ''} لـ ${g.toName || 'عضو'}`,
+          })
+        }
+        return next.slice(-20)
+      })
+    }, 500)
+  }
+  return [rows, add]
+}
+
+const VOICE_CONNECTION_LABELS = {
+  on: 'متصل بالصوت',
+  connecting: 'جاري الاتصال بالصوت',
+  reconnecting: 'بيحاول يرجع يتصل',
+  locked: 'الغرفة مقفولة برقم سري',
+  banned: 'الدخول للغرفة غير متاح',
+  nortc: 'المتصفح مش بيدعم اتصال الصوت',
+  error: 'اتصال الصوت تعذّر',
+}
+
+function RoomInvite({ id, name, locked, showToast, onClose }) {
+  const link = new URL(window.location.href)
+  link.search = ''
+  link.hash = `/voice/${encodeURIComponent(id)}`
+  const input = useRef(null)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link.href)
+      showToast('رابط الغرفة اتنسخ')
+    } catch {
+      input.current?.select()
+      showToast('اختار نسخ من القائمة عشان تنسخ رابط الغرفة')
+    }
+  }
+  const share = async () => {
+    try { await navigator.share({ title: name, url: link.href }) }
+    catch (error) { if (error.name !== 'AbortError') await copy() }
+  }
+  return <Sheet className="v-set v-settings v-room-invite" onClose={onClose}>
+    <h2 className="sheet-title">دعوة للغرفة</h2>
+    <b>{name}</b>
+    <input ref={input} className="input" dir="ltr" aria-label="رابط الغرفة" value={link.href} readOnly onFocus={(event) => event.currentTarget.select()} />
+    {locked && <small>الضيف هيحتاج الرقم السري عشان يدخل الغرفة.</small>}
+    <button type="button" className="pill-btn pill-gold" onClick={copy}>نسخ رابط الغرفة</button>
+    {typeof navigator.share === 'function' && <button type="button" className="pill-btn" onClick={share}>مشاركة الرابط</button>}
+  </Sheet>
+}
+
+function RoomMicTest({ onClose }) {
+  const [status, setStatus] = useState('idle')
+  const [level, setLevel] = useState(0)
+  const run = useRef(null)
+  const stop = () => {
+    const current = run.current
+    run.current = null
+    if (!current) return
+    cancelAnimationFrame(current.frame)
+    current.stream?.getTracks().forEach((track) => track.stop())
+    current.context?.close().catch(() => {})
+  }
+  useEffect(() => {
+    const onVisibility = () => { if (document.hidden && run.current) { stop(); setStatus('idle'); setLevel(0) } }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => { document.removeEventListener('visibilitychange', onVisibility); stop() }
+  }, [])
+  async function start() {
+    if (run.current) return
+    const current = {}
+    run.current = current
+    setStatus('starting')
+    try {
+      const Context = window.AudioContext || window.webkitAudioContext
+      if (!Context || !navigator.mediaDevices?.getUserMedia) throw new Error('unsupported')
+      current.context = new Context()
+      const resumed = current.context.resume().then(() => true, () => false)
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      if (run.current !== current) { stream.getTracks().forEach((track) => track.stop()); return }
+      current.stream = stream
+      if (!await resumed) throw new Error('audio context unavailable')
+      if (run.current !== current) return
+      const analyser = current.context.createAnalyser()
+      analyser.fftSize = 512
+      current.context.createMediaStreamSource(stream).connect(analyser)
+      const samples = new Uint8Array(analyser.fftSize)
+      let last = 0
+      function sample(now) {
+        if (run.current !== current) return
+        if (now - last >= 80) {
+          analyser.getByteTimeDomainData(samples)
+          const rms = Math.sqrt(samples.reduce((sum, value) => sum + ((value - 128) / 128) ** 2, 0) / samples.length)
+          setLevel(Math.min(100, Math.round(rms * 360)))
+          last = now
+        }
+        current.frame = requestAnimationFrame(sample)
+      }
+      current.frame = requestAnimationFrame(sample)
+      setStatus('active')
+    } catch {
+      if (run.current !== current) return
+      stop()
+      setStatus('error')
+    }
+  }
+  return <Sheet className="v-set v-settings" onClose={onClose}>
+    <h2 className="sheet-title">اختبار المايك</h2>
+    <p className="sheet-sub">الاختبار على جهازك بس. صوت الاختبار مش بيتبعت للغرفة.</p>
+    {status === 'active' && <meter className="v-mic-meter" aria-label="مستوى صوت المايك" min="0" max="100" low="3" high="85" optimum="60" value={level} />}
+    {status === 'error' && <small role="alert">مقدرناش نفتح المايك للاختبار. راجع إذن المايك في المتصفح.</small>}
+    <button type="button" className="pill-btn pill-gold" disabled={status === 'starting'} onClick={status === 'active' ? () => { stop(); setLevel(0); setStatus('idle') } : start}>
+      {status === 'starting' ? 'جاري فتح المايك…' : status === 'active' ? 'إنهاء الاختبار' : 'ابدأ اختبار المايك'}
+    </button>
+    <button type="button" className="pill-btn" onClick={onClose}>رجوع لإعدادات الصوت</button>
+  </Sheet>
+}
+
+function RoomPresets({ v, onAction }) {
+  const [name, setName] = useState('')
+  const presets = v.look.presets || []
+  return <div className="v-settings-content">
+    <div className="v-room-presets">
+      {presets.map((preset) => <div className="v-room-preset" key={preset.key}>
+        {preset.room && <img src={`${import.meta.env.BASE_URL}skins/${preset.room}.webp`} alt="" />}
+        <b>{preset.name}</b>
+        <small>{ar(preset.count)} كراسي · {{ classic: 'كرسي كيمت', mic: 'مايك', celebrate: 'نجمة' }[preset.seat]}</small>
+        <button type="button" className="pill-btn pill-gold" onClick={() => onAction('applypreset', { key: preset.key }, 'شكل الغرفة اتطبّق')}>طبّق الشكل</button>
+        <button type="button" className="pill-btn" aria-label={`حذف ${preset.name}`} onClick={() => onAction('deletepreset', { key: preset.key }, 'الشكل اتمسح')}>حذف</button>
+      </div>)}
+    </div>
+    {presets.length < 4 && <form className="rename-row" onSubmit={(event) => {
+      event.preventDefault()
+      if (name.trim()) onAction('savepreset', { name: name.trim() }, 'شكل الغرفة اتحفظ')
+    }}>
+      <input className="input" aria-label="اسم الشكل" placeholder="اسم الشكل" maxLength={24} value={name} onChange={(event) => setName(event.target.value)} />
+      <button type="submit" className="pill-btn pill-gold" disabled={!name.trim()}>احفظ الشكل الحالي</button>
+    </form>}
+    <small className="v-bgby">الشكل بيحفظ اختيار الخلفية من المعرض، وشكل المايك وعدد الكراسي.</small>
+  </div>
+}
+
+function RoomSettingsTile({ label, icon, onClick, pressed, description, className = '' }) {
+  return (
+    <button type="button" className={`v-settings-tile ${className}`} onClick={onClick} aria-pressed={pressed}>
+      <span className="v-settings-icon" aria-hidden="true">{icon}</span>
+      <span className="v-settings-tile-label">{label}{description && <small>{description}</small>}</span>
+      {description && typeof pressed === 'boolean' && <span className="v-settings-switch" aria-hidden="true" />}
     </button>
   )
 }
@@ -151,23 +369,117 @@ const AUTO_MIC_DONE = new Set()
 const mmss = (s) => { s = Math.max(0, Math.round(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 
 // 🎵 أغاني الغرفة (في إعدادات الغرفة): حمّل، شغّل، امسح
-function SongsBox({ room, v, showToast }) {
-  const list = useSongs(room)
+const pinDigits = (value) => value.replace(/[٠-٩۰-۹]/g, (digit) =>
+  String('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(digit) % 10)
+).replace(/[^0-9]/g, '')
+const NEON_PALACE = 'neon-palace'
+const NEON_PALACE_ART = `${import.meta.env.BASE_URL}skins/${NEON_PALACE}.webp?v=2`
+const ROOM_THEMES = { black: 'أسود', blue: 'أزرق', green: 'أخضر', pink: 'وردي', purple: 'بنفسجي', sand: 'رملي', white: 'فاتح' }
+const OPERATIONS = { savepreset: 'حفظ شكل الغرفة', applypreset: 'تطبيق شكل محفوظ', deletepreset: 'حذف شكل محفوظ', rename: 'تغيير اسم الغرفة', mod: 'تعديل المشرفين', kick: 'إنزال من كرسي', mute: 'تعديل كتم المايك', invite: 'قبول طلب كرسي', lock: 'تعديل قفل كرسي', seatcount: 'تغيير عدد الكراسي', look: 'تغيير مظهر الغرفة', topic: 'تغيير الموضوع', welcome: 'تعديل الترحيب', pin: 'تعديل الترحيب الإضافي', ban: 'تعديل القائمة السوداء', chatlock: 'تعديل قفل الشات', move: 'نقل عضو بين الكراسي', clearhand: 'رفض طلب كرسي', background: 'تغيير الخلفية', password: 'تعديل قفل الغرفة', cover: 'تغيير صورة الغرفة' }
+
+function RoomOperations({ room }) {
+  const [result, setResult] = useState(null)
+  useEffect(() => {
+    let active = true
+    pb.send('/api/kemet/voice/operations', { query: { room }, requestKey: null })
+      .then(({ items }) => { if (active) setResult({ items }) })
+      .catch(() => { if (active) setResult({ error: true }) })
+    return () => { active = false }
+  }, [room])
+  if (!result) return <p role="status">بيحمّل السجل…</p>
+  if (result.error) return <p role="alert">مقدرناش نحمّل السجل، افتحه تاني.</p>
+  if (!result.items.length) return <p>لسه مفيش عمليات مسجّلة.</p>
+  return <ul className="v-operation-list">{result.items.map((entry, index) => (
+    <li key={`${entry.at}-${index}`}><b>{OPERATIONS[entry.action] || 'تعديل الغرفة'}</b><small>{entry.name} · {new Date(entry.at).toLocaleString('ar-EG-u-nu-latn')}</small></li>
+  ))}</ul>
+}
+
+function RoomHeadphones({ muted }) {
+  return <span className={`v-room-headphones${muted ? ' is-muted' : ''}`} aria-hidden="true"><img src={roomHeadphonesIcon} alt="" draggable={false} /></span>
+}
+
+function RoomMusicIcon() {
+  return <img className="v-music-icon" src={roomMusicIcon} alt="" aria-hidden="true" draggable={false} />
+}
+
+function RoomMusicPlayer({ room, current, list, run, canManage }) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    if (!current?.playing) return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [current?.playing])
+  const position = current?.playing ? Math.max(0, (now - current.at) / 1000) : (current?.pos || 0)
+  const duration = current?.dur || 0
+  const index = list.findIndex((song) => song.id === current?.song)
+  const play = (song) => run(musicAct(room, 'play', { song: song.id }))
+  return <div className="v-music-player">
+    <div className="v-music-now"><RoomMusicIcon /><b>{current?.title || 'مفيش أغنية شغالة'}</b></div>
+    {duration > 0 && <><progress aria-label="تقدّم الأغنية" max={duration} value={Math.min(duration, position)} /><small dir="ltr">{mmss(Math.min(position, duration))} / {mmss(duration)}</small></>}
+    {canManage && <div className="v-music-buttons">
+      <button type="button" className="v-sbtn" aria-label="الأغنية السابقة" disabled={index < 0 || list.length < 2} onClick={() => play(list[(index + list.length - 1) % list.length])}>⏮</button>
+      <button type="button" className="v-sbtn" aria-label={current?.playing ? 'إيقاف مؤقت' : 'تشغيل'} disabled={!current && !list.length} onClick={() => current ? run(musicAct(room, current.playing ? 'pause' : 'resume')) : play(list[0])}>{current?.playing ? '⏸' : '▶'}</button>
+      <button type="button" className="v-sbtn" aria-label="الأغنية التالية" disabled={!current || list.length < 2} onClick={() => run(musicAct(room, 'next', { from: current.song }))}>⏭</button>
+    </div>}
+  </div>
+}
+
+function RoomMusicBroadcast({ audio, canManage, ready, showToast }) {
+  if (audio.sharing) return <div className="v-songs">
+    <small role="status">صوت المشغّل بيتشارك في الغرفة</small>
+    <button type="button" className="menu-item" onClick={audio.stopShare}>⏹ إيقاف بث الموسيقى</button>
+  </div>
+  if (!canManage) return audio.remoteSharing ? <small role="status">فيه بث موسيقى في الغرفة</small> : null
+  if (!supportsRoomAudioShare()) return <p className="sheet-sub">بث صوت مشغّل خارجي متاح من متصفح كمبيوتر بيدعم مشاركة الصوت.</p>
+  return <div className="v-songs">
+    <button type="button" className="menu-item" disabled={!ready || audio.startingShare}
+      onClick={() => audio.share().catch((error) => {
+        if (error?.name !== 'NotAllowedError') showToast(error?.message || 'مقدرناش نبث الموسيقى')
+      })}>
+      {audio.startingShare ? 'مستني اختيار مصدر الصوت…' : '🎵 بث موسيقى من الكمبيوتر'}
+    </button>
+    <small className="sheet-sub">{ready
+      ? 'اختار تبويب الأغاني وفعّل مشاركة صوته. لمشغّل على الكمبيوتر اختار مشاركة صوت النظام لو ظهرت.'
+      : 'اقعد على مايك واتأكد إن الصوت متصل عشان تبدأ البث.'}</small>
+  </div>
+}
+
+function SongsBox({ room, showToast, music, canManage }) {
+  const list = useSongs(room, canManage)
   const ref = useRef(null)
   const [busy, setBusy] = useState('')
-  const cur = v?.music
+  const cur = music.now
   const run = (p, ok) => p.then(() => ok && showToast(ok)).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
-  async function up(file) {
-    if (!/^audio\//.test(file.type) && !/\.(mp3|m4a|aac|ogg|wav|opus)$/i.test(file.name)) return showToast('اختار ملف أغنية (mp3 أو m4a)')
-    setBusy(file.name)
-    try { await uploadSong(room, file); showToast('🎵 الأغنية اتحمّلت') } catch (e) { showToast(e?.message === 'song too big' ? `الأغنية كبيرة — أقصى حاجة ${SONG_MAX_MB} ميجا` : e?.response?.message || 'الأغنية ماتحمّلتش، جرب تاني') }
+  async function uploadFiles(files) {
+    if (!files.length || busy) return
+    let uploaded = 0
+    const failures = []
+    for (const [index, file] of files.entries()) {
+      setBusy(`${ar(index + 1)} من ${ar(files.length)}`)
+      if (!/^audio\//.test(file.type) && !/\.(mp3|m4a|aac|ogg|wav|opus)$/i.test(file.name)) {
+        failures.push('اختار ملفات صوت')
+        continue
+      }
+      try { await uploadSong(room, file); uploaded += 1 } catch (error) {
+        failures.push(error?.message === 'song too big' ? `أقصى حجم للأغنية ${SONG_MAX_MB} ميجا` : error?.response?.message || 'حصلت مشكلة في الرفع')
+      }
+    }
     setBusy('')
+    showToast(failures.length ? `اتحمّل ${ar(uploaded)} من ${ar(files.length)}. ${failures[0]}` : `اتحمّل ${ar(uploaded)} ملف صوت`)
   }
   return (
     <div className="v-songs">
-      <button type="button" className="pill-btn pill-gold v-songup" disabled={!!busy} onClick={() => ref.current?.click()}>{busy ? `⏳ بيتحمّل: ${busy.slice(0, 24)}...` : '⬆️ حمّل أغنية من موبايلك'}</button>
-      <input ref={ref} type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) up(f) }} />
-      {list === null ? <small className="v-bgby">بيحمّل...</small> : list.length === 0 ? <small className="v-bgby">لسه مفيش أغاني — حمّل أول واحدة</small> : (
+      <RoomMusicPlayer room={room} current={cur} list={list || []} run={run} canManage={canManage} />
+      <label className="v-sound-level"><span>صوت الموسيقى عندي</span><input type="range" min="0" max="1" step="0.05" value={music.muted ? 0 : music.vol} onChange={(e) => { music.setVol(Number(e.target.value)); if (music.muted) music.setMuted(false) }} /></label>
+      {music.mediaError && cur?.playing && !music.muted && <div role="status">
+        <small>{music.mediaError}</small>
+        <button type="button" className="pill-btn" onClick={music.unlock}>جرّب تاني</button>
+      </div>}
+      {music.blocked && cur?.playing && !music.muted && <button type="button" className="pill-btn pill-gold" onClick={music.unlock}>فعّل صوت الموسيقى</button>}
+      {canManage && <>
+      <button type="button" className="pill-btn pill-gold v-songup" disabled={!!busy} onClick={() => ref.current?.click()}>{busy ? `بيتّحمّل ${busy}` : 'إضافة أغاني'}</button>
+      <input ref={ref} type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav,.opus" multiple hidden onChange={(e) => { const files = Array.from(e.target.files || []); e.target.value = ''; uploadFiles(files) }} />
+      {list === null ? <small className="v-bgby">بيحمّل...</small> : list.length === 0 ? <small className="v-bgby">لسه مفيش أغاني في القائمة</small> : (
         <ul className="v-songlist">
           {list.map((s) => {
             const on = cur?.song === s.id
@@ -184,7 +496,7 @@ function SongsBox({ room, v, showToast }) {
         </ul>
       )}
       {cur && <button type="button" className="pill-btn" onClick={() => run(musicAct(room, 'stop'), 'الأغاني وقفت')}>⏹ وقّف الأغاني</button>}
-      <small className="v-bgby">الأغنية بتشتغل عند كل اللي في الغرفة في نفس اللحظة، ولما تخلص بتشتغل اللي بعدها.</small>
+      </>}
     </div>
   )
 }
@@ -219,43 +531,72 @@ function VoiceRoomInner({ id }) {
   const me = user.uid
   const navigate = useNavigate()
   const v = useVoiceRoom(id)
+  const neonPalace = v?.look.room === NEON_PALACE
   const [toast, showToast] = useToast()
   // الصوت شغال من مكان عام (voiceSession) علشان يفضل شغال لو رحت أي شاشة تانية
   const { roomId, lk, sys, enter, exit, music } = useVoiceSession()
   // 🎮 اللي بيكسب في ألعاب الغرفة بيظهر للكل
-  useRoomWins(id, (t) => showToast(t))
+  const announcements = useRoomAnnouncements(me)
+  const gravity = useRoomGravity(me)
+  const speedMode = useRoomSpeedMode(me)
+  const [confirmSpeedMode, setConfirmSpeedMode] = useState(false)
+  const [giftChat, addGiftChat] = useGiftChat(speedMode)
+  const [gameAnnouncement, setGameAnnouncement] = useState(null)
+  useRoomWins(id, (text) => setGameAnnouncement({ text }), { enabled: announcements, acrossRooms: true })
+  useEffect(() => {
+    if (!gameAnnouncement) return
+    const timeout = setTimeout(() => setGameAnnouncement(null), 4200)
+    return () => clearTimeout(timeout)
+  }, [gameAnnouncement])
   useEffect(() => { enter(id) }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
   // الحفلة اتقفلت وانت جوه: نخرج من الصوت
   useEffect(() => { if (v === null && roomId === id) exit() }, [v, roomId, id]) // eslint-disable-line react-hooks/exhaustive-deps
   const { st } = lk
+  const [arrivalWelcome, setArrivalWelcome] = useState(null)
+  const welcome = v?.welcome?.trim()
+  const previousPin = v?.pinned?.trim()
+  useEffect(() => {
+    if (arrivalWelcome !== null || roomId !== id || st.status !== 'on' || !v) return
+    setArrivalWelcome([previousPin, welcome].filter((text, index, messages) =>
+      text && messages.indexOf(text) === index).join('\n'))
+  }, [arrivalWelcome, id, previousPin, roomId, st.status, v, welcome])
+  useEffect(() => {
+    if (!arrivalWelcome) return
+    const timer = window.setTimeout(() => setArrivalWelcome(''), 5000)
+    return () => window.clearTimeout(timer)
+  }, [arrivalWelcome])
   const badWords = useFilter()
   const [draft, setDraft] = useState('')
   const [sheet, setSheet] = useState(null) // { kind: 'seat'|'person'|'topic'|'react', ... }
+  const royalAudio = useRoyalAudio(sheet?.kind === 'support')
   // الهدايا: أي هدية بتتبعت في الغرفة بتظهر للكل
   const gq = useGiftQueue()
+  const [giftVibration, setGiftVibration] = useState(false)
+  const [listenBusy, setListenBusy] = useState(false)
+  const roomGiftEffects = v?.look.effects !== 'off'
+  const showGiftEffects = roomGiftEffects && !speedMode
   useEffect(() => gq.clear, [id]) // الغرفة اتغيرت/اتقفلت: الهدايا القديمة تتشال
   const wish = useWish(id)
   useWishDone(wish.w, showToast)
   const curse = useCurse(id)
-  const curseOn = curse.phase === 'face' ? curse.gift : ''
+  const curseOn = showGiftEffects && curse.phase === 'face' ? curse.gift : ''
   useGiftFeed(id, (r) => {
-    if (CURSE_GIFTS.includes(r.gift)) curse.trigger(r.gift)
-    gq.push(r); wish.tick(); setTimeout(loadTop, 800)
+    if (showGiftEffects && CURSE_GIFTS.includes(r.gift)) curse.trigger(r.gift)
+    if (speedMode) addGiftChat(r)
+    if (showGiftEffects) gq.push(r)
+    if (giftVibration) navigator.vibrate?.(65)
+    wish.tick()
     const c = r.from && coupleOf(perksAll, r.from)
-    if (c && c.partner === r.to) { const at = Date.now(); setLove({ a: r.from, b: r.to, at }); setTimeout(() => setLove((x) => (x?.at === at ? null : x)), 4000) }
+    if (showGiftEffects && c && c.partner === r.to) { const at = Date.now(); setLove({ a: r.from, b: r.to, at }); setTimeout(() => setLove((x) => (x?.at === at ? null : x)), 4000) }
   })
   const { admin: iAdmin } = useMyCoins()
   const play = isPlay() // نسخة جوجل بلاي: من غير ألعاب الحظ
   const perksAll = usePerks()
-  const theme = v?.owner ? itemOn(perksAll, v.owner, 'theme') : '' // 🏛 خلفية الحفلة اللي صاحبها شاريها
+  const theme = v?.owner && !v.look.room ? itemOn(perksAll, v.owner, 'theme') : '' // 🏛 خلفية الحفلة اللي صاحبها شاريها
   const [envSheet, setEnvSheet] = useState(false) // 🧧
   // 💞 هدية بين اتنين مرتبطين: قلب فوق الكرسيين
   const [love, setLove] = useState(null)
   const loveOf = (uid) => (love && (love.a === uid || love.b === uid) ? love.at : null)
-  // 👑 أكبر داعم في الغرفة النهارده
-  const [topSup, setTopSup] = useState(null)
-  const loadTop = () => pb.send(`/api/kemet/voice/topsup?room=${encodeURIComponent(id)}`, { method: 'GET', requestKey: null }).then((r) => setTopSup(r?.uid ? r : null)).catch(() => {})
-  useEffect(() => { loadTop() }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
   const inpRef = useRef(null)
   // 👆 دوسة على اسم حد في الشات = منشن ليه في خانة الكتابة
   const mention = (name) => { if (!name) return; setDraft((d) => `${d && !d.endsWith(' ') ? `${d} ` : d}@${name} `); setTimeout(() => inpRef.current?.focus(), 0) }
@@ -321,11 +662,35 @@ function VoiceRoomInner({ id }) {
   }, [st.people, v])
   // 🔒 الشات مقفول: بيظهر كلام المشرفين وصاحب الغرفة والأدمن بس
   const canTalk = (uid) => !v?.chatLock || uid === v?.owner || isRoomMod(uid) || isAdminUid(roles, uid)
-  const lines = [...(v?.welcome ? [{ id: 'welcome', sys: true, text: `📣 ${v.welcome}` }] : []), ...sys.map((x) => ({ ...x, sys: true })), ...lk.chat.filter((l) => l.mine || canTalk(l.uid))].slice(-40)
-  // الشات ليه مكان لوحده بيسكرول، وبينزل لآخر رسالة لما تيجي رسالة جديدة
+  const lines = [...sys.map((x) => ({ ...x, sys: true })), ...lk.chat.filter((l) => l.mine || canTalk(l.uid)), ...(speedMode ? giftChat : [])]
+  if (speedMode) lines.sort((a, b) => (a.at || 0) - (b.at || 0))
+  const visibleLines = lines.slice(-40)
   const chatRef = useRef(null)
-  const lastLine = lines.length ? lines[lines.length - 1].id : ''
-  useEffect(() => { const el = chatRef.current; if (el) el.scrollTop = el.scrollHeight }, [lastLine])
+  const followsChat = useRef(true)
+  const [hasNewRoomMessage, setHasNewRoomMessage] = useState(false)
+  const lastLine = visibleLines.at(-1)
+  const lastLineKey = lastLine ? `${lastLine.id}:${lastLine.count || 0}` : ''
+  const newMemberMessage = !!lastLine && !lastLine.sys && !lastLine.mine
+  useEffect(() => {
+    const chat = chatRef.current
+    if (!chat || !lastLineKey) return
+    if (followsChat.current) chat.scrollTop = chat.scrollHeight
+    else if (newMemberMessage) setHasNewRoomMessage(true)
+  }, [lastLineKey, newMemberMessage])
+
+  function trackChatScroll(event) {
+    const chat = event.currentTarget
+    followsChat.current = chat.scrollHeight - chat.clientHeight - chat.scrollTop <= 24
+    if (followsChat.current) setHasNewRoomMessage(false)
+  }
+
+  function jumpToLatestMessage() {
+    const chat = chatRef.current
+    if (!chat) return
+    followsChat.current = true
+    chat.scrollTop = chat.scrollHeight
+    setHasNewRoomMessage(false)
+  }
 
   const pk = usePk(id)
   // ورد وطماطم: ٣٠ رمية في اليوم لكل واحد
@@ -365,7 +730,7 @@ function VoiceRoomInner({ id }) {
   const [newPin, setNewPin] = useState('')
   const [lockBusy, setLockBusy] = useState(false)
   async function doLock(pin) {
-    if (pin && !/^[0-9]{4,6}$/.test(pin)) return showToast('الرقم السري من ٤ لـ ٦ أرقام')
+    if (pin && !/^[0-9]{4,6}$/.test(pin)) return showToast('الرقم السري من 4 لـ 6 أرقام')
     setLockBusy(true)
     try { await lockVoice(id, pin); setNewPin(''); showToast(pin ? `🔒 الغرفة اتقفلت — الرقم: ${pin}` : '🔓 الغرفة اتفتحت للكل') } catch (e) { showToast(e?.response?.message || 'حصلت مشكلة') }
     setLockBusy(false)
@@ -378,6 +743,31 @@ function VoiceRoomInner({ id }) {
     if (!st.canPublish) { lk.reconnect(); return showToast('لحظة... بنجهّز المايك') }
     try { await lk.setMic(!st.mic); setMicFix(null) } catch (e) { micFailed(e, 'voice.mic', false) }
   }
+  const roomMuted = lk.roomAudio.roomMuted
+  function toggleRoomSound() {
+    lk.roomAudio.setRoomMuted(!roomMuted)
+    if (roomMuted) {
+      lk.startAudio()
+      if (music.now?.playing && !music.muted) music.unlock()
+    }
+  }
+
+  async function enterListeningMode() {
+    if (!mySeat || listenBusy) return
+    setListenBusy(true)
+    try {
+      await lk.setMic(false)
+      lk.roomAudio.stopShare()
+      await voiceAct(id, 'leave')
+      setMicFix(null)
+      showToast('نزلت من الكرسي ولسه بتسمع الغرفة')
+    } catch (error) {
+      showToast(error?.response?.message || 'مقدرناش نفعّل وضع الاستماع. جرّب تاني')
+    } finally {
+      setListenBusy(false)
+    }
+  }
+
   // اقعد على أول كرسي فاضي في الدايرة
   function sitAnywhere() {
     if (mySeat) return showToast('انت قاعد على كرسي بالفعل 🎤')
@@ -451,7 +841,7 @@ function VoiceRoomInner({ id }) {
   // خروج: بيقفل الصوت وبينزل من الكرسي
   function leave() {
     exit()
-    navigate('/rooms')
+    navigate('/rooms', { replace: true })
   }
   // 😀 قاعد على كرسي: الإيموشن بيظهر على كرسيك — مش قاعد: بيتبعت رسالة في الشات
   function sendReact(e) {
@@ -469,8 +859,8 @@ function VoiceRoomInner({ id }) {
     lk.say(t.slice(0, 200)); setDraft('')
   }
 
-  if (v === null) return <main className="screen voice-screen"><p className="v-msg">الحفلة دي اتقفلت أو الغرفة مش موجودة 🌙</p><button type="button" className="v-btn-gold" style={{ margin: '0 auto' }} onClick={() => navigate('/rooms')}>ارجع للغرف</button></main>
-  if (!v || roomId !== id) return <main className="screen voice-screen" aria-busy="true"><p className="v-msg" role="status">جاري فتح الغرفة…</p><button type="button" className="v-btn-gold" style={{ margin: '0 auto' }} onClick={() => navigate('/rooms')}>ارجع للغرف</button></main>
+  if (v === null) return <main className="screen voice-screen"><p className="v-msg">الحفلة دي اتقفلت أو الغرفة مش موجودة 🌙</p><button type="button" className="v-btn-gold" style={{ margin: '0 auto' }} onClick={leave}>ارجع للغرف</button></main>
+  if (!v || roomId !== id) return <main className="screen voice-screen" aria-busy="true"><p className="v-msg" role="status">جاري فتح الغرفة…</p><button type="button" className="v-btn-gold" style={{ margin: '0 auto' }} onClick={leave}>ارجع للغرف</button></main>
   const center = v?.seats.center || [null, null, null]
   const ring = v?.seats.ring || []
   const throneOrder = [1, 0, 2]
@@ -515,7 +905,7 @@ function VoiceRoomInner({ id }) {
     return (
       <main className="screen voice-screen">
         <header className="v-top">
-          <button type="button" className="v-ic" aria-label="رجوع" onClick={() => { exit(); navigate('/rooms') }}>›</button>
+          <button type="button" className="v-ic" aria-label="رجوع" onClick={leave}>›</button>
           <div className="v-t"><b>{v?.owner ? '🎉' : '👑'} {v?.name || 'الملوك القدماء'}</b><small>{v?.owner ? `🎙 حفلة ${v.ownerName}` : '🎙 غرفة صوتية'}</small></div>
         </header>
         <form className="v-lockbox" onSubmit={(e) => { e.preventDefault(); if (pinIn.trim()) lk.unlock(pinIn.trim()) }}>
@@ -523,26 +913,47 @@ function VoiceRoomInner({ id }) {
           <h2>الغرفة مقفولة برقم سري</h2>
           <p>اسأل صاحب الغرفة أو المشرف على الرقم</p>
           <input className="v-pin" type="tel" inputMode="numeric" autoComplete="off" maxLength={6} placeholder="• • • •" aria-label="الرقم السري"
-            value={pinIn} onChange={(e) => setPinIn(e.target.value.replace(/[^0-9٠-٩]/g, '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)))} />
+            value={pinIn} onChange={(e) => setPinIn(pinDigits(e.target.value))} />
           {st.error && <p className="v-pinerr">{st.error}</p>}
           <button type="submit" className="v-btn-gold" disabled={pinIn.length < 4}>ادخل</button>
-          <button type="button" className="v-pinback" onClick={() => { exit(); navigate('/rooms') }}>رجوع للغرف</button>
+          <button type="button" className="v-pinback" onClick={leave}>رجوع للغرف</button>
         </form>
       </main>
     )
   }
 
   return (
-    <main className={`screen voice-screen v-depth ${theme ? 'has-theme' : ''}`} style={!theme && v?.bg ? { backgroundImage: `linear-gradient(rgba(15, 11, 34, .35), rgba(15, 11, 34, .5)), url("${v.bg}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
+    <main className={`screen voice-screen v-depth ${neonPalace ? 'v-neon-palace' : ''} ${theme ? 'has-theme' : ''} v-seat-${v.look.seat || 'classic'}`} style={!theme && (v.look.room || v.bg) ? { backgroundImage: `linear-gradient(rgba(15, 11, 34, .35), rgba(15, 11, 34, .5)), url("${neonPalace ? NEON_PALACE_ART : v.look.room ? `${import.meta.env.BASE_URL}skins/${v.look.room}.webp` : v.bg}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
       {theme && <div className={`v-theme v-th-${theme}`} aria-hidden="true" />}
-      <header className="v-top">
-        <button type="button" className="v-ic" aria-label="رجوع" onClick={() => navigate('/rooms')}>›</button>
-        <button type="button" className="v-leave v-leave-top" onClick={leave}>خروج</button>
-        <div className="v-t"><b className={`v-tn ${(v?.name || '').length > 22 ? 'v-tn-xl' : (v?.name || '').length > 14 ? 'v-tn-l' : ''}`}>{v?.locked ? '🔒 ' : ''}{v?.owner ? '🎉' : '👑'} {v?.name || 'الملوك القدماء'}</b><small>{v?.num ? <span className="room-idt" dir="ltr">ID {v.num}</span> : null}{v?.owner ? `🎙 حفلة ${v.ownerName}` : '🎙 غرفة صوتية'} · {ar(st.people.length || v?.here || 0)} موجودين{st.status === 'reconnecting' ? ' · بيرجع يتصل...' : ''}</small></div>
+      <header className="v-top v-room-header" dir="rtl">
+        <span className="v-room-header-photo" aria-hidden="true">
+          {v.cover || v.bg ? <img src={v.cover || v.bg} alt="" /> : '👑'}
+        </span>
+        <div className="v-room-header-info">
+          <b>{v.name || 'الملوك القدماء'}</b>
+          <small>
+            {v.locked && <span aria-label="الغرفة مقفولة">🔒</span>}
+            {v.num ? <bdi dir="ltr">ID {ar(v.num)}</bdi> : null}
+            {st.status === 'reconnecting' && <span role="status">بيرجع يتصل…</span>}
+          </small>
+        </div>
         {pfs && <button type="button" className={`v-ic v-ic-heart ${pfs.me ? 'on' : ''}`} aria-label={pfs.me ? 'الغي متابعة الحفلة' : 'تابع الحفلة'} onClick={togglePartyFollow}>{pfs.me ? '❤️' : '🤍'}</button>}
-        <button type="button" className="v-ic v-ic-people" aria-label="الموجودين" onClick={() => setSheet({ kind: 'people' })}>👥<i>{ar(roomPeople.length)}</i></button>
-        <button type="button" className="v-ic" aria-label="إعدادات الغرفة" onClick={() => setSheet({ kind: 'topic' })}>⚙️</button>
+        <div className="v-room-header-actions">
+          <button type="button" aria-label={`الموجودين: ${ar(roomPeople.length)}`} onClick={() => setSheet({ kind: 'people' })}>{ar(roomPeople.length)}</button>
+          <button type="button" aria-label="مشاركة الغرفة" onClick={() => setSheet({ kind: 'invite' })}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-4 4 4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg>
+          </button>
+          <button type="button" aria-label="خيارات الخروج" onClick={() => setSheet({ kind: 'exit' })}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9m5.5-6a8 8 0 1 1-11 0" /></svg>
+          </button>
+        </div>
       </header>
+      <div className="v-support-shortcut">
+        <button type="button" className="v-support-trigger" aria-label="ترتيب الداعمين"
+          aria-haspopup="dialog" aria-expanded={sheet?.kind === 'support'} onClick={() => { royalAudio.start(); setSheet({ kind: 'support' }) }}>
+          <span aria-hidden="true">🏆</span>
+        </button>
+      </div>
       <PkBar room={id} pk={pk.cur} me={me} royal={royal} showToast={showToast} onSupport={(side, g) => {
         // الفرق: الدعم لأول واحد في الفريق (وبيتحسب للفريق كله)
         const c = pk.cur
@@ -563,15 +974,15 @@ function VoiceRoomInner({ id }) {
       {st.status === 'error' && (
         <div className="v-error"><span>{st.error}</span><button type="button" className="v-btn-gold" onClick={lk.reconnect}>جرب تاني</button></div>
       )}
-      {st.status === 'on' && !st.canPlay && (
-        <button type="button" className="v-unlock" onClick={lk.startAudio}>🎧 دوس هنا علشان تسمع الصوت</button>
+      {(!roomMuted && ((st.status === 'on' && !st.canPlay) || (music.blocked && music.now?.playing && !music.muted))) && (
+        <button type="button" className="v-unlock" onClick={() => { lk.startAudio(); if (music.now?.playing && !music.muted) music.unlock() }}>فعّل صوت الغرفة</button>
       )}
       {(micFix === 'tap' || (st.micDenied && !micFix)) && mySeat && !st.mic && <button type="button" className="v-unlock v-micgo" onClick={micRetry}>🎙 دوس هنا علشان تفتح المايك وتتكلم</button>}
 
       {incomingCoupleInvite && (
         <div className="v-couple-invite" role="status">
           <span>💞 شريكك بيدعوك تطلع على المايك</span>
-          <button type="button" className="v-btn-gold" disabled={coupleBusy || !freeRingSeats.length} onClick={acceptCoupleInvite}>{freeRingSeats.length ? 'اقبل' : 'الكراسي مشغولة'}</button>
+          <button type="button" className="v-btn-gold" disabled={coupleBusy || !freeRingSeats.length} onClick={() => { if (neonPalace && !roomMuted) playThemeSound(1, { inRoom: true }); acceptCoupleInvite() }}>{freeRingSeats.length ? 'اقبل' : 'الكراسي مشغولة'}</button>
           <button type="button" className="v-btn-line" onClick={lk.dismissCoupleInvite}>رفض</button>
         </div>
       )}
@@ -579,10 +990,10 @@ function VoiceRoomInner({ id }) {
       {v?.owner ? (
         /* 🎉 الحفلة: كراسي صفوف أفقية (من غير مجلس العرش)، وعددها من ٥ لـ ٢٠ */
         <div className="v-rows">
-          <div className={`v-grid ${ring.length > 15 ? 'v-grid-dense' : ''}`}>
+          <div className="v-grid" dir="rtl">
             {ring.map((s, i) => (
               <div key={i} className="v-pos">
-                <Seat seatNumber={i + 1} host={!!s && s.uid === v.owner} coupleMark={seatCoupleMark(s, 'ring', i)} curse={curseOn} s={s} dense={ring.length > 15} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} emo={s && emoOf(s.uid)} wave={s && itemOn(perksAll, s.uid, 'wave')} side="ring" got={s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} love={s && loveOf(s.uid)} onTap={() => tapSeat('ring', i)} />
+                <Seat seatNumber={i + 1} host={!!s && s.uid === v.owner} coupleMark={seatCoupleMark(s, 'ring', i)} curse={curseOn} s={s} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} emo={s && emoOf(s.uid)} wave={s && itemOn(perksAll, s.uid, 'wave')} side="ring" got={!gravity && s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} love={s && loveOf(s.uid)} onTap={() => tapSeat('ring', i)} />
               </div>
             ))}
           </div>
@@ -599,13 +1010,13 @@ function VoiceRoomInner({ id }) {
             <div className="v-throne">
               {throneOrder.map((i) => (
                 <Seat coupleMark={seatCoupleMark(center[i], 'center', i)} curse={curseOn} key={i} s={center[i]} mark={center[i] && pkMark(pk.last, center[i].uid)} hits={center[i] && lk.hits[center[i].uid]} emo={center[i] && emoOf(center[i].uid)} wave={center[i] && itemOn(perksAll, center[i].uid, 'wave')} side="center" big={i === 0} speaking={center[i] && speaking(center[i].uid)}
-                  got={center[i] && wish.w?.received?.[center[i].uid]} muted={center[i] && v?.muted?.[center[i].uid]} love={center[i] && loveOf(center[i].uid)} onTap={() => v && tapSeat('center', i)} />
+                  got={!gravity && center[i] && wish.w?.received?.[center[i].uid]} muted={center[i] && v?.muted?.[center[i].uid]} love={center[i] && loveOf(center[i].uid)} onTap={() => v && tapSeat('center', i)} />
               ))}
             </div>
           </div>
           {ring.map((s, i) => (
             <div key={i} className="v-pos" style={RING_POS[i]}>
-              <Seat coupleMark={seatCoupleMark(s, 'ring', i)} curse={curseOn} s={s} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} emo={s && emoOf(s.uid)} wave={s && itemOn(perksAll, s.uid, 'wave')} side="ring" got={s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} love={s && loveOf(s.uid)} onTap={() => tapSeat('ring', i)} />
+              <Seat coupleMark={seatCoupleMark(s, 'ring', i)} curse={curseOn} s={s} mod={s && isRoomMod(s.uid)} team={s && pk.cur?.status === 'live' && (pk.cur.teamA || []).length ? pkSideOf(pk.cur, s.uid) : ''} mark={s && pkMark(pk.last, s.uid)} hits={s && lk.hits[s.uid]} emo={s && emoOf(s.uid)} wave={s && itemOn(perksAll, s.uid, 'wave')} side="ring" got={!gravity && s && wish.w?.received?.[s.uid]} locked={v.seats.locked.includes(i)} speaking={s && speaking(s.uid)} muted={s && v.muted[s.uid]} love={s && loveOf(s.uid)} onTap={() => tapSeat('ring', i)} />
             </div>
           ))}
         </div>
@@ -628,40 +1039,49 @@ function VoiceRoomInner({ id }) {
         </div>
       </section>
 
-      {topSup && (
-        <button type="button" className="v-topsup" onClick={() => navigate(`/u/${topSup.uid}`)}>
-          <span className="v-topsup-c">👑</span><Face uid={topSup.uid} name={topSup.name} size={26} /><b>{topSup.name}</b><small>أكبر داعم النهارده · <Coin size="sm" /> {fmtCoins(topSup.n)}</small>
-        </button>
-      )}
-      {v?.pinned && <div className="v-pinned"><span>📌</span>{v.pinned}</div>}
+      {arrivalWelcome && <div className="v-pinned v-arrival-welcome" role="status">
+        <span aria-hidden="true">👋</span><span>{ar(arrivalWelcome)}</span>
+      </div>}
       {v?.chatLock && <div className="v-locked-chat">🔒 الشات مقفول — المشرفين بس اللي بيكتبوا</div>}
-      <div className="v-chat" ref={chatRef}>
-        {lines.map((l) => <div key={l.id} className={`v-cm ${l.sys ? 'v-sys' : ''}`}>{l.sys ? <>{l.text}{l.join && l.uid !== me && <button type="button" className="v-welcome" onClick={() => { mention(l.join); setDraft((d) => d.includes('نورت') ? d : `${d}نورت 🌹`) }}>👋 رحّب بيه</button>}</> : <>{l.mine ? <b>{l.name}:</b> : <button type="button" className="v-cm-name" onClick={() => mention(l.name)} aria-label={`منشن ${l.name}`}>{l.name}:</button>} {l.s ? <Sticker i={l.s} size={56} /> : l.text}</>}</div>)}
+      <div className="v-chat" ref={chatRef} onScroll={trackChatScroll}>
+        {visibleLines.map((l) => <div key={l.id} className={`v-cm ${l.sys ? 'v-sys' : ''}`}>{l.sys ? <>{ar(l.text ?? '')}{l.join && l.uid !== me && <button type="button" className="v-welcome" onClick={() => { mention(l.join); setDraft((d) => d.includes('نورت') ? d : `${d}نورت 🌹`) }}>👋 رحّب بيه</button>}</> : <>{l.mine ? <b>{l.name}:</b> : <button type="button" className="v-cm-name" onClick={() => mention(l.name)} aria-label={`منشن ${l.name}`}>{l.name}:</button>} {l.s ? <Sticker i={l.s} size={56} /> : l.text}</>}</div>)}
       </div>
 
-      <footer className="v-bar">
-        <form className="v-inp" onSubmit={(e) => { e.preventDefault(); sendText() }}>
-          <input ref={inpRef} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={200} disabled={!canTalk(me)} placeholder={canTalk(me) ? 'اكتب حاجة...' : '🔒 الشات مقفول دلوقتي'} />
-          <button type="submit" className={`v-send ${draft.trim() ? 'on' : ''}`} aria-label="ابعت" disabled={!canTalk(me) || !draft.trim()} onMouseDown={(e) => e.preventDefault()}>
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12H5m0 0 6-6m-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      <footer className="v-bar v-room-toolbar" dir="rtl">
+        {hasNewRoomMessage && <button className="v-new-room-message" type="button" onClick={jumpToLatestMessage}>
+          <span aria-hidden="true">↓</span> رسالة جديدة
+        </button>}
+        {!mySeat && (
+          <button type="button" className="v-btn v-mic-off" aria-label="افتح المايك" onClick={toggleMic}>
+            <MicIcon off />
           </button>
+        )}
+        <form className={`v-inp${draft.trim() ? ' v-inp-has-draft' : ''}`} onSubmit={(e) => { e.preventDefault(); sendText() }}>
+          <input ref={inpRef} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={200} aria-label="رسالة للغرفة"
+            disabled={!canTalk(me)} placeholder={canTalk(me) ? 'قول مرحبًا…' : 'الشات مقفول'} />
+          <button type="button" className="v-compose-emoji" aria-label="تفاعل" onClick={() => setSheet({ kind: 'react' })}>😀</button>
+          {draft.trim() && <button type="submit" className="v-send on" aria-label="ابعت" disabled={!canTalk(me)} onMouseDown={(e) => e.preventDefault()}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12H5m0 0 6-6m-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>}
         </form>
-        <button type="button" className="v-btn" aria-label="تفاعل" onClick={() => setSheet({ kind: 'react' })}>😀</button>
+        <button type="button" className="v-btn v-toolbar-gift" aria-label="هدية" onClick={() => openGift()}><GoldIcon name="gift" size={28} /></button>
+        <button type="button" className="v-btn v-room-settings-trigger" aria-label="إعدادات الغرفة" aria-haspopup="dialog"
+          aria-expanded={sheet?.kind === 'topic'} onClick={() => { if (neonPalace && !roomMuted) playThemeSound(4, { inRoom: true }); setSheet({ kind: 'topic' }) }}>
+          <span className="v-settings-petals" aria-hidden="true"><i /><i /><i /><i /></span>
+        </button>
+        <button type="button" className="v-btn" aria-label="الرسائل الخاصة" onClick={() => navigate('/messages')}>
+          <GoldIcon name="nav-messages" size={26} />
+        </button>
         {/* اختصارات الغرفة في العمود فوق المايك */}
         <div className="v-side">
           <button type="button" className="v-btn v-btn-games" aria-label="الألعاب" onClick={() => setSheet({ kind: 'games' })}><GoldIcon name="games" size={30} /></button>
           {!play && <button type="button" className="v-btn v-btn-env" aria-label="عيدية" onClick={() => setEnvSheet(true)}><EnvIcon size={24} /></button>}
-          <button type="button" className="v-btn" aria-label="هدية" onClick={() => openGift()}><GoldIcon name="gift" size={28} /></button>
-          <button type="button" className={`v-btn v-btn-music${v?.music?.playing || lk.roomAudio.sharing || lk.roomAudio.remoteSharing ? ' v-btn-music-on' : ''}`}
-            aria-label="إعدادات الصوت" aria-haspopup="dialog" aria-expanded={sheet?.kind === 'audio'}
-            onClick={() => setSheet({ kind: 'audio' })}>
-            <span aria-hidden="true">♪</span>
+          <button type="button" className={`v-btn v-btn-music${music.now?.playing || lk.roomAudio.sharing || lk.roomAudio.remoteSharing ? ' v-btn-music-on' : ''}`}
+            aria-label="موسيقى الغرفة" aria-haspopup="dialog" aria-expanded={sheet?.kind === 'topic' && sheet.section === 'موسيقى الغرفة'}
+            onClick={() => setSheet({ kind: 'topic', section: 'موسيقى الغرفة' })}>
+            <RoomMusicIcon />
           </button>
         </div>
-        <button type="button" className={`v-btn ${st.mic ? 'v-mic-on' : 'v-mic-off'}`}
-          aria-label={st.mic ? 'اقفل المايك' : 'افتح المايك'} onClick={toggleMic}>
-          <MicIcon off={!st.mic} />
-        </button>
       </footer>
 
       {/* 🔔 رسايل الخاص وانت في الغرفة: إشعار + رد سريع (ليك انت بس) */}
@@ -669,54 +1089,129 @@ function VoiceRoomInner({ id }) {
 
       {!play && <EnvelopeLayer room={id} me={me} sheetOpen={envSheet} onSheet={setEnvSheet} showToast={showToast} />}
 
+      {sheet?.kind === 'exit' && (
+        <Sheet className="v-set v-settings v-room-exit" onClose={() => setSheet(null)}>
+          <div role="dialog" aria-labelledby="v-room-exit-title">
+            <h2 className="sheet-title" id="v-room-exit-title">خيارات الخروج</h2>
+            <button type="button" className="pill-btn pill-gold" onClick={() => navigate('/rooms')}>صغّر الغرفة وكمّل استماع</button>
+            <button type="button" className="pill-btn" onClick={leave}>غادر الغرفة</button>
+          </div>
+        </Sheet>
+      )}
+      {sheet?.kind === 'invite' && <RoomInvite id={id} name={v.name} locked={v.locked} showToast={showToast} onClose={() => setSheet(null)} />}
+      {sheet?.kind === 'gift-preferences' && (
+        <Sheet className="v-set v-settings" onClose={() => setSheet(null)}>
+          <h2 className="sheet-title">إعدادات الهدايا</h2>
+          <div className="v-settings-grid v-gift-preferences">
+            <RoomSettingsTile label="اهتزاز الهدية" icon="▣" pressed={giftVibration} onClick={() => {
+              if (!navigator.vibrate) return showToast('الاهتزاز مش متاح على الجهاز ده')
+              setGiftVibration(!giftVibration)
+            }} />
+          </div>
+        </Sheet>
+      )}
+      {sheet?.kind === 'mic-test' && <RoomMicTest onClose={() => setSheet({ kind: 'audio' })} />}
+      {sheet?.kind === 'timed-mute' && (
+        <Sheet className="v-set v-settings" onClose={() => setSheet(null)}>
+          <h2 className="sheet-title">كتم مؤقت</h2>
+          <p className="sheet-sub">كتم مايك {sheet.name}. السماح بالمايك بيرجع تلقائيًا بعد انتهاء المدة.</p>
+          <div className="v-throws">{[5, 15].map((minutes) => (
+            <button key={minutes} type="button" className={`pill-btn ${(sheet.minutes || 5) === minutes ? 'pill-gold' : ''}`} aria-pressed={(sheet.minutes || 5) === minutes} onClick={() => setSheet({ ...sheet, minutes })}>{ar(minutes)} دقايق</button>
+          ))}</div>
+          <button type="button" className="pill-btn pill-gold" onClick={() => {
+            act('mute', { uid: sheet.uid, on: true, minutes: sheet.minutes || 5 }, 'الكتم المؤقت اتفعّل')
+            setSheet(null)
+          }}>تأكيد الكتم</button>
+          <button type="button" className="pill-btn" onClick={() => setSheet(null)}>إلغاء</button>
+        </Sheet>
+      )}
       {sheet?.kind === 'audio' && (
         <Sheet onClose={() => setSheet(null)}>
           <span className="grabber" aria-hidden="true" />
           <h2 className="sheet-title">الصوت</h2>
           <div className="v-sound-panel" role="dialog" aria-label="إعدادات الصوت">
+            {mySeat && <button type="button" className="menu-item" disabled={listenBusy} onClick={enterListeningMode}>انزل من المقعد وخليك بتسمع</button>}
+            <section className="v-connection-state">
+              <b role="status" className={st.status === 'on' ? 'v-connection-on' : undefined}>● {VOICE_CONNECTION_LABELS[st.status] || 'الصوت غير متصل'}</b>
+              {st.status === 'on' && !st.canPlay && <button type="button" className="pill-btn" onClick={lk.startAudio}>شغّل السماع</button>}
+              {!['locked', 'banned', 'nortc'].includes(st.status) && (
+                <button type="button" className="pill-btn pill-gold" disabled={st.status === 'connecting'} onClick={lk.reconnect}>إعادة اتصال الصوت</button>
+              )}
+            </section>
+            <button type="button" className="menu-item" onClick={() => {
+              if (st.mic) return showToast('اقفل المايك في الغرفة الأول، وبعدها افتح الاختبار')
+              setSheet({ kind: 'mic-test' })
+            }}>اختبار المايك</button>
+            {!v.locked && <button type="button" className="menu-item" onClick={() => setSheet({ kind: 'sound-effects' })}>المؤثرات الصوتية</button>}
             <label className="v-sound-level"><span>صوت المايكات عندك</span><input type="range" min="0" max="1" step="0.05" value={lk.roomAudio.voiceVolume} onChange={(e) => lk.roomAudio.setVolume('voice', Number(e.target.value))} /></label>
             <label className="v-sound-level"><span>صوت الموسيقى عندك</span><input type="range" min="0" max="1" step="0.05" value={music.muted ? 0 : music.vol} onChange={(e) => { music.setVol(Number(e.target.value)); if (music.muted) music.setMuted(false) }} /></label>
-            {v?.music && (
-        <div className={`v-music ${v.music.playing ? 'on' : ''}`}>
-          <span className="v-music-ic">{v.music.playing ? <span className="v-eq"><i /><i /><i /><i /></span> : '⏸'}</span>
-          <span className="v-music-t"><small>🎵 {v.music.playing ? 'شغّالة دلوقتي' : 'واقفة'}</small><b>{v.music.title}</b></span>
-          {music.blocked && v.music.playing && !music.muted ? <button type="button" className="v-btn-gold v-music-go" onClick={music.unlock}>🎧 اسمع</button> : (
+            {music.now && (
+        <div className={`v-music ${music.now.playing ? 'on' : ''}`}>
+          <span className="v-music-ic">{music.now.playing ? <span className="v-eq"><i /><i /><i /><i /></span> : '⏸'}</span>
+          <span className="v-music-t"><small>🎵 {music.now.playing ? 'شغّالة دلوقتي' : 'واقفة'}</small><b>{music.now.title}</b></span>
+          {music.blocked && music.now.playing && !music.muted ? <button type="button" className="v-btn-gold v-music-go" onClick={music.unlock}>🎧 اسمع</button> : (
             <button type="button" className="v-sbtn" aria-label={music.muted ? 'شغّل الصوت عندي' : 'اكتم الأغاني عندي'} onClick={() => music.setMuted(!music.muted)}>{music.muted ? '🔇' : '🔊'}</button>
           )}
-          {royal && (v.music.playing
+          {canAppoint && (music.now.playing
             ? <button type="button" className="v-sbtn" aria-label="وقّف مؤقتًا" onClick={() => musicAct(id, 'pause').catch(() => {})}>⏸</button>
             : <button type="button" className="v-sbtn" aria-label="كمّل" onClick={() => musicAct(id, 'resume').catch(() => {})}>▶️</button>)}
-          {royal && <button type="button" className="v-sbtn" aria-label="اللي بعدها" onClick={() => musicAct(id, 'next', {}).catch(() => {})}>⏭</button>}
+          {canAppoint && <button type="button" className="v-sbtn" aria-label="اللي بعدها" onClick={() => musicAct(id, 'next', {}).catch(() => {})}>⏭</button>}
         </div>
       )}
-            {lk.roomAudio.sharing ? (
-              <button type="button" className="menu-item" onClick={lk.roomAudio.stopShare}>⏹ إيقاف مشاركة الصوت</button>
-            ) : supportsRoomAudioShare() ? (
-              <button type="button" className="menu-item" disabled={!mySeat || !st.canPublish || st.status !== 'on'} onClick={() => lk.roomAudio.share().catch((e) => { if (e?.name !== 'NotAllowedError') showToast(e?.message || 'مقدرناش نشارك الصوت') })}>🎵 شغّل صوت تبويب في الروم</button>
-            ) : (
-              <p className="sheet-sub">تشغيل أغاني من تطبيق تاني زي Spotify في الروم غير متاح في النسخة دي.</p>
-            )}
-            {royal && <details className="v-sound-songs"><summary>مكتبة الروم والملفات المرفوعة</summary><SongsBox room={id} v={v} showToast={showToast} /></details>}
+            <RoomMusicBroadcast audio={lk.roomAudio} canManage={canAppoint}
+              ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} />
+            <button type="button" className="pill-btn" onClick={() => setSheet({ kind: 'topic', section: 'موسيقى الغرفة' })}>مشغّل موسيقى الغرفة</button>
           </div>
+        </Sheet>
+      )}
+
+      {sheet?.kind === 'sound-effects' && (
+        <Sheet className="v-set v-settings" onClose={() => setSheet({ kind: 'audio' })}>
+          <h2 className="sheet-title">المؤثرات الصوتية</h2>
+          <div className="v-room-effect-grid">
+            {ROOM_SOUND_EFFECTS.map(({ id: effect, label, icon }) => (
+              <button key={effect} type="button" className="menu-item"
+                disabled={!mySeat || !st.canPublish || st.status !== 'on'}
+                onClick={() => lk.playEffect(effect).then((sent) => {
+                  if (!sent) showToast('استنى لحظة قبل ما تشغّل مؤثر تاني')
+                }).catch(() => showToast('مقدرناش نشغّل المؤثر في الغرفة'))}>
+                <span aria-hidden="true">{icon}</span>{label}
+              </button>
+            ))}
+          </div>
+          {(!mySeat || !st.canPublish || st.status !== 'on') && <p className="sheet-sub">اقعد على مايك عشان تشغّل مؤثر للغرفة.</p>}
+          <a className="sheet-sub" href={`${import.meta.env.BASE_URL}credits/room-sounds.txt`} target="_blank" rel="noreferrer">مصادر المؤثرات</a>
+          <button type="button" className="pill-btn" onClick={() => setSheet({ kind: 'audio' })}>رجوع للصوت</button>
         </Sheet>
       )}
 
       {sheet?.kind === 'teams' && (
         <Sheet onClose={() => setSheet(null)}>
           <span className="grabber" aria-hidden="true" />
-          <h2 className="sheet-title">🔴🔵 تحدي فرق</h2>
-          <p className="sheet-sub">كراسي ١–٤ الفريق الأحمر، وكراسي ٥–٨ الفريق الأزرق. أي هدية أو وردة لحد في الفريق بتتحسب للفريق كله، وآخر دقيقة بالضعف 🔥</p>
+          <h2 className="sheet-title">PK · تحدي الفرق</h2>
+          <p className="sheet-sub">الفريقين من نصّين الكراسي. أول لاعبين قاعدين في كل ناحية حسب العدد المختار بيدخلوا، والهدايا والورد بيتحسبوا للفريق.</p>
+          <p className="rename-lbl">عدد اللاعبين في كل فريق</p>
           <div className="v-throws">
-            {[3, 5, 10].map((m) => (
-              <button key={m} type="button" className="pill-btn pill-gold" onClick={() => { pkAct(id, { action: 'teams', mins: m }).then(() => showToast('⚔️ تحدي الفرق بدأ!')).catch((er) => showToast(er?.response?.message || 'حصلت مشكلة')); setSheet(null) }}>⚔️ {ar(m)} دقايق</button>
+            {[1, 4, 6, 9].map((size) => (
+              <button key={size} type="button" dir="ltr" aria-pressed={(sheet.size ?? 1) === size} className={`pill-btn ${(sheet.size ?? 1) === size ? 'pill-gold' : ''}`} onClick={() => setSheet({ ...sheet, size })}>{size}v{size}</button>
             ))}
           </div>
+          <p className="rename-lbl">مدة التحدي</p>
+          <div className="v-throws">
+            {[5, 15, 30].map((m) => (
+              <button key={m} type="button" aria-pressed={(sheet.mins ?? 5) === m} className={`pill-btn ${(sheet.mins ?? 5) === m ? 'pill-gold' : ''}`} onClick={() => setSheet({ ...sheet, mins: m })}>{ar(m)} دقايق</button>
+            ))}
+          </div>
+          <button type="button" className="pill-btn pill-gold" onClick={() => {
+            pkAct(id, { action: 'teams', size: sheet.size ?? 1, mins: sheet.mins ?? 5 }).then(() => showToast('⚔️ تحدي الفرق بدأ!')).catch((er) => showToast(er?.response?.message || 'حصلت مشكلة'))
+            setSheet(null)
+          }}>ابدأ التحدي</button>
         </Sheet>
       )}
       {sheet?.kind === 'support' && (
-        <Sheet onClose={() => setSheet(null)}>
+        <Sheet className="v-support-sheet" onClose={() => setSheet(null)}>
           <span className="grabber" aria-hidden="true" />
-          <SupportBoard />
+          <SupportBoard key={id} room={id} roomName={v.name} sound={royalAudio} onClose={() => setSheet(null)} />
         </Sheet>
       )}
       {sheet?.kind === 'react' && (
@@ -727,100 +1222,202 @@ function VoiceRoomInner({ id }) {
         </Sheet>
       )}
       {sheet?.kind === 'topic' && (
-        <Sheet className="v-set" onClose={() => setSheet(null)}>
-          <h2 className="sheet-title">⚙️ إعدادات الغرفة</h2>
-          <div className="v-quick">
-            <button type="button" className="v-qbtn" onClick={() => setSheet({ kind: 'support' })}><span>💪</span>الداعمين</button>
-            {royal && !pk.cur && <button type="button" className="v-qbtn" onClick={() => setSheet({ kind: 'teams' })}><span>⚔️</span>تحدي الفرق</button>}
-          </div>
+        <Sheet className={`v-set v-settings${sheet.section ? '' : ` v-settings-overview${neonPalace ? ' v-neon-palace-settings' : ''}`}`} onClose={() => setSheet(null)}>
+          <svg className="v-settings-icon-defs" aria-hidden="true" width="0" height="0">
+            <defs>
+              <linearGradient id="v-settings-crystal" x2="30%" y2="100%">
+                <stop stopColor="#fffaf0" />
+                <stop offset=".32" stopColor="#f8e9c9" />
+                <stop offset=".5" stopColor="#caa675" />
+                <stop offset=".68" stopColor="#e5cca3" />
+                <stop offset="1" stopColor="#9d744e" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <header className="v-settings-head">
+            {sheet.section && <button type="button" className="v-settings-close" aria-label="رجوع للإعدادات" onClick={() => setSheet({ kind: 'topic', section: sheet.back })}><Back /></button>}
+            <h2 className="sheet-title">{sheet.section || 'إعدادات الغرفة'}</h2>
+            <button type="button" className="v-settings-close" aria-label="إغلاق إعدادات الغرفة" onClick={() => setSheet(null)}><Close /></button>
+          </header>
+          {!sheet.section && <>
+            <div className="v-settings-grid">
+              {royal && <RoomSettingsTile label="الدردشة" icon={<RoomChat />} onClick={() => setSheet({ kind: 'topic', section: 'الدردشة' })} />}
+              {royal && <RoomSettingsTile label="إدارة الغرفة" icon={<Gear />} onClick={() => setSheet({ kind: 'topic', section: 'إدارة الغرفة' })} />}
+              {royal && <RoomSettingsTile label="السمة" icon={<RoomTheme />} onClick={() => setSheet({ kind: 'topic', section: 'السمة' })} />}
+              {royal && v.owner && <RoomSettingsTile label="وضع المايك" icon={<RoomSeat />} onClick={() => setSheet({ kind: 'topic', section: 'الكراسي' })} />}
+              <RoomSettingsTile label="موسيقى الغرفة" icon={<RoomMusicIcon />} onClick={() => setSheet({ kind: 'topic', section: 'موسيقى الغرفة' })} />
+              {royal && <RoomSettingsTile label="قفل الغرفة" icon={<Lock />} onClick={() => setSheet({ kind: 'topic', section: 'قفل الغرفة' })} />}
+              {royal && <RoomSettingsTile label="مظهر المايك" icon={<Mic />} onClick={() => setSheet({ kind: 'topic', section: 'مظهر المايك' })} />}
+              {royal && <RoomSettingsTile label={`قائمة الانتظار (${ar(requests.length)})`} icon={<Members />} onClick={() => setSheet({ kind: 'reqs' })} />}
+              {royal && !pk.cur && <RoomSettingsTile label="PK" icon={<b className="v-settings-pk" dir="ltr"><i>P</i><i>K</i></b>} onClick={() => setSheet({ kind: 'teams' })} />}
+              <RoomSettingsTile label="دعوة للغرفة" icon="↗" onClick={() => setSheet({ kind: 'invite' })} />
+              <RoomSettingsTile label="إعدادات الصوت" icon={<RoomVolume />} onClick={() => setSheet({ kind: 'audio' })} />
+              <RoomSettingsTile label="الهدايا" icon={<GoldIcon name="gift" size={24} />} onClick={() => setSheet({ kind: 'gift-preferences' })} />
+            </div>
+            <div className="v-settings-quick">
+              <h3>تحكم سريع</h3>
+              <div className="v-settings-grid">
+                <RoomSettingsTile label="وضع السرعة" description="تخفيف المؤثرات" icon="ϟ" pressed={speedMode} onClick={() => {
+                  if (speedMode) setRoomSpeedMode(me, false)
+                  else setConfirmSpeedMode(true)
+                }} />
+                <RoomSettingsTile label="الجاذبية" description="إخفاء أرقام الدعم" icon="♥" pressed={gravity} onClick={() => setRoomGravity(me, !gravity)} />
+                <RoomSettingsTile label="الشاشة العائمة" description="شرائط الإعلانات" icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" /><rect x="12" y="11" width="6" height="5" rx="1" fill="currentColor" stroke="none" /></svg>} pressed={announcements} onClick={() => {
+                  if (announcements) setGameAnnouncement(null)
+                  setRoomAnnouncements(me, !announcements)
+                }} />
+                {royal && <RoomSettingsTile label="تأثير الهدية" description="المؤثرات في الغرفة" icon={<GoldIcon name="gift" size={24} />} pressed={roomGiftEffects} onClick={() => act('look', { key: 'effects', value: roomGiftEffects ? 'off' : 'on' })} />}
+                <RoomSettingsTile className="v-settings-headphone-tile" label="السماعة"
+                  description={roomMuted ? 'مكتومة عندك' : 'صوت الغرفة شغّال'}
+                  icon={<RoomHeadphones muted={roomMuted} />} pressed={!roomMuted} onClick={toggleRoomSound} />
+
+              </div>
+            </div>
+          </>}
+          {sheet.section === 'موسيقى الغرفة' && <div className="v-settings-content">
+            <RoomMusicBroadcast audio={lk.roomAudio} canManage={canAppoint}
+              ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} />
+            <SongsBox room={id} showToast={showToast} music={music} canManage={canAppoint} />
+          </div>}
           {royal && <>
-          <button type="button" className={`v-chatlock ${v?.chatLock ? 'on' : ''}`} onClick={() => act('chatlock', { on: !v?.chatLock }, v?.chatLock ? '🔓 الشات اتفتح للكل' : '🔒 الشات اتقفل — المشرفين بس')}>
-            {v?.chatLock ? '🔓 افتح الشات للكل' : '🔒 اقفل الشات (المشرفين بس يكتبوا)'}
-          </button>
-          <RoomText key={`w${v?.welcome}`} label="📣 رسالة الترحيب" hint="بتظهر لكل حد بيدخل الروم" value={v?.welcome || ''} onSave={(t) => act('welcome', { text: t }, t ? '📣 رسالة الترحيب اتحفظت' : 'رسالة الترحيب اتشالت')} />
-          <RoomText key={`p${v?.pinned}`} label="📌 رسالة مثبّتة" hint="بتفضل ظاهرة فوق الشات" value={v?.pinned || ''} onSave={(t) => act('pin', { text: t }, t ? '📌 الرسالة اتثبّتت' : 'الرسالة المثبّتة اتشالت')} />
-          {canAppoint && (
-            <>
-              <p className="rename-lbl">🛡 مشرفين الغرفة <small>({ar(v?.mods?.length || 0)} من ١٠)</small></p>
-              {(v?.mods || []).length === 0 ? <small className="v-bgby">لسه مفيش مشرفين — دوس على أي حد في الغرفة واختار «خليه مشرف»</small> : (
-                <div className="v-mods">
-                  {v.mods.map((m) => (
-                    <div key={m.uid} className="v-mod">
-                      <Face uid={m.uid} name={m.name} size={34} /><b>{m.name}</b>
-                      <button type="button" onClick={() => { if (window.confirm(`تشيل الإشراف من ${m.name}؟`)) act('mod', { uid: m.uid, on: false }, `${m.name} مبقاش مشرف`) }}>شيل</button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-          {canAppoint && (v?.banned || []).length > 0 && (
-            <>
-              <p className="rename-lbl">⛔ الممنوعين من الروم <small>({ar(v.banned.length)})</small></p>
-              <div className="v-mods">
-                {v.banned.map((m) => (
-                  <div key={m.uid} className="v-mod">
-                    <Face uid={m.uid} name={m.name} size={34} /><b>{m.name}</b>
-                    <button type="button" className="v-unban" onClick={() => act('ban', { uid: m.uid, on: false }, `✅ ${m.name} يقدر يدخل تاني`)}>فك المنع</button>
-                  </div>
+            {sheet.section === 'إدارة الغرفة' && <div className="v-settings-content">
+              {['شكل الغرفة', 'الدردشة', 'الإشراف والخصوصية', 'القائمة السوداء', 'سجل عمليات الغرفة', 'قفل الغرفة'].map((section) => (
+                <button key={section} type="button" className="menu-item" onClick={() => setSheet({ kind: 'topic', section, back: 'إدارة الغرفة' })}>{section}</button>
+              ))}
+              <RoomText key={v.topic} label="موضوع الغرفة" hint="بيظهر مع بيانات الغرفة" value={v.topic} onSave={(text) => act('topic', { text }, 'موضوع الغرفة اتحفظ')} />
+              <RoomSettingsTile label="تأثير هدية الغرفة" icon={<GoldIcon name="gift" size={24} />} pressed={roomGiftEffects} onClick={() => act('look', { key: 'effects', value: roomGiftEffects ? 'off' : 'on' })} />
+            </div>}
+            {sheet.section === 'سجل عمليات الغرفة' && <RoomOperations room={id} />}
+            {sheet.section === 'مظهر المايك' && <div className="v-settings-grid">
+              {[['classic', 'كرسي كيمت', <RoomSeat />], ['mic', 'مايك', <Mic />], ['celebrate', 'نجمة', '✦']].map(([value, label, icon]) => (
+                <RoomSettingsTile key={value} label={label} icon={icon} pressed={(v.look.seat || 'classic') === value} onClick={() => act('look', { key: 'seat', value })} />
+              ))}
+            </div>}
+            {sheet.section === 'أشكال الغرفة المحفوظة' && v.owner && canAppoint && <RoomPresets v={v} onAction={act} />}
+            {sheet.section === 'السمة' && <div className="v-settings-content">
+              {v.owner && canAppoint && <button type="button" className="menu-item" onClick={() => setSheet({ kind: 'topic', section: 'أشكال الغرفة المحفوظة', back: 'السمة' })}>أشكال الغرفة المحفوظة</button>}
+              <div className="v-throws">
+                {[['room', 'خلفية الغرفة'], ['gift', 'خلفية الهدايا']].map(([tab, label]) => (
+                  <button type="button" key={tab} className={`pill-btn ${(sheet.tab || 'room') === tab ? 'pill-gold' : ''}`} aria-pressed={(sheet.tab || 'room') === tab} onClick={() => setSheet({ ...sheet, tab })}>{label}</button>
                 ))}
               </div>
-            </>
-          )}
-          {v && (v.owner || isAdminUid(roles, me)) && <>
-          <p className="rename-lbl">🎴 صورة الغلاف <small>(بتظهر في قايمة الحفلات)</small></p>
-          <div className="v-bgrow">
-            {v.cover ? <img className="v-coverprev" src={v.cover} alt="" /> : <span className="v-coverprev v-bgnone">من غير غلاف</span>}
-            <div className="v-bgbtns">
-              <button type="button" className="pill-btn pill-gold" disabled={coverBusy} onClick={() => coverRef.current?.click()}>{coverBusy ? 'بيترفع...' : v.cover ? '🎴 غيّر الغلاف' : '🎴 اختار غلاف'}</button>
-              {v.cover && <button type="button" className="pill-btn" disabled={coverBusy} onClick={() => changeCover(null)}>✕ شيل الغلاف</button>}
-            </div>
-          </div>
-          <input ref={coverRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) changeCover(f) }} />
-          </>}
-          <p className="rename-lbl">🖼 خلفية الغرفة</p>
-          <div className="v-bgrow">
-            {v?.bg ? <img className="v-bgprev" src={v.bg} alt="" /> : <span className="v-bgprev v-bgnone">الخلفية العادية</span>}
-            <div className="v-bgbtns">
-              <button type="button" className="pill-btn pill-gold" disabled={bgBusy} onClick={() => bgRef.current?.click()}>{bgBusy ? 'بيترفع...' : v?.bg ? '🖼 غيّر الصورة' : '🖼 اختار صورة'}</button>
-              {v?.bg && <button type="button" className="pill-btn" disabled={bgBusy} onClick={() => changeBg(null)}>✕ شيل الخلفية</button>}
-            </div>
-          </div>
-          {v?.bg && v.bgBy && <small className="v-bgby">آخر تغيير: {v.bgBy}</small>}
-          {v && (v.owner || isAdminUid(roles, me)) && <PartyRename key={v.name} v={v} showToast={showToast} />}
-          {v?.owner && <>
-          <p className="rename-lbl">🪑 عدد الكراسي</p>
-          <div className="v-count">
-            <button type="button" className="v-sbtn" aria-label="كرسي أقل" disabled={ring.length <= 5} onClick={() => act('seatcount', { n: ring.length - 1 })}>−</button>
-            <b>{ar(ring.length)}</b>
-            <button type="button" className="v-sbtn" aria-label="كرسي زيادة" disabled={ring.length >= 20} onClick={() => act('seatcount', { n: ring.length + 1 })}>+</button>
-            <small className="v-bgby">من ٥ لـ ٢٠ · لو قلّلت، اللي على الكراسي اللي اتشالت بينزلوا</small>
-          </div>
-          </>}
-          <p className="rename-lbl">🎵 أغاني الغرفة</p>
-          <SongsBox room={id} v={v} showToast={showToast} />
-          <p className="rename-lbl">🔒 قفل الغرفة برقم سري</p>
-          {v?.locked ? (
-            <div className="v-lockrow">
-              <span className="v-lockon">🔒 الغرفة مقفولة — اللي يدخل لازم يكتب الرقم</span>
-              <form className="rename-row" onSubmit={(e) => { e.preventDefault(); doLock(newPin) }}>
-                <input className="input" type="tel" inputMode="numeric" maxLength={6} placeholder="رقم جديد" value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/[^0-9]/g, ''))} aria-label="رقم سري جديد" />
-                <button type="submit" className="pill-btn pill-gold" disabled={lockBusy || newPin.length < 4}>غيّر الرقم</button>
-              </form>
-              <button type="button" className="pill-btn" disabled={lockBusy} onClick={() => doLock(null)}>🔓 افتح الغرفة للكل</button>
-            </div>
-          ) : (
-            <form className="rename-row" onSubmit={(e) => { e.preventDefault(); doLock(newPin) }}>
-              <input className="input" type="tel" inputMode="numeric" maxLength={6} placeholder="من ٤ لـ ٦ أرقام" value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/[^0-9]/g, ''))} aria-label="الرقم السري" />
-              <button type="submit" className="pill-btn pill-gold" disabled={lockBusy || newPin.length < 4}>🔒 اقفل</button>
-            </form>
-          )}
-          <small className="v-bgby">المشرفين وصاحب الحفلة بيدخلوا من غير رقم، واللي قاعدين على الكراسي دلوقتي بيفضلوا جوه.</small>
-          <input ref={bgRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) changeBg(f) }} />
-          {v?.owner && (v.owner === me || isAdminUid(roles, me)) && <button type="button" className="pill-btn pill-danger" style={{ marginTop: 8 }} onClick={() => {
-            if (!window.confirm('تقفل الحفلة؟ كل اللي جوه هيخرجوا')) return
-            closeParty(v.id).then(() => { exit?.(); navigate('/rooms') }).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
-          }}>⏻ اقفل الحفلة خالص</button>}
+              <div className="v-settings-grid">
+                {Object.entries(ROOM_THEMES).map(([value, label]) => <button key={value} type="button" className="v-settings-tile v-theme-swatch" aria-pressed={v.look[sheet.tab || 'room'] === value} onClick={() => act('look', { key: sheet.tab || 'room', value })}>
+                  <img src={`${import.meta.env.BASE_URL}skins/${value}.webp`} alt="" loading="lazy" />{label}
+                </button>)}
+              </div>
+              {(!sheet.tab || sheet.tab === 'room') && (
+                <button type="button" className="v-settings-tile v-theme-swatch v-neon-palace-swatch"
+                  aria-pressed={neonPalace} onClick={() => act('look', { key: 'room', value: NEON_PALACE })}>
+                  <img src={NEON_PALACE_ART} alt="" loading="lazy" />
+                  <span>قصر النيون</span>
+                </button>
+              )}
+              <button type="button" className="pill-btn" onClick={() => act('look', { key: sheet.tab || 'room', value: '' })}>رجّع الخلفية الأصلية</button>
+            </div>}
+            {sheet.section === 'الدردشة' && <div className="v-settings-content">
+              <button type="button" className={`v-chatlock ${v?.chatLock ? 'on' : ''}`} onClick={() => act('chatlock', { on: !v?.chatLock }, v?.chatLock ? '🔓 الشات اتفتح للكل' : '🔒 الشات اتقفل — المشرفين بس')}>
+                {v?.chatLock ? '🔓 افتح الشات للكل' : '🔒 اقفل الشات (المشرفين بس يكتبوا)'}
+              </button>
+              <RoomText key={`w${v?.welcome}`} label="📣 رسالة الترحيب" hint="بتظهر لكل حد بيدخل الروم" value={v?.welcome || ''} onSave={(t) => act('welcome', { text: t }, t ? '📣 رسالة الترحيب اتحفظت' : 'رسالة الترحيب اتشالت')} />
+              <RoomText key={`p${v?.pinned}`} label="👋 ترحيب إضافي عند الدخول" hint="بيظهر خمس ثواني للعضو اللي دخل" value={v?.pinned || ''} onSave={(t) => act('pin', { text: t }, t ? 'رسالة الترحيب الإضافية اتحفظت' : 'رسالة الترحيب الإضافية اتشالت')} />
+            </div>}
+            {sheet.section === 'الإشراف والخصوصية' && <div className="v-settings-content">
+              {canAppoint && (
+                <>
+                  <p className="rename-lbl">🛡 مشرفين الغرفة <small>({ar(v?.mods?.length || 0)} من 10)</small></p>
+                  {(v?.mods || []).length === 0 ? <small className="v-bgby">لسه مفيش مشرفين — دوس على أي حد في الغرفة واختار «خليه مشرف»</small> : (
+                    <div className="v-mods">
+                      {v.mods.map((m) => (
+                        <div key={m.uid} className="v-mod">
+                          <Face uid={m.uid} name={m.name} size={34} /><b>{m.name}</b>
+                          <button type="button" onClick={() => { if (window.confirm(`تشيل الإشراف من ${m.name}؟`)) act('mod', { uid: m.uid, on: false }, `${m.name} مبقاش مشرف`) }}>شيل</button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>}
+            {sheet.section === 'القائمة السوداء' && <div className="v-settings-content">
+              {(!v.banned.length || !canAppoint) && <p>{canAppoint ? 'القائمة السوداء فاضية' : 'صاحب الغرفة أو الأدمن يقدر يدير القائمة السوداء'}</p>}
+              {canAppoint && (v?.banned || []).length > 0 && (
+                <>
+                  <p className="rename-lbl">⛔ الممنوعين من الروم <small>({ar(v.banned.length)})</small></p>
+                  <div className="v-mods">
+                    {v.banned.map((m) => (
+                      <div key={m.uid} className="v-mod">
+                        <Face uid={m.uid} name={m.name} size={34} /><b>{m.name}</b>
+                        <button type="button" className="v-unban" onClick={() => act('ban', { uid: m.uid, on: false }, `✅ ${m.name} يقدر يدخل تاني`)}>فك المنع</button>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>}
+            {sheet.section === 'قفل الغرفة' && <div className="v-settings-content">
+              <p className="rename-lbl">قفل الغرفة برقم سري</p>
+              {v?.locked ? (
+                <div className="v-lockrow">
+                  <span className="v-lockon">🔒 الغرفة مقفولة — اللي يدخل لازم يكتب الرقم</span>
+                  <form className="rename-row" onSubmit={(e) => { e.preventDefault(); doLock(newPin) }}>
+                    <input className="input" type="tel" inputMode="numeric" maxLength={6} placeholder="رقم جديد" value={newPin} onChange={(e) => setNewPin(pinDigits(e.target.value))} aria-label="رقم سري جديد" />
+                    <button type="submit" className="pill-btn pill-gold" disabled={lockBusy || newPin.length < 4}>غيّر الرقم</button>
+                  </form>
+                  <button type="button" className="pill-btn" disabled={lockBusy} onClick={() => doLock(null)}>🔓 افتح الغرفة للكل</button>
+                </div>
+              ) : (
+                <form className="rename-row" onSubmit={(e) => { e.preventDefault(); doLock(newPin) }}>
+                  <input className="input" type="tel" inputMode="numeric" maxLength={6} placeholder="من 4 لـ 6 أرقام" value={newPin} onChange={(e) => setNewPin(pinDigits(e.target.value))} aria-label="الرقم السري" />
+                  <button type="submit" className="pill-btn pill-gold" disabled={lockBusy || newPin.length < 4}>🔒 اقفل</button>
+                </form>
+              )}
+              <small className="v-bgby">المشرفين وصاحب الحفلة بيدخلوا من غير رقم، واللي قاعدين على الكراسي دلوقتي بيفضلوا جوه.</small>
+            </div>}
+            {sheet.section === 'شكل الغرفة' && <div className="v-settings-content">
+              {v && (v.owner || isAdminUid(roles, me)) && <>
+              <p className="rename-lbl">🎴 صورة الغلاف <small>(بتظهر في قايمة الحفلات)</small></p>
+              <div className="v-bgrow">
+                {v.cover ? <img className="v-coverprev" src={v.cover} alt="" /> : <span className="v-coverprev v-bgnone">من غير غلاف</span>}
+                <div className="v-bgbtns">
+                  <button type="button" className="pill-btn pill-gold" disabled={coverBusy} onClick={() => coverRef.current?.click()}>{coverBusy ? 'بيترفع...' : v.cover ? '🎴 غيّر الغلاف' : '🎴 اختار غلاف'}</button>
+                  {v.cover && <button type="button" className="pill-btn" disabled={coverBusy} onClick={() => changeCover(null)}>✕ شيل الغلاف</button>}
+                </div>
+              </div>
+              <input ref={coverRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) changeCover(f) }} />
+              </>}
+              <p className="rename-lbl">🖼 خلفية الغرفة</p>
+              <div className="v-bgrow">
+                {v?.bg ? <img className="v-bgprev" src={v.bg} alt="" /> : <span className="v-bgprev v-bgnone">الخلفية العادية</span>}
+                <div className="v-bgbtns">
+                  <button type="button" className="pill-btn pill-gold" disabled={bgBusy} onClick={() => bgRef.current?.click()}>{bgBusy ? 'بيترفع...' : v?.bg ? '🖼 غيّر الصورة' : '🖼 اختار صورة'}</button>
+                  {v?.bg && <button type="button" className="pill-btn" disabled={bgBusy} onClick={() => changeBg(null)}>✕ شيل الخلفية</button>}
+                </div>
+              </div>
+              {v?.bg && v.bgBy && <small className="v-bgby">آخر تغيير: {v.bgBy}</small>}
+              {v && (v.owner || isAdminUid(roles, me)) && <PartyRename key={v.name} v={v} showToast={showToast} />}
+              <input ref={bgRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) changeBg(f) }} />
+            </div>}
+            {v.owner && sheet.section === 'الكراسي' && <div className="v-settings-content">
+                <p className="rename-lbl">🪑 عدد الكراسي</p>
+                <div className="v-settings-grid">
+                  {[5, 10, 15, 20].map((count) => (
+                    <RoomSettingsTile key={count} label={`${ar(count)} كراسي`} icon={<RoomSeat />} pressed={ring.length === count} onClick={() => {
+                      if (ring.length !== count) act('seatcount', { n: count })
+                    }} />
+                  ))}
+                </div>
+                <div className="v-count">
+                  <button type="button" className="v-sbtn" aria-label="كرسي أقل" disabled={ring.length <= 5} onClick={() => act('seatcount', { n: ring.length - 1 })}>−</button>
+                  <b>{ar(ring.length)}</b>
+                  <button type="button" className="v-sbtn" aria-label="كرسي زيادة" disabled={ring.length >= 20} onClick={() => act('seatcount', { n: ring.length + 1 })}>+</button>
+                  <small className="v-bgby">من 5 لـ 20 · لو قلّلت، اللي على الكراسي اللي اتشالت بينزلوا</small>
+                </div>
+              </div>}
+            {!sheet.section && v?.owner && (v.owner === me || isAdminUid(roles, me)) && <button type="button" className="pill-btn pill-danger v-settings-end" onClick={() => {
+              if (!window.confirm('تقفل الحفلة؟ كل اللي جوه هيخرجوا')) return
+              closeParty(v.id).then(leave).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
+            }}>⏻ اقفل الحفلة خالص</button>}
           </>}
         </Sheet>
       )}
@@ -858,7 +1455,7 @@ function VoiceRoomInner({ id }) {
       )}
       {sheet?.kind === 'seat' && (
         <Sheet onClose={() => setSheet(null)}>
-          <h2 className="sheet-title">كرسي فاضي</h2>
+          <h2 className="sheet-title">المقعد</h2>
           {!sheet.locked && <button type="button" className="menu-item" onClick={() => { act('sit', { side: 'ring', seat: sheet.i }); setSheet(null) }}>🎤 اقعد عليه</button>}
           <button type="button" className="menu-item" onClick={() => { act('lock', { seat: sheet.i, on: !sheet.locked }, sheet.locked ? 'الكرسي اتفتح' : 'الكرسي اتقفل 🔒'); setSheet(null) }}>{sheet.locked ? '🔓 افتح الكرسي' : '🔒 اقفل الكرسي'}</button>
         </Sheet>
@@ -884,10 +1481,16 @@ function VoiceRoomInner({ id }) {
           {sheet.uid === me ? (
             <>
               {GIFTS_ON && <button type="button" className="menu-item" onClick={() => openGift(me)}>🎁 ابعت لنفسك هدية</button>}
+              {mySeat && <button type="button" className="menu-item" onClick={() => { setSheet(null); toggleMic() }}>
+                {st.mic ? 'اقفل المايك' : 'افتح المايك'}
+              </button>}
               {sheet.seated && <button type="button" className="menu-item" onClick={() => { act('leave', {}, 'نزلت من الكرسي'); setSheet(null) }}>⬇️ انزل من الكرسي</button>}
             </>
           ) : (
             <>
+              <button type="button" className="menu-item" onClick={() => lk.roomAudio.toggleMemberMute(sheet.uid)}>
+                {lk.roomAudio.mutedMembers.has(sheet.uid) ? 'شغّل صوته عندي' : 'كتم صوته عندي'}
+              </button>
               {royal && mySeat && sheet.seated && !pk.cur && (
                 <div className="v-throws">
                   {[3, 5, 10].map((m) => (
@@ -904,6 +1507,7 @@ function VoiceRoomInner({ id }) {
               {royal && sheet.seated && (
                 <>
                   {v.seats.ring.some((x, k) => !x && !v.seats.locked.includes(k)) && <button type="button" className="menu-item" onClick={() => setSheet({ kind: 'move', uid: sheet.uid, name: sheet.name })}>🔀 انقله لكرسي تاني</button>}
+                  {!v.muted[sheet.uid] && <button type="button" className="menu-item" onClick={() => setSheet({ kind: 'timed-mute', uid: sheet.uid, name: sheet.name })}>كتم مؤقت</button>}
                   <button type="button" className="menu-item" onClick={() => { act('mute', { uid: sheet.uid, on: !v.muted[sheet.uid] }, v.muted[sheet.uid] ? 'اتفك الكتم' : 'اتكتم 🔇'); setSheet(null) }}>{v.muted[sheet.uid] ? '🔊 فك الكتم' : '🔇 اكتم صوته'}</button>
                   <button type="button" className="menu-item danger" onClick={() => { act('kick', { uid: sheet.uid }, 'نزل من الكرسي'); setSheet(null) }}>⬇️ نزّله من الكرسي</button>
                 </>
@@ -922,11 +1526,18 @@ function VoiceRoomInner({ id }) {
         <GiftPanel room={id} people={giftPeople.map((p) => (p.self ? { ...p, name: 'لنفسي' } : p))} to={sheet.to || giftPeople.find((p) => !p.self)?.uid || me}
           voiceLayout groups lucky={!play} anon couple onClose={() => setSheet(null)} showToast={showToast} />
       )}
-      <GiftFX cur={gq.cur} onStart={gq.started} />
-      {curse.phase === 'fly' && <CurseFly key={curse.at} gift={curse.gift} />}
+      {announcements && gameAnnouncement && <div className="v-game-announcement" role="status">{gameAnnouncement.text}</div>}
+      {showGiftEffects && <GiftFX showRibbon={announcements} cur={gq.cur} onStart={gq.started} backdrop={v.look.gift ? `${import.meta.env.BASE_URL}skins/${v.look.gift}.webp` : undefined} />}
+      {showGiftEffects && curse.phase === 'fly' && <CurseFly key={curse.at} gift={curse.gift} />}
       {micFix && micFix !== 'tap' && <MicFix kind={micFix} onRetry={micRetry} onClose={() => setMicFix(null)} />}
-      <RoomCoupleGifts room={id} me={me} />
+      {showGiftEffects && <RoomCoupleGifts room={id} me={me} />}
       <VipEntry people={roomPeople} Face={Face} />
+      {confirmSpeedMode && <SpeedModeDialog onCancel={() => setConfirmSpeedMode(false)} onConfirm={() => {
+        gq.clear()
+        setLove(null)
+        setRoomSpeedMode(me, true)
+        setConfirmSpeedMode(false)
+      }} />}
       {toast}
     </main>
   )

@@ -94,4 +94,10 @@ function save(app, v) {
   app.save(v.rec)
 }
 
-module.exports = { isBanned, secret, publicUrl, isRoyal, isStaff, roomMods, pinHash, canEnter, token, call, setPublish, participants, readRoom, seatOf, clearSeat, save }
+function logOp(rec, user, action) {
+  const old = lib.readJSON(rec, "opsLog")
+  const log = Array.isArray(old) ? old : []
+  rec.set("opsLog", [{ at: Date.now(), name: user.getString("name").slice(0, 80), action }, ...log].slice(0, 50))
+}
+
+module.exports = { logOp, isBanned, secret, publicUrl, isRoyal, isStaff, roomMods, pinHash, canEnter, token, call, setPublish, participants, readRoom, seatOf, clearSeat, save }

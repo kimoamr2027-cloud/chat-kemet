@@ -1,20 +1,33 @@
 // جلسة الغرفة الصوتية: الصوت (LiveKit) شغال من هنا للتطبيق كله
 // علشان اللي قاعد على الكرسي يفضل المايك مفتوح وهو بيتنقّل في الشات (الألعاب، الخاص، البروفايل...)
 // وبيخرج من الصوت بس لما يدوس «خروج» أو يدخل غرفة دردشة تانية
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from './auth.jsx'
 import { joinVoice, voiceAct, useVoiceRoom, seatOf, REACTS, THROWS, songUrl, musicAct } from './voice.js'
 import { tierOf, SUPPORT_TIERS } from './pk.js'
 import { useAvatar } from './dm.js'
 import { logDiag } from './diag.js'
-import { setVoiceActive } from './sound.js'
+import { isRoomSound, playRoomSound, prepareRoomSound, ROOM_SOUND_DELAY, setVoiceActive } from './sound.js'
 import { useVoiceRoomAudio } from './voiceRoomAudio.js'
 
 // الاتصال بالصوت (LiveKit) — بيتحمّل بس لما تدخل الغرفة
 export function useLiveVoice(roomId, me, onSys) {
   const roomRef = useRef(null)
   const roomAudio = useVoiceRoomAudio(roomRef)
+  const audioRef = useRef(roomAudio)
+  audioRef.current = roomAudio
+  const lastRoomSound = useRef(-Infinity)
+  const lastSentRoomSound = useRef(-Infinity)
+  const hearRoomSound = (id, uid) => {
+    const settings = audioRef.current
+    const now = performance.now()
+    if (settings.roomMuted || settings.mutedMembers.has(uid) || now - lastRoomSound.current < ROOM_SOUND_DELAY) return
+    lastRoomSound.current = now
+    const active = roomRef.current
+    void playRoomSound(id, () => roomRef.current === active &&
+      !audioRef.current.roomMuted && !audioRef.current.mutedMembers.has(uid))
+  }
   const audioBox = useRef(null)
   const [key, setKey] = useState(0)
   // 🔒 الرقم السري اللي العضو كتبه للغرفة المقفولة
@@ -83,9 +96,9 @@ export function useLiveVoice(roomId, me, onSys) {
   }
   const scheduleRetry = (ms) => {
     clearTimeout(retryTimer.current)
-    if (retries.current >= 6) return // بعد ٦ مرات ورا بعض بنستنى العضو يرجع للشات أو يدوس «جرب تاني»
+    if (!navigator.onLine || retries.current >= 6) return // بعد ٦ مرات ورا بعض بنستنى العضو يرجع للشات أو يدوس «جرب تاني»
     retries.current += 1
-    retryTimer.current = setTimeout(() => { if (document.visibilityState === 'visible') setKey((k) => k + 1) }, ms)
+    retryTimer.current = setTimeout(() => { if (document.visibilityState === 'visible' && navigator.onLine) setKey((k) => k + 1) }, ms)
   }
   useEffect(() => {
     if (!roomId) return
@@ -95,7 +108,7 @@ export function useLiveVoice(roomId, me, onSys) {
       if (document.visibilityState !== 'visible' || !navigator.onLine) return
       const s = stRef.current.status
       const r = roomRef.current
-      if (s === 'locked' || s === 'connecting') return
+      if (['locked', 'banned', 'nortc', 'connecting'].includes(s)) return
       if (s === 'error' || s === 'off' || !r || r.state === 'disconnected') { retries.current = 0; clearTimeout(retryTimer.current); setKey((k) => k + 1); return }
       // الاتصال لسه شغال بس الموبايل قفل المايك وهو نايم: نرجّعه
       // نسيب فرصة للنظام يرجّع مسار الصوت بنفسه قبل ما نطلب مايك جديد.
@@ -112,6 +125,7 @@ export function useLiveVoice(roomId, me, onSys) {
   useEffect(() => {
     if (!roomId) { setSt((s) => ({ ...s, status: 'off', people: [], speakers: new Set(), mic: false, canPublish: false })); setChat([]); return }
     let dead = false
+    let connectingRoom = null
     // 📵 المتصفح ده قافل الاتصال الصوتي (WebRTC) خالص: مفيش فايدة نحاول، ونقول للعضو السبب الحقيقي
     if (typeof RTCPeerConnection === 'undefined') { logDiag('voice.nortc', 'RTCPeerConnection undefined'); setSt((s) => ({ ...s, status: 'nortc', error: '' })); return }
     setSt((s) => ({ ...s, status: 'connecting', error: '', people: [], speakers: new Set(), canPublish: false, mic: false, micDenied: false, royal: false, staff: false }))
@@ -127,6 +141,7 @@ export function useLiveVoice(roomId, me, onSys) {
         // صلاحيات المشرف من السيرفر على طول (حتى لو الصوت لسه بيتصل)
         setSt((s) => ({ ...s, royal: !!j.royal, staff: j.staff ?? !!j.royal }))
         const room = new Room({ adaptiveStream: true, dynacast: true, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+        connectingRoom = room
         roomRef.current = room
         const refresh = () => {
           if (roomRef.current !== room) return
@@ -155,10 +170,10 @@ export function useLiveVoice(roomId, me, onSys) {
           })
           .on(RoomEvent.ParticipantDisconnected, refresh)
           .on(RoomEvent.ActiveSpeakersChanged, (sp) => setSt((s) => ({ ...s, speakers: new Set(sp.map((p) => p.identity)) })))
-          .on(RoomEvent.TrackSubscribed, (track, publication) => {
+          .on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
             if (track.kind !== Track.Kind.Audio) return
-            roomAudio.applyVolume(track, publication)
             audioBox.current?.appendChild(track.attach())
+            roomAudio.applyVolume(track, publication, participant.identity)
             roomAudio.syncRemote()
           })
           .on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((el) => el.remove()))
@@ -182,10 +197,14 @@ export function useLiveVoice(roomId, me, onSys) {
             if (dead || roomRef.current !== room) return
             try {
               const d = JSON.parse(new TextDecoder().decode(payload))
+              if (d.t === 'room-sound') {
+                if (p?.identity && p.permissions?.canPublish && isRoomSound(d.effect)) hearRoomSound(d.effect, p.identity)
+                return
+              }
               if (d.t === 'couple-mic' && p?.identity && d.to === me) {
                 setCoupleInvite({ roomId, from: p.identity })
               }
-              if (d.t === 'chat' && typeof d.text === 'string') setChat((c) => [...c.slice(-40), { id: Math.random(), name: p?.name || '', uid: p?.identity, text: d.text.slice(0, 200), s: Number.isInteger(d.s) && d.s >= 100 && d.s < 100000 ? d.s : null }])
+              if (d.t === 'chat' && typeof d.text === 'string') setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: p?.name || '', uid: p?.identity, text: d.text.slice(0, 200), s: Number.isInteger(d.s) && d.s >= 100 && d.s < 100000 ? d.s : null }])
               if (d.t === 'react' && REACTS.includes(d.e)) fly(d.e, p?.name, p?.identity)
               if (d.t === 'react' && Number.isInteger(d.s) && d.s >= 100 && d.s < 100000) fly(d.s, p?.name, p?.identity)
               if (d.t === 'throw' && THROWS[d.e] && typeof d.to === 'string') {
@@ -212,6 +231,11 @@ export function useLiveVoice(roomId, me, onSys) {
         restoreMic(room)
       } catch (e) {
         if (dead) return
+        if (connectingRoom && roomRef.current === connectingRoom) {
+          roomRef.current = null
+          roomAudio.syncRemote()
+          Promise.resolve(connectingRoom.disconnect()).catch(() => {})
+        }
         if (e?.status === 423) { setSt((s) => ({ ...s, status: 'locked', error: pinRef.current ? (e?.response?.message || 'الرقم السري غلط') : '' })); return }
         // ⛔ صاحب الروم مانعه: مفيش إعادة
         if (e?.status === 403 && e?.response?.code === 'banned') { setSt((s) => ({ ...s, status: 'banned', error: e?.response?.message || 'صاحب الروم مانعك من الدخول ⛔' })); return }
@@ -253,18 +277,34 @@ export function useLiveVoice(roomId, me, onSys) {
         destinationIdentities: [to],
       })
     },
-    reconnect: () => { retries.current = 0; setKey((k) => k + 1) },
+    reconnect: () => { clearTimeout(retryTimer.current); retries.current = 0; setKey((k) => k + 1) },
     unlock: (pin) => { pinRef.current = pin; setKey((k) => k + 1) },
-    startAudio: () => room()?.startAudio().then(() => setSt((s) => ({ ...s, canPlay: true }))).catch(() => {}),
+    startAudio: () => {
+      prepareRoomSound()
+      return room()?.startAudio().then(() => setSt((s) => ({ ...s, canPlay: true }))).catch(() => {})
+    },
+    playEffect: async (effect) => {
+      const active = room()
+      if (!isRoomSound(effect) || active?.state !== 'connected' || !active.localParticipant.permissions?.canPublish) {
+        throw new Error('اقعد على مايك واتأكد إنك متصل بالغرفة')
+      }
+      const now = performance.now()
+      if (now - lastSentRoomSound.current < ROOM_SOUND_DELAY) return false
+      lastSentRoomSound.current = now
+      prepareRoomSound()
+      await active.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: 'room-sound', effect })), { reliable: false })
+      if (room() === active) hearRoomSound(effect, me)
+      return true
+    },
     setMic: (on) => {
       wantMic.current = !!on
       const r = room()
       if (!r) return Promise.resolve()
       return r.localParticipant.setMicrophoneEnabled(on).then(() => setSt((s) => ({ ...s, mic: on, micDenied: false })), (e) => { if (on) wantMic.current = false; throw e })
     },
-    say: (text) => { send({ t: 'chat', text }); setChat((c) => [...c.slice(-40), { id: Math.random(), name: 'انت', uid: me, text, mine: true }]) },
+    say: (text) => { send({ t: 'chat', text }); setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: 'انت', uid: me, text, mine: true }]) },
     // إيموشن كيمت كرسالة في الشات (للي مش قاعد على كرسي) — النسخ القديمة بتشوف ✨
-    saySticker: (sid) => { send({ t: 'chat', text: '✨', s: sid }); setChat((c) => [...c.slice(-40), { id: Math.random(), name: 'انت', uid: me, text: '', s: sid, mine: true }]) },
+    saySticker: (sid) => { send({ t: 'chat', text: '✨', s: sid }); setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: 'انت', uid: me, text: '', s: sid, mine: true }]) },
     react: (e) => { send(typeof e === 'number' ? { t: 'react', s: e } : { t: 'react', e }); room()?.fly?.(e, 'انت', me) },
     throwAt: (to, toName, e) => { send({ t: 'throw', e, to, toName }); hitRef.current?.(to, e); sysRef.current?.(`${e} انت رميت ${THROWS[e]} على ${toName}`) },
   }
@@ -278,10 +318,22 @@ export function VoiceProvider({ children }) {
   const { user } = useAuth()
   const [roomId, setRoomId] = useState(null)
   const [sys, setSys] = useState([])
-  const lk = useLiveVoice(user ? roomId : null, user?.uid, (text, x) => setSys((s) => [...s.slice(-3), { id: Math.random(), text, ...(x || {}) }]))
+  const lk = useLiveVoice(user ? roomId : null, user?.uid, (text, x) => setSys((s) => [...s.slice(-3), { id: Math.random(), at: Date.now(), text, ...(x || {}) }]))
   // وانت في الغرفة الصوتية: أصوات الشات (الإشعارات والدوسات) بتسكت علشان صوت الغرفة يفضل واضح
   useEffect(() => { setVoiceActive(!!roomId); return () => setVoiceActive(false) }, [roomId])
   const music = useRoomMusic(lk.st.status === 'locked' ? null : roomId, lk)
+  const primeMusic = music.prime
+  useEffect(() => {
+    const onRoomLink = (event) => {
+      if (!event.isTrusted || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+      const link = event.target instanceof Element ? event.target.closest('a[href]') : null
+      if (!link || link.origin !== window.location.origin || !/^#\/voice\/[^/]+/.test(link.hash)) return
+      primeMusic()
+      prepareRoomSound()
+    }
+    document.addEventListener('click', onRoomLink, true)
+    return () => document.removeEventListener('click', onRoomLink, true)
+  }, [primeMusic])
   useMicGuard(user ? roomId : null, user?.uid, lk)
   const { pathname } = useLocation()
   const cur = useRef(null)
@@ -289,12 +341,14 @@ export function VoiceProvider({ children }) {
   const exit = () => {
     const r = cur.current
     if (r) voiceAct(r, 'leave').catch(() => {})
+    lk.roomAudio.setRoomMuted(false)
     setRoomId(null); setSys([])
   }
   const enter = (id) => {
     const r = cur.current
     if (r === id) return
     if (r) voiceAct(r, 'leave').catch(() => {})
+    lk.roomAudio.setRoomMuted(false)
     setSys([]); setRoomId(id)
   }
   // دخل غرفة دردشة تانية: يخرج من الصوت
@@ -320,11 +374,27 @@ function useMicGuard(roomId, me, lk) {
 }
 
 // 🎵 الأغنية الشغالة في الغرفة: كل موبايل بيشغّلها من نفس الثانية (حسب ساعة السيرفر)
+// عيّنة صامتة قصيرة لتفعيل نفس عنصر الصوت من ضغطة دخول الغرفة.
+const ROOM_AUDIO_PRIMER = 'data:audio/wav;base64,UklGRjgAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRQAAACAgICAgICAgICAgICAgICAgICAgA=='
 function useRoomMusic(roomId, lk) {
-  const v = useVoiceRoom(roomId)
+  const v = useVoiceRoom(roomId, true)
   const m = roomId ? v?.music : null
   const audio = useRef(null)
+  const prime = useCallback(() => {
+    const player = audio.current
+    if (!player || player.dataset.song || player.getAttribute('src') === ROOM_AUDIO_PRIMER) return
+    player.src = ROOM_AUDIO_PRIMER
+    player.play().catch(() => {
+      if (player.getAttribute('src') === ROOM_AUDIO_PRIMER) player.removeAttribute('src')
+    })
+  }, [])
+  const { roomMuted } = lk.roomAudio
+  useEffect(() => {
+    if (audio.current) audio.current.muted = roomMuted
+  }, [roomMuted])
   const [blocked, setBlocked] = useState(false)
+  const [mediaError, setMediaError] = useState('')
+  const retryPlayback = useRef(null)
   const [muted, setMutedS] = useState(() => { try { return localStorage.getItem('kemet-music-muted') === '1' } catch { return false } })
   const [vol, setVolS] = useState(() => { try { return Number(localStorage.getItem('kemet-music-vol') || 0.6) } catch { return 0.6 } })
   const setMuted = (x) => { setMutedS(x); try { localStorage.setItem('kemet-music-muted', x ? '1' : '0') } catch { /* مش مهم */ } }
@@ -335,37 +405,87 @@ function useRoomMusic(roomId, lk) {
   royalRef.current = royal
   useEffect(() => {
     let a = audio.current
-    if (!a) { a = new Audio(); a.preload = 'auto'; audio.current = a }
+    if (!a) { a = new Audio(); a.preload = 'auto'; a.muted = roomMuted; audio.current = a }
     a.volume = vol
-    if (!m || !m.playing || muted) { a.pause(); if (!m) { a.removeAttribute('src'); delete a.dataset.song; setBlocked(false) } return }
-    if (a.dataset.song !== m.song) { a.src = songUrl(m); a.dataset.song = m.song }
+    setBlocked(false)
+    setMediaError('')
+    if (!m || !m.playing || muted) {
+      a.pause()
+      if (!m) { a.removeAttribute('src'); delete a.dataset.song }
+      return
+    }
+    let active = true
+    let pendingPlay = false
+    let needsGesture = false
+    let failed = false
     let timer = null
-    let sentNext = false
+    let nextTimer = null
+    const reportFailure = () => {
+      if (!active || a.error?.code === 1) return
+      failed = true
+      setBlocked(false)
+      setMediaError(a.error?.code === 3 || a.error?.code === 4
+        ? 'صيغة الأغنية مش شغالة على جهازك'
+        : 'مقدرناش نحمّل الأغنية')
+    }
+    const play = () => {
+      if (pendingPlay || failed || needsGesture || !a.paused) return
+      pendingPlay = true
+      a.play().then(() => {
+        if (active) setBlocked(false)
+      }).catch((error) => {
+        if (!active || error?.name === 'AbortError') return
+        if (error?.name === 'NotAllowedError') {
+          needsGesture = true
+          setBlocked(true)
+        } else reportFailure()
+      }).finally(() => { pendingPlay = false })
+    }
     const ended = () => {
-      // خلصت: واحد من المشرفين اللي جوه يشغّل اللي بعدها (السيرفر بيقبل أول طلب بس)
-      if (sentNext || !royalRef.current) return
-      sentNext = true
-      setTimeout(() => musicAct(roomId, 'next', { from: m.song }).catch(() => {}), Math.random() * 1500)
+      if (nextTimer !== null || !royalRef.current) return
+      nextTimer = setTimeout(() => musicAct(roomId, 'next', { from: m.song }).catch(() => {}), Math.random() * 1500)
     }
     const sync = () => {
+      if (failed) return
       const pos = (Date.now() + (lk.skewRef.current || 0) - m.at) / 1000
       if (pos < 0) { a.pause(); clearTimeout(timer); timer = setTimeout(sync, -pos * 1000); return }
       const dur = a.duration || m.dur || 0
       if (dur && pos > dur + 1) { a.pause(); ended(); return }
-      if (Math.abs((a.currentTime || 0) - pos) > 1.5) { try { a.currentTime = pos } catch { /* لسه بيحمّل */ } }
-      if (a.paused) a.play().then(() => setBlocked(false)).catch(() => setBlocked(true))
+      if (Math.abs((a.currentTime || 0) - pos) > 1.5) { try { a.currentTime = pos } catch { /* الملف لسه بيحمّل */ } }
+      play()
     }
     a.onloadedmetadata = sync
     a.onended = ended
+    a.onerror = reportFailure
+    if (a.dataset.song !== m.song) { a.src = songUrl(m); a.dataset.song = m.song }
+    else if (a.error) reportFailure()
+    retryPlayback.current = () => {
+      if (failed) {
+        failed = false
+        setMediaError('')
+        a.load()
+      }
+      needsGesture = false
+      sync()
+    }
     sync()
     const iv = setInterval(sync, 4000)
-    return () => { clearInterval(iv); clearTimeout(timer); a.onended = null; a.onloadedmetadata = null }
+    return () => {
+      active = false
+      retryPlayback.current = null
+      clearInterval(iv)
+      clearTimeout(timer)
+      clearTimeout(nextTimer)
+      a.onended = null
+      a.onloadedmetadata = null
+      a.onerror = null
+    }
   }, [roomId, m?.song, m?.at, m?.playing, muted]) // eslint-disable-line react-hooks/exhaustive-deps
   // خرج من الغرفة خالص
   useEffect(() => () => { audio.current?.pause() }, [])
   return {
-    now: m, muted, setMuted, vol, setVol, blocked,
-    unlock: () => audio.current?.play().then(() => setBlocked(false)).catch(() => {}),
+    now: m, muted, setMuted, vol, setVol, blocked, mediaError, prime,
+    unlock: () => retryPlayback.current?.(),
   }
 }
 
