@@ -1,4 +1,4 @@
-import { ROOM_SOUND_EFFECTS, playThemeSound } from '../sound.js'
+import { ROOM_SOUND_EFFECTS } from '../sound.js'
 import './voice-couple.css'
 import './voice-room-depth.css'
 import './voice-room-settings.css'
@@ -924,7 +924,7 @@ function VoiceRoomInner({ id }) {
       {incomingCoupleInvite && (
         <div className="v-couple-invite" role="status">
           <span>💞 شريكك بيدعوك تطلع على المايك</span>
-          <button type="button" className="v-btn-gold" disabled={coupleBusy || !freeRingSeats.length} onClick={() => { if (!roomMuted) playThemeSound(1, { inRoom: true }); acceptCoupleInvite() }}>{freeRingSeats.length ? 'اقبل' : 'الكراسي مشغولة'}</button>
+          <button type="button" className="v-btn-gold" disabled={coupleBusy || !freeRingSeats.length} onClick={acceptCoupleInvite}>{freeRingSeats.length ? 'اقبل' : 'الكراسي مشغولة'}</button>
           <button type="button" className="v-btn-line" onClick={lk.dismissCoupleInvite}>رفض</button>
         </div>
       )}
@@ -1004,7 +1004,7 @@ function VoiceRoomInner({ id }) {
         </form>
         <button type="button" className="v-btn v-toolbar-gift" aria-label="هدية" onClick={() => openGift()}><GoldIcon name="gift" size={28} /></button>
         <button type="button" className="v-btn v-room-settings-trigger" aria-label="إعدادات الغرفة" aria-haspopup="dialog"
-          aria-expanded={sheet?.kind === 'topic'} onClick={() => { if (!roomMuted) playThemeSound(4, { inRoom: true }); setSheet({ kind: 'topic' }) }}>
+          aria-expanded={sheet?.kind === 'topic'} onClick={() => setSheet({ kind: 'topic' })}>
           <span className="v-settings-petals" aria-hidden="true"><i /><i /><i /><i /></span>
         </button>
         <button type="button" className="v-btn" aria-label="الرسائل الخاصة" onClick={() => navigate('/messages')}>

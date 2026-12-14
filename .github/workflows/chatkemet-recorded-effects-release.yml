@@ -1,4 +1,4 @@
-name: Release Chat Kemet theme sounds and swatches
+name: Restore legacy Chat Kemet theme controls
 on:
   push:
     branches: [room-recorded-effects-release]
@@ -25,12 +25,12 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL --max-time 25 https://chatkemet.pages.dev/ -o "$RUNNER_TEMP/current.html"
-          grep -Fq 'assets/index-mioER9WL.js' "$RUNNER_TEMP/current.html"
+          grep -Fq 'assets/index-Cu5NDpNF.js' "$RUNNER_TEMP/current.html"
           for cue in 1 2 3 4 5; do
             cmp "public/themes/royal-night/$cue.m4a" "dist/themes/royal-night/$cue.m4a"
           done
           test "$(find dist/assets -type f -name '*.mp3' | wc -l)" -ge 9
-      - name: Publish theme sounds and swatches
+      - name: Publish legacy theme controls
         run: npx --yes wrangler@3 pages deploy dist --project-name chatkemet --branch main
         env:
           CLOUDFLARE_ACCOUNT_ID: '96703188d383944407548666457a1692'
