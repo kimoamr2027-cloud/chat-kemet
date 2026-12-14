@@ -14,26 +14,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Read public SSH fingerprint
-        run: |
-          set -euo pipefail
-          ssh-keyscan -T 12 -t rsa 158.101.231.239 2>/dev/null | ssh-keygen -lf -
       - name: Verify or deploy PocketBase hooks
-        if: false
         env:
           DEPLOY_KEY: ${{ secrets.KEMET_DEPLOY_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.KEMET_DEPLOY_KNOWN_HOSTS }}
+          HOST_FINGERPRINT: SHA256:r5WaUlxTgwm+WhUm7rywWsFMjLsOOed4JBvqFZ3saBA
         run: |
           set -euo pipefail
-          if [ -z "$DEPLOY_KEY" ] || [ -z "$KNOWN_HOSTS" ]; then
-            echo "::error::The PocketBase deployment key or host identity is missing"
+          if [ -z "$DEPLOY_KEY" ]; then
+            echo "::error::The PocketBase deployment key is missing"
             exit 1
           fi
           umask 077
           temp_dir=$(mktemp -d)
           trap 'rm -rf "$temp_dir"' EXIT
           printf '%s\n' "$DEPLOY_KEY" > "$temp_dir/key"
-          printf '%s\n' "$KNOWN_HOSTS" > "$temp_dir/known_hosts"
+          ssh-keyscan -T 12 -t rsa 158.101.231.239 2>/dev/null > "$temp_dir/scanned"
+          ssh-keygen -lf "$temp_dir/scanned" | awk -v fingerprint="$HOST_FINGERPRINT" '$2 == fingerprint { ok = 1 } END { exit !ok }'
+          test "$(grep -c '^158\.101\.231\.239 ssh-rsa ' "$temp_dir/scanned")" -eq 1
+          cp "$temp_dir/scanned" "$temp_dir/known_hosts"
           request=check
           if [ -f server/pocketbase-release.json ]; then request="$GITHUB_SHA"; fi
           printf '%s\n' "$request" | ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
