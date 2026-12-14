@@ -1,21 +1,13 @@
-.voice-screen .v-support-shortcut {
-  display: flex;
-  justify-content: flex-end;
-  padding: 0 10px 4px;
-  flex: none;
-}
 .voice-screen .v-support-trigger {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 34px;
   padding: 0;
   border: 1px solid #b48a4ba8;
   border-radius: 999px;
   background: radial-gradient(ellipse at top, #4a2c61, #1b1530 74%);
   color: #f8d58c;
   box-shadow: inset 0 1px 1px #fff3, 0 2px 5px #09051b70;
-  font-size: 20px;
+  font-size: 17px;
 }
 .voice-screen .v-support-sheet {
   width: min(100%, 490px);

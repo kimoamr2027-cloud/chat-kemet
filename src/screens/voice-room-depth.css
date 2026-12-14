@@ -6,7 +6,7 @@
   border: 1px solid #eac88259;
   box-shadow: inset 0 1px #fff2ba44, inset 0 -2px #1009158c, 0 3px 0 #2117129c, 0 5px 7px #09071270;
 }
-.v-depth .v-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: clamp(12px, 5vw, 23px); }
+.v-depth .v-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: clamp(9px, 3.5vw, 16px); }
 .v-depth .v-grid .v-pos, .v-depth .v-grid .vs { width: 100%; min-width: 0; }
 .v-depth .v-grid .vs-av {
   width: min(76%, 60px);
@@ -155,13 +155,13 @@
   color: #efe4f9;
   font-size: 11px;
 }
-.v-room-header-actions { display: flex; gap: 4px; flex: none; }
+.v-room-header-actions { display: flex; align-items: center; gap: 3px; flex: none; }
 .v-room-header-actions button {
   display: grid;
   place-items: center;
-  min-width: 42px;
-  height: 42px;
-  padding: 0 6px;
+  width: clamp(32px, 10vw, 38px);
+  height: clamp(32px, 10vw, 38px);
+  padding: 0;
   border: 1px solid #d7a65975;
   border-radius: 999px;
   background: #21172fdb;
@@ -170,14 +170,16 @@
   font-weight: 700;
 }
 .v-room-header-actions svg {
-  width: 21px;
-  height: 21px;
+  width: 18px;
+  height: 18px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.v-room-header-actions .v-ic-heart.on { background: linear-gradient(135deg, #ff5a7a, #d81b60); }
+.v-room-header-actions .v-ic-heart { border-radius: 10px; font-size: 17px; }
 .v-room-exit [role="dialog"] { display: grid; gap: 8px; }
 
 .v-depth .v-arrival-welcome { white-space: pre-line; }

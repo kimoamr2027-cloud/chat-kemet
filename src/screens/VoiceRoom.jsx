@@ -937,8 +937,12 @@ function VoiceRoomInner({ id }) {
             {st.status === 'reconnecting' && <span role="status">بيرجع يتصل…</span>}
           </small>
         </div>
-        {pfs && <button type="button" className={`v-ic v-ic-heart ${pfs.me ? 'on' : ''}`} aria-label={pfs.me ? 'الغي متابعة الحفلة' : 'تابع الحفلة'} onClick={togglePartyFollow}>{pfs.me ? '❤️' : '🤍'}</button>}
         <div className="v-room-header-actions">
+          {pfs && <button type="button" className={`v-ic-heart ${pfs.me ? 'on' : ''}`} aria-label={pfs.me ? 'الغي متابعة الحفلة' : 'تابع الحفلة'} onClick={togglePartyFollow}>{pfs.me ? '❤️' : '🤍'}</button>}
+          <button type="button" className="v-support-trigger" aria-label="ترتيب الداعمين"
+            aria-haspopup="dialog" aria-expanded={sheet?.kind === 'support'} onClick={() => { royalAudio.start(); setSheet({ kind: 'support' }) }}>
+            <span aria-hidden="true">🏆</span>
+          </button>
           <button type="button" aria-label={`الموجودين: ${ar(roomPeople.length)}`} onClick={() => setSheet({ kind: 'people' })}>{ar(roomPeople.length)}</button>
           <button type="button" aria-label="مشاركة الغرفة" onClick={() => setSheet({ kind: 'invite' })}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-4 4 4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg>
@@ -948,12 +952,6 @@ function VoiceRoomInner({ id }) {
           </button>
         </div>
       </header>
-      <div className="v-support-shortcut">
-        <button type="button" className="v-support-trigger" aria-label="ترتيب الداعمين"
-          aria-haspopup="dialog" aria-expanded={sheet?.kind === 'support'} onClick={() => { royalAudio.start(); setSheet({ kind: 'support' }) }}>
-          <span aria-hidden="true">🏆</span>
-        </button>
-      </div>
       <PkBar room={id} pk={pk.cur} me={me} royal={royal} showToast={showToast} onSupport={(side, g) => {
         // الفرق: الدعم لأول واحد في الفريق (وبيتحسب للفريق كله)
         const c = pk.cur
