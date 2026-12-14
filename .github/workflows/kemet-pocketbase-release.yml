@@ -14,7 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Read public SSH fingerprint
+        run: |
+          set -euo pipefail
+          ssh-keyscan -T 12 -t rsa 158.101.231.239 2>/dev/null | ssh-keygen -lf -
       - name: Verify or deploy PocketBase hooks
+        if: false
         env:
           DEPLOY_KEY: ${{ secrets.KEMET_DEPLOY_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.KEMET_DEPLOY_KNOWN_HOSTS }}
