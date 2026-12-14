@@ -10,6 +10,14 @@ export const setAudioBusy = (b) => { busy = b }
 // (على الآيفون كل دوسة كانت بتشغّل صوت فاضي وتفتح الصوت من الأول، فصوت الغرفة يتقطّع أو يوطى)
 let voiceOn = false
 export const setVoiceActive = (b) => { voiceOn = !!b }
+let themeSound
+
+export function playThemeSound(cue, { inRoom = false } = {}) {
+  if (busy || (voiceOn && !inRoom) || document.hidden || !soundOn('sound')) return
+  themeSound?.pause()
+  themeSound = new Audio(`${import.meta.env.BASE_URL}themes/royal-night/${cue}.m4a`)
+  themeSound.play().catch(() => {})
+}
 function getCtx() {
   try {
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)()

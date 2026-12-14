@@ -58,13 +58,14 @@ export function BannerCarousel() {
   )
 }
 
-export function PartyCard({ p }) {
+export function PartyCard({ p, onEnter }) {
   const avatar = useAvatar(p.cover ? null : p.owner)
   const src = p.cover || avatar
   const count = Math.max(p.here, p.seated.length)
   const microphones = p.seated.filter((s) => !p.muted?.[s.uid]).map((s) => s.name)
   return (
-    <Link to={`/voice/${p.id}`} className="party-tile">
+    <Link to={`/voice/${p.id}`} className="party-tile"
+      onClick={(e) => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) onEnter?.() }}>
       {src
         ? <img className="party-tile-cover" src={src} alt="" loading="lazy" decoding="async" />
         : <span className="party-tile-fallback" aria-hidden="true"><Temple size={49} /></span>}

@@ -1,3 +1,4 @@
+import { playThemeSound } from '../sound.js'
 import './room-parties.css'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { pb } from '../pb/client.js'
@@ -125,7 +126,11 @@ export default function Rooms() {
   const partyBusy = partyList.filter(busyParty)
   const shownParties = activeOnly ? partyBusy : [...partyBusy, ...partyList.filter((p) => !busyParty(p))]
   const lives = useLives()
-  const setSec = (section) => { currentSection = section; setSecRaw(section) }
+  const setSec = (section) => {
+    if (section === 'party' && sec !== 'party') playThemeSound(2)
+    currentSection = section
+    setSecRaw(section)
+  }
   const nLive = (lives || []).length
   const [findOpen, setFindOpen] = useState(false)
 
@@ -161,7 +166,7 @@ export default function Rooms() {
       {myBan && <p className="ban-banner">حسابك اتحظر من الأدمن — تقدر تقرا بس</p>}
       {sec === 'party' && (
         <div className="kemet-bg list">
-          <VoiceCard />
+          <VoiceCard onEnter={() => playThemeSound(3)} />
           <section className="party-sec">
             <div className="party-head"><h3>🎉 حفلات الأعضاء</h3>
               {!guest && (myParty ? <Link to={`/voice/${myParty.id}`} className="pill-btn pill-gold">🎙 ادخل حفلتك</Link> : <button type="button" className="pill-btn pill-gold" onClick={() => setPartyOpen(true)}>＋ افتح حفلتك</button>)}
@@ -172,7 +177,7 @@ export default function Rooms() {
             </div>
             {shownParties.length > 0 ? (
               <div className="party-tile-grid">
-                {shownParties.map((p) => <PartyCard key={p.id} p={p} />)}
+                {shownParties.map((p) => <PartyCard key={p.id} p={p} onEnter={() => playThemeSound(3)} />)}
               </div>
             ) : parties === null ? (
               <p className="party-none" role="status">بيحمّل الحفلات…</p>
