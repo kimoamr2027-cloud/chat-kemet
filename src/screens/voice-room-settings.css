@@ -239,3 +239,48 @@
 .v-settings-petals i:nth-child(2) { border-bottom-left-radius: 30%; }
 .v-settings-petals i:nth-child(3) { border-top-right-radius: 30%; }
 .v-settings-petals i:nth-child(4) { border-top-left-radius: 30%; }
+
+.v-settings .v-neon-palace-swatch {
+  min-height: 86px;
+  padding: 8px;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 14px;
+  color: #fff1d0;
+  font-size: 16px;
+  background: radial-gradient(ellipse at 76% 0%, #8435a4, transparent 70%),
+              linear-gradient(145deg, #452466, #1c1031 78%);
+  border: 1px solid #c398dc;
+  box-shadow: inset 0 1px 0 #ffe5b9b0, inset 0 -5px 0 #1d1034,
+              0 4px 0 #2c164a, 0 7px 11px #0c051bcc;
+}
+.v-settings .v-neon-palace-swatch[aria-pressed="true"] {
+  border-color: #ffdc94;
+  box-shadow: inset 0 1px 0 #ffe5b9, 0 3px 0 #442350, 0 0 14px #bc6de799;
+}
+.v-settings .v-neon-palace-swatch img {
+  width: 67px;
+  height: 67px;
+  border: 1px solid #ebc885;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.voice-screen.v-neon-palace .v-room-header,
+.voice-screen.v-neon-palace .v-room-header-actions button,
+.voice-screen.v-neon-palace .v-btn {
+  border-color: #d5a7eb99;
+  background: linear-gradient(155deg, #522c71, #221135);
+  box-shadow: inset 0 1px 0 #ffe4aa87, 0 3px 0 #210e36, 0 5px 8px #12071caa;
+}
+.voice-screen .v-settings-overview.v-neon-palace-settings {
+  --text: #fff4ec;
+  --sub: #eed5f4;
+  --accent: #ecca92;
+  --line: #ae80c376;
+  background: radial-gradient(ellipse at 25% 0%, #613775, #221333 63%, #100919);
+}
+.v-neon-palace-settings .v-settings-tile {
+  border-color: #ae80c376;
+  background: linear-gradient(155deg, #482761, #251235 73%);
+  box-shadow: inset 0 1px 0 #ffe6b460, inset 0 -3px 0 #1e1029, 0 3px 7px #0e061d;
+}

@@ -1,4 +1,4 @@
-import { ROOM_SOUND_EFFECTS } from '../sound.js'
+import { ROOM_SOUND_EFFECTS, playThemeSound } from '../sound.js'
 import './voice-couple.css'
 import './voice-room-depth.css'
 import './voice-room-settings.css'
@@ -351,6 +351,7 @@ const AUTO_MIC_DONE = new Set()
 const mmss = (s) => { s = Math.max(0, Math.round(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 
 // 🎵 أغاني الغرفة (في إعدادات الغرفة): حمّل، شغّل، امسح
+const NEON_PALACE = 'neon-palace'
 const ROOM_THEMES = { black: 'أسود', blue: 'أزرق', green: 'أخضر', pink: 'وردي', purple: 'بنفسجي', sand: 'رملي', white: 'فاتح' }
 const OPERATIONS = { savepreset: 'حفظ شكل الغرفة', applypreset: 'تطبيق شكل محفوظ', deletepreset: 'حذف شكل محفوظ', rename: 'تغيير اسم الغرفة', mod: 'تعديل المشرفين', kick: 'إنزال من كرسي', mute: 'تعديل كتم المايك', invite: 'قبول طلب كرسي', lock: 'تعديل قفل كرسي', seatcount: 'تغيير عدد الكراسي', look: 'تغيير مظهر الغرفة', topic: 'تغيير الموضوع', welcome: 'تعديل الترحيب', pin: 'تعديل الرسالة المثبتة', ban: 'تعديل القائمة السوداء', chatlock: 'تعديل قفل الشات', move: 'نقل عضو بين الكراسي', clearhand: 'رفض طلب كرسي', background: 'تغيير الخلفية', password: 'تعديل قفل الغرفة', cover: 'تغيير صورة الغرفة' }
 
@@ -508,6 +509,7 @@ function VoiceRoomInner({ id }) {
   const me = user.uid
   const navigate = useNavigate()
   const v = useVoiceRoom(id)
+  const neonPalace = v?.look.room === NEON_PALACE
   const [toast, showToast] = useToast()
   // الصوت شغال من مكان عام (voiceSession) علشان يفضل شغال لو رحت أي شاشة تانية
   const { roomId, lk, sys, enter, exit, music } = useVoiceSession()
@@ -865,7 +867,7 @@ function VoiceRoomInner({ id }) {
   }
 
   return (
-    <main className={`screen voice-screen v-depth ${theme ? 'has-theme' : ''} v-seat-${v.look.seat || 'classic'}`} style={!theme && (v.look.room || v.bg) ? { backgroundImage: `linear-gradient(rgba(15, 11, 34, .35), rgba(15, 11, 34, .5)), url("${v.look.room ? `${import.meta.env.BASE_URL}skins/${v.look.room}.webp` : v.bg}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
+    <main className={`screen voice-screen v-depth ${neonPalace ? 'v-neon-palace' : ''} ${theme ? 'has-theme' : ''} v-seat-${v.look.seat || 'classic'}`} style={!theme && (v.look.room || v.bg) ? { backgroundImage: `linear-gradient(rgba(15, 11, 34, .35), rgba(15, 11, 34, .5)), url("${v.look.room ? `${import.meta.env.BASE_URL}skins/${v.look.room}.webp` : v.bg}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
       {theme && <div className={`v-theme v-th-${theme}`} aria-hidden="true" />}
       <header className="v-top v-room-header" dir="rtl">
         <span className="v-room-header-photo" aria-hidden="true">
@@ -924,7 +926,7 @@ function VoiceRoomInner({ id }) {
       {incomingCoupleInvite && (
         <div className="v-couple-invite" role="status">
           <span>💞 شريكك بيدعوك تطلع على المايك</span>
-          <button type="button" className="v-btn-gold" disabled={coupleBusy || !freeRingSeats.length} onClick={acceptCoupleInvite}>{freeRingSeats.length ? 'اقبل' : 'الكراسي مشغولة'}</button>
+          <button type="button" className="v-btn-gold" disabled={coupleBusy || !freeRingSeats.length} onClick={() => { if (neonPalace && !roomMuted) playThemeSound(1, { inRoom: true }); acceptCoupleInvite() }}>{freeRingSeats.length ? 'اقبل' : 'الكراسي مشغولة'}</button>
           <button type="button" className="v-btn-line" onClick={lk.dismissCoupleInvite}>رفض</button>
         </div>
       )}
@@ -1004,7 +1006,7 @@ function VoiceRoomInner({ id }) {
         </form>
         <button type="button" className="v-btn v-toolbar-gift" aria-label="هدية" onClick={() => openGift()}><GoldIcon name="gift" size={28} /></button>
         <button type="button" className="v-btn v-room-settings-trigger" aria-label="إعدادات الغرفة" aria-haspopup="dialog"
-          aria-expanded={sheet?.kind === 'topic'} onClick={() => setSheet({ kind: 'topic' })}>
+          aria-expanded={sheet?.kind === 'topic'} onClick={() => { if (neonPalace && !roomMuted) playThemeSound(4, { inRoom: true }); setSheet({ kind: 'topic' }) }}>
           <span className="v-settings-petals" aria-hidden="true"><i /><i /><i /><i /></span>
         </button>
         <button type="button" className="v-btn" aria-label="الرسائل الخاصة" onClick={() => navigate('/messages')}>
@@ -1160,7 +1162,7 @@ function VoiceRoomInner({ id }) {
         </Sheet>
       )}
       {sheet?.kind === 'topic' && (
-        <Sheet className={`v-set v-settings${sheet.section ? '' : ' v-settings-overview'}`} onClose={() => setSheet(null)}>
+        <Sheet className={`v-set v-settings${sheet.section ? '' : ` v-settings-overview${neonPalace ? ' v-neon-palace-settings' : ''}`}`} onClose={() => setSheet(null)}>
           <svg className="v-settings-icon-defs" aria-hidden="true" width="0" height="0">
             <defs>
               <linearGradient id="v-settings-crystal" x2="30%" y2="100%">
@@ -1243,6 +1245,13 @@ function VoiceRoomInner({ id }) {
                   <img src={`${import.meta.env.BASE_URL}skins/${value}.webp`} alt="" loading="lazy" />{label}
                 </button>)}
               </div>
+              {(!sheet.tab || sheet.tab === 'room') && (
+                <button type="button" className="v-settings-tile v-theme-swatch v-neon-palace-swatch"
+                  aria-pressed={neonPalace} onClick={() => act('look', { key: 'room', value: NEON_PALACE })}>
+                  <img src={`${import.meta.env.BASE_URL}skins/${NEON_PALACE}.webp`} alt="" loading="lazy" />
+                  <span>قصر النيون</span>
+                </button>
+              )}
               <button type="button" className="pill-btn" onClick={() => act('look', { key: sheet.tab || 'room', value: '' })}>رجّع الخلفية الأصلية</button>
             </div>}
             {sheet.section === 'الدردشة' && <div className="v-settings-content">
