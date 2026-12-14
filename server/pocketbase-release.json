@@ -2,8 +2,8 @@
   "hooks": [
     {
       "name": "voice.pb.js",
-      "before": "eb2dada4f53f17ea45395d1f6905727d4e70945a3a65bf3bedfc6113c4666fc2",
-      "after": "1e2eaa3aa9a4a6b4bbf3c1721f5f639d89110df6b6802fc3428dbd7e15cc1198"
+      "before": "a81b76c49a72d154fec4ecca9332707a65d411df344ae7105c2c66f6ba11a494",
+      "after": "0e04a028cd400b5036750132c11c1b1bc4afea48fd7692b678a6063847afd656"
     }
   ]
 }
