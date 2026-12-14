@@ -1,3 +1,4 @@
+import { createAndroidRoom, hasAndroidRoomAudio } from './androidRoomAudio.js'
 // جلسة الغرفة الصوتية: الصوت (LiveKit) شغال من هنا للتطبيق كله
 // علشان اللي قاعد على الكرسي يفضل المايك مفتوح وهو بيتنقّل في الشات (الألعاب، الخاص، البروفايل...)
 // وبيخرج من الصوت بس لما يدوس «خروج» أو يدخل غرفة دردشة تانية
@@ -95,7 +96,7 @@ export function useLiveVoice(roomId, me, onSys) {
       if (document.visibilityState !== 'visible' || !navigator.onLine) return
       const s = stRef.current.status
       const r = roomRef.current
-      if (['locked', 'banned', 'nortc', 'connecting'].includes(s)) return
+      if (r?.nativeStopped || ['locked', 'banned', 'nortc', 'connecting'].includes(s)) return
       if (s === 'error' || s === 'off' || !r || r.state === 'disconnected') { retries.current = 0; clearTimeout(retryTimer.current); setKey((k) => k + 1); return }
       // الاتصال لسه شغال بس الموبايل قفل المايك وهو نايم: نرجّعه
       // نسيب فرصة للنظام يرجّع مسار الصوت بنفسه قبل ما نطلب مايك جديد.
@@ -114,7 +115,7 @@ export function useLiveVoice(roomId, me, onSys) {
     let dead = false
     let connectingRoom = null
     // 📵 المتصفح ده قافل الاتصال الصوتي (WebRTC) خالص: مفيش فايدة نحاول، ونقول للعضو السبب الحقيقي
-    if (typeof RTCPeerConnection === 'undefined') { logDiag('voice.nortc', 'RTCPeerConnection undefined'); setSt((s) => ({ ...s, status: 'nortc', error: '' })); return }
+    if (!hasAndroidRoomAudio() && typeof RTCPeerConnection === 'undefined') { logDiag('voice.nortc', 'RTCPeerConnection undefined'); setSt((s) => ({ ...s, status: 'nortc', error: '' })); return }
     setSt((s) => ({ ...s, status: 'connecting', error: '', people: [], speakers: new Set(), canPublish: false, mic: false, micDenied: false, royal: false, staff: false }))
     ;(async () => {
       try {
@@ -127,7 +128,7 @@ export function useLiveVoice(roomId, me, onSys) {
         }
         // صلاحيات المشرف من السيرفر على طول (حتى لو الصوت لسه بيتصل)
         setSt((s) => ({ ...s, royal: !!j.royal, staff: j.staff ?? !!j.royal }))
-        const room = new Room({ adaptiveStream: true, dynacast: true, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+        const room = hasAndroidRoomAudio() ? createAndroidRoom(RoomEvent) : new Room({ adaptiveStream: true, dynacast: true, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
         connectingRoom = room
         roomRef.current = room
         const refresh = () => {
@@ -203,13 +204,15 @@ export function useLiveVoice(roomId, me, onSys) {
             roomAudio.stopShare()
             setSt((s) => ({ ...s, status: 'off' }))
             // الاتصال وقع (الموبايل نام، أو النت فصل): نرجع نتوصّل لوحدنا
-            scheduleRetry(1500)
+            if (room.nativeStopped) wantMic.current = false
+            else scheduleRetry(1500)
           })
         room.fly = fly
         await room.connect(j.url, j.token)
         if (dead) { room.disconnect(); return }
         setSt((s) => ({ ...s, status: 'on', royal: !!j.royal, staff: j.staff ?? !!j.royal }))
         retries.current = 0
+        roomAudio.applyNativeSettings()
         refresh()
         restoreMic(room)
       } catch (e) {

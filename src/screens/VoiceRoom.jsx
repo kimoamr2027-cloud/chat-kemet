@@ -1,3 +1,4 @@
+import { hasAndroidRoomAudio } from '../androidRoomAudio.js'
 import './voice-couple.css'
 import './voice-room-depth.css'
 import './voice-room-settings.css'
@@ -400,21 +401,38 @@ function RoomMusicPlayer({ room, current, list, run, canManage }) {
   </div>
 }
 
-function RoomMusicBroadcast({ audio, canManage, ready, showToast }) {
-  if (audio.sharing) return <div className="v-songs">
-    <small role="status">صوت المشغّل بيتشارك في الغرفة</small>
-    <button type="button" className="menu-item" onClick={audio.stopShare}>⏹ إيقاف بث الموسيقى</button>
+function RoomMusicBroadcast({ audio, canManage, ready, mic, room, leave, showToast }) {
+  const native = hasAndroidRoomAudio()
+  const canStart = ready && (!native || mic)
+  if (audio.sharing) return <div className="v-broadcast-active">
+    <div className="v-broadcast-status">
+      <span aria-hidden="true">♫</span>
+      <b>بث صوت التطبيق شغّال</b>
+      <button type="button" className="pill-btn" aria-label="إيقاف بث الموسيقى" onClick={audio.stopShare}>إيقاف</button>
+    </div>
+    <small role="status">{!native ? 'صوت المشغّل بيتشارك في الغرفة'
+      : audio.playbackInput === 'receiving' ? 'البث مستمر وإنت بتتنقّل طالما جلسة المشاركة شغّالة'
+        : audio.playbackInput === 'silent' || audio.playbackInput === 'waiting' ? 'صوت التطبيق ساكت دلوقتي'
+          : 'مستني صوت من التطبيق'}</small>
   </div>
   if (!canManage) return audio.remoteSharing ? <small role="status">فيه بث موسيقى في الغرفة</small> : null
-  if (!supportsRoomAudioShare()) return <p className="sheet-sub">بث صوت مشغّل خارجي متاح من متصفح كمبيوتر بيدعم مشاركة الصوت.</p>
+  if (!native && /Android/i.test(navigator.userAgent) &&
+      /^[A-Za-z0-9_-]{1,40}$/.test(room)) return <div className="v-songs">
+        <a className="menu-item" onClick={leave}
+          href={`intent://room-broadcast/${room}#Intent;scheme=chatkemet;package=com.kemet.chat;S.browser_fallback_url=https%3A%2F%2Fgithub.com%2Fkimoamr2027-cloud%2Fchat-kemet%2Freleases%2Flatest;end`}>
+          🎵 شغّل صوت تطبيق في الروم
+        </a>
+        <small className="sheet-sub">يفتح وضع البث في تحديث تطبيق شات كيمت على أندرويد.</small>
+      </div>
+  if (!native && !supportsRoomAudioShare()) return <p className="sheet-sub">بث صوت مشغّل خارجي متاح من متصفح كمبيوتر بيدعم مشاركة الصوت.</p>
   return <div className="v-songs">
-    <button type="button" className="menu-item" disabled={!ready || audio.startingShare}
+    <button type="button" className="menu-item" disabled={!canStart || audio.startingShare}
       onClick={() => audio.share().catch((error) => {
         if (error?.name !== 'NotAllowedError') showToast(error?.message || 'مقدرناش نبث الموسيقى')
       })}>
-      {audio.startingShare ? 'مستني اختيار مصدر الصوت…' : '🎵 بث موسيقى من الكمبيوتر'}
+      {audio.startingShare ? 'مستني اختيار مصدر الصوت…' : native ? '🎵 شغّل صوت تطبيق في الروم' : '🎵 بث موسيقى من الكمبيوتر'}
     </button>
-    <small className="sheet-sub">{ready
+    <small className="sheet-sub">{native ? (canStart ? 'اسمح بالمشاركة وشغّل الأغنية من تطبيقها.' : 'افتح المايك على كرسي عشان تشغّل صوت تطبيق في الروم.') : ready
       ? 'اختار تبويب الأغاني وفعّل مشاركة صوته. لمشغّل على الكمبيوتر اختار مشاركة صوت النظام لو ظهرت.'
       : 'اقعد على مايك واتأكد إن الصوت متصل عشان تبدأ البث.'}</small>
   </div>
@@ -1081,6 +1099,8 @@ function VoiceRoomInner({ id }) {
             }}>اختبار المايك</button>
             <label className="v-sound-level"><span>صوت المايكات عندك</span><input type="range" min="0" max="1" step="0.05" value={lk.roomAudio.voiceVolume} onChange={(e) => lk.roomAudio.setVolume('voice', Number(e.target.value))} /></label>
             <label className="v-sound-level"><span>صوت الموسيقى عندك</span><input type="range" min="0" max="1" step="0.05" value={music.muted ? 0 : music.vol} onChange={(e) => { music.setVol(Number(e.target.value)); if (music.muted) music.setMuted(false) }} /></label>
+            <RoomMusicBroadcast audio={lk.roomAudio} canManage={canAppoint}
+              ready={!!mySeat && st.canPublish && st.status === 'on'} mic={st.mic} room={id} leave={leave} showToast={showToast} />
             {music.now && (
         <div className={`v-music ${music.now.playing ? 'on' : ''}`}>
           <span className="v-music-ic">{music.now.playing ? <span className="v-eq"><i /><i /><i /><i /></span> : '⏸'}</span>
@@ -1094,8 +1114,6 @@ function VoiceRoomInner({ id }) {
           {canAppoint && <button type="button" className="v-sbtn" aria-label="اللي بعدها" onClick={() => musicAct(id, 'next', {}).catch(() => {})}>⏭</button>}
         </div>
       )}
-            <RoomMusicBroadcast audio={lk.roomAudio} canManage={canAppoint}
-              ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} />
             <button type="button" className="pill-btn" onClick={() => setSheet({ kind: 'topic', section: 'موسيقى الغرفة' })}>مشغّل موسيقى الغرفة</button>
           </div>
         </Sheet>
@@ -1190,8 +1208,6 @@ function VoiceRoomInner({ id }) {
             </div>
           </>}
           {sheet.section === 'موسيقى الغرفة' && <div className="v-settings-content">
-            <RoomMusicBroadcast audio={lk.roomAudio} canManage={canAppoint}
-              ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} />
             <SongsBox room={id} showToast={showToast} music={music} canManage={canAppoint} />
           </div>}
           {royal && <>

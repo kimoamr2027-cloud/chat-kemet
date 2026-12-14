@@ -21,3 +21,16 @@
 .v-music-now { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .v-music-now .v-music-icon { width: 42px; height: 42px; flex: 0 0 42px; }
 .v-music-now b { overflow-wrap: anywhere; }
+
+.v-broadcast-active { display: grid; gap: 6px; }
+.v-broadcast-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid #d9a64d70;
+  border-radius: 16px;
+}
+.v-broadcast-status > span { color: #d9a64d; }
+.v-broadcast-status > b { flex: 1; }
+.v-broadcast-active > small { text-align: center; }

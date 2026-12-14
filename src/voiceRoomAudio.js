@@ -20,6 +20,8 @@ export function useVoiceRoomAudio(roomRef) {
   const volumes = useRef({ voice: 1, music: 0.6 })
 
   function stopShare() {
+    const native = roomRef.current
+    if (native?.nativeSharing && native.state === 'connected') native.stopNativeMusic()
     const active = capture.current
     if (!active) return
     capture.current = null
@@ -33,8 +35,13 @@ export function useVoiceRoomAudio(roomRef) {
 
   async function share() {
     const room = roomRef.current
-    if (!supportsRoomAudioShare() || !room || room.state !== 'connected' || !room.localParticipant.permissions?.canPublish) {
+    if (!room || (!room.native && !supportsRoomAudioShare()) || room.state !== 'connected' || !room.localParticipant.permissions?.canPublish) {
       throw new Error('لازم تكون على كرسي متاح ومتصل بالروم')
+    }
+    if (room.native) {
+      setStartingShare(true)
+      try { await room.startNativeMusic() } finally { setStartingShare(false) }
+      return
     }
     if (capture.current) return
     const active = { room }
@@ -94,6 +101,7 @@ export function useVoiceRoomAudio(roomRef) {
     else next.add(uid)
     mutedMembersRef.current = next
     setMutedMembers(next)
+    roomRef.current?.setNativeMemberMute?.(uid, next.has(uid))
     roomRef.current?.remoteParticipants.get(uid)?.audioTrackPublications.forEach((publication) => {
       if (publication.audioTrack) applyVolume(publication.audioTrack, publication, uid)
     })
@@ -108,6 +116,7 @@ export function useVoiceRoomAudio(roomRef) {
 
   function setVolume(kind, value) {
     volumes.current[kind] = value
+    applyNativeSettings()
     if (kind === 'voice') setVoiceVolume(value)
     refreshVolumes()
   }
@@ -115,6 +124,7 @@ export function useVoiceRoomAudio(roomRef) {
   function setRoomMuted(muted) {
     roomMutedRef.current = muted
     setRoomMutedState(muted)
+    applyNativeSettings()
     refreshVolumes()
   }
 
@@ -124,5 +134,17 @@ export function useVoiceRoomAudio(roomRef) {
     }))
   }
 
-  return { sharing, startingShare, remoteSharing, voiceVolume, roomMuted, setRoomMuted, mutedMembers, toggleMemberMute, share, stopShare, applyVolume, setVolume, syncRemote }
+  function applyNativeSettings() {
+    const room = roomRef.current
+    if (!room?.native) return
+    room.setNativeVolume('voice', roomMutedRef.current ? 0 : volumes.current.voice)
+    room.setNativeVolume('music', roomMutedRef.current ? 0 : volumes.current.music)
+  }
+
+  return {
+    applyNativeSettings,
+    native: !!roomRef.current?.native,
+    playbackInput: roomRef.current?.nativePlaybackInput,
+    sharing: roomRef.current?.native ? !!roomRef.current.nativeSharing : sharing,
+    startingShare, remoteSharing, voiceVolume, roomMuted, setRoomMuted, mutedMembers, toggleMemberMute, share, stopShare, applyVolume, setVolume, syncRemote }
 }
