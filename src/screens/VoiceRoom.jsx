@@ -1118,6 +1118,7 @@ function VoiceRoomInner({ id }) {
             ))}
           </div>
           {(!mySeat || !st.canPublish || st.status !== 'on') && <p className="sheet-sub">اقعد على مايك عشان تشغّل مؤثر للغرفة.</p>}
+          <a className="sheet-sub" href={`${import.meta.env.BASE_URL}credits/room-sounds.txt`} target="_blank" rel="noreferrer">مصادر المؤثرات</a>
           <button type="button" className="pill-btn" onClick={() => setSheet({ kind: 'audio' })}>رجوع للصوت</button>
         </Sheet>
       )}

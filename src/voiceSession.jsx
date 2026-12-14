@@ -24,7 +24,9 @@ export function useLiveVoice(roomId, me, onSys) {
     const now = performance.now()
     if (settings.roomMuted || settings.mutedMembers.has(uid) || now - lastRoomSound.current < ROOM_SOUND_DELAY) return
     lastRoomSound.current = now
-    playRoomSound(id)
+    const active = roomRef.current
+    void playRoomSound(id, () => roomRef.current === active &&
+      !audioRef.current.roomMuted && !audioRef.current.mutedMembers.has(uid))
   }
   const audioBox = useRef(null)
   const [key, setKey] = useState(0)
