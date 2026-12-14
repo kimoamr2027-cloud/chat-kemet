@@ -67,6 +67,24 @@ function tones(c, notes, type, vol) {
   }
 }
 
+const roomActivityNotes = {
+  chat: [[520, 0, .08]],
+  gift: [[880, 0, .16], [1174, .08, .22]],
+  win: [[440, 0, .11], [554, .08, .11], [659, .16, .22]],
+  couple: [[660, 0, .13], [990, .12, .18]],
+}
+export function prepareRoomActivitySound() {
+  if (!busy && soundOn('sound') && ctx?.state !== 'running') getCtx()
+}
+let lastActivitySound = -Infinity
+export function playRoomActivitySound(kind) {
+  if (busy || document.hidden || !soundOn('sound')) return
+  const now = performance.now()
+  if (now - lastActivitySound < 280 || !roomActivityNotes[kind] || ctx?.state !== 'running') return
+  lastActivitySound = now
+  tones(ctx, roomActivityNotes[kind], 'sine', kind === 'chat' ? .025 : .035)
+}
+
 // رسالة خاص: "تن-تن"
 export const playMessage = () => play([[880, 0, 0.18], [1175, 0.13, 0.28]])
 // حد دخل الغرفة: نغمة طالعة هادية

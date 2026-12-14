@@ -194,16 +194,6 @@
   overscroll-behavior-y: contain;
   touch-action: pan-y;
 }
-.v-depth .v-lrow {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding-top: 6px;
-  scrollbar-width: none;
-}
-.v-depth .v-lrow::-webkit-scrollbar { display: none; }
-.v-depth .v-lrow > * { flex: none; }
-
 @media (max-height: 720px) {
   .v-depth .v-grid { row-gap: clamp(4px, 1.4dvh, 11px); }
   .v-depth .v-grid .vs-av {
@@ -214,8 +204,6 @@
     height: min(92vw, 48dvh, 360px);
     width: min(92vw, 48dvh, 360px);
   }
-  .v-depth .v-listen { margin-top: 4px; }
-  .v-depth .v-listen h4 { margin-bottom: 2px; }
   .v-depth .v-room-toolbar { padding-block: 7px calc(7px + var(--safe-bottom)); }
 }
 .v-room-toolbar > .v-new-room-message {

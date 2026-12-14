@@ -1,5 +1,6 @@
-import { ROOM_SOUND_EFFECTS, playThemeSound } from '../sound.js'
+import { ROOM_SOUND_EFFECTS, playThemeSound, playRoomActivitySound, prepareRoomActivitySound } from '../sound.js'
 import './voice-couple.css'
+import { useVoiceRoomActivity, VoiceActivityTabs, VoiceActivityFeed } from './voice-room-activity.jsx'
 import './voice-room-depth.css'
 import './voice-room-settings.css'
 import './voice-audio.css'
@@ -168,44 +169,6 @@ function SpeedModeDialog({ onCancel, onConfirm }) {
       <button type="button" className="pill-btn" autoFocus onClick={onCancel}>إلغاء</button>
     </div>
   </dialog>
-}
-
-function useGiftChat(speedMode) {
-  const [rows, setRows] = useState([])
-  const pending = useRef([])
-  const timer = useRef(null)
-  useEffect(() => {
-    if (!speedMode) setRows([])
-    return () => {
-      clearTimeout(timer.current)
-      timer.current = null
-      pending.current = []
-    }
-  }, [speedMode])
-  const add = (gift) => {
-    pending.current.push({ ...gift, at: Date.now() })
-    if (timer.current !== null) return
-    timer.current = setTimeout(() => {
-      const batch = pending.current
-      pending.current = []
-      timer.current = null
-      setRows((prev) => {
-        const next = [...prev]
-        for (const g of batch) {
-          const key = JSON.stringify([g.from || g.by || g.id, g.to, g.gift])
-          const match = next.findIndex((row) => row.giftKey === key && g.at - row.at <= 5000)
-          const previous = match < 0 ? null : next.splice(match, 1)[0]
-          const count = (previous?.count || 0) + (g.n || 1)
-          next.push({
-            id: previous?.id || `gift-${g.id}`, giftKey: key, at: g.at, count, sys: true,
-            text: `🎁 ${g.fromName || 'داعم'} أهدى ${giftOf(g.gift)?.name || 'هدية'}${count > 1 ? ` ×${ar(count)}` : ''} لـ ${g.toName || 'عضو'}`,
-          })
-        }
-        return next.slice(-20)
-      })
-    }, 500)
-  }
-  return [rows, add]
 }
 
 const VOICE_CONNECTION_LABELS = {
@@ -540,7 +503,6 @@ function VoiceRoomInner({ id }) {
   const gravity = useRoomGravity(me)
   const speedMode = useRoomSpeedMode(me)
   const [confirmSpeedMode, setConfirmSpeedMode] = useState(false)
-  const [giftChat, addGiftChat] = useGiftChat(speedMode)
   const [gameAnnouncement, setGameAnnouncement] = useState(null)
   useRoomWins(id, (text) => setGameAnnouncement({ text }), { enabled: announcements, acrossRooms: true })
   useEffect(() => {
@@ -582,7 +544,6 @@ function VoiceRoomInner({ id }) {
   const curseOn = showGiftEffects && curse.phase === 'face' ? curse.gift : ''
   useGiftFeed(id, (r) => {
     if (showGiftEffects && CURSE_GIFTS.includes(r.gift)) curse.trigger(r.gift)
-    if (speedMode) addGiftChat(r)
     if (showGiftEffects) gq.push(r)
     if (giftVibration) navigator.vibrate?.(65)
     wish.tick()
@@ -653,7 +614,6 @@ function VoiceRoomInner({ id }) {
     seenReq.current = ids
   }, [requests, royal]) // eslint-disable-line react-hooks/exhaustive-deps
   const seatedUids = useMemo(() => new Set(v ? [...v.seats.center, ...v.seats.ring].filter(Boolean).map((s) => s.uid) : []), [v])
-  const listeners = st.people.filter((p) => !seatedUids.has(p.uid))
   // كل اللي في الغرفة (اللي بيسمعوا + اللي على الكراسي) — علشان شريط «منوّر» بتاع الـ VIP
   const roomPeople = useMemo(() => {
     const m = new Map(st.people.map((p) => [p.uid, p]))
@@ -662,21 +622,43 @@ function VoiceRoomInner({ id }) {
   }, [st.people, v])
   // 🔒 الشات مقفول: بيظهر كلام المشرفين وصاحب الغرفة والأدمن بس
   const canTalk = (uid) => !v?.chatLock || uid === v?.owner || isRoomMod(uid) || isAdminUid(roles, uid)
-  const lines = [...sys.map((x) => ({ ...x, sys: true })), ...lk.chat.filter((l) => l.mine || canTalk(l.uid)), ...(speedMode ? giftChat : [])]
-  if (speedMode) lines.sort((a, b) => (a.at || 0) - (b.at || 0))
-  const visibleLines = lines.slice(-40)
+  const [activityTab, setActivityTab] = useState('chat')
+  const [activityMuted, setActivityMuted] = useState(() => localStorage.getItem('kemet-room-activity-muted') === '1')
+  const [animatedMessage, setAnimatedMessage] = useState(null)
   const chatRef = useRef(null)
   const followsChat = useRef(true)
   const [hasNewRoomMessage, setHasNewRoomMessage] = useState(false)
-  const lastLine = visibleLines.at(-1)
-  const lastLineKey = lastLine ? `${lastLine.id}:${lastLine.count || 0}` : ''
-  const newMemberMessage = !!lastLine && !lastLine.sys && !lastLine.mine
+  const messages = lk.chat.filter((line) => line.mine || canTalk(line.uid))
+  const visibleLines = [...sys.map((line) => ({ ...line, sys: true })), ...messages].slice(-40)
+  const lastLineKey = visibleLines.at(-1)?.id
+  const lastMessageId = messages.at(-1)?.id
+  const previousMessage = useRef(lastMessageId)
+  const roomMuted = lk.roomAudio.roomMuted
+  const cue = (kind) => { if (!activityMuted && !roomMuted && !speedMode) playRoomActivitySound(kind) }
+  const activity = useVoiceRoomActivity(v && roomId === id ? id : null, (kind, sourceRoom) => {
+    if (activityTab === 'all' || sourceRoom === id) cue(kind)
+  })
+  const chatCue = useRef(cue)
+  chatCue.current = cue
+  useEffect(() => {
+    if (!lastMessageId || previousMessage.current === lastMessageId) return
+    previousMessage.current = lastMessageId
+    chatCue.current('chat')
+    setAnimatedMessage(lastMessageId)
+    if (!followsChat.current) setHasNewRoomMessage(true)
+    const timer = setTimeout(() => setAnimatedMessage(null), 600)
+    return () => clearTimeout(timer)
+  }, [lastMessageId])
   useEffect(() => {
     const chat = chatRef.current
-    if (!chat || !lastLineKey) return
-    if (followsChat.current) chat.scrollTop = chat.scrollHeight
-    else if (newMemberMessage) setHasNewRoomMessage(true)
-  }, [lastLineKey, newMemberMessage])
+    if (chat && activityTab === 'chat' && followsChat.current) chat.scrollTop = chat.scrollHeight
+  }, [activityTab, lastLineKey])
+
+  function toggleActivitySound() {
+    if (activityMuted) prepareRoomActivitySound()
+    setActivityMuted(!activityMuted)
+    localStorage.setItem('kemet-room-activity-muted', activityMuted ? '0' : '1')
+  }
 
   function trackChatScroll(event) {
     const chat = event.currentTarget
@@ -743,7 +725,6 @@ function VoiceRoomInner({ id }) {
     if (!st.canPublish) { lk.reconnect(); return showToast('لحظة... بنجهّز المايك') }
     try { await lk.setMic(!st.mic); setMicFix(null) } catch (e) { micFailed(e, 'voice.mic', false) }
   }
-  const roomMuted = lk.roomAudio.roomMuted
   function toggleRoomSound() {
     lk.roomAudio.setRoomMuted(!roomMuted)
     if (roomMuted) {
@@ -856,6 +837,9 @@ function VoiceRoomInner({ id }) {
     if (!t) return
     if (!canTalk(me)) return showToast('🔒 الشات مقفول دلوقتي — المشرفين بس اللي بيكتبوا')
     if (hasBadWord(t, badWords)) return showToast('فيها كلمة ممنوعة 🚫')
+    followsChat.current = true
+    setHasNewRoomMessage(false)
+    setActivityTab('chat')
     lk.say(t.slice(0, 200)); setDraft('')
   }
 
@@ -923,7 +907,8 @@ function VoiceRoomInner({ id }) {
   }
 
   return (
-    <main className={`screen voice-screen v-depth ${neonPalace ? 'v-neon-palace' : ''} ${theme ? 'has-theme' : ''} v-seat-${v.look.seat || 'classic'}`} style={!theme && (v.look.room || v.bg) ? { backgroundImage: `linear-gradient(rgba(15, 11, 34, .35), rgba(15, 11, 34, .5)), url("${neonPalace ? NEON_PALACE_ART : v.look.room ? `${import.meta.env.BASE_URL}skins/${v.look.room}.webp` : v.bg}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
+    <main onClickCapture={!activityMuted && !roomMuted && !speedMode ? prepareRoomActivitySound : undefined}
+      className={`screen voice-screen v-depth ${neonPalace ? 'v-neon-palace' : ''} ${theme ? 'has-theme' : ''} v-seat-${v.look.seat || 'classic'}`} style={!theme && (v.look.room || v.bg) ? { backgroundImage: `linear-gradient(rgba(15, 11, 34, .35), rgba(15, 11, 34, .5)), url("${neonPalace ? NEON_PALACE_ART : v.look.room ? `${import.meta.env.BASE_URL}skins/${v.look.room}.webp` : v.bg}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
       {theme && <div className={`v-theme v-th-${theme}`} aria-hidden="true" />}
       <header className="v-top v-room-header" dir="rtl">
         <span className="v-room-header-photo" aria-hidden="true">
@@ -1024,29 +1009,20 @@ function VoiceRoomInner({ id }) {
         <button type="button" className="v-reqs" onClick={() => setSheet({ kind: 'reqs' })}>✋ طلبات الكراسي ({ar(requests.length)})</button>
       )}
 
-      <section className="v-listen">
-        <h4>🎧 بيسمعوا ({ar(listeners.length)})</h4>
-        <div className="v-lrow">
-          {listeners.slice(0, 40).map((p) => (
-            <button key={p.uid} type="button" className="v-l" onClick={() => setSheet({ kind: 'person', uid: p.uid, name: p.name, seated: false })}>
-              <Face uid={p.uid} name={p.name} size={38} />
-              {v?.hands?.[p.uid] && <i className="v-l-hand">✋</i>}
-            </button>
-          ))}
-          {listeners.length === 0 && <small className="v-none">لسه محدش بيسمع بس</small>}
-        </div>
-      </section>
+      <VoiceActivityTabs selected={activityTab} onSelect={setActivityTab} muted={activityMuted} onToggleSound={toggleActivitySound} />
 
       {arrivalWelcome && <div className="v-pinned v-arrival-welcome" role="status">
         <span aria-hidden="true">👋</span><span>{ar(arrivalWelcome)}</span>
       </div>}
       {v?.chatLock && <div className="v-locked-chat">🔒 الشات مقفول — المشرفين بس اللي بيكتبوا</div>}
-      <div className="v-chat" ref={chatRef} onScroll={trackChatScroll}>
-        {visibleLines.map((l) => <div key={l.id} className={`v-cm ${l.sys ? 'v-sys' : ''}`}>{l.sys ? <>{ar(l.text ?? '')}{l.join && l.uid !== me && <button type="button" className="v-welcome" onClick={() => { mention(l.join); setDraft((d) => d.includes('نورت') ? d : `${d}نورت 🌹`) }}>👋 رحّب بيه</button>}</> : <>{l.mine ? <b>{l.name}:</b> : <button type="button" className="v-cm-name" onClick={() => mention(l.name)} aria-label={`منشن ${l.name}`}>{l.name}:</button>} {l.s ? <Sticker i={l.s} size={56} /> : l.text}</>}</div>)}
+      <div className="v-chat v-room-chat" ref={chatRef} onScroll={trackChatScroll} hidden={activityTab !== 'chat'}>
+        {visibleLines.map((l) => <div key={l.id} className={`v-cm ${l.sys ? 'v-sys' : ''}${!speedMode && animatedMessage === l.id ? ' v-activity-animated' : ''}`}>{l.sys ? <>{ar(l.text ?? '')}{l.join && l.uid !== me && <button type="button" className="v-welcome" onClick={() => { mention(l.join); setDraft((d) => d.includes('نورت') ? d : `${d}نورت 🌹`) }}>👋 رحّب بيه</button>}</> : <>{l.mine ? <b>{l.name}:</b> : <button type="button" className="v-cm-name" onClick={() => mention(l.name)} aria-label={`منشن ${l.name}`}>{l.name}:</button>} {l.s ? <Sticker i={l.s} size={56} /> : l.text}</>}</div>)}
       </div>
 
+      {activityTab !== 'chat' && <VoiceActivityFeed key={activityTab} activity={activity} selected={activityTab} room={id} roomName={v.name} speedMode={speedMode} />}
+
       <footer className="v-bar v-room-toolbar" dir="rtl">
-        {hasNewRoomMessage && <button className="v-new-room-message" type="button" onClick={jumpToLatestMessage}>
+        {activityTab === 'chat' && hasNewRoomMessage && <button className="v-new-room-message" type="button" onClick={jumpToLatestMessage}>
           <span aria-hidden="true">↓</span> رسالة جديدة
         </button>}
         {mySeat && (
