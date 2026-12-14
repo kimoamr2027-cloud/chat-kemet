@@ -352,6 +352,7 @@ const mmss = (s) => { s = Math.max(0, Math.round(s || 0)); return `${Math.floor(
 
 // 🎵 أغاني الغرفة (في إعدادات الغرفة): حمّل، شغّل، امسح
 const NEON_PALACE = 'neon-palace'
+const NEON_PALACE_ART = `${import.meta.env.BASE_URL}skins/${NEON_PALACE}.webp?v=2`
 const ROOM_THEMES = { black: 'أسود', blue: 'أزرق', green: 'أخضر', pink: 'وردي', purple: 'بنفسجي', sand: 'رملي', white: 'فاتح' }
 const OPERATIONS = { savepreset: 'حفظ شكل الغرفة', applypreset: 'تطبيق شكل محفوظ', deletepreset: 'حذف شكل محفوظ', rename: 'تغيير اسم الغرفة', mod: 'تعديل المشرفين', kick: 'إنزال من كرسي', mute: 'تعديل كتم المايك', invite: 'قبول طلب كرسي', lock: 'تعديل قفل كرسي', seatcount: 'تغيير عدد الكراسي', look: 'تغيير مظهر الغرفة', topic: 'تغيير الموضوع', welcome: 'تعديل الترحيب', pin: 'تعديل الرسالة المثبتة', ban: 'تعديل القائمة السوداء', chatlock: 'تعديل قفل الشات', move: 'نقل عضو بين الكراسي', clearhand: 'رفض طلب كرسي', background: 'تغيير الخلفية', password: 'تعديل قفل الغرفة', cover: 'تغيير صورة الغرفة' }
 
@@ -867,7 +868,7 @@ function VoiceRoomInner({ id }) {
   }
 
   return (
-    <main className={`screen voice-screen v-depth ${neonPalace ? 'v-neon-palace' : ''} ${theme ? 'has-theme' : ''} v-seat-${v.look.seat || 'classic'}`} style={!theme && (v.look.room || v.bg) ? { backgroundImage: `linear-gradient(rgba(15, 11, 34, .35), rgba(15, 11, 34, .5)), url("${v.look.room ? `${import.meta.env.BASE_URL}skins/${v.look.room}.webp` : v.bg}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
+    <main className={`screen voice-screen v-depth ${neonPalace ? 'v-neon-palace' : ''} ${theme ? 'has-theme' : ''} v-seat-${v.look.seat || 'classic'}`} style={!theme && (v.look.room || v.bg) ? { backgroundImage: `linear-gradient(rgba(15, 11, 34, .35), rgba(15, 11, 34, .5)), url("${neonPalace ? NEON_PALACE_ART : v.look.room ? `${import.meta.env.BASE_URL}skins/${v.look.room}.webp` : v.bg}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
       {theme && <div className={`v-theme v-th-${theme}`} aria-hidden="true" />}
       <header className="v-top v-room-header" dir="rtl">
         <span className="v-room-header-photo" aria-hidden="true">
@@ -1248,7 +1249,7 @@ function VoiceRoomInner({ id }) {
               {(!sheet.tab || sheet.tab === 'room') && (
                 <button type="button" className="v-settings-tile v-theme-swatch v-neon-palace-swatch"
                   aria-pressed={neonPalace} onClick={() => act('look', { key: 'room', value: NEON_PALACE })}>
-                  <img src={`${import.meta.env.BASE_URL}skins/${NEON_PALACE}.webp`} alt="" loading="lazy" />
+                  <img src={NEON_PALACE_ART} alt="" loading="lazy" />
                   <span>قصر النيون</span>
                 </button>
               )}

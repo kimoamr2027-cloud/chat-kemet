@@ -25,7 +25,7 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL --max-time 25 https://chatkemet.pages.dev/ -o "$RUNNER_TEMP/current.html"
-          grep -Fq 'assets/index-BjAs6k2Z.js' "$RUNNER_TEMP/current.html"
+          grep -Fq 'assets/index-CmpYawgF.js' "$RUNNER_TEMP/current.html"
           curl -fsSL --max-time 15 https://158-101-231-239.sslip.io/api/health >/dev/null
           cmp public/skins/neon-palace.webp dist/skins/neon-palace.webp
           for cue in 1 2 3 4 5; do
