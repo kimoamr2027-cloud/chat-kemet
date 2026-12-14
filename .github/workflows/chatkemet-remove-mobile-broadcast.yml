@@ -1,0 +1,84 @@
+name: Remove Android app audio broadcast
+on:
+  push:
+    branches: [remove-android-room-audio]
+permissions:
+  contents: write
+concurrency:
+  group: cloudflare-pages
+  cancel-in-progress: false
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_BACKEND: pb
+          VITE_BASE: /
+      - name: Verify and restore the website without mobile app capture
+        run: |
+          set -euo pipefail
+          curl -fsSL --max-time 25 https://chatkemet.pages.dev/ -o "$RUNNER_TEMP/current.html"
+          grep -Fq 'assets/index-BH5Kx3SJ.js' "$RUNNER_TEMP/current.html"
+          grep -Fq 'assets/index-CNgX1rgn.js' dist/index.html
+          if grep -Fq 'intent://room-broadcast/' dist/assets/VoiceRoom-*.js; then exit 1; fi
+          npx --yes wrangler@3 pages deploy dist --project-name chatkemet --branch main
+        env:
+          CLOUDFLARE_ACCOUNT_ID: '96703188d383944407548666457a1692'
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PREVIEW_API_TOKEN }}
+  android:
+    runs-on: ubuntu-latest
+    env:
+      VERSION_CODE: '12'
+      KEYSTORE_PATH: release.jks
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Download current signed APK
+        run: |
+          test "$(gh release view --json tagName --jq .tagName)" = android-v11
+          gh release download android-v11 --pattern chat-kemet.apk --dir "$RUNNER_TEMP/previous"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Build signed Android replacement
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_SIGN_PASS }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_PASSWORD"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEYSTORE_PASSWORD -in sign.jks.enc -out app/release.jks
+          trap 'rm -f app/release.jks' EXIT
+          STORE=apk gradle assembleRelease --no-daemon --stacktrace
+      - name: Verify update compatibility and removal
+        run: |
+          set -euo pipefail
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          old="$RUNNER_TEMP/previous/chat-kemet.apk"
+          new=android/app/build/outputs/apk/release/app-release.apk
+          "$tools/aapt" dump badging "$old" > "$RUNNER_TEMP/old-badging"
+          "$tools/aapt" dump badging "$new" > "$RUNNER_TEMP/new-badging"
+          grep -Fq "package: name='com.kemet.chat' versionCode='11'" "$RUNNER_TEMP/old-badging"
+          grep -Fq "package: name='com.kemet.chat' versionCode='12'" "$RUNNER_TEMP/new-badging"
+          "$tools/aapt" dump xmltree "$new" AndroidManifest.xml > "$RUNNER_TEMP/new-manifest"
+          if grep -Eq 'RoomBroadcastActivity|FOREGROUND_SERVICE_MEDIA_PROJECTION' "$RUNNER_TEMP/new-manifest"; then exit 1; fi
+          "$tools/apksigner" verify --print-certs "$old" > "$RUNNER_TEMP/old-signature"
+          "$tools/apksigner" verify --print-certs "$new" > "$RUNNER_TEMP/new-signature"
+          diff <(grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/old-signature") <(grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/new-signature")
+          cp "$new" chat-kemet.apk
+      - name: Publish Android replacement
+        run: gh release create android-v12 chat-kemet.apk --target "$GITHUB_SHA" --latest --title "شات كيمت للأندرويد — v12" --notes "تحديث لنفس التطبيق يزيل بث صوت التطبيقات من أندرويد."
+        env:
+          GH_TOKEN: ${{ github.token }}
