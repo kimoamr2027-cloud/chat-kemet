@@ -185,7 +185,7 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
       const key = String(b.key || "")
       const value = String(b.value || "")
       const themes = ["", "black", "blue", "green", "pink", "purple", "sand", "white"]
-      const choices = { seat: ["classic", "mic", "celebrate"], room: [...themes, "neon-palace"], gift: themes, effects: ["on", "off"] }
+      const choices = { seat: ["classic", "mic", "celebrate", "bear"], room: [...themes, "neon-palace"], gift: themes, effects: ["on", "off"] }
       if (!Object.prototype.hasOwnProperty.call(choices, key) || !choices[key].includes(value)) lib.fail("اختيار غير متاح")
       look[key] = value
       v.rec.set("roomLook", look)

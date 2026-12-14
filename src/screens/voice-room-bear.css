@@ -1,0 +1,67 @@
+.v-winged-bear-art {
+  display: block;
+  width: 37px;
+  height: 37px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.v-depth.v-seat-bear .vs.vs-bear-empty .vs-av {
+  border-color: transparent;
+  box-shadow: none;
+}
+.v-depth.v-seat-bear .vs.vs-bear-empty .vs-empty {
+  border: 0;
+  background: none;
+}
+.v-depth.v-seat-bear .vs-empty .v-winged-bear-art {
+  position: absolute;
+  inset: -8%;
+  width: 116%;
+  height: 116%;
+  filter: var(--bear-color, none) drop-shadow(0 3px 5px #130c22b0);
+}
+.v-seat-bear .v-pos:nth-child(4n + 2) { --bear-color: hue-rotate(315deg) saturate(.8); --bear-delay: -.65s; }
+.v-seat-bear .v-pos:nth-child(4n + 3) { --bear-color: saturate(.66) brightness(1.13); --bear-delay: -1.3s; }
+.v-seat-bear .v-pos:nth-child(4n) { --bear-color: hue-rotate(26deg) saturate(.88); --bear-delay: -1.95s; }
+.v-depth.v-seat-bear:not(.v-seat-still) .vs-empty .v-winged-bear-art {
+  animation: v-bear-float 2.6s ease-in-out var(--bear-delay, 0s) infinite;
+}
+.v-depth.v-seat-bear .vs.vs-bear-empty .vs-seat-id {
+  background: linear-gradient(#ffe9a2, #be883c);
+  border: 1px solid #eace79;
+  border-radius: 5px;
+  color: #2c1b24;
+  min-width: 17px;
+  padding-inline: 3px;
+  text-shadow: none;
+}
+.v-bear-voice-sparks {
+  position: absolute;
+  inset: -5px;
+  z-index: 3;
+  pointer-events: none;
+}
+.v-bear-voice-sparks i {
+  position: absolute;
+  inset-inline-start: 3px;
+  inset-block-end: 19%;
+  color: #ffe19b;
+  text-shadow: 0 0 5px currentColor;
+  font: normal 11px/1 system-ui;
+  animation: v-bear-spark 1.25s ease-out infinite;
+}
+.v-bear-voice-sparks i:nth-child(2) { inset-inline-start: 80%; color: #ff9faa; animation-delay: -.45s; }
+.v-bear-voice-sparks i:nth-child(3) { inset-inline-start: 57%; animation-delay: -.8s; }
+@keyframes v-bear-float {
+  50% { transform: translateY(-3px) scale(1.025); }
+}
+@keyframes v-bear-spark {
+  from { opacity: 0; transform: translateY(0) scale(.65); }
+  40% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-29px) rotate(18deg) scale(1.15); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-depth.v-seat-bear:not(.v-seat-still) .vs-empty .v-winged-bear-art { animation: none; }
+  .v-bear-voice-sparks { display: none; }
+}
