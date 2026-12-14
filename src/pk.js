@@ -44,7 +44,12 @@ export function useSupportTier(uid) {
   return useSyncExternalStore((f) => { start(); subs.add(f); return () => subs.delete(f) }, () => tierOf(uid), () => 0)
 }
 export const supportersOf = (uid) => pb.send(`/api/kemet/supporters/of?uid=${encodeURIComponent(uid)}`, { method: 'GET' })
-export const supportBoard = (period = 'week') => pb.send('/api/kemet/support/board', { method: 'GET', query: { period }, requestKey: null })
+export const supportBoard = (period = 'week', room) => pb.send('/api/kemet/support/board', {
+  method: 'GET', query: room ? { period, room } : { period }, requestKey: null,
+}).then((board) => {
+  if (room && board.room !== room) throw new Error('Room ranking unavailable')
+  return board
+})
 
 // تحدي لايف للايف ده (هو اللي بدأ أو اللي اتحدى)
 export function useLivePk(liveId) {

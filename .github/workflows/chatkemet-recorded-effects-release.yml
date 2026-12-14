@@ -1,4 +1,4 @@
-name: Release Chat Kemet Neon Palace theme
+name: Release Chat Kemet room supporter podium
 on:
   push:
     branches: [room-recorded-effects-release]
@@ -25,14 +25,14 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL --max-time 25 https://chatkemet.pages.dev/ -o "$RUNNER_TEMP/current.html"
-          grep -Fq 'assets/index-CmpYawgF.js' "$RUNNER_TEMP/current.html"
+          grep -Fq 'assets/index-D5ceUgvz.js' "$RUNNER_TEMP/current.html"
           curl -fsSL --max-time 15 https://158-101-231-239.sslip.io/api/health >/dev/null
           cmp public/skins/neon-palace.webp dist/skins/neon-palace.webp
           for cue in 1 2 3 4 5; do
             cmp "public/themes/royal-night/$cue.m4a" "dist/themes/royal-night/$cue.m4a"
           done
           test "$(find dist/assets -type f -name '*.mp3' | wc -l)" -ge 9
-      - name: Publish Neon Palace room theme
+      - name: Publish room supporter podium
         run: npx --yes wrangler@3 pages deploy dist --project-name chatkemet --branch main
         env:
           CLOUDFLARE_ACCOUNT_ID: '96703188d383944407548666457a1692'

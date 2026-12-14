@@ -1,4 +1,5 @@
 import './room-support-board.css'
+import { useVip } from '../vip.js'
 // ⚔️ شريط التحدي في الغرفة الصوتية + 💪 لوحة الداعمين
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -150,13 +151,19 @@ export function PkBoard() {
 
 function RankedSupporter({ member, rank, podium, onClose }) {
   const avatar = useAvatar(member.uid)
+  const vip = useVip(member.uid)
   return (
     <Link to={`/u/${member.uid}`} className={`support-rank support-rank-${rank}${podium ? ' support-podium-card' : ''}`} onClick={onClose}>
       <span className="support-rank-number">{ar(rank)}</span>
-      <span className={podium ? 'support-podium-avatar' : undefined}>
-        <Avatar text={(member.name || '؟').charAt(0)} c={colorIndex(member.uid)} size={podium ? (rank === 1 ? 39 : 34) : 38} round src={avatar} uid={member.uid} />
-      </span>
-      <b>{member.name || 'عضو كيمت'}</b>
+      {podium ? (
+        <span className="support-podium-photo">
+          <Avatar text={(member.name || '؟').charAt(0)} c={colorIndex(member.uid)} />
+          {avatar && <img key={avatar} src={avatar} alt="" onError={(event) => { event.currentTarget.hidden = true }} />}
+        </span>
+      ) : (
+        <span className="support-list-portrait"><Avatar text={(member.name || '؟').charAt(0)} c={colorIndex(member.uid)} size={38} round src={avatar} /></span>
+      )}
+      <b>{member.name || 'عضو كيمت'}{!podium && vip > 0 && <small className="support-rank-vip" dir="ltr">VIP {vip}</small>}</b>
       <span className="support-rank-value"><Coin size="sm" />{fmtCoins(member.n)}</span>
     </Link>
   )
@@ -164,42 +171,90 @@ function RankedSupporter({ member, rank, podium, onClose }) {
 
 const periods = [['day', 'اليومي'], ['week', 'الأسبوعي'], ['all', 'كل الوقت']]
 
-export function SupportBoard({ onClose }) {
+export function SupportBoard({ room, roomName, sound, onClose }) {
   const [period, setPeriod] = useState('week')
   const [kind, setKind] = useState('givers')
   const [data, setData] = useState(null)
   const [retry, setRetry] = useState(0)
+  const stage = useRef(null)
+  const [tilt, setTilt] = useState(false)
+  const [tiltUnavailable, setTiltUnavailable] = useState(false)
+
+  function setAngle(x, y) {
+    stage.current?.style.setProperty('--support-x', `${x}deg`)
+    stage.current?.style.setProperty('--support-y', `${y}deg`)
+  }
+
+  useEffect(() => {
+    if (!tilt) return
+    const orient = ({ beta, gamma }) => {
+      if (beta == null || gamma == null) return
+      setAngle(Math.max(-3, Math.min(3, (beta - 40) / 12)), Math.max(-4, Math.min(4, gamma / 8)))
+    }
+    window.addEventListener('deviceorientation', orient)
+    return () => { window.removeEventListener('deviceorientation', orient); setAngle(0, 0) }
+  }, [tilt])
+
+  async function toggleTilt() {
+    if (tilt) { setTilt(false); return }
+    try {
+      const orientation = window.DeviceOrientationEvent
+      if (!orientation || (orientation.requestPermission && await orientation.requestPermission() !== 'granted')) {
+        setTiltUnavailable(true)
+        return
+      }
+      setTilt(true)
+    } catch { setTiltUnavailable(true) }
+  }
   useEffect(() => {
     let active = true
-    supportBoard(period).then((value) => { if (active) setData(value) })
+    supportBoard(period, room).then((value) => { if (active) setData(value) })
       .catch(() => { if (active) setData({ error: true }) })
     return () => { active = false }
-  }, [period, retry])
+  }, [period, retry, room])
   const rows = data?.[kind] || []
   const selectPeriod = (next) => {
     if (next === period) return
+    sound.chime()
     setData(null)
     setPeriod(next)
   }
   return (
-    <section className="support-board support-board-room" role="dialog" aria-modal="true" aria-labelledby="room-support-title">
+    <section className="support-board support-board-room" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="room-support-title">
       <header className="support-board-head">
         <span aria-hidden="true">🏆</span>
-        <h2 id="room-support-title">ترتيب الداعمين</h2>
+        <div className="support-board-heading">
+          <h2 id="room-support-title">ترتيب الداعمين</h2>
+          {roomName && <p>{roomName}</p>}
+        </div>
         <button type="button" aria-label="إغلاق ترتيب الداعمين" onClick={onClose}>×</button>
       </header>
       <div className="support-board-categories" role="group" aria-label="نوع الترتيب">
-        <button type="button" aria-pressed={kind === 'givers'} onClick={() => setKind('givers')}>أكبر الداعمين</button>
-        <button type="button" aria-pressed={kind === 'takers'} onClick={() => setKind('takers')}>الأكثر دعمًا</button>
+        <button type="button" aria-pressed={kind === 'givers'} onClick={() => { if (kind !== 'givers') { sound.chime(); setKind('givers') } }}>أكبر الداعمين</button>
+        <button type="button" aria-pressed={kind === 'takers'} onClick={() => { if (kind !== 'takers') { sound.chime(); setKind('takers') } }}>الأكثر دعمًا</button>
       </div>
       <div className="support-board-periods" role="group" aria-label="فترة الترتيب">
         {periods.map(([value, label]) => <button key={value} type="button" aria-pressed={period === value} onClick={() => selectPeriod(value)}>{label}</button>)}
+      </div>
+      <div className="support-royal-controls">
+        <button type="button" disabled={sound.unavailable} aria-pressed={sound.enabled} onClick={sound.toggle}>
+          {sound.unavailable ? 'الصوت غير متاح' : 'صوت القاعة'}
+        </button>
+        <button type="button" disabled={tiltUnavailable} aria-pressed={tilt} onClick={toggleTilt}>
+          {tiltUnavailable ? 'الإمالة غير متاحة' : 'إمالة الهاتف'}
+        </button>
       </div>
       {data?.error ? <div className="support-board-message" role="status">تعذّر تحميل الترتيب <button type="button" onClick={() => { setData(null); setRetry(retry + 1) }}>جرّب تاني</button></div>
         : !data ? <p className="support-board-message" role="status">جاري تحميل الترتيب…</p>
         : rows.length === 0 ? <p className="support-board-message">لسه مفيش هدايا في الفترة دي.</p>
         : <>
-          <div className="support-board-podium">
+          <div className="support-board-podium" ref={stage}
+            onPointerMove={(event) => {
+              if (tilt || event.pointerType !== 'mouse') return
+              const box = event.currentTarget.getBoundingClientRect()
+              setAngle(((event.clientY - box.top) / box.height - .5) * -7, ((event.clientX - box.left) / box.width - .5) * 9)
+            }}
+            onPointerLeave={() => { if (!tilt) setAngle(0, 0) }}>
             {[0, 1, 2].map((index) => rows[index] && <RankedSupporter key={rows[index].uid} member={rows[index]} onClose={onClose} rank={index + 1} podium />)}
           </div>
           {rows.length > 3 && <div className="support-board-list">
