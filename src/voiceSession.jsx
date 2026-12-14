@@ -8,13 +8,24 @@ import { joinVoice, voiceAct, useVoiceRoom, seatOf, REACTS, THROWS, songUrl, mus
 import { tierOf, SUPPORT_TIERS } from './pk.js'
 import { useAvatar } from './dm.js'
 import { logDiag } from './diag.js'
-import { setVoiceActive } from './sound.js'
+import { isRoomSound, playRoomSound, prepareRoomSound, ROOM_SOUND_DELAY, setVoiceActive } from './sound.js'
 import { useVoiceRoomAudio } from './voiceRoomAudio.js'
 
 // الاتصال بالصوت (LiveKit) — بيتحمّل بس لما تدخل الغرفة
 export function useLiveVoice(roomId, me, onSys) {
   const roomRef = useRef(null)
   const roomAudio = useVoiceRoomAudio(roomRef)
+  const audioRef = useRef(roomAudio)
+  audioRef.current = roomAudio
+  const lastRoomSound = useRef(-Infinity)
+  const lastSentRoomSound = useRef(-Infinity)
+  const hearRoomSound = (id, uid) => {
+    const settings = audioRef.current
+    const now = performance.now()
+    if (settings.roomMuted || settings.mutedMembers.has(uid) || now - lastRoomSound.current < ROOM_SOUND_DELAY) return
+    lastRoomSound.current = now
+    playRoomSound(id)
+  }
   const audioBox = useRef(null)
   const [key, setKey] = useState(0)
   // 🔒 الرقم السري اللي العضو كتبه للغرفة المقفولة
@@ -184,6 +195,10 @@ export function useLiveVoice(roomId, me, onSys) {
             if (dead || roomRef.current !== room) return
             try {
               const d = JSON.parse(new TextDecoder().decode(payload))
+              if (d.t === 'room-sound') {
+                if (p?.identity && p.permissions?.canPublish && isRoomSound(d.effect)) hearRoomSound(d.effect, p.identity)
+                return
+              }
               if (d.t === 'couple-mic' && p?.identity && d.to === me) {
                 setCoupleInvite({ roomId, from: p.identity })
               }
@@ -262,7 +277,23 @@ export function useLiveVoice(roomId, me, onSys) {
     },
     reconnect: () => { clearTimeout(retryTimer.current); retries.current = 0; setKey((k) => k + 1) },
     unlock: (pin) => { pinRef.current = pin; setKey((k) => k + 1) },
-    startAudio: () => room()?.startAudio().then(() => setSt((s) => ({ ...s, canPlay: true }))).catch(() => {}),
+    startAudio: () => {
+      prepareRoomSound()
+      return room()?.startAudio().then(() => setSt((s) => ({ ...s, canPlay: true }))).catch(() => {})
+    },
+    playEffect: async (effect) => {
+      const active = room()
+      if (!isRoomSound(effect) || active?.state !== 'connected' || !active.localParticipant.permissions?.canPublish) {
+        throw new Error('اقعد على مايك واتأكد إنك متصل بالغرفة')
+      }
+      const now = performance.now()
+      if (now - lastSentRoomSound.current < ROOM_SOUND_DELAY) return false
+      lastSentRoomSound.current = now
+      prepareRoomSound()
+      await active.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: 'room-sound', effect })), { reliable: false })
+      if (room() === active) hearRoomSound(effect, me)
+      return true
+    },
     setMic: (on) => {
       wantMic.current = !!on
       const r = room()
@@ -296,6 +327,7 @@ export function VoiceProvider({ children }) {
       const link = event.target instanceof Element ? event.target.closest('a[href]') : null
       if (!link || link.origin !== window.location.origin || !/^#\/voice\/[^/]+/.test(link.hash)) return
       primeMusic()
+      prepareRoomSound()
     }
     document.addEventListener('click', onRoomLink, true)
     return () => document.removeEventListener('click', onRoomLink, true)

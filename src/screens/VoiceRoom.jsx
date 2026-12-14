@@ -1,3 +1,4 @@
+import { ROOM_SOUND_EFFECTS } from '../sound.js'
 import './voice-couple.css'
 import './voice-room-depth.css'
 import './voice-room-settings.css'
@@ -1079,6 +1080,7 @@ function VoiceRoomInner({ id }) {
               if (st.mic) return showToast('اقفل المايك في الغرفة الأول، وبعدها افتح الاختبار')
               setSheet({ kind: 'mic-test' })
             }}>اختبار المايك</button>
+            {!v.locked && <button type="button" className="menu-item" onClick={() => setSheet({ kind: 'sound-effects' })}>المؤثرات الصوتية</button>}
             <label className="v-sound-level"><span>صوت المايكات عندك</span><input type="range" min="0" max="1" step="0.05" value={lk.roomAudio.voiceVolume} onChange={(e) => lk.roomAudio.setVolume('voice', Number(e.target.value))} /></label>
             <label className="v-sound-level"><span>صوت الموسيقى عندك</span><input type="range" min="0" max="1" step="0.05" value={music.muted ? 0 : music.vol} onChange={(e) => { music.setVol(Number(e.target.value)); if (music.muted) music.setMuted(false) }} /></label>
             {music.now && (
@@ -1098,6 +1100,25 @@ function VoiceRoomInner({ id }) {
               ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} />
             <button type="button" className="pill-btn" onClick={() => setSheet({ kind: 'topic', section: 'موسيقى الغرفة' })}>مشغّل موسيقى الغرفة</button>
           </div>
+        </Sheet>
+      )}
+
+      {sheet?.kind === 'sound-effects' && (
+        <Sheet className="v-set v-settings" onClose={() => setSheet({ kind: 'audio' })}>
+          <h2 className="sheet-title">المؤثرات الصوتية</h2>
+          <div className="v-room-effect-grid">
+            {ROOM_SOUND_EFFECTS.map(({ id: effect, label, icon }) => (
+              <button key={effect} type="button" className="menu-item"
+                disabled={!mySeat || !st.canPublish || st.status !== 'on'}
+                onClick={() => lk.playEffect(effect).then((sent) => {
+                  if (!sent) showToast('استنى لحظة قبل ما تشغّل مؤثر تاني')
+                }).catch(() => showToast('مقدرناش نشغّل المؤثر في الغرفة'))}>
+                <span aria-hidden="true">{icon}</span>{label}
+              </button>
+            ))}
+          </div>
+          {(!mySeat || !st.canPublish || st.status !== 'on') && <p className="sheet-sub">اقعد على مايك عشان تشغّل مؤثر للغرفة.</p>}
+          <button type="button" className="pill-btn" onClick={() => setSheet({ kind: 'audio' })}>رجوع للصوت</button>
         </Sheet>
       )}
 
