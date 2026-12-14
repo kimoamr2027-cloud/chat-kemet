@@ -1,0 +1,36 @@
+name: Chat Kemet PocketBase connection and releases
+on:
+  push:
+    branches: [pocketbase-releases]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kemet-pocketbase-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/pocketbase-releases'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify or deploy PocketBase hooks
+        env:
+          DEPLOY_KEY: ${{ secrets.KEMET_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.KEMET_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DEPLOY_KEY" ] || [ -z "$KNOWN_HOSTS" ]; then
+            echo "::error::The PocketBase deployment key or host identity is missing"
+            exit 1
+          fi
+          umask 077
+          temp_dir=$(mktemp -d)
+          trap 'rm -rf "$temp_dir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$temp_dir/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$temp_dir/known_hosts"
+          request=check
+          if [ -f server/pocketbase-release.json ]; then request="$GITHUB_SHA"; fi
+          printf '%s\n' "$request" | ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$temp_dir/known_hosts" \
+            -i "$temp_dir/key" ubuntu@158.101.231.239
