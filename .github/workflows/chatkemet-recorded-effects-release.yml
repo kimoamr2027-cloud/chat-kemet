@@ -1,0 +1,39 @@
+name: Release recorded Chat Kemet room effects
+on:
+  push:
+    branches: [room-recorded-effects-release]
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-pages
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_BACKEND: pb
+          VITE_BASE: /
+      - name: Verify approved preview and live baseline
+        run: |
+          set -euo pipefail
+          curl -fsSL --max-time 25 https://chatkemet.pages.dev/ -o "$RUNNER_TEMP/current.html"
+          grep -Fq 'assets/index-vlkaWZrf.js' "$RUNNER_TEMP/current.html"
+          grep -Fq 'assets/index-BjAs6k2Z.js' dist/index.html
+          test "$(find dist/assets -type f -name '*.mp3' | wc -l)" -ge 9
+          for file in dist/assets/index-BjAs6k2Z.js dist/assets/clap-*.mp3 dist/credits/room-sounds.txt; do
+            curl -fsSL --max-time 25 "https://room-fixes-preview.chatkemet.pages.dev/${file#dist/}" -o "$RUNNER_TEMP/preview"
+            cmp "$file" "$RUNNER_TEMP/preview"
+          done
+      - name: Publish recorded sound effects
+        run: npx --yes wrangler@3 pages deploy dist --project-name chatkemet --branch main
+        env:
+          CLOUDFLARE_ACCOUNT_ID: '96703188d383944407548666457a1692'
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PREVIEW_API_TOKEN }}
