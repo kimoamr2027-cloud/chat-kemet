@@ -1051,9 +1051,10 @@ function VoiceRoomInner({ id }) {
         {hasNewRoomMessage && <button className="v-new-room-message" type="button" onClick={jumpToLatestMessage}>
           <span aria-hidden="true">↓</span> رسالة جديدة
         </button>}
-        {!mySeat && (
-          <button type="button" className="v-btn v-mic-off" aria-label="افتح المايك" onClick={toggleMic}>
-            <MicIcon off />
+        {mySeat && (
+          <button type="button" className={`v-btn ${st.mic && !iMuted ? 'v-mic-on' : 'v-mic-off'}`}
+            aria-label={st.mic && !iMuted ? 'اقفل المايك' : 'افتح المايك'} onClick={toggleMic}>
+            <MicIcon off={!st.mic || iMuted} />
           </button>
         )}
         <form className={`v-inp${draft.trim() ? ' v-inp-has-draft' : ''}`} onSubmit={(e) => { e.preventDefault(); sendText() }}>
