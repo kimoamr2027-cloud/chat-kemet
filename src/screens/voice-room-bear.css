@@ -65,3 +65,49 @@
   .v-depth:not(.v-seat-still) .vs-empty .v-illustrated-seat-art { animation: none; }
   .v-bear-voice-sparks { display: none; }
 }
+
+.v-seat-lanterns .v-pos,
+.v-seat-celestial .v-pos { --bear-color: none; }
+.v-depth.v-seat-lanterns:not(.v-seat-still) .vs-empty .v-illustrated-seat-art {
+  transform-origin: 50% 12%;
+  animation-name: v-lantern-sway;
+}
+/* These layers are mounted only while LiveKit reports the seat speaking. */
+.v-seat-sparks-lanterns { --spark-color: #ffbc58; --spark-halo: #ff8c3666; }
+.v-seat-sparks-crystals { --spark-color: #baadff; --spark-halo: #91dfff66; }
+.v-seat-sparks-celestial { --spark-color: #fff3a7; --spark-halo: #ffd57555; }
+.v-seat-sparks-lanterns::before,
+.v-seat-sparks-crystals::before,
+.v-seat-sparks-celestial::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  box-shadow: 0 0 13px 3px var(--spark-halo), inset 0 0 8px var(--spark-halo);
+  animation: v-seat-speaking-halo 930ms ease-in-out infinite alternate;
+}
+.v-seat-sparks-lanterns i,
+.v-seat-sparks-crystals i,
+.v-seat-sparks-celestial i { color: var(--spark-color); }
+.v-seat-sparks-lanterns i { font-size: 15px; animation-duration: 1.6s; }
+.v-seat-sparks-crystals i { animation-name: v-crystal-glint; animation-duration: .9s; }
+.v-seat-sparks-crystals i:nth-child(2) { color: #92deff; }
+.v-seat-sparks-celestial i { animation-duration: 1.75s; }
+.v-seat-crystals .vs-talk .vs-wave2 { border-color: #bba2ff; box-shadow: 0 0 7px #87ddff88; }
+.v-seat-lanterns .vs-talk .vs-wave2 { border-color: #ffc26e; }
+@keyframes v-seat-speaking-halo {
+  from { opacity: .3; transform: scale(.94); }
+  to { opacity: 1; transform: scale(1.06); }
+}
+@keyframes v-crystal-glint {
+  0% { opacity: 0; transform: rotate(-15deg) scale(.45); }
+  32% { opacity: 1; transform: translateY(-7px) rotate(20deg) scale(1.2); }
+  100% { opacity: 0; transform: translateY(-17px) rotate(52deg) scale(.5); }
+}
+@keyframes v-lantern-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-depth.v-seat-lanterns:not(.v-seat-still) .vs-empty .v-illustrated-seat-art { animation: none; }
+}

@@ -126,10 +126,20 @@ const ILLUSTRATED_SEATS = {
   bear: ['winged-bear-seat'],
   velvet: ['velvet-chair-seat'],
   pets: ['plush-bunny-seat', 'plush-kitten-seat'],
+  lanterns: ['amber-lantern-seat', 'glass-orb-seat'],
+  crystals: ['amethyst-seat', 'aquamarine-seat'],
+  celestial: ['crescent-seat', 'cloud-star-seat'],
 }
 const SEAT_LOOK_NAMES = {
   classic: 'كرسي كيمت', mic: 'مايك', celebrate: 'نجمة',
   bear: 'الدب المجنّح', velvet: 'الكرسي القطيفة', pets: 'الأرانب والقطط',
+  lanterns: 'الفوانيس والكرات الزجاجية', crystals: 'الأحجار الكريمة', celestial: 'الهلال والنجوم',
+}
+
+const SEAT_SPEAKING_SPARKS = {
+  lanterns: ['·', '✦', '·'],
+  crystals: ['◆', '✧', '◇'],
+  celestial: ['★', '✦', '★'],
 }
 
 function IllustratedSeatArt({ look, index = 0 }) {
@@ -146,7 +156,9 @@ function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, 
     <button type="button" data-occ={s ? '1' : undefined} data-uid={s?.uid || undefined} aria-label={seatNumber ? `مايك ${seatNumber}${s ? `، ${s.name}` : locked ? '، مقفول' : ''}` : undefined} className={`vs ${illustrated && !s && !locked ? 'vs-illustrated-empty' : ''} ${host ? 'vs-host' : ''} ${s && curse ? `vs-mum vs-curse-${curse}` : ''} ${big ? 'vs-big' : ''} ${side === 'center' ? 'vs-royal' : ''} ${talking ? 'vs-talk' : ''} ${team ? `vs-team-${team}` : ''} ${s && wave ? `vs-w vs-w-${wave}` : ''}`} onClick={onTap}>
       <span className="vs-av">
         {talking && <><i className="vs-wave" /><i className="vs-wave vs-wave2" /></>}
-        {talking && illustrated && !reduceMotion && <span aria-hidden="true" className="v-bear-voice-sparks"><i>✦</i><i>♥</i><i>✧</i></span>}
+        {talking && illustrated && !reduceMotion && <span aria-hidden="true" className={`v-bear-voice-sparks v-seat-sparks-${look}`}>
+          {(SEAT_SPEAKING_SPARKS[look] || ['✦', '♥', '✧']).map((spark, i) => <i key={i}>{spark}</i>)}
+        </span>}
         {s ? <SeatFace uid={s.uid} name={s.name} />
           : <span className="vs-empty">{locked ? '🔒' : side === 'center' ? '👑' : illustrated ? <IllustratedSeatArt look={look} index={index} /> : <><span className="v-seat-classic">+</span><span className="v-seat-mic-icon"><Mic /></span><span className="v-seat-celebrate-icon">✦</span></>}</span>}
         {/* 🧟 لعنة المومياء: الصورة بتتغطّى بالمومياء المتحركة وبترجع لوحدها (الكرسي الفاضي والمايك مالهمش دعوة) */}
