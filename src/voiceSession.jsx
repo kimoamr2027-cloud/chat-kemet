@@ -16,6 +16,8 @@ export const MIC_MODES = ['voice', 'music'] // «متوازن» اتشال: إل
 // مستوى الأغنية اللي بيتبعت للغرفة في وضع الموسيقى (بعد الليميتر)
 export const MUSIC_LEVELS = { low: 0.3, mid: 0.5, high: 0.8 }
 // وضع الموسيقى: صوتك للغرفة بيوطى للنسبة دي لما حد تاني يتكلم، وأصوات الناس عندك بتوطى للنسبة التانية
+// وضع الموسيقى لوحده (من غير زرار) — مقفول لحد ما نتأكد إنه مايقلبش المايك
+const AUTO_MUSIC_MODE = false
 const DUCK_OUT = 0.25
 const VOICES_IN_MUSIC = 0.55
 
@@ -574,6 +576,8 @@ function useNativeRoom(roomId, me, lk, exit) {
     if (!nativeApp()) return undefined
     const off = onNative(({ action, state }) => {
       if (action !== 'othermusic') return
+      // ⛔ متوقف مؤقتًا: تبديل الوضع لوحده كان بيقفل المايك ويفتحه كل شوية (وصل لفصل الصوت)
+      if (!AUTO_MUSIC_MODE) return
       otherMusic.current = state === 'on'
       if (!otherMusic.current) live.current.ra.blockAuto(false)
       syncAutoMode()
