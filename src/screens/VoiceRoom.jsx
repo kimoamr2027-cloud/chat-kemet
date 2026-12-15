@@ -21,7 +21,7 @@ import BottomNav from '../components/BottomNav.jsx'
 import { useLayoutEffect, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Avatar, Sheet, UserName, useToast } from '../components/ui.jsx'
-import { PhoneMusicSheet, PhoneMusicIcon } from '../components/RoomPhoneMusic.jsx'
+import { PhoneMusicIcon } from '../components/RoomPhoneMusic.jsx'
 import { isAdminUid } from '../roles.js'
 import { pb } from '../pb/client.js'
 import { Sticker, StickerPanel } from '../components/Chat.jsx'
@@ -1146,7 +1146,6 @@ function VoiceRoomInner({ id }) {
           </div>
         </Sheet>
       )}
-      {sheet?.kind === 'phone-music' && <PhoneMusicSheet musicMode={musicMode} setMusicMode={setMusicMode} musicLevel={lk.musicLevel} setMusicLevel={lk.setMusicLevel} audio={lk.roomAudio} ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} onClose={() => setSheet({ kind: 'topic' })} />}
       {sheet?.kind === 'mic-test' && <RoomMicTest onClose={() => setSheet({ kind: 'audio' })} />}
       {sheet?.kind === 'timed-mute' && (
         <Sheet className="v-set v-settings" onClose={() => setSheet(sheet.back || null)}>
@@ -1217,7 +1216,8 @@ function VoiceRoomInner({ id }) {
           {canAppoint && <button type="button" className="v-sbtn" aria-label="اللي بعدها" onClick={() => musicAct(id, 'next', {}).catch(() => {})}>⏭</button>}
         </div>
       )}
-            <RoomMusicBroadcast audio={lk.roomAudio} canManage={canAppoint} allowFiles
+            {/* بث أغنية من ملف على الموبايل/الكمبيوتر: لأي حد قاعد على كرسي */}
+            <RoomMusicBroadcast audio={lk.roomAudio} canManage={canAppoint || !!mySeat} allowFiles
               ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} />
             <button type="button" className="pill-btn" onClick={() => setSheet({ kind: 'topic', section: 'موسيقى الغرفة' })}>مشغّل موسيقى الغرفة</button>
           </div>
@@ -1309,7 +1309,6 @@ function VoiceRoomInner({ id }) {
               {royal && <RoomSettingsTile label="مظهر المايك" icon={<Mic />} onClick={() => setSheet({ kind: 'topic', section: 'مظهر المايك' })} />}
               {royal && <RoomSettingsTile label={`قائمة الانتظار (${ar(requests.length)})`} icon={<Members />} onClick={() => setSheet({ kind: 'reqs' })} />}
               {royal && !pk.cur && <RoomSettingsTile label="PK" icon={<b className="v-settings-pk" dir="ltr"><i>P</i><i>K</i></b>} onClick={() => setSheet({ kind: 'teams' })} />}
-              <RoomSettingsTile label="أغاني من موبايلك" icon={<PhoneMusicIcon />} onClick={() => setSheet({ kind: 'phone-music' })} />
               <RoomSettingsTile label="دعوة للغرفة" icon="↗" onClick={() => setSheet({ kind: 'invite' })} />
               <RoomSettingsTile label="إعدادات الصوت" icon={<RoomVolume />} onClick={() => setSheet({ kind: 'audio' })} />
               <RoomSettingsTile label="الهدايا" icon={<GoldIcon name="gift" size={24} />} onClick={() => setSheet({ kind: 'gift-preferences' })} />
