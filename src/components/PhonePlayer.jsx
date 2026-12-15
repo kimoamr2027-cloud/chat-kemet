@@ -257,7 +257,7 @@ export function PhonePlayerPanel({ audio, canManage, ready, showToast, openLibra
       {phones === true && !music && <div className="pm-hp">🎧 سماعة متوصلة · أحسن حاجة ضد الصدى</div>}
       <div className="pm-row pm-echo"><span>🔇 وطّي الأغنية لما حد يتكلم</span><Switch on={audio.duckOn} label="وطّي الأغنية لما حد يتكلم" onChange={audio.setDuckOn} /></div>
       {p && <button type="button" className="pm-stop" onClick={audio.stopPlayer}>⏹ وقّف أغاني المكتبة</button>}
-      {mm && capture && !on && !music && <button type="button" className="pm-sec" disabled={!ready || audio.startingShare} onClick={() => toggle(true)}>📱 انقل الصوت من جوه الموبايل (أندرويد هيسألك)</button>}
+      {/* 📱 نقل الصوت من جوه الموبايل (بإذن أندرويد) اتشال من الشاشة: كل حاجة بتشتغل لوحدها من المايك من غير أذونات */}
       {allowShare && !on && <button type="button" className="pm-sec" disabled={!ready || audio.startingShare}
         onClick={() => audio.share().catch((e) => { if (e?.name !== 'NotAllowedError') showToast(e?.message || 'مقدرناش نبث الموسيقى') })}>مشاركة صوت تبويب أو جهاز الكمبيوتر</button>}
       {!ready && <small className="pm-hint">اقعد على مايك واتأكد إن الصوت متصل عشان تنقل صوت موبايلك.</small>}
