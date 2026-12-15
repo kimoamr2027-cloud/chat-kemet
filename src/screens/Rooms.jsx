@@ -13,6 +13,7 @@ import { useAuth } from '../auth.jsx'
 import { useUnreadNotifs } from '../notifs.js'
 import { PushPrompt } from '../components/PushPrompt.jsx'
 import { IosInstallCard } from '../components/InstallPrompt.jsx'
+import AppUpdate from '../components/AppUpdate.jsx'
 import VoiceCard from '../components/VoiceCard.jsx'
 import { Faces, PartyCard, OpenPartySheet } from '../components/Party.jsx'
 import KemetStrip from '../components/KemetStrip.jsx'
@@ -187,6 +188,7 @@ export default function Rooms() {
           <Suspense fallback={<p className="empty">بيحمّل...</p>}><LivesPanel showToast={showToast} /></Suspense>
         </div>
       )}
+      <AppUpdate />
       {sec === 'chat' && <div className="kemet-bg list">
         <SkinHero />
         <IosInstallCard />
