@@ -38,6 +38,12 @@ export function nativeGoogle() {
   })
 }
 
+// 🎵 أغاني الموبايل (من أي تطبيق) للغرفة — أندرويد ١٠+ بس
+export const nativeCaptureReady = () => nativeApp() && typeof window.KemetAndroid.capture === 'function'
+export function nativeCapture(on) {
+  if (nativeCaptureReady()) call('capture', !!on)
+}
+
 export function onNative(handler) {
   const fn = (e) => handler(e.detail || {})
   window.addEventListener('kemet-native', fn)
