@@ -10,7 +10,7 @@ import { useAvatar } from './dm.js'
 import { logDiag } from './diag.js'
 import { isRoomSound, playRoomSound, prepareRoomSound, ROOM_SOUND_DELAY, setVoiceActive } from './sound.js'
 import { useVoiceRoomAudio } from './voiceRoomAudio.js'
-import { useNativeVoice } from './native.js'
+import { useNativeVoice, nativeCapture, nativeCaptureReady, onNative } from './native.js'
 
 export const MIC_MODES = ['voice', 'music'] // «متوازن» اتشال: إلغاء الصدى على الموبايل بيشيل الأغنية برضه
 // مستوى الأغنية اللي بيتبعت للغرفة في وضع الموسيقى (بعد الليميتر)
@@ -509,6 +509,30 @@ function useNativeRoom(roomId, me, lk, exit) {
     setMic: lk.setMic,
     exit,
   })
+  // 🎵 تطبيق أندرويد: أول ما تقعد على مايك، أندرويد يسألك مرة، وبعدها أي أغنية من أي تطبيق بتوصل للغرفة لوحدها
+  const ra = lk.roomAudio
+  const canShare = seated && !!lk.st.canPublish && lk.st.status === 'on'
+  const live = useRef({})
+  live.current = { canShare, ra }
+  const asked = useRef(null)
+  useEffect(() => {
+    if (!nativeCaptureReady()) return
+    if (canShare && asked.current !== roomId && !ra.sharing) { asked.current = roomId; nativeCapture(true) }
+    if (!canShare && ra.fileShare?.device) ra.stopShare()
+  }, [canShare, roomId]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!nativeCaptureReady()) return undefined
+    return onNative(({ action, state }) => {
+      if (action !== 'capture') return
+      const c = live.current
+      if (state === 'on') {
+        if (!c.canShare) { nativeCapture(false); return }
+        c.ra.shareDevice().then((ok) => { if (ok === false && !c.ra.fileShare?.device) nativeCapture(false) })
+          .catch((e) => { logDiag('native.capture', e); nativeCapture(false) })
+      } else if (state === 'stopped' && c.ra.fileShare?.device) c.ra.stopShare()
+      else if (state === 'error') logDiag('native.capture', new Error('capture error'))
+    })
+  }, [])
 }
 
 // 🔇 اتنزّلت من الكرسي أو اتكتمت: المايك يتقفل (وانت جوه الغرفة أو برّاها)
