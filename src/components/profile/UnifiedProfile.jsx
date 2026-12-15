@@ -15,6 +15,7 @@ import { pb } from '../../pb/client.js'
 import { AGENCIES_ON, useProfileAgency } from '../../agencies.js'
 import { useAuth, blockUser } from '../../auth.jsx'
 import { useUser, reportUser } from '../../dm.js'
+import { SwanFrame } from '../SwanVip.jsx'
 import { useVip, VIP_LEVELS } from '../../vip.js'
 import { useCouple, relInfo } from '../../perks.js'
 import LevelTracks, { BadgeArtwork, trackLevel, useLevelTracks } from './LevelTracks.jsx'
@@ -306,6 +307,7 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, onSi
         <span className="up-face-photo">
           {person?.avatar ? <img src={person.avatar} alt="" /> : <i>{name.charAt(0)}</i>}
         </span>
+        {vip === 1 && <SwanFrame />}
         {presence.online && <span className="up-online" aria-label="متصل" />}
       </span>
       {crown && !cover && <img className="up-crown" src={A.crown} alt="" aria-hidden="true" />}

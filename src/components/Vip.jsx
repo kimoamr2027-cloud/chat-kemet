@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { VIP_LEVELS, vipVars, buyVip, useVips, vipLevelOf } from '../vip.js'
 import { ar } from '../utils.js'
+import { SwanArt } from './SwanVip.jsx'
 import { VipBadge } from './ui.jsx'
 import { usePerks, entryOf } from '../perks.js'
 import { EntryVideo } from './Entries.jsx'
@@ -26,6 +27,21 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
   }
   return (
     <div className="vip-shop">
+      <div className="vip-swan-package">
+        <SwanArt name="emblem" alt="البجعة الملكية" />
+        <b>VIP1 · البجعة الملكية</b>
+        <small>شارة البجعة وإطارات البروفايل والروم والرسائل، ودخلة البجعة لمدة ٣٠ يوم.</small>
+        <details className="vip-swan-preview">
+          <summary>معاينة الطقم</summary>
+          <div>
+            <SwanArt name="badge" alt="شارة البجعة" />
+            <SwanArt name="round" alt="إطار صورة العضو" />
+            <SwanArt name="square" alt="إطار صورة صاحب الروم" />
+            <SwanArt name="message" alt="إطار رسالة الروم" />
+            <SwanArt name="entry" alt="شريط دخول الروم" />
+          </div>
+        </details>
+      </div>
       {cur ? (
         <div className="vip-now" style={vipVars(cur)}>
           {VIP_LEVELS[cur - 1].badgeL ? <VipBadge className="vip-now-badge" src={VIP_LEVELS[cur - 1].badgeL} /> : <span className="vip-now-ic">{VIP_LEVELS[cur - 1].icon}</span>}
@@ -108,7 +124,10 @@ export function VipEntry({ people, Face }) {
     <>
       {cur.ent && <EntryVideo key={cur.key + 'e'} id={cur.ent} uid={cur.uid} name={cur.name} onDone={() => setCur(null)} />}
       {cur.level === 6 && !cur.ent && <video key={cur.key} className="vip-chariot" src={`${import.meta.env.BASE_URL}gifts/chariot.mp4`} autoPlay muted playsInline />}
-      {l && <div key={cur.key} className="vip-entry" style={vipVars(cur.level)}>
+      {cur.level === 1 && !cur.ent ? <div key={cur.key} className="vip-entry swan-vip-entry" role="status" dir="rtl">
+        <SwanArt name="entry" />
+        <b>تم دخول {cur.name}</b>
+      </div> : l && <div key={cur.key} className="vip-entry" style={vipVars(cur.level)}>
         <span className="vip-entry-av"><Face uid={cur.uid} name={cur.name} size={44} /><i>VIP</i></span>
         <span className="vip-entry-tx"><b>{cur.name}</b><small>{l.icon} {l.name} منوّر الغرفة ✨</small></span>
         {l.badge ? <VipBadge className="vip-entry-badge" src={l.badgeL} /> : <span className="vip-entry-crown">{cur.level === 6 ? '👑' : l.icon}</span>}
