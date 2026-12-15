@@ -751,10 +751,22 @@ function VoiceRoomInner({ id }) {
   const act = (action, body, ok) => voiceAct(id, action, body).then(() => ok && showToast(ok)).catch((e) => showToast(e?.response?.message || e?.message || 'حصلت مشكلة'))
 
   const { musicMode } = lk
+  const micWait = useRef(null)
+  const stRef = useRef(st)
+  stRef.current = st
+  useEffect(() => () => clearTimeout(micWait.current), [])
   async function toggleMic() {
     if (!mySeat) return showToast('اقعد على كرسي الأول علشان تتكلم 🎤')
     if (iMuted) return showToast('المشرف كاتم صوتك 🔇')
-    if (!st.canPublish) { lk.reconnect(); return showToast('لحظة... بنجهّز المايك') }
+    if (!st.canPublish) {
+      // ⚠️ مانعيدش الاتصال وهو لسه بيتوصّل: كل دوسة كانت بتقطع المحاولة وتبدأ من الأول، فالصوت يفضل فاصل
+      if (st.status === 'connecting' || st.status === 'reconnecting') return showToast('لحظة... الصوت بيتوصّل')
+      if (st.status !== 'on') { lk.reconnect(); return showToast('لحظة... بنوصّل الصوت') }
+      // متصل بس إذن المايك لسه ماوصلش بعد ما قعدت: نستنى شوية قبل ما نعيد الاتصال
+      clearTimeout(micWait.current)
+      micWait.current = setTimeout(() => { if (!stRef.current.canPublish && stRef.current.status === 'on') lk.reconnect() }, 5000)
+      return showToast('لحظة... بنجهّز المايك')
+    }
     if (lk.micBusy()) return
     const on = !st.mic
     try { await lk.setMic(on); setMicFix(null) } catch (e) { micFailed(e, 'voice.mic', false, on) }
