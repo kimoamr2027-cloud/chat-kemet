@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { initializeApp, getApps } from 'firebase/app'
 import {
   initializeAuth, browserSessionPersistence, browserPopupRedirectResolver,
-  GoogleAuthProvider, signInWithRedirect, getRedirectResult, signOut,
+  GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut,
 } from 'firebase/auth'
 import { firebaseConfig } from '../firebase-config.js'
 
@@ -48,24 +48,38 @@ export default function AppLogin() {
   useEffect(() => {
     if (!state) { setPhase('error'); setErr('افتح الصفحة دي من تطبيق شات كيمت'); return }
     const auth = getAuthOnce()
-    getRedirectResult(auth).then(async (r) => {
-      if (!r) return setPhase('ready')
-      const cred = GoogleAuthProvider.credentialFromResult(r)
-      if (!cred?.idToken) { setPhase('error'); setErr('جوجل مارجّعش بيانات الدخول، جرّب تاني'); return }
-      const href = appIntent(state, cred.idToken, cred.accessToken)
-      signOut(auth).catch(() => {})
-      try { sessionStorage.removeItem(KEY) } catch { /* مش مهم */ }
-      setLink(href)
-      setPhase('back')
-      location.href = href
-    }).catch((e) => { setPhase('error'); setErr('حصلت مشكلة في الدخول' + (e?.code ? ` (${String(e.code).replace('auth/', '')})` : '')) })
-  }, [state])
+    getRedirectResult(auth).then((r) => (r ? finish(r) : setPhase('ready')))
+      .catch((e) => fail(e))
+  }, [state]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  function finish(r) {
+    const cred = GoogleAuthProvider.credentialFromResult(r)
+    if (!cred?.idToken) { setPhase('error'); setErr('جوجل مارجّعش بيانات الدخول، جرّب تاني'); return }
+    const href = appIntent(state, cred.idToken, cred.accessToken)
+    signOut(getAuthOnce()).catch(() => {})
+    try { sessionStorage.removeItem(KEY) } catch { /* مش مهم */ }
+    setLink(href)
+    setPhase('back')
+    location.href = href
+  }
+  function fail(e) {
+    setPhase('error')
+    setErr('حصلت مشكلة في الدخول' + (e?.code ? ` (${String(e.code).replace('auth/', '')})` : ''))
+  }
+
+  // نافذة جوجل الأول (بتشتغل في كل المتصفحات)، ولو اتمنعت نروح لجوجل في نفس الصفحة
   function go() {
     setPhase('going')
     const p = new GoogleAuthProvider()
     p.setCustomParameters({ prompt: 'select_account' })
-    signInWithRedirect(getAuthOnce(), p).catch(() => { setPhase('error'); setErr('مقدرناش نفتح جوجل، جرّب تاني') })
+    const auth = getAuthOnce()
+    signInWithPopup(auth, p).then(finish).catch((e) => {
+      const c = e?.code || ''
+      if (c.includes('popup-blocked') || c.includes('operation-not-supported')) {
+        signInWithRedirect(auth, p).catch(fail)
+      } else if (c.includes('popup-closed') || c.includes('cancelled-popup')) setPhase('ready')
+      else fail(e)
+    })
   }
 
   return (
