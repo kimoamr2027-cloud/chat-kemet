@@ -112,7 +112,7 @@ export function useLiveVoice(roomId, me, onSys) {
     const m = micModeRef.current
     if (!voiceDefaults.current) voiceDefaults.current = { ...r.options.publishDefaults }
     const clean = m !== 'voice'
-    r.options.audioCaptureDefaults = { ...r.options.audioCaptureDefaults, echoCancellation: m !== 'music', noiseSuppression: !clean, autoGainControl: !clean }
+    r.options.audioCaptureDefaults = { ...r.options.audioCaptureDefaults, echoCancellation: true, noiseSuppression: !clean, autoGainControl: !clean }
     r.options.publishDefaults = m === 'music'
       ? { ...voiceDefaults.current, audioPreset: { maxBitrate: 96000 }, dtx: false }
       : m === 'balanced' ? { ...voiceDefaults.current, audioPreset: { maxBitrate: 64000 }, dtx: false }
@@ -524,13 +524,12 @@ function useNativeRoom(roomId, me, lk, exit) {
     if (canShare && asked.current !== roomId && !ra.sharing) { asked.current = roomId; nativeCapture(true) }
     if (!canShare && ra.deviceOn) ra.stopDevice()
   }, [canShare, roomId]) // eslint-disable-line react-hooks/exhaustive-deps
-  // 🎧 تطبيق زي ساوند كلاود بيمنع سحب صوته: نحوّل المايك لـ«وضع الموسيقى» لوحده لحد ما الأغنية تخلص
+  // 🎧 تطبيق بيمنع سحب صوته: بنعرض رسالة بس (من غير مانقفل منع الصدى)
   const autoMusic = useRef(false)
   const endAutoMusic = () => {
     if (!autoMusic.current) return
     autoMusic.current = false
     live.current.ra.setAutoMusic(false)
-    live.current.setMusicMode(false).catch(() => {})
   }
   useEffect(() => { if (!canShare) endAutoMusic() }, [canShare]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -545,9 +544,9 @@ function useNativeRoom(roomId, me, lk, exit) {
       } else if (state === 'stopped') { endAutoMusic(); c.ra.stopDevice() }
       else if (state === 'blocked') {
         if (!c.canShare || autoMusic.current || (c.ra.player && !c.ra.player.paused)) return
+        // 🛡️ مابنقفلش منع الصدى: بنقول بس إن التطبيق ده مابيسمحش بنقل صوته
         autoMusic.current = true
         c.ra.setAutoMusic(true)
-        c.setMusicMode(true).catch(() => {})
       } else if (state === 'clear') endAutoMusic()
       else if (state === 'error') logDiag('native.capture', new Error('capture error'))
     })

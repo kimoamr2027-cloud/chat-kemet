@@ -511,10 +511,10 @@ function VoiceRoomInner({ id }) {
   const [toast, showToast] = useToast()
   // الصوت شغال من مكان عام (voiceSession) علشان يفضل شغال لو رحت أي شاشة تانية
   const { roomId, lk, sys, enter, exit, music } = useVoiceSession()
-  // 🎧 تطبيق بيمنع سحب صوته (زي ساوند كلاود): الميك اتحوّل لوضع الموسيقى لوحده لحد ما الأغنية تخلص
+  // 🎧 تطبيق بيمنع سحب صوته: بنقول بس (منع الصدى بيفضل شغّال)
   const autoMusic = lk.roomAudio.autoMusic
   useEffect(() => {
-    if (autoMusic) showToast('🎧 التطبيق ده مابيسمحش بسحب الصوت، فالأغنية بتتنقل من المايك لحد ما تخلص')
+    if (autoMusic) showToast('🎧 التطبيق ده مابيسمحش بنقل صوته · شغّلها من «أغاني موبايلك»')
   }, [autoMusic]) // eslint-disable-line react-hooks/exhaustive-deps
   // 🎮 اللي بيكسب في ألعاب الغرفة بيظهر للكل
   const announcements = useRoomAnnouncements(me)
@@ -1036,7 +1036,7 @@ function VoiceRoomInner({ id }) {
         <button type="button" className="v-reqs" onClick={() => setSheet({ kind: 'reqs' })}>✋ طلبات الكراسي ({ar(requests.length)})</button>
       )}
 
-      <RoomSongBar audio={lk.roomAudio} me={me} onOpen={() => setSheet({ kind: 'topic', section: 'موسيقى الغرفة' })} />
+      <RoomSongBar audio={lk.roomAudio} me={me} onOpen={() => setSheet({ kind: 'audio' })} />
 
       <VoiceActivityTabs selected={activityTab} onSelect={setActivityTab} muted={activityMuted} onToggleSound={toggleActivitySound} />
 

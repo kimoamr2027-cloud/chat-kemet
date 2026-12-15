@@ -1,9 +1,13 @@
 import { useRef, useState } from 'react'
 import { Track } from 'livekit-client'
 import { nativeCapture, nativeMediaBusy } from './native.js'
+import { duckPref, rememberSong, saveDuckPref } from './songPrefs.js'
 
 // 🎚 الكلام أعلى من الأغنية: أول ما حد يتكلم الأغنية توطى للنسبة دي، وترجع لما يسكت
 const DUCK = 0.3
+// 🔊 صوت الأغنية للغرفة: ١٠٠٪ = الصوت العادي، و٢٠٠٪ = أعلى ٤ مرات (للموبايلات اللي صوت الأغنية فيها واطي)
+const BASE_GAIN = 0.6
+export const songGain = (v) => (v <= 1 ? BASE_GAIN * v : BASE_GAIN * v * v)
 
 const sharedSource = 'screen_share_audio'
 export const supportsRoomAudioShare = () => typeof navigator !== 'undefined'
@@ -59,8 +63,12 @@ export function useVoiceRoomAudio(roomRef) {
   const [autoMusic, setAutoMusic] = useState(false) // المايك اتحوّل لوضع الموسيقى لوحده (تطبيق بيمنع سحب صوته)
   const [player, setPlayer] = useState(null)
   const [roomSongs, setRoomSongs] = useState(() => new Map())
-  const [fileVolume, setFileVolumeState] = useState(0.5)
-  const fileVolumeRef = useRef(0.5)
+  const [fileVolume, setFileVolumeState] = useState(1) // من ٠ لـ ٢ (٠٪ → ٢٠٠٪)
+  const fileVolumeRef = useRef(1)
+  const [duckOn, setDuckOnState] = useState(duckPref)
+  const duckOnRef = useRef(duckOn)
+  const [modes, setModes] = useState({ shuffle: false, repeat: 'off' }) // عشوائي/تكرار حتى قبل ما الأغاني تبدأ
+  const modesRef = useRef(modes)
   const ducked = useRef(false)
   const [startingShare, setStartingShare] = useState(false)
   const [remoteSharing, setRemoteSharing] = useState(false)
@@ -198,11 +206,24 @@ export function useVoiceRoomAudio(roomRef) {
       b.audio = destination.stream.getAudioTracks()[0]
       if (!b.audio) throw new Error('المتصفح مش قادر يبث الأغاني')
       b.sendGain = b.context.createGain()
-      b.sendGain.gain.value = fileVolumeRef.current
-      b.sendGain.connect(destination)
+      b.sendGain.gain.value = songGain(fileVolumeRef.current)
+      // 🧱 حماية: لما الصوت يتعلّى فوق ١٠٠٪ مايتشوّهش (بيتقفل على السقف بالراحة)
+      b.limiter = b.context.createDynamicsCompressor()
+      b.limiter.threshold.value = -3
+      b.limiter.knee.value = 0
+      b.limiter.ratio.value = 20
+      b.limiter.attack.value = 0.003
+      b.limiter.release.value = 0.15
+      b.meter = b.context.createAnalyser()
+      b.meter.fftSize = 1024
+      b.meterBuf = new Float32Array(b.meter.fftSize)
+      b.sendGain.connect(b.limiter)
+      b.limiter.connect(destination)
+      b.limiter.connect(b.meter)
       await b.context.resume().catch(() => {})
       duckWhileTalking(b)
-      await room.localParticipant.publishTrack(b.audio, { source: sharedSource, name: 'kemet-room-music', dtx: false })
+      // 🎼 جودة أعلى للأغاني (٩٦ كيلوبت) بدل جودة الكلام
+      await room.localParticipant.publishTrack(b.audio, { source: sharedSource, name: 'kemet-room-music', dtx: false, red: false, audioPreset: { maxBitrate: 96000 } })
       b.published = true
       if (busStarting.current !== starting || roomRef.current !== room || room.state !== 'connected') {
         throw new Error('الاتصال اتغيّر')
@@ -302,7 +323,7 @@ export function useVoiceRoomAudio(roomRef) {
     if (ply.current !== p) return
     const item = p.queue[p.order[p.pos]]
     setPlayer({
-      queue: p.queue.map(({ title, artist, dur }) => ({ title, artist, dur })),
+      queue: p.queue.map(({ id, title, artist, dur }) => ({ id, title, artist, dur })),
       order: [...p.order],
       pos: p.pos,
       index: p.order[p.pos],
@@ -363,6 +384,7 @@ export function useVoiceRoomAudio(roomRef) {
       return next(true)
     }
     p.loading = false
+    rememberSong(item)
     publishPlayer(p)
     announceNow()
   }
@@ -384,7 +406,7 @@ export function useVoiceRoomAudio(roomRef) {
       if (!p) {
         const el = new Audio()
         el.preload = 'auto'
-        p = { el, repeat: 'off', shuffle: false }
+        p = { el, repeat: modesRef.current.repeat, shuffle: modesRef.current.shuffle }
         p.source = b.context.createMediaElementSource(el)
         p.monitor = b.context.createGain()
         p.monitor.gain.value = roomMutedRef.current ? 0 : volumes.current.music
@@ -401,7 +423,8 @@ export function useVoiceRoomAudio(roomRef) {
         el.addEventListener('loadedmetadata', () => publishPlayer(p))
         ply.current = p
       }
-      p.queue = list.map(({ title, artist, dur, file, src }) => ({
+      p.queue = list.map(({ id, title, artist, dur, file, src }) => ({
+        id,
         title: String(title || file?.name?.replace(/\.[^.]+$/, '') || 'أغنية').slice(0, 120),
         artist: String(artist || '').slice(0, 80),
         dur: Number(dur) || 0,
@@ -422,8 +445,8 @@ export function useVoiceRoomAudio(roomRef) {
   function addSongs(items) {
     const p = ply.current
     if (!p) return playSongs(items)
-    const added = (items || []).filter((x) => x && (x.file || x.src)).map(({ title, artist, dur, file, src }) => ({
-      title: String(title || file?.name?.replace(/\.[^.]+$/, '') || 'أغنية').slice(0, 120), artist: String(artist || '').slice(0, 80), dur: Number(dur) || 0, file, src,
+    const added = (items || []).filter((x) => x && (x.file || x.src)).map(({ id, title, artist, dur, file, src }) => ({
+      id, title: String(title || file?.name?.replace(/\.[^.]+$/, '') || 'أغنية').slice(0, 120), artist: String(artist || '').slice(0, 80), dur: Number(dur) || 0, file, src,
     }))
     const base = p.queue.length
     p.queue = [...p.queue, ...added]
@@ -477,21 +500,44 @@ export function useVoiceRoomAudio(roomRef) {
     publishPlayer(p)
   }
 
+  const saveModes = (next) => { modesRef.current = next; setModes(next) }
   function cycleRepeat() {
+    const r = modesRef.current.repeat
+    const repeat = r === 'off' ? 'all' : r === 'all' ? 'one' : 'off'
+    saveModes({ ...modesRef.current, repeat })
     const p = ply.current
     if (!p) return
-    p.repeat = p.repeat === 'off' ? 'all' : p.repeat === 'all' ? 'one' : 'off'
+    p.repeat = repeat
     publishPlayer(p)
   }
 
   function toggleShuffle() {
+    const shuffle = !modesRef.current.shuffle
+    saveModes({ ...modesRef.current, shuffle })
     const p = ply.current
     if (!p) return
-    p.shuffle = !p.shuffle
+    p.shuffle = shuffle
     const current = p.order[p.pos]
     p.order = p.shuffle ? shuffled(p.queue.length, current) : [...p.queue.keys()]
     p.pos = p.order.indexOf(current)
     publishPlayer(p)
+  }
+
+  // 🔇 وطّي الأغنية لما حد يتكلم (بيتحفظ على الموبايل)
+  function setDuckOn(on) {
+    duckOnRef.current = !!on
+    setDuckOnState(!!on)
+    saveDuckPref(on)
+  }
+
+  // 📶 مستوى صوت الأغنية اللي رايحة للغرفة دلوقتي (٠ → ١) — علشان نشوف إن الصوت واصل فعلًا
+  function musicLevel() {
+    const b = bus.current
+    if (!b?.meter) return 0
+    b.meter.getFloatTimeDomainData(b.meterBuf)
+    let sum = 0
+    for (let i = 0; i < b.meterBuf.length; i++) sum += b.meterBuf[i] * b.meterBuf[i]
+    return Math.min(1, Math.sqrt(sum / b.meterBuf.length) * 4)
   }
 
   // الأغنية الواحدة القديمة (زرار «شغّل أغنية من موبايلك» في المتصفح)
@@ -525,16 +571,17 @@ export function useVoiceRoomAudio(roomRef) {
       }
       const now = Date.now()
       if (talking) lastTalk = now
-      const down = now - lastTalk < 700
-      const target = fileVolumeRef.current * (down ? DUCK : 1)
+      const down = duckOnRef.current && now - lastTalk < 700
+      const target = songGain(fileVolumeRef.current) * (down ? DUCK : 1)
       active.sendGain.gain.setTargetAtTime(target, active.context.currentTime, down ? 0.05 : 0.25)
     }, 100)
   }
 
   function setFileVolume(value) {
-    setFileVolumeState(value)
-    fileVolumeRef.current = value
-    if (bus.current?.sendGain) bus.current.sendGain.gain.value = value
+    const v = Math.max(0, Math.min(2, Number(value) || 0))
+    setFileVolumeState(v)
+    fileVolumeRef.current = v
+    if (bus.current?.sendGain) bus.current.sendGain.gain.value = songGain(v)
   }
 
   function applyVolume(track, publication, uid) {
@@ -604,5 +651,6 @@ export function useVoiceRoomAudio(roomRef) {
   const fileShare = player || deviceOn ? { title: player?.title || '🎵 أغاني موبايلك شغّالة للغرفة', paused: !!player?.paused, device: deviceOn && !player } : null
 
   return { sharing, startingShare, remoteSharing, fileShare, fileVolume, setFileVolume, shareFile, toggleFilePause, voiceVolume, roomMuted, setRoomMuted, mutedMembers, toggleMemberMute, share, stopShare, applyVolume, setVolume, syncRemote, setDucked, shareDevice,
-    deviceOn, stopDevice, autoMusic, setAutoMusic, player, playSongs, addSongs, next, prev, playAt, seek, cycleRepeat, toggleShuffle, stopPlayer, roomSongs, onSongData }
+    deviceOn, stopDevice, autoMusic, setAutoMusic, player, playSongs, addSongs, next, prev, playAt, seek, cycleRepeat, toggleShuffle, stopPlayer, roomSongs, onSongData,
+    modes, duckOn, setDuckOn, musicLevel }
 }
