@@ -63,7 +63,35 @@ public class VoiceService extends Service {
     private AudioRecord rec;
     private volatile boolean capturingNow;
     static volatile boolean webMedia; // الموقع نفسه بيشغّل صوت (مشغّل الغرفة/أغانيك)
+    // ⏸ وقفنا النقل من الزرار: الإذن بيفضل لحد ما تخرج من الغرفة، فمش هيسألك تاني لما تشغّله
+    static volatile boolean paused;
     private Thread capThread;
+
+    // 🎵 فيه أغنية شغالة من برنامج تاني؟ (من غير أي إذن) → الموقع يشغّل «وضع الموسيقى» لوحده
+    private final Handler musicWatch = new Handler(Looper.getMainLooper());
+    private boolean musicWatching;
+    private boolean otherMusicOn;
+    private int musicStreak;
+    private final Runnable musicTick = new Runnable() {
+        @Override
+        public void run() {
+            if (running != VoiceService.this) { musicWatching = false; return; }
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            boolean now = !webMedia && otherAppMusic(am);
+            // تشغيل بعد ثانيتين، وإيقاف بعد ٤ ثواني (علشان الفاصل بين الأغاني مايقلبش الوضع)
+            musicStreak = now == otherMusicOn ? 0 : musicStreak + 1;
+            if (musicStreak >= (now ? 2 : 4)) {
+                otherMusicOn = now;
+                musicStreak = 0;
+                MainActivity.toWeb("othermusic", now ? "on" : "off");
+            }
+            musicWatch.postDelayed(this, 1000);
+        }
+    };
+
+    static void resendOtherMusic() {
+        if (running != null && running.otherMusicOn) MainActivity.toWeb("othermusic", "on");
+    }
 
     static boolean isRunning() { return running != null; }
     static boolean capturing() { return running != null && running.capturingNow; }
@@ -76,6 +104,8 @@ public class VoiceService extends Service {
     static void stopCapture() {
         if (running != null) running.endCapture(false);
     }
+
+    static void pauseCapture(boolean p) { paused = p; }
 
     @android.annotation.SuppressLint("MissingPermission")
     private void beginCapture(int code, Intent data) {
@@ -109,6 +139,7 @@ public class VoiceService extends Service {
                     .build();
             rec.startRecording();
             capturingNow = true;
+            paused = false;
             final AudioRecord r = rec;
             capThread = new Thread(() -> pump(r), "kemet-capture");
             capThread.start();
@@ -141,6 +172,11 @@ public class VoiceService extends Service {
                 bytes[i * 2 + 1] = (byte) ((buf[i] >> 8) & 0xff);
             }
             long now = SystemClock.elapsedRealtime();
+            if (paused) {
+                lastSound = now;
+                if (blocked) { blocked = false; streak = 0; MainActivity.toWeb("capture", "clear"); }
+                continue;
+            }
             if (peak >= 8) {
                 lastSound = now;
                 MainActivity.toWebPcm(Base64.encodeToString(bytes, 0, n * 2, Base64.NO_WRAP));
@@ -226,6 +262,7 @@ public class VoiceService extends Service {
         update();
         if (wake == null) hold();
         if (callWatcher == null) watchCalls();
+        if (!musicWatching) { musicWatching = true; musicWatch.postDelayed(musicTick, 1000); }
         return START_NOT_STICKY;
     }
 
@@ -348,6 +385,8 @@ public class VoiceService extends Service {
 
     @Override
     public void onDestroy() {
+        musicWatch.removeCallbacks(musicTick);
+        musicWatching = false;
         endCapture(true);
         if (running == this) running = null;
         if (wake != null && wake.isHeld()) wake.release();

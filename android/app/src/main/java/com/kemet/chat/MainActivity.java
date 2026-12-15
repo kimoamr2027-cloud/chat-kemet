@@ -509,9 +509,10 @@ public class MainActivity extends Activity {
         public void capture(boolean on) {
             runOnUiThread(() -> {
                 if (!ourPage(Uri.parse(web.getUrl() == null ? "" : web.getUrl()))) return;
-                if (!on) { VoiceService.stopCapture(); return; }
+                // ⏸ بنوقف الإرسال بس (الإذن بيفضل لحد ما تخرج من الغرفة) علشان رسالة أندرويد ماتطلعش كل شوية
+                if (!on) { VoiceService.pauseCapture(true); return; }
                 if (Build.VERSION.SDK_INT < 29) { toWeb("capture", "unsupported"); return; }
-                if (VoiceService.capturing()) { toWeb("capture", "on"); return; }
+                if (VoiceService.capturing()) { VoiceService.pauseCapture(false); toWeb("capture", "on"); return; }
                 if (!VoiceService.isRunning()) { toWeb("capture", "error"); return; }
                 try {
                     android.media.projection.MediaProjectionManager mpm = (android.media.projection.MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
@@ -536,6 +537,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void media(boolean busy) {
             VoiceService.webMedia = busy;
+        }
+
+        // الموقع اتفتح من جديد: يعرف لو فيه أغنية شغالة دلوقتي
+        @JavascriptInterface
+        public void otherMusic() {
+            VoiceService.resendOtherMusic();
         }
 
         // ⏮ ⏯ ⏭ للتطبيق اللي شغّال الأغنية (زي زراير السماعة بالظبط، من غير أي إذن)

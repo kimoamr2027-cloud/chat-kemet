@@ -60,7 +60,11 @@ export function useVoiceRoomAudio(roomRef) {
   const ply = useRef(null)
   const [sharing, setSharing] = useState(false)
   const [deviceOn, setDeviceOn] = useState(false)
-  const [autoMusic, setAutoMusic] = useState(false) // المايك اتحوّل لوضع الموسيقى لوحده (تطبيق بيمنع سحب صوته)
+  const [autoMusic, setAutoMusic] = useState(false) // تطبيق بيمنع سحب صوته من جوه الموبايل
+  const [musicAuto, setMusicAuto] = useState(false) // «وضع الموسيقى» اشتغل لوحده علشان فيه أغنية شغالة
+  const autoBlockedRef = useRef(false)
+  const blockAuto = (on) => { autoBlockedRef.current = !!on }
+  const autoBlocked = () => autoBlockedRef.current
   const [player, setPlayer] = useState(null)
   const [roomSongs, setRoomSongs] = useState(() => new Map())
   const [fileVolume, setFileVolumeState] = useState(1) // من ٠ لـ ٢ (٠٪ → ٢٠٠٪)
@@ -79,6 +83,7 @@ export function useVoiceRoomAudio(roomRef) {
   const roomMutedRef = useRef(false)
   const elementMuteBeforeRoomMute = useRef(new WeakMap())
   const volumes = useRef({ voice: 1, music: 0.6 })
+  const voiceDuck = useRef(1) // وضع الموسيقى: أصوات الناس عندك أوطى شوية علشان المايك مايلقطهاش
 
   const busy = () => !!(capture.current || bus.current || busStarting.current)
   const syncSharing = () => setSharing(!!(capture.current || bus.current))
@@ -585,7 +590,7 @@ export function useVoiceRoomAudio(roomRef) {
   }
 
   function applyVolume(track, publication, uid) {
-    const volume = publication.source === sharedSource ? volumes.current.music * (ducked.current ? DUCK : 1) : volumes.current.voice
+    const volume = publication.source === sharedSource ? volumes.current.music * (ducked.current ? DUCK : 1) : volumes.current.voice * voiceDuck.current
     track.setVolume(roomMutedRef.current || mutedMembersRef.current.has(uid) ? 0 : volume)
     const previousMute = elementMuteBeforeRoomMute.current
     for (const element of track.attachedElements || []) {
@@ -628,6 +633,12 @@ export function useVoiceRoomAudio(roomRef) {
     refreshVolumes()
   }
 
+  function setVoiceDuck(f) {
+    if (voiceDuck.current === f) return
+    voiceDuck.current = f
+    refreshVolumes()
+  }
+
   function setDucked(on) {
     if (ducked.current === on) return
     ducked.current = on
@@ -652,5 +663,5 @@ export function useVoiceRoomAudio(roomRef) {
 
   return { sharing, startingShare, remoteSharing, fileShare, fileVolume, setFileVolume, shareFile, toggleFilePause, voiceVolume, roomMuted, setRoomMuted, mutedMembers, toggleMemberMute, share, stopShare, applyVolume, setVolume, syncRemote, setDucked, shareDevice,
     deviceOn, stopDevice, autoMusic, setAutoMusic, player, playSongs, addSongs, next, prev, playAt, seek, cycleRepeat, toggleShuffle, stopPlayer, roomSongs, onSongData,
-    modes, duckOn, setDuckOn, musicLevel }
+    modes, duckOn, setDuckOn, musicLevel, musicAuto, setMusicAuto, blockAuto, autoBlocked, setVoiceDuck }
 }

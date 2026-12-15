@@ -1193,7 +1193,7 @@ function VoiceRoomInner({ id }) {
         </div>
       )}
             {/* 🎵 أغنية من الموبايل: بتتبث لوحدها (مش من المايك) فمفيش صدى، وبتوطى لما حد يتكلم */}
-            <PhonePlayerPanel audio={lk.roomAudio} canManage={canAppoint || !!mySeat} allowShare={supportsRoomAudioShare()}
+            <PhonePlayerPanel audio={lk.roomAudio} canManage={canAppoint || !!mySeat} allowShare={supportsRoomAudioShare()} mm={mySeat ? { on: musicMode, set: lk.setMusicMode, level: lk.musicLevel, setLevel: lk.setMusicLevel } : null}
               ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} openLibrary={(add) => setSheet({ kind: 'phone-lib', add, back: 'audio' })} />
             <button type="button" className="pill-btn" onClick={() => setSheet({ kind: 'topic', section: 'موسيقى الغرفة' })}>مشغّل موسيقى الغرفة</button>
           </div>
@@ -1312,7 +1312,7 @@ function VoiceRoomInner({ id }) {
             </div>
           </>}
           {sheet.section === 'موسيقى الغرفة' && <div className="v-settings-content">
-            <PhonePlayerPanel audio={lk.roomAudio} canManage={canAppoint || !!mySeat} allowShare={supportsRoomAudioShare()}
+            <PhonePlayerPanel audio={lk.roomAudio} canManage={canAppoint || !!mySeat} allowShare={supportsRoomAudioShare()} mm={mySeat ? { on: musicMode, set: lk.setMusicMode, level: lk.musicLevel, setLevel: lk.setMusicLevel } : null}
               ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} openLibrary={(add) => setSheet({ kind: 'phone-lib', add, back: 'music' })} />
             <SongsBox room={id} showToast={showToast} music={music} canManage={canAppoint} />
           </div>}
