@@ -1176,16 +1176,26 @@ function VoiceRoomInner({ id }) {
                 <button type="button" className="pill-btn pill-gold" disabled={st.status === 'connecting'} onClick={lk.reconnect}>إعادة اتصال الصوت</button>
               )}
             </section>
-            <section className="v-mic-modes" aria-label="نوع المايك">
-              <h3>نوع المايك <small>جرّبهم وانت فاتح أغنية على موبايلك</small></h3>
-              <div className="v-mic-modes-row" role="radiogroup">
-                {[['voice', 'كلام', 'أنضف صوت للكلام'], ['balanced', 'متوازن', 'الأغاني + من غير صدى'], ['music', 'موسيقى', 'أعلى جودة، بالسماعة']].map(([mode, label, hint]) => (
+            <section className="v-mic-modes" aria-label="أغاني من موبايلك">
+              <h3>🎵 أغاني من موبايلك <small>اختار «موسيقى» وشغّل الأغنية من أي تطبيق على سماعة الموبايل</small></h3>
+              <div className="v-mic-modes-row v-mic-modes-2" role="radiogroup" aria-label="نوع المايك">
+                {[['voice', 'كلام', 'أنضف صوت للكلام'], ['music', 'موسيقى', 'الأغاني توصل للكل']].map(([mode, label, hint]) => (
                   <button key={mode} type="button" role="radio" aria-checked={lk.micMode === mode} className={`v-mic-mode${lk.micMode === mode ? ' on' : ''}`}
                     onClick={() => lk.setMicMode(mode).catch((e) => showToast(e?.message || 'حصلت مشكلة، جرب تاني'))}>
                     <b>{label}</b><small>{hint}</small>
                   </button>
                 ))}
               </div>
+              {lk.micMode === 'music' && (
+                <div className="v-pm-level" role="radiogroup" aria-label="صوت الأغنية في الغرفة">
+                  <span>صوت الأغنية في الغرفة</span>
+                  <div className="v-mic-modes-row">
+                    {[['low', 'واطي'], ['mid', 'متوسط'], ['high', 'عالي']].map(([level, label]) => (
+                      <button key={level} type="button" role="radio" aria-checked={lk.musicLevel === level} className={`v-mic-mode${lk.musicLevel === level ? ' on' : ''}`} onClick={() => lk.setMusicLevel(level)}><b>{label}</b></button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </section>
             <button type="button" className="menu-item" onClick={() => {
               if (st.mic) return showToast('اقفل المايك في الغرفة الأول، وبعدها افتح الاختبار')
