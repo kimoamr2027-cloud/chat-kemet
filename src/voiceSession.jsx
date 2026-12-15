@@ -10,7 +10,7 @@ import { useAvatar } from './dm.js'
 import { logDiag } from './diag.js'
 import { isRoomSound, playRoomSound, prepareRoomSound, ROOM_SOUND_DELAY, setVoiceActive } from './sound.js'
 import { useVoiceRoomAudio } from './voiceRoomAudio.js'
-import { useNativeVoice, nativeCapture, nativeCaptureReady, onNative } from './native.js'
+import { useNativeVoice, nativeCapture, nativeCaptureReady, nativeMediaBusy, onNative } from './native.js'
 
 export const MIC_MODES = ['voice', 'music'] // «متوازن» اتشال: إلغاء الصدى على الموبايل بيشيل الأغنية برضه
 // مستوى الأغنية اللي بيتبعت للغرفة في وضع الموسيقى (بعد الليميتر)
@@ -291,6 +291,10 @@ export function useLiveVoice(roomId, me, onSys) {
                 if (p?.identity && p.permissions?.canPublish && isRoomSound(d.effect)) hearRoomSound(d.effect, p.identity)
                 return
               }
+              if (d.t === 'phone-song') {
+                if (p?.permissions?.canPublish) roomAudio.onSongData(p, d)
+                return
+              }
               if (d.t === 'couple-mic' && p?.identity && d.to === me) {
                 setCoupleInvite({ roomId, from: p.identity })
               }
@@ -513,13 +517,22 @@ function useNativeRoom(roomId, me, lk, exit) {
   const ra = lk.roomAudio
   const canShare = seated && !!lk.st.canPublish && lk.st.status === 'on'
   const live = useRef({})
-  live.current = { canShare, ra }
+  live.current = { canShare, ra, setMusicMode: lk.setMusicMode }
   const asked = useRef(null)
   useEffect(() => {
     if (!nativeCaptureReady()) return
     if (canShare && asked.current !== roomId && !ra.sharing) { asked.current = roomId; nativeCapture(true) }
-    if (!canShare && ra.fileShare?.device) ra.stopShare()
+    if (!canShare && ra.deviceOn) ra.stopDevice()
   }, [canShare, roomId]) // eslint-disable-line react-hooks/exhaustive-deps
+  // 🎧 تطبيق زي ساوند كلاود بيمنع سحب صوته: نحوّل المايك لـ«وضع الموسيقى» لوحده لحد ما الأغنية تخلص
+  const autoMusic = useRef(false)
+  const endAutoMusic = () => {
+    if (!autoMusic.current) return
+    autoMusic.current = false
+    live.current.ra.setAutoMusic(false)
+    live.current.setMusicMode(false).catch(() => {})
+  }
+  useEffect(() => { if (!canShare) endAutoMusic() }, [canShare]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!nativeCaptureReady()) return undefined
     return onNative(({ action, state }) => {
@@ -527,12 +540,18 @@ function useNativeRoom(roomId, me, lk, exit) {
       const c = live.current
       if (state === 'on') {
         if (!c.canShare) { nativeCapture(false); return }
-        c.ra.shareDevice().then((ok) => { if (ok === false && !c.ra.fileShare?.device) nativeCapture(false) })
+        c.ra.shareDevice().then((ok) => { if (ok === false) nativeCapture(false) })
           .catch((e) => { logDiag('native.capture', e); nativeCapture(false) })
-      } else if (state === 'stopped' && c.ra.fileShare?.device) c.ra.stopShare()
+      } else if (state === 'stopped') { endAutoMusic(); c.ra.stopDevice() }
+      else if (state === 'blocked') {
+        if (!c.canShare || autoMusic.current || (c.ra.player && !c.ra.player.paused)) return
+        autoMusic.current = true
+        c.ra.setAutoMusic(true)
+        c.setMusicMode(true).catch(() => {})
+      } else if (state === 'clear') endAutoMusic()
       else if (state === 'error') logDiag('native.capture', new Error('capture error'))
     })
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 // 🔇 اتنزّلت من الكرسي أو اتكتمت: المايك يتقفل (وانت جوه الغرفة أو برّاها)
@@ -582,7 +601,14 @@ function useRoomMusic(roomId, lk) {
   royalRef.current = royal
   useEffect(() => {
     let a = audio.current
-    if (!a) { a = new Audio(); a.preload = 'auto'; a.muted = roomMuted; audio.current = a }
+    if (!a) {
+      a = new Audio(); a.preload = 'auto'; a.muted = roomMuted; audio.current = a
+      // التطبيق لازم يعرف إن الصوت ده مننا (مش أغنية من تطبيق تاني)
+      const busy = () => nativeMediaBusy('room-music', !a.paused && !!a.dataset.song)
+      a.addEventListener('playing', busy)
+      a.addEventListener('pause', busy)
+      a.addEventListener('ended', busy)
+    }
     a.volume = vol
     setBlocked(false)
     setMediaError('')

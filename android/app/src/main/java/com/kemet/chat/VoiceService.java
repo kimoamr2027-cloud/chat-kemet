@@ -16,6 +16,8 @@ import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
+import android.media.AudioManager;
+import android.media.AudioPlaybackConfiguration;
 import android.media.AudioPlaybackCaptureConfiguration;
 import android.media.AudioRecord;
 import android.media.projection.MediaProjection;
@@ -23,6 +25,7 @@ import android.media.projection.MediaProjectionManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
+import android.os.SystemClock;
 import android.util.Base64;
 import android.net.wifi.WifiManager;
 import android.os.Build;
@@ -59,6 +62,7 @@ public class VoiceService extends Service {
     private MediaProjection projection;
     private AudioRecord rec;
     private volatile boolean capturingNow;
+    static volatile boolean webMedia; // الموقع نفسه بيشغّل صوت (مشغّل الغرفة/أغانيك)
     private Thread capThread;
 
     static boolean isRunning() { return running != null; }
@@ -116,9 +120,15 @@ public class VoiceService extends Service {
     }
 
     // بنقرا ٤٠ مللي ثانية ونبعتها للموقع (والسكوت مش بيتبعت)
+    // ولو فيه أغنية شغالة من تطبيق تاني وإحنا مش سامعين منها حاجة ٣ ثواني: التطبيق ده بيمنع سحب الصوت → «blocked»
     private void pump(AudioRecord r) {
         short[] buf = new short[FRAME];
         byte[] bytes = new byte[FRAME * 2];
+        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        long lastSound = SystemClock.elapsedRealtime();
+        long lastCheck = 0;
+        int streak = 0;
+        boolean blocked = false;
         while (capturingNow && r == rec) {
             int n = r.read(buf, 0, FRAME);
             if (n <= 0) continue;
@@ -130,9 +140,39 @@ public class VoiceService extends Service {
                 bytes[i * 2] = (byte) (buf[i] & 0xff);
                 bytes[i * 2 + 1] = (byte) ((buf[i] >> 8) & 0xff);
             }
-            if (peak < 8) continue;
-            MainActivity.toWebPcm(Base64.encodeToString(bytes, 0, n * 2, Base64.NO_WRAP));
+            long now = SystemClock.elapsedRealtime();
+            if (peak >= 8) {
+                lastSound = now;
+                MainActivity.toWebPcm(Base64.encodeToString(bytes, 0, n * 2, Base64.NO_WRAP));
+            }
+            if (now - lastCheck < 1000) continue;
+            lastCheck = now;
+            boolean want = !webMedia && now - lastSound > 3000 && otherAppMusic(am);
+            streak = want == blocked ? 0 : streak + 1;
+            if (streak >= 3) {
+                blocked = want;
+                streak = 0;
+                MainActivity.toWeb("capture", blocked ? "blocked" : "clear");
+            }
         }
+        if (blocked) MainActivity.toWeb("capture", "clear");
+    }
+
+    // فيه أغنية/فيديو شغال على الموبايل (مش مكالمة ولا كلام)
+    private static boolean otherAppMusic(AudioManager am) {
+        if (Build.VERSION.SDK_INT < 26) return false;
+        try {
+            if (!am.isMusicActive()) return false;
+            for (AudioPlaybackConfiguration c : am.getActivePlaybackConfigurations()) {
+                AudioAttributes a = c.getAudioAttributes();
+                int u = a.getUsage();
+                if ((u == AudioAttributes.USAGE_MEDIA || u == AudioAttributes.USAGE_GAME)
+                        && a.getContentType() != AudioAttributes.CONTENT_TYPE_SPEECH) return true;
+            }
+        } catch (Exception ignored) {
+            // مش مهم
+        }
+        return false;
     }
 
     private void endCapture(boolean quiet) {

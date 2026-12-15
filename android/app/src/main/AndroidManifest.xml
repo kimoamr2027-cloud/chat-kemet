@@ -19,6 +19,9 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <!-- 📷 الكاميرا: تصوير صورة البروفايل -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- 🎵 مشغّل الأغاني في الغرفة: قايمة الأغاني اللي على الموبايل -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <!-- 📞 الهاتف: المايك يتقفل وقت المكالمات ويرجع بعدها -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
 
