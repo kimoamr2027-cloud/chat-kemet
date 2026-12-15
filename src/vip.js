@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react'
 import { pb, live } from './pb/client.js'
 
 export const VIP_LEVELS = [
-  { level: 1, name: 'الكاتب', icon: '📜', price: 1000, c: '#B8763A', c2: '#F0B47A', c3: '#9A5A1E', d1: '#2A1608', d2: '#4A2A10', perk: 'شارة VIP جنب اسمك، وشريط «منوّر» لما تدخل الغرفة' },
+  { level: 1, name: 'البجعة الملكية', icon: '📜', price: 1000, c: '#B8763A', c2: '#F0B47A', c3: '#9A5A1E', d1: '#2A1608', d2: '#4A2A10', perk: 'طقم البجعة للصور والشات والدخول' },
   { level: 2, name: 'الكاهن', icon: '🪬', price: 2000, c: '#9AA6B8', c2: '#E8EEF6', c3: '#5E6F88', d1: '#161B24', d2: '#2A3240', perk: 'اسمك ملوّن في الشات' },
   { level: 3, name: 'القائد', icon: '⚔️', price: 3500, c: '#D4A23C', c2: '#FFE08A', c3: '#B07A12', d1: '#2A1A04', d2: '#4A3009', perk: 'برواز دهب حوالين صورتك' },
   { level: 4, name: 'الوزير', icon: '🏺', price: 5000, c: '#2FA88A', c2: '#9BF0D6', c3: '#147A60', d1: '#06231C', d2: '#0E3F33', perk: 'صوت مميز لما تدخل الغرفة' },
@@ -15,6 +15,7 @@ export const VIP_LEVELS = [
 const BASE = import.meta.env.BASE_URL
 const BADGES = [1, 2, 3, 4, 5, 6] // أرقام المستويات اللي ليها صورة في public/vip
 for (const l of VIP_LEVELS) if (BADGES.includes(l.level)) { l.badge = `${BASE}vip/vip${l.level}S.webp`; l.badgeL = `${BASE}vip/vip${l.level}L.webp` }
+VIP_LEVELS[0].badge = VIP_LEVELS[0].badgeL = `${BASE}vip/swan/badge.webp`
 export const vipInfo = (lv) => VIP_LEVELS[lv - 1] || null
 // ستايل الألوان بتاعة المستوى (CSS variables)
 export const vipVars = (lv) => { const v = vipInfo(lv); return v ? { '--vc': v.c, '--vc2': v.c2, '--vc3': v.c3, '--vd1': v.d1, '--vd2': v.d2 } : undefined }

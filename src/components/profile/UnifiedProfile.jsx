@@ -15,8 +15,10 @@ import { pb } from '../../pb/client.js'
 import { AGENCIES_ON, useProfileAgency } from '../../agencies.js'
 import { useAuth, blockUser } from '../../auth.jsx'
 import { useUser, reportUser } from '../../dm.js'
+import { SwanFrame } from '../SwanVip.jsx'
 import { useVip, VIP_LEVELS } from '../../vip.js'
 import { useCouple, relInfo } from '../../perks.js'
+import MyVip from './MyVip.jsx'
 import LevelTracks, { BadgeArtwork, trackLevel, useLevelTracks } from './LevelTracks.jsx'
 import { useFollowStats, followUser } from '../../follow.js'
 import { useFriends, useNewVisits, recordVisit, friendState, friendAct } from '../../social.js'
@@ -185,7 +187,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
                 </span>}
                 <b>Level</b>
               </button>
-              <button type="button" className="profile-rank-card profile-rank-vip" onClick={() => openWallet('vip')}>
+              <button type="button" className="profile-rank-card profile-rank-vip" onClick={() => setSheet('my-vip')}>
                 <img src={A.badgeVip} alt="" />
                 <b>VIP</b>
               </button>
@@ -221,6 +223,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
 
       {(sheet === 'followers' || sheet === 'following') && <FollowListSheet uid={uid} kind={sheet} name={name} onClose={() => setSheet(null)} />}
       {sheet === 'level' && mine && !guest && <LevelTracks person={person} {...levelTracks} onClose={() => setSheet(null)} />}
+      {sheet === 'my-vip' && mine && !guest && <MyVip uid={uid} onClose={() => setSheet(null)} />}
       {sheet === 'cover' && mine && !embedded && !guest && (
         <Sheet onClose={() => setSheet(null)}>
           <span className="grabber" aria-hidden="true" />
@@ -306,6 +309,7 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, onSi
         <span className="up-face-photo">
           {person?.avatar ? <img src={person.avatar} alt="" /> : <i>{name.charAt(0)}</i>}
         </span>
+        {vip === 1 && <SwanFrame />}
         {presence.online && <span className="up-online" aria-label="متصل" />}
       </span>
       {crown && !cover && <img className="up-crown" src={A.crown} alt="" aria-hidden="true" />}

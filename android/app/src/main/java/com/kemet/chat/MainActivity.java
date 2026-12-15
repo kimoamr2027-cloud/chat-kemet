@@ -538,6 +538,33 @@ public class MainActivity extends Activity {
             VoiceService.webMedia = busy;
         }
 
+        // ⏮ ⏯ ⏭ للتطبيق اللي شغّال الأغنية (زي زراير السماعة بالظبط، من غير أي إذن)
+        @JavascriptInterface
+        public void mediaKey(String key) {
+            int code = "next".equals(key) ? android.view.KeyEvent.KEYCODE_MEDIA_NEXT
+                    : "prev".equals(key) ? android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                    : "toggle".equals(key) ? android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE : 0;
+            if (code == 0) return;
+            runOnUiThread(() -> {
+                if (!ourPage(Uri.parse(web.getUrl() == null ? "" : web.getUrl()))) return;
+                AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code));
+                am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, code));
+            });
+        }
+
+        // 🎧 فيه سماعة متوصلة؟ (سلك أو بلوتوث)
+        @JavascriptInterface
+        public boolean headphones() {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                int t = d.getType();
+                if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
+                        || (Build.VERSION.SDK_INT >= 26 && t == AudioDeviceInfo.TYPE_USB_HEADSET)) return true;
+            }
+            return bluetoothHeadset();
+        }
+
         @JavascriptInterface
         public String platform() {
             return "android:" + BuildConfig.VERSION_CODE + ":" + BuildConfig.STORE;

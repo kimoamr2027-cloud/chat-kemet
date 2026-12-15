@@ -47,6 +47,9 @@ import { useVoiceSession } from '../voiceSession.jsx'
 import { GIFTS_ON, giftOf, sendGift, useGiftFeed, useGiftQueue, useCurse, CURSE, CURSE_GIFTS } from '../gifts.js'
 import GiftFX from '../components/GiftFX.jsx'
 import MicFix, { micErrKind, micPerm, IOS_OTHER, safariHref } from '../components/MicFix.jsx'
+import { useVip, useVips, vipLevelOf } from '../vip.js'
+import { SwanArt, SwanFrame } from '../components/SwanVip.jsx'
+import RoomChatRanks, { useRoomChatRanks } from '../components/RoomChatRanks.jsx'
 import { VipEntry } from '../components/Vip.jsx'
 import { useWish, useWishDone, SeatGot } from '../components/Wish.jsx'
 import { closeParty, renameParty } from '../party.js'
@@ -110,6 +113,7 @@ function CurseFly({ gift }) {
 }
 
 function SeatFace({ uid, name }) {
+  const swan = useVip(uid) === 1
   const ref = useRef(null)
   const [size, setSize] = useState(0)
   useLayoutEffect(() => {
@@ -121,7 +125,7 @@ function SeatFace({ uid, name }) {
     return () => observer.disconnect()
   }, [])
 
-  return <span ref={ref} className="vs-face">{size > 0 && <Face uid={uid} name={name} size={size} fillFrame />}</span>
+  return <span ref={ref} className="vs-face">{size > 0 && <Face uid={uid} name={name} size={size} fillFrame />}{swan && <SwanFrame />}</span>
 }
 
 const ILLUSTRATED_SEATS = {
@@ -505,16 +509,18 @@ export default function VoiceRoom() {
 function VoiceRoomInner({ id }) {
   const { user, profile, myBan, roles } = useAuth()
   const me = user.uid
+  const vipRanks = useVips()
+  const swanComposer = vipLevelOf(vipRanks, me) === 1
   const navigate = useNavigate()
   const v = useVoiceRoom(id)
   const neonPalace = v?.look.room === NEON_PALACE
   const [toast, showToast] = useToast()
   // الصوت شغال من مكان عام (voiceSession) علشان يفضل شغال لو رحت أي شاشة تانية
   const { roomId, lk, sys, enter, exit, music } = useVoiceSession()
-  // 🎧 تطبيق بيمنع سحب صوته (زي ساوند كلاود): الميك اتحوّل لوضع الموسيقى لوحده لحد ما الأغنية تخلص
+  // 🎧 تطبيق بيمنع سحب صوته: بنقول بس (منع الصدى بيفضل شغّال)
   const autoMusic = lk.roomAudio.autoMusic
   useEffect(() => {
-    if (autoMusic) showToast('🎧 التطبيق ده مابيسمحش بسحب الصوت، فالأغنية بتتنقل من المايك لحد ما تخلص')
+    if (autoMusic) showToast('🎧 التطبيق ده مابيسمحش بنقل صوته · شغّلها من «أغاني موبايلك»')
   }, [autoMusic]) // eslint-disable-line react-hooks/exhaustive-deps
   // 🎮 اللي بيكسب في ألعاب الغرفة بيظهر للكل
   const announcements = useRoomAnnouncements(me)
@@ -654,6 +660,7 @@ function VoiceRoomInner({ id }) {
   const [hasNewRoomMessage, setHasNewRoomMessage] = useState(false)
   const messages = lk.chat.filter((line) => line.mine || canTalk(line.uid))
   const visibleLines = [...sys.map((line) => ({ ...line, sys: true })), ...messages].slice(-40)
+  const chatRanks = useRoomChatRanks(visibleLines)
   const lastLineKey = visibleLines.at(-1)?.id
   const lastMessageId = messages.at(-1)?.id
   const previousMessage = useRef(lastMessageId)
@@ -938,8 +945,11 @@ function VoiceRoomInner({ id }) {
       className={`screen voice-screen v-depth ${neonPalace ? 'v-neon-palace' : ''} ${theme ? 'has-theme' : ''} v-seat-${v.look.seat || 'classic'}${speedMode ? ' v-seat-still' : ''}`} style={!theme && (v.look.room || v.bg) ? { backgroundImage: `linear-gradient(rgba(15, 11, 34, .35), rgba(15, 11, 34, .5)), url("${neonPalace ? NEON_PALACE_ART : v.look.room ? `${import.meta.env.BASE_URL}skins/${v.look.room}.webp` : v.bg}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
       {theme && <div className={`v-theme v-th-${theme}`} aria-hidden="true" />}
       <header className="v-top v-room-header" dir="rtl">
-        <span className="v-room-header-photo" aria-hidden="true">
-          {v.cover || v.bg ? <img src={v.cover || v.bg} alt="" /> : '👑'}
+        <span className={`v-room-header-photo${vipLevelOf(vipRanks, v.owner) === 1 ? " swan-vip-host" : ""}`} aria-hidden="true">
+          {vipLevelOf(vipRanks, v.owner) === 1 ? <>
+            <Face uid={v.owner} name={v.ownerName} size={42} />
+            <SwanFrame square />
+          </> : v.cover || v.bg ? <img src={v.cover || v.bg} alt="" /> : '👑'}
         </span>
         <div className="v-room-header-info">
           <b>{v.name || 'الملوك القدماء'}</b>
@@ -1036,7 +1046,7 @@ function VoiceRoomInner({ id }) {
         <button type="button" className="v-reqs" onClick={() => setSheet({ kind: 'reqs' })}>✋ طلبات الكراسي ({ar(requests.length)})</button>
       )}
 
-      <RoomSongBar audio={lk.roomAudio} me={me} onOpen={() => setSheet({ kind: 'topic', section: 'موسيقى الغرفة' })} />
+      <RoomSongBar audio={lk.roomAudio} me={me} onOpen={() => setSheet({ kind: 'audio' })} />
 
       <VoiceActivityTabs selected={activityTab} onSelect={setActivityTab} muted={activityMuted} onToggleSound={toggleActivitySound} />
 
@@ -1045,7 +1055,25 @@ function VoiceRoomInner({ id }) {
       </div>}
       {v?.chatLock && <div className="v-locked-chat">🔒 الشات مقفول — المشرفين بس اللي بيكتبوا</div>}
       <div className="v-chat v-room-chat" ref={chatRef} onScroll={trackChatScroll} hidden={activityTab !== 'chat'}>
-        {visibleLines.map((l) => <div key={l.id} className={`v-cm ${l.sys ? 'v-sys' : ''}${!speedMode && animatedMessage === l.id ? ' v-activity-animated' : ''}`}>{l.sys ? <>{ar(l.text ?? '')}{l.join && l.uid !== me && <button type="button" className="v-welcome" onClick={() => { mention(l.join); setDraft((d) => d.includes('نورت') ? d : `${d}نورت 🌹`) }}>👋 رحّب بيه</button>}</> : <>{l.mine ? <b>{l.name}:</b> : <button type="button" className="v-cm-name" onClick={() => mention(l.name)} aria-label={`منشن ${l.name}`}>{l.name}:</button>} {l.s ? <Sticker i={l.s} size={56} /> : l.text}</>}</div>)}
+        {visibleLines.map((line) => {
+          const vip = vipLevelOf(vipRanks, line.uid)
+          const swan = !line.sys && vip === 1
+          const animated = !speedMode && animatedMessage === line.id
+          const message = line.s ? <Sticker i={line.s} size={56} /> : line.text
+          return <div key={line.id} className={`v-cm${line.sys ? ' v-sys' : ''}${swan ? ' swan-vip-message' : ''}${animated ? ' v-activity-animated' : ''}`}>
+            {line.sys ? <>
+              {ar(line.text ?? '')}
+              {line.join && line.uid !== me && <button type="button" className="v-welcome" onClick={() => { mention(line.join); setDraft((text) => text.includes('نورت') ? text : text + 'نورت 🌹') }}>👋 رحّب بيه</button>}
+            </> : <>
+              {swan && <SwanArt name="message" className="swan-vip-message-frame" />}
+              <span className="room-chat-sender">
+                {line.mine ? <b>{line.name}</b> : <button type="button" className="v-cm-name" onClick={() => mention(line.name)} aria-label={`منشن ${line.name}`}>{line.name}</button>}
+                <RoomChatRanks points={chatRanks[line.uid]} vip={vip} />
+              </span>
+              {swan ? <span className="swan-vip-message-text">{message}</span> : message}
+            </>}
+          </div>
+        })}
       </div>
 
       {activityTab !== 'chat' && <VoiceActivityFeed key={activityTab} activity={activity} selected={activityTab} room={id} roomName={v.name} speedMode={speedMode} />}
@@ -1060,7 +1088,8 @@ function VoiceRoomInner({ id }) {
             <MicIcon off={!st.mic || iMuted} />
           </button>
         )}
-        <form className={`v-inp${draft.trim() ? ' v-inp-has-draft' : ''}`} onSubmit={(e) => { e.preventDefault(); sendText() }}>
+        <form className={`v-inp${swanComposer ? " swan-vip-composer" : ""}${draft.trim() ? ' v-inp-has-draft' : ''}`} onSubmit={(e) => { e.preventDefault(); sendText() }}>
+          {swanComposer && <SwanArt name="emblem" className="swan-vip-composer-mark" />}
           <input ref={inpRef} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={200} aria-label="رسالة للغرفة"
             disabled={!canTalk(me)} placeholder={canTalk(me) ? 'قول مرحبًا…' : 'الشات مقفول'} />
           <button type="button" className="v-compose-emoji" aria-label="تفاعل" onClick={() => setSheet({ kind: 'react' })}>😀</button>

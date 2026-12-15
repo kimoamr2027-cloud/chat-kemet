@@ -76,6 +76,16 @@ export function nativeMediaBusy(key, on) {
   if (before !== after && nativeApp() && typeof window.KemetAndroid.media === 'function') call('media', after)
 }
 
+// ⏮ ⏯ ⏭ للتطبيق التاني اللي شغّال الأغنية
+export const nativeMediaKeyReady = () => nativeApp() && typeof window.KemetAndroid.mediaKey === 'function'
+export function nativeMediaKey(key) { if (nativeMediaKeyReady()) call('mediaKey', key) }
+// 🎧 فيه سماعة متوصلة؟ (null = مش عارفين)
+export function nativeHeadphones() {
+  if (!nativeApp() || typeof window.KemetAndroid.headphones !== 'function') return null
+  const v = call('headphones')
+  return typeof v === 'boolean' ? v : null
+}
+
 export function onNative(handler) {
   const fn = (e) => handler(e.detail || {})
   window.addEventListener('kemet-native', fn)
