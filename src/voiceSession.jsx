@@ -79,7 +79,9 @@ export function useLiveVoice(roomId, me, onSys) {
   // voice = كلام (إلغاء صدى + كتم ضوضاء + تعلية تلقائية) — الافتراضي
   // balanced = متوازن: إلغاء الصدى شغال (علشان صوت الغرفة مايرجعش) بس من غير كتم ضوضاء/تعلية علشان الأغاني اللي شغالة على الموبايل متتقطعش
   // music = موسيقى: كل المعالجة مقفولة وجودة أعلى (أحسن مع سماعة أذن)
-  const readMode = () => { try { const m = localStorage.getItem('kemet.micMode'); return MIC_MODES.includes(m) ? m : 'voice' } catch { return 'voice' } }
+  // الأغاني بقت بتتشغّل من زرار «شغّل أغنية من موبايلك» (ملف بيتبث لوحده)، فالمايك دايمًا «كلام»:
+  // إلغاء الصدى شغّال، ومفيش صدى. اللي كان مختار «موسيقى» قبل كده بيرجع «كلام».
+  const readMode = () => { try { const m = localStorage.getItem('kemet.micMode'); if (m === 'music') localStorage.setItem('kemet.micMode', 'voice'); return m === 'voice' ? m : 'voice' } catch { return 'voice' } }
   const [micMode, setMicModeState] = useState(readMode)
   const micModeRef = useRef(micMode)
   const lastSpeechMode = useRef(micMode === 'music' ? 'voice' : micMode)
@@ -249,7 +251,11 @@ export function useLiveVoice(roomId, me, onSys) {
             sysRef.current?.(t >= 3 ? `${SUPPORT_TIERS[t].icon} ${SUPPORT_TIERS[t].name} ${p.name || ''} نوّر القاعة ✨` : `👋 ${p.name || 'حد'} دخل القاعة`, { join: p.name || '', uid: p.identity })
           })
           .on(RoomEvent.ParticipantDisconnected, refresh)
-          .on(RoomEvent.ActiveSpeakersChanged, (sp) => setSt((s) => ({ ...s, speakers: new Set(sp.map((p) => p.identity)) })))
+          .on(RoomEvent.ActiveSpeakersChanged, (sp) => {
+            setSt((s) => ({ ...s, speakers: new Set(sp.map((p) => p.identity)) }))
+            // 🎚 حد بيتكلم: الأغنية توطى عندي علشان الكلام يبقى أعلى منها (اللي بيبث الأغنية نفسه مش بيتحسب: صوته بيوطّي الأغنية عنده قبل ما تتبعت)
+            roomAudio.setDucked(sp.some((p) => !p.isLocal && ![...p.audioTrackPublications.values()].some((pub) => pub.source === 'screen_share_audio')))
+          })
           .on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
             if (track.kind !== Track.Kind.Audio) return
             audioBox.current?.appendChild(track.attach())
