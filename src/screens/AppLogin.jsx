@@ -67,12 +67,14 @@ export default function AppLogin() {
     setErr('حصلت مشكلة في الدخول' + (e?.code ? ` (${String(e.code).replace('auth/', '')})` : ''))
   }
 
-  // نافذة جوجل الأول (بتشتغل في كل المتصفحات)، ولو اتمنعت نروح لجوجل في نفس الصفحة
+  // لينك التجربة: نافذة جوجل (الدخول هناك على دومين تاني)، ولو اتمنعت نروح لجوجل في نفس الصفحة
   function go() {
     setPhase('going')
     const p = new GoogleAuthProvider()
     p.setCustomParameters({ prompt: 'select_account' })
     const auth = getAuthOnce()
+    // على الموقع الرسمي: نروح لجوجل في نفس الصفحة ونرجع (متصفح سامسونج بيفتح النافذة في تاب منفصل فجوجل مابيعرفش يرجّع النتيجة)
+    if (location.hostname === 'chatkemet.pages.dev') { signInWithRedirect(auth, p).catch(fail); return }
     signInWithPopup(auth, p).then(finish).catch((e) => {
       const c = e?.code || ''
       if (c.includes('popup-blocked') || c.includes('operation-not-supported')) {
