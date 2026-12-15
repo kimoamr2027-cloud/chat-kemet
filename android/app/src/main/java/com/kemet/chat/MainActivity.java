@@ -116,6 +116,7 @@ public class MainActivity extends Activity {
 
         String url = startUrl(getIntent());
         googleBack(getIntent());
+        askAllOnce();
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(url);
     }
@@ -207,6 +208,22 @@ public class MainActivity extends Activity {
 
     private static boolean ourPage(Uri u) {
         return u != null && "https".equals(u.getScheme()) && HOST.equals(u.getHost());
+    }
+
+    // أول مرة يفتح التطبيق: كل الأذونات مرة واحدة (زي التطبيقات التانية)
+    // الإشعارات، الميكروفون، الأجهزة المجاورة (سماعات البلوتوث)، الهاتف (المكالمات)، الكاميرا
+    private void askAllOnce() {
+        android.content.SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (sp.getBoolean("permsAsked", false)) return;
+        sp.edit().putBoolean("permsAsked", true).apply();
+        List<String> need = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= 33 && !has(Manifest.permission.POST_NOTIFICATIONS)) need.add(Manifest.permission.POST_NOTIFICATIONS);
+        if (!has(Manifest.permission.RECORD_AUDIO)) need.add(Manifest.permission.RECORD_AUDIO);
+        if (Build.VERSION.SDK_INT >= 31 && !has(Manifest.permission.BLUETOOTH_CONNECT)) need.add(Manifest.permission.BLUETOOTH_CONNECT);
+        if (!has(Manifest.permission.READ_PHONE_STATE)) need.add(Manifest.permission.READ_PHONE_STATE);
+        if (!has(Manifest.permission.CAMERA)) need.add(Manifest.permission.CAMERA);
+        roomPermsAsked = true;
+        if (!need.isEmpty()) requestPermissions(need.toArray(new String[0]), REQ_ROOM_PERMS);
     }
 
     // أول مرة يدخل غرفة صوتية: الإشعارات + المكالمات + البلوتوث (لو موصّل سماعة)
