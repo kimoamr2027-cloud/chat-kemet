@@ -10,6 +10,7 @@ import { useAvatar } from './dm.js'
 import { logDiag } from './diag.js'
 import { isRoomSound, playRoomSound, prepareRoomSound, ROOM_SOUND_DELAY, setVoiceActive } from './sound.js'
 import { useVoiceRoomAudio } from './voiceRoomAudio.js'
+import { useNativeVoice } from './native.js'
 
 export const MIC_MODES = ['voice', 'music'] // «متوازن» اتشال: إلغاء الصدى على الموبايل بيشيل الأغنية برضه
 // مستوى الأغنية اللي بيتبعت للغرفة في وضع الموسيقى (بعد الليميتر)
@@ -466,6 +467,7 @@ export function VoiceProvider({ children }) {
     return () => document.removeEventListener('click', onRoomLink, true)
   }, [primeMusic])
   useMicGuard(user ? roomId : null, user?.uid, lk)
+  useNativeRoom(user ? roomId : null, user?.uid, lk, () => exit())
   const { pathname } = useLocation()
   const cur = useRef(null)
   cur.current = roomId
@@ -491,6 +493,22 @@ export function VoiceProvider({ children }) {
       {roomId && lk.st.status !== 'locked' && !pathname.startsWith('/voice/') && <VoiceMiniBar roomId={roomId} lk={lk} exit={exit} me={user?.uid} />}
     </Ctx.Provider>
   )
+}
+
+// 📱 تطبيق أندرويد: إشعار «إنت في غرفة صوتية» + الصوت يفضل شغال في الخلفية + أزرار الإشعار والمكالمات
+function useNativeRoom(roomId, me, lk, exit) {
+  const v = useVoiceRoom(roomId)
+  const ready = !!roomId && !!v && v.id === roomId
+  const seated = ready && !!seatOf(v, me)
+  useNativeVoice({
+    roomId,
+    title: ready ? (v.name || v.title || '') : '',
+    connected: lk.st.status === 'on' || lk.st.status === 'reconnecting',
+    mic: !!lk.st.mic,
+    canTalk: seated && !v?.muted?.[me],
+    setMic: lk.setMic,
+    exit,
+  })
 }
 
 // 🔇 اتنزّلت من الكرسي أو اتكتمت: المايك يتقفل (وانت جوه الغرفة أو برّاها)
