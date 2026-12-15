@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { pb } from '../../pb/client.js'
+import { live, pb, q } from '../../pb/client.js'
 import { Avatar, Sheet } from '../ui.jsx'
 import { xpFor } from '../../levels.jsx'
 import './level-tracks.css'
@@ -41,12 +41,43 @@ export function useLevelTracks(enabled, memberUid) {
   const [result, setResult] = useState(null)
   useEffect(() => {
     if (!enabled) return
-    let active = true
+    const viewerUid = pb.authStore.record?.id
+    if (!viewerUid) return
+    const targetUid = memberUid || viewerUid
     const query = memberUid ? `?uid=${encodeURIComponent(memberUid)}` : ''
-    pb.send(`/api/kemet/my-level-tracks${query}`, { method: 'GET', requestKey: null })
-      .then((points) => { if (active) setResult({ memberUid, points, failed: false }) })
-      .catch(() => { if (active) setResult({ memberUid, points: null, failed: true }) })
-    return () => { active = false }
+    let active = true
+    let request = 0
+    let timer
+    const load = () => {
+      const current = ++request
+      pb.send(`/api/kemet/my-level-tracks${query}`, { method: 'GET', requestKey: null })
+        .then((points) => {
+          if (active && current === request) setResult({ memberUid, points, failed: false })
+        })
+        .catch(() => {
+          if (active && current === request) {
+            setResult((previous) => previous?.memberUid === memberUid && previous?.points
+              ? previous : { memberUid, points: null, failed: true })
+          }
+        })
+    }
+    const refresh = () => {
+      clearTimeout(timer)
+      timer = setTimeout(load, 180)
+    }
+    const offGift = live('gifts', '*', refresh, { filter: `to=${q(targetUid)}` })
+    const offSpend = targetUid === viewerUid
+      ? live('coinlog', '*', refresh, { filter: `owner=${q(viewerUid)}` })
+      : null
+    window.addEventListener('focus', refresh)
+    load()
+    return () => {
+      active = false
+      clearTimeout(timer)
+      offGift()
+      offSpend?.()
+      window.removeEventListener('focus', refresh)
+    }
   }, [enabled, memberUid])
   return enabled && result?.memberUid === memberUid && result ? result : { points: null, failed: false }
 }
