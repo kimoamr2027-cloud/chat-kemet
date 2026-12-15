@@ -1,0 +1,119 @@
+name: Kemet RTC isolated benchmark
+
+on:
+  push:
+    branches: ['test/rtc-isolated-benchmark']
+    paths: ['.github/workflows/rtc-isolated-benchmark.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kemet-rtc-isolated-benchmark
+  cancel-in-progress: true
+
+jobs:
+  local-audio:
+    if: github.ref == 'refs/heads/test/rtc-isolated-benchmark'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      LK_VERSION: v2.20.2
+      SERVER_IMAGE: livekit/livekit-server:v1.9.11
+    steps:
+      - name: Install pinned official LiveKit CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          cd "$work"
+          curl --fail --silent --show-error --location --retry 2 \
+            "https://api.github.com/repos/livekit/livekit-cli/releases/tags/${LK_VERSION}" > release.json
+          jq -e '[.assets[] | select(.name | test("linux_amd64\\.tar\\.gz$"; "i"))] | length == 1' release.json
+          asset="$(jq -r '.assets[] | select(.name | test("linux_amd64\\.tar\\.gz$"; "i")) | .browser_download_url' release.json)"
+          name="$(jq -r '.assets[] | select(.name | test("linux_amd64\\.tar\\.gz$"; "i")) | .name' release.json)"
+          digest="$(jq -r '.assets[] | select(.name | test("linux_amd64\\.tar\\.gz$"; "i")) | .digest // empty' release.json)"
+          [[ "$asset" == https://github.com/livekit/livekit-cli/releases/download/* ]]
+          curl --fail --silent --show-error --location --retry 2 "$asset" -o "$name"
+          if [[ "$digest" == sha256:* ]]; then
+            printf '%s  %s\n' "${digest#sha256:}" "$name" | sha256sum --check
+          else
+            echo "::warning::No release asset digest available; using the pinned official HTTPS release."
+          fi
+          tar -xzf "$name"
+          bin="$(find . -type f -name lk -print -quit)"
+          test -n "$bin"
+          mkdir -p "$HOME/.local/bin"
+          install -m 0755 "$bin" "$HOME/.local/bin/lk"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/lk" --version
+
+      - name: Start isolated server (runner-local only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name kemet-rtc-test --network host "$SERVER_IMAGE" --dev --bind 127.0.0.1
+          for i in $(seq 1 30); do
+            if curl --fail --silent --max-time 2 http://127.0.0.1:7880/ >/dev/null; then
+              echo "Local isolated server ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs --tail 80 kemet-rtc-test
+          exit 1
+
+      - name: Sequential audio load scenarios (10, 25, 50, 100 clients)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LIVEKIT_URL=ws://127.0.0.1:7880
+          export LIVEKIT_API_KEY=devkey
+          export LIVEKIT_API_SECRET=secret
+          # These are the local dev-mode credentials, never production.
+          mkdir -p results
+          {
+            echo "## Isolated RTC test"
+            echo "Synthetic audio only; does not measure production Oracle capacity."
+            echo "Both the server and simulated clients share this temporary runner."
+            echo "Runner CPU: $(nproc)"
+            free -h
+          } >> "$GITHUB_STEP_SUMMARY"
+          for total in 10 25 50 100; do
+            pubs=5
+            if [[ "$total" == 10 ]]; then pubs=2; fi
+            subs=$((total-pubs))
+            echo "::group::${total} clients (${pubs} publishers + ${subs} subscribers)"
+            (
+              while true; do
+                date -u +%FT%TZ
+                docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}} {{.NetIO}}' kemet-rtc-test
+                sleep 4
+              done
+            ) > "results/stats-${total}.log" &
+            sampler=$!
+            set +e
+            timeout 110s lk perf load-test --url ws://127.0.0.1:7880 --api-key devkey --api-secret secret \
+              --room "kemet-test-${total}" --audio-publishers "$pubs" --subscribers "$subs" \
+              --num-per-second 5 --duration 25s 2>&1 | tee "results/rtc-${total}.log"
+            rc="${PIPESTATUS[0]}"
+            set -e
+            kill "$sampler" 2>/dev/null || true
+            wait "$sampler" 2>/dev/null || true
+            cat "results/stats-${total}.log"
+            printf '\n### %s clients (%s speakers)\nCLI exit: %s\n' "$total" "$pubs" "$rc" >> "$GITHUB_STEP_SUMMARY"
+            echo "::endgroup::"
+            if [[ "$rc" != 0 ]]; then
+              echo "::error::Stopped escalation: scenario returned $rc"
+              exit "$rc"
+            fi
+            sleep 4
+          done
+
+      - name: Cleanup local server and show bounded logs
+        if: always()
+        shell: bash
+        run: |
+          docker logs --tail 60 kemet-rtc-test 2>&1 || true
+          docker rm -f kemet-rtc-test || true
