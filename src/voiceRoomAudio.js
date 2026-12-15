@@ -10,9 +10,7 @@ const audioContextType = () => globalThis.AudioContext || globalThis.webkitAudio
 
 export function supportsRoomAudioFile() {
   if (typeof navigator === 'undefined') return false
-  const desktop = !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
-    && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-  if (!desktop || !/\b(?:Chrome|Chromium)\//.test(navigator.userAgent)) return false
+  // شغال على الكمبيوتر والموبايل (أندرويد وآيفون) طالما المتصفح فيه WebAudio
   const context = audioContextType()
   return !!(context?.prototype.createMediaElementSource && context.prototype.createMediaStreamDestination && globalThis.URL?.createObjectURL)
 }

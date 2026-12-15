@@ -37,6 +37,20 @@ export function useLiveVoice(roomId, me, onSys) {
   // 🎤 العضو عايز المايك مفتوح ولا لأ (هو فتحه أو اتفتح لوحده لما قعد على الكرسي)
   // علشان لو الاتصال وقع (الشاشة قفلت، النت فصل) ورجع، المايك يرجع مفتوح لوحده زي ما كان
   const wantMic = useRef(false)
+  // 🎵 وضع الموسيقى: المايك من غير إلغاء صدى/كتم ضوضاء/تعلية تلقائية وبجودة أعلى
+  // علشان الأغنية اللي شغالة على سماعة الموبايل (ساوند كلاود، يوتيوب…) توصل للغرفة كاملة مع صوتك
+  const [musicMode, setMusicModeState] = useState(false)
+  const musicModeRef = useRef(false)
+  const voiceDefaults = useRef(null)
+  const applyMicMode = (r) => {
+    if (!r) return
+    const on = musicModeRef.current
+    if (!voiceDefaults.current) voiceDefaults.current = { ...r.options.publishDefaults }
+    r.options.audioCaptureDefaults = { ...r.options.audioCaptureDefaults, echoCancellation: !on, noiseSuppression: !on, autoGainControl: !on }
+    r.options.publishDefaults = on
+      ? { ...voiceDefaults.current, audioPreset: { maxBitrate: 96000 }, dtx: false }
+      : { ...voiceDefaults.current }
+  }
   const lastRoom = useRef(roomId)
   if (lastRoom.current !== roomId) { lastRoom.current = roomId; pinRef.current = ''; wantMic.current = false }
   const [st, setSt] = useState({ status: 'connecting', speakers: new Set(), people: [], canPlay: true, canPublish: false, mic: false, royal: false, error: '' })
@@ -143,6 +157,8 @@ export function useLiveVoice(roomId, me, onSys) {
         const room = new Room({ adaptiveStream: true, dynacast: true, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
         connectingRoom = room
         roomRef.current = room
+        voiceDefaults.current = null
+        applyMicMode(room)
         const refresh = () => {
           if (roomRef.current !== room) return
           const lp = room.localParticipant
@@ -266,7 +282,24 @@ export function useLiveVoice(roomId, me, onSys) {
   const room = () => roomRef.current
   const send = (obj) => room()?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(obj)), { reliable: true }).catch(() => {})
   return {
-    st, chat, flies, hits, audioBox, skewRef, roomAudio,
+    st, chat, flies, hits, audioBox, skewRef, roomAudio, musicMode,
+    // بيقفل تراك المايك الحالي ويفتحه تاني بالإعدادات الجديدة (لو كان مفتوح)
+    setMusicMode: async (on) => {
+      musicModeRef.current = !!on
+      setMusicModeState(!!on)
+      const r = room()
+      if (!r) return
+      applyMicMode(r)
+      const lp = r.localParticipant
+      const pub = lp.getTrackPublication('microphone')
+      if (!pub?.track) return
+      const wasOn = !pub.isMuted
+      await lp.unpublishTrack(pub.track, true)
+      if (wasOn && wantMic.current && room() === r && lp.permissions?.canPublish) {
+        await lp.setMicrophoneEnabled(true)
+        setSt((s) => ({ ...s, mic: lp.isMicrophoneEnabled }))
+      } else setSt((s) => ({ ...s, mic: false }))
+    },
     coupleInvite: coupleInvite?.roomId === roomId ? coupleInvite : null,
     dismissCoupleInvite: () => setCoupleInvite(null),
     inviteCouple: async (to) => {
