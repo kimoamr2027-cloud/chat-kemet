@@ -71,11 +71,16 @@ jobs:
             gh workflow run cloudflare.yml --ref main || true
           fi
 
+      # رقم النسخة: رقم التشغيل × ١٠ (+١ للنسخة التجريبية) — دايمًا أكبر من اللي قبله فبيتسطّب فوقه
+      - name: رقم النسخة
+        if: env.SKIP != '1'
+        run: echo "VCODE=$(( ${{ github.run_number }} * 10 + ${{ github.ref == 'refs/heads/main' && '0' || '1' }} ))" >> "$GITHUB_ENV"
+
       - name: بناء الـ APK
         if: env.SKIP != '1'
         working-directory: android
         env:
-          VERSION_CODE: ${{ github.run_number }}
+          VERSION_CODE: ${{ env.VCODE }}
           KEYSTORE_PATH: release.jks
         run: STORE=apk gradle assembleRelease --no-daemon --stacktrace
 
@@ -84,7 +89,7 @@ jobs:
         if: env.SKIP != '1'
         working-directory: android
         env:
-          VERSION_CODE: ${{ github.run_number }}
+          VERSION_CODE: ${{ env.VCODE }}
           KEYSTORE_PATH: release.jks
         run: STORE=play gradle bundleRelease --no-daemon --stacktrace
 
