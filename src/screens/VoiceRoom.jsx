@@ -21,6 +21,7 @@ import BottomNav from '../components/BottomNav.jsx'
 import { useLayoutEffect, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Avatar, Sheet, UserName, useToast } from '../components/ui.jsx'
+import { PhoneMusicChip, PhoneMusicSheet } from '../components/RoomPhoneMusic.jsx'
 import { isAdminUid } from '../roles.js'
 import { pb } from '../pb/client.js'
 import { Sticker, StickerPanel } from '../components/Chat.jsx'
@@ -770,6 +771,7 @@ function VoiceRoomInner({ id }) {
   }
   const act = (action, body, ok) => voiceAct(id, action, body).then(() => ok && showToast(ok)).catch((e) => showToast(e?.response?.message || e?.message || 'حصلت مشكلة'))
 
+  const [musicMode, setMusicMode] = useState(false) // معاينة شكل بس — لسه مش متوصل بالمايك
   async function toggleMic() {
     if (!mySeat) return showToast('اقعد على كرسي الأول علشان تتكلم 🎤')
     if (iMuted) return showToast('المشرف كاتم صوتك 🔇')
@@ -1076,8 +1078,9 @@ function VoiceRoomInner({ id }) {
         {activityTab === 'chat' && hasNewRoomMessage && <button className="v-new-room-message" type="button" onClick={jumpToLatestMessage}>
           <span aria-hidden="true">↓</span> رسالة جديدة
         </button>}
+        {mySeat && <PhoneMusicChip on={musicMode} onOpen={() => setSheet({ kind: 'phone-music' })} />}
         {mySeat && (
-          <button type="button" className={`v-btn ${st.mic && !iMuted ? 'v-mic-on' : 'v-mic-off'}`}
+          <button type="button" className={`v-btn ${st.mic && !iMuted ? 'v-mic-on' : 'v-mic-off'}${musicMode ? ' v-mic-music' : ''}`}
             aria-label={st.mic && !iMuted ? 'اقفل المايك' : 'افتح المايك'} onClick={toggleMic}>
             <MicIcon off={!st.mic || iMuted} />
           </button>
@@ -1136,6 +1139,7 @@ function VoiceRoomInner({ id }) {
           </div>
         </Sheet>
       )}
+      {sheet?.kind === 'phone-music' && <PhoneMusicSheet musicMode={musicMode} setMusicMode={setMusicMode} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'mic-test' && <RoomMicTest onClose={() => setSheet({ kind: 'audio' })} />}
       {sheet?.kind === 'timed-mute' && (
         <Sheet className="v-set v-settings" onClose={() => setSheet(sheet.back || null)}>
