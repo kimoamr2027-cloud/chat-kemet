@@ -16,6 +16,28 @@ export function nativeVoice(state) {
   call('voice', JSON.stringify(state || { on: false }))
 }
 
+// 🔑 الدخول بجوجل: التطبيق بيفتح المتصفح، وبيرجّعلنا تذكرة الدخول من جوجل (idToken)
+export const nativeGoogleReady = () => nativeApp() && typeof window.KemetAndroid.googleLogin === 'function'
+let googleWaiting = false
+export const nativeGoogleWaiting = () => googleWaiting
+export function nativeGoogle() {
+  googleWaiting = true
+  return new Promise((resolve, reject) => {
+    let off = () => {}
+    const timer = setTimeout(() => { off(); googleWaiting = false; reject(Object.assign(new Error('timeout'), { code: 'auth/popup-closed-by-user' })) }, 10 * 60 * 1000)
+    off = onNative(({ action, state }) => {
+      if (action !== 'google') return
+      clearTimeout(timer); off(); googleWaiting = false
+      try {
+        const t = JSON.parse(state || '{}')
+        if (t.idToken) resolve(t)
+        else reject(Object.assign(new Error('cancelled'), { code: 'auth/popup-closed-by-user' }))
+      } catch (e) { reject(e) }
+    })
+    call('googleLogin')
+  })
+}
+
 export function onNative(handler) {
   const fn = (e) => handler(e.detail || {})
   window.addEventListener('kemet-native', fn)

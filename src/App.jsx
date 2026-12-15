@@ -17,6 +17,7 @@ const lazy = (f) => lazyReact(() => f().catch((e) => {
   throw e
 }))
 const Messages = lazy(() => import('./screens/Messages.jsx'))
+const AppLogin = lazy(() => import('./screens/AppLogin.jsx'))
 const Online = lazy(() => import('./screens/Online.jsx'))
 const Tribes = lazy(() => import('./screens/Tribes.jsx'))
 const Agencies = lazy(() => import('./screens/Agencies.jsx'))
@@ -78,6 +79,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<Navigate to="/rooms" replace />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/app-login" element={<AppLogin />} />
       <Route path="/rooms" element={<Private><Rooms /></Private>} />
       <Route path="/rooms/:id" element={<Private><Room /></Private>} />
       <Route path="/voice/:id" element={<Private><VoiceRoom /></Private>} />
