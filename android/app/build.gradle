@@ -30,6 +30,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix ".capturetest"
+        }
         release {
             minifyEnabled false
             signingConfig signingConfigs.release

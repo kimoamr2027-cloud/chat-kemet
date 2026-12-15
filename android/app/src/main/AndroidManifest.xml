@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!-- إشعارات (أندرويد ١٣ وأحدث بيسأل الأول) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
@@ -54,6 +57,11 @@
                     android:host="chatkemet.pages.dev" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".audio.PlaybackCaptureService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
         <!-- الإشعارات بتظهر باسم شات كيمت مش باسم Chrome -->
         <service
             android:name="com.google.androidbrowserhelper.trusted.DelegationService"
