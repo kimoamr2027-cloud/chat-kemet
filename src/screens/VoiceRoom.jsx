@@ -1168,6 +1168,17 @@ function VoiceRoomInner({ id }) {
                 <button type="button" className="pill-btn pill-gold" disabled={st.status === 'connecting'} onClick={lk.reconnect}>إعادة اتصال الصوت</button>
               )}
             </section>
+            <section className="v-mic-modes" aria-label="نوع المايك">
+              <h3>نوع المايك <small>جرّبهم وانت فاتح أغنية على موبايلك</small></h3>
+              <div className="v-mic-modes-row" role="radiogroup">
+                {[['voice', 'كلام', 'أنضف صوت للكلام'], ['balanced', 'متوازن', 'الأغاني + من غير صدى'], ['music', 'موسيقى', 'أعلى جودة، بالسماعة']].map(([mode, label, hint]) => (
+                  <button key={mode} type="button" role="radio" aria-checked={lk.micMode === mode} className={`v-mic-mode${lk.micMode === mode ? ' on' : ''}`}
+                    onClick={() => lk.setMicMode(mode).catch((e) => showToast(e?.message || 'حصلت مشكلة، جرب تاني'))}>
+                    <b>{label}</b><small>{hint}</small>
+                  </button>
+                ))}
+              </div>
+            </section>
             <button type="button" className="menu-item" onClick={() => {
               if (st.mic) return showToast('اقفل المايك في الغرفة الأول، وبعدها افتح الاختبار')
               setSheet({ kind: 'mic-test' })
