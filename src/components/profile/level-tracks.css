@@ -37,13 +37,7 @@
   border-radius: 10px;
 }
 .level-tracks-tier[data-current="true"] { border-color: var(--level-accent); }
-.level-tracks-tier b { color: #f7d893; }
-.level-tracks-tier b span { display: inline-block; filter: hue-rotate(var(--badge-hue)); }
 .level-tracks-tier small { font-size: 11px; }
-.level-tracks-effects { margin-top: 15px; border: 1px solid #d7b06a55; border-radius: 12px; padding: 10px; }
-.level-tracks-effects h3 { margin: 0 0 8px; font-size: 14px; }
-.level-tracks-effects div { display: grid; grid-template-columns: 85px 1fr; align-items: center; min-height: 28px; }
-.level-tracks-effects i { display: block; height: 10px; width: 75%; border-radius: 8px; background: linear-gradient(to left,#d48159,transparent); }
 
 .up-pair.profile-rank-cards {
   display: grid;
@@ -167,26 +161,8 @@
   border-color: var(--level-light);
   box-shadow: inset 0 0 16px color-mix(in srgb, var(--level-light) 27%, transparent), 0 0 12px color-mix(in srgb, var(--level-light) 42%, transparent);
 }
-.level-tracks-tier b {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  min-width: 0;
-  padding: 2px 5px 2px 2px;
-  border-radius: 16px;
-  border: 1px solid hsl(var(--badge-hue) 62% 62% / .65);
-  background: linear-gradient(150deg, hsl(var(--badge-hue) 54% 39%), hsl(var(--badge-hue) 46% 17%));
-  color: #fff;
-  font-size: clamp(11px, 3vw, 16px);
-}
-.level-tracks-tier b span {
-  width: clamp(13px, 4vw, 21px);
-  aspect-ratio: 1;
-  filter: none;
-  clip-path: polygon(50% 0, 93% 22%, 100% 66%, 50% 100%, 0 66%, 7% 22%);
-  background: conic-gradient(from 24deg, hsl(var(--badge-hue) 91% 81%), hsl(var(--badge-hue) 78% 35%), hsl(var(--badge-hue) 91% 65%), #fff9, hsl(var(--badge-hue) 79% 36%), hsl(var(--badge-hue) 91% 81%));
-}
-.level-tracks-tier[data-royal="true"] b {
-  border-color: #dfb762;
-  box-shadow: inset 0 0 5px #f5cd6c6b, 0 1px 3px #0008;
-}
+.level-tracks-grid { gap: clamp(4px, 2vw, 10px); }
+.level-tracks-tier { min-width: 0; padding: 5px 2px 8px; }
+.level-artwork { display: block; position: relative; overflow: hidden; width: 100%; }
+.level-artwork img { position: absolute; display: block; max-width: none; height: auto; }
+.level-tracks-tier[data-tier="150"] { border-color: #e8be72; }

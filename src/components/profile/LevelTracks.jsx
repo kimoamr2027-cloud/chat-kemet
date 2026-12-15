@@ -8,10 +8,27 @@ const TRACKS = {
   charm: { name: 'سحر', max: 150, rule: 'كل كوين من قيمة هدية تستلمها من عضو تاني يضيف نقطة سحر.' },
   wealth: { name: 'ثروة', max: 150, rule: 'كل كوين عادي بتصرفه من محفظتك يضيف نقطة خبرة.' },
 }
-const BADGE_HUES = {
-  charm: [150, 184, 213, 252, 275, 290, 325, 260, 334, 304, 350, 155, 208, 272, 310, 330],
-  wealth: [211, 142, 190, 160, 251, 157, 350, 283, 260, 164, 354, 152, 213, 172, 43, 148],
+// Each row is measured on the approved artwork. Crop the emblem only;
+// the range and current-tier highlight are rendered by the app.
+const badgeArtwork = {
+  charm: { width: 941, height: 1672, x: [77, 281, 485, 689], y: [905, 1090, 1274, 1443], cropWidth: 176, cropHeight: 96 },
+  wealth: { width: 1448, height: 1086, x: [70, 417, 765, 1109], y: [38, 300, 544, 792], cropWidth: 270, cropHeight: 207 },
 }
+
+function BadgeArtwork({ track, index }) {
+  const frame = badgeArtwork[track]
+  if (!frame) return null
+  const left = frame.x[3 - index % 4]
+  const top = frame.y[Math.floor(index / 4)]
+  return <span className="level-artwork" aria-hidden="true" style={{ aspectRatio: frame.cropWidth / frame.cropHeight }}>
+    <img alt="" src={`${import.meta.env.BASE_URL}level-art/${track}.webp`} style={{
+      width: `${100 * frame.width / frame.cropWidth}%`,
+      left: `${-100 * left / frame.cropWidth}%`,
+      top: `${-100 * top / frame.cropHeight}%`,
+    }} />
+  </span>
+}
+
 const number = new Intl.NumberFormat('ar-EG')
 
 export function useLevelTracks(enabled, memberUid) {
@@ -68,18 +85,13 @@ export default function LevelTracks({ person, points, failed, onClose }) {
             const end = tiers[i + 1] ? tiers[i + 1] - 1 : max
             return (
               <div key={tier} className="level-tracks-tier" data-current={!!points && level >= tier && level <= end}
-                data-royal={tier >= 70} style={{ '--badge-hue': BADGE_HUES[track][i] }}>
-                <b dir="ltr"><span aria-hidden="true"></span> {tier}</b>
+                data-tier={tier}>
+                <BadgeArtwork track={track} index={i} />
                 <small dir="ltr">Lv{tier}{tier < end ? `–${end}` : ''}</small>
               </div>
             )
           })}
         </div>
-        {track === 'wealth' && <section className="level-tracks-effects">
-          <h3>معاينة تأثير المستوى</h3>
-          <div><span dir="ltr">Lv1–9</span><small>بدون تأثير</small></div>
-          <div><span dir="ltr">Lv10–19</span><i aria-label="لمعة نحاسية" /></div>
-        </section>}
       </div>
     </Sheet>
   )
