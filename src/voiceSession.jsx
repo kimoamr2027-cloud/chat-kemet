@@ -15,6 +15,9 @@ import { useNativeVoice, nativeApp, nativeCapture, nativeCaptureReady, nativeMed
 export const MIC_MODES = ['voice', 'music'] // «متوازن» اتشال: إلغاء الصدى على الموبايل بيشيل الأغنية برضه
 // مستوى الأغنية اللي بيتبعت للغرفة في وضع الموسيقى (بعد الليميتر)
 export const MUSIC_LEVELS = { low: 0.3, mid: 0.5, high: 0.8 }
+// وضع الموسيقى: صوتك للغرفة بيوطى للنسبة دي لما حد تاني يتكلم، وأصوات الناس عندك بتوطى للنسبة التانية
+const DUCK_OUT = 0.25
+const VOICES_IN_MUSIC = 0.55
 
 // معالج صوت LiveKit: ضاغط بيقصّ القمم العالية + مستوى ثابت
 function musicLevelProcessor(level) {
@@ -32,10 +35,15 @@ function musicLevelProcessor(level) {
       comp.release.value = 0.25
       const gain = audioContext.createGain()
       gain.gain.value = level()
+      // 🔇 لما حد تاني يتكلم: اللي طالع منك (الأغنية + صوته اللي المايك لقطه من سماعتك) يوطى
+      const duck = audioContext.createGain()
       const dest = audioContext.createMediaStreamDestination()
-      src.connect(comp).connect(gain).connect(dest)
-      nodes = [src, comp, gain]
+      src.connect(comp).connect(gain).connect(duck).connect(dest)
+      nodes = [src, comp, gain, duck]
       proc.gain = gain
+      proc.duck = duck
+      proc.ctx = audioContext
+      if (proc.ducked) duck.gain.value = DUCK_OUT
       proc.processedTrack = dest.stream.getAudioTracks()[0]
     },
     async restart(opts) { await proc.destroy(); await proc.init(opts) },
@@ -45,6 +53,11 @@ function musicLevelProcessor(level) {
       proc.processedTrack?.stop()
     },
     setLevel(v) { if (proc.gain) proc.gain.gain.value = v },
+    setDuck(on) {
+      if (proc.ducked === on) return
+      proc.ducked = on
+      if (proc.duck) proc.duck.gain.setTargetAtTime(on ? DUCK_OUT : 1, proc.ctx.currentTime, on ? 0.04 : 0.3)
+    },
   }
   return proc
 }
@@ -94,6 +107,7 @@ export function useLiveVoice(roomId, me, onSys) {
   const musicLevelRef = useRef(musicLevel)
   const levelCtx = useRef(null)
   const levelProc = useRef(null)
+  const duckWant = useRef(false)
   const attachMusicLevel = async (track) => {
     if (!track || track.kind !== 'audio' || micModeRef.current !== 'music' || track.getProcessor?.()) return
     const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext
@@ -104,6 +118,7 @@ export function useLiveVoice(roomId, me, onSys) {
       track.setAudioContext(levelCtx.current)
       const proc = musicLevelProcessor(() => MUSIC_LEVELS[musicLevelRef.current])
       levelProc.current = proc
+      proc.setDuck(duckWant.current)
       await track.setProcessor(proc)
     } catch (e) { logDiag('voice.musiclevel', e, { name: e?.name || '' }) }
   }
@@ -121,6 +136,12 @@ export function useLiveVoice(roomId, me, onSys) {
   const lastRoom = useRef(roomId)
   if (lastRoom.current !== roomId) { lastRoom.current = roomId; pinRef.current = ''; wantMic.current = false }
   const [st, setSt] = useState({ status: 'connecting', speakers: new Set(), people: [], canPlay: true, canPublish: false, mic: false, royal: false, error: '' })
+  // 🛡️ أقل صدى في وضع الموسيقى (لو «وطّي الأغنية لما حد يتكلم» شغّال)
+  const othersTalking = [...st.speakers].some((id) => id !== me)
+  const echoGuard = micMode === 'music' && roomAudio.duckOn
+  duckWant.current = echoGuard && othersTalking
+  useEffect(() => { levelProc.current?.setDuck(duckWant.current) }, [echoGuard, othersTalking])
+  useEffect(() => { roomAudio.setVoiceDuck(echoGuard ? VOICES_IN_MUSIC : 1) }, [echoGuard]) // eslint-disable-line react-hooks/exhaustive-deps
   const [chat, setChat] = useState([])
   useEffect(() => { setChat([]); setFlies([]); setHits({}); setCoupleInvite(null) }, [roomId])
   const [flies, setFlies] = useState([])
