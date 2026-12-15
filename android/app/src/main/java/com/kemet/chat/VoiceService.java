@@ -14,6 +14,16 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioPlaybackCaptureConfiguration;
+import android.media.AudioRecord;
+import android.media.projection.MediaProjection;
+import android.media.projection.MediaProjectionManager;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Process;
+import android.util.Base64;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.IBinder;
@@ -41,6 +51,108 @@ public class VoiceService extends Service {
     private WifiManager.WifiLock wifi;
     private TelephonyManager phone;
     private Object callWatcher;
+
+    // 🎵 صوت أغاني الموبايل (من أي تطبيق) — من جوه الموبايل مش من المايك، فمفيش صدى
+    private static final int RATE = 48000;
+    private static final int FRAME = RATE / 25; // ٤٠ مللي ثانية
+    private boolean captureWanted;
+    private MediaProjection projection;
+    private AudioRecord rec;
+    private volatile boolean capturingNow;
+    private Thread capThread;
+
+    static boolean isRunning() { return running != null; }
+    static boolean capturing() { return running != null && running.capturingNow; }
+
+    static void startCapture(Context c, int code, Intent data) {
+        if (running == null) { MainActivity.toWeb("capture", "error"); return; }
+        running.beginCapture(code, data);
+    }
+
+    static void stopCapture() {
+        if (running != null) running.endCapture(false);
+    }
+
+    @android.annotation.SuppressLint("MissingPermission")
+    private void beginCapture(int code, Intent data) {
+        if (Build.VERSION.SDK_INT < 29) { MainActivity.toWeb("capture", "unsupported"); return; }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { MainActivity.toWeb("capture", "error"); return; }
+        endCapture(true);
+        try {
+            // أندرويد ١٤+: الخدمة لازم تبقى «تصوير/تسجيل» قبل ما ناخد الإذن
+            captureWanted = true;
+            update();
+            MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+            projection = mpm.getMediaProjection(code, data);
+            if (projection == null) throw new IllegalStateException("no projection");
+            projection.registerCallback(new MediaProjection.Callback() {
+                @Override
+                public void onStop() {
+                    if (projection != null) { endCapture(false); MainActivity.toWeb("capture", "stopped"); }
+                }
+            }, new Handler(Looper.getMainLooper()));
+            AudioPlaybackCaptureConfiguration cfg = new AudioPlaybackCaptureConfiguration.Builder(projection)
+                    .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
+                    .addMatchingUsage(AudioAttributes.USAGE_GAME)
+                    .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
+                    .excludeUid(Process.myUid()) // صوت الغرفة نفسها مايرجعش تاني
+                    .build();
+            int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+            rec = new AudioRecord.Builder()
+                    .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(RATE).setChannelMask(AudioFormat.CHANNEL_IN_MONO).build())
+                    .setBufferSizeInBytes(Math.max(min, FRAME * 2 * 4))
+                    .setAudioPlaybackCaptureConfig(cfg)
+                    .build();
+            rec.startRecording();
+            capturingNow = true;
+            final AudioRecord r = rec;
+            capThread = new Thread(() -> pump(r), "kemet-capture");
+            capThread.start();
+            MainActivity.toWeb("capture", "on");
+        } catch (Exception e) {
+            endCapture(false);
+            MainActivity.toWeb("capture", "error");
+        }
+    }
+
+    // بنقرا ٤٠ مللي ثانية ونبعتها للموقع (والسكوت مش بيتبعت)
+    private void pump(AudioRecord r) {
+        short[] buf = new short[FRAME];
+        byte[] bytes = new byte[FRAME * 2];
+        while (capturingNow && r == rec) {
+            int n = r.read(buf, 0, FRAME);
+            if (n <= 0) continue;
+            int peak = 0;
+            for (int i = 0; i < n; i++) {
+                int v = buf[i];
+                if (v < 0) v = -v;
+                if (v > peak) peak = v;
+                bytes[i * 2] = (byte) (buf[i] & 0xff);
+                bytes[i * 2 + 1] = (byte) ((buf[i] >> 8) & 0xff);
+            }
+            if (peak < 8) continue;
+            MainActivity.toWebPcm(Base64.encodeToString(bytes, 0, n * 2, Base64.NO_WRAP));
+        }
+    }
+
+    private void endCapture(boolean quiet) {
+        capturingNow = false;
+        if (rec != null) {
+            try { rec.stop(); } catch (Exception ignored) { /* خلاص */ }
+            rec.release();
+            rec = null;
+        }
+        capThread = null;
+        if (projection != null) {
+            MediaProjection p = projection;
+            projection = null;
+            try { p.stop(); } catch (Exception ignored) { /* خلاص */ }
+        }
+        if (captureWanted) {
+            captureWanted = false;
+            if (!quiet) update();
+        }
+    }
 
     // ===== من الـ Activity =====
     static void show(Context c, String t, boolean micOn, boolean talk) {
@@ -118,6 +230,7 @@ public class VoiceService extends Service {
             if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                 type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
             }
+            if (captureWanted) type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
         }
         try {
             ServiceCompat.startForeground(this, NOTE_ID, n, type);
@@ -176,6 +289,7 @@ public class VoiceService extends Service {
 
     @SuppressWarnings("deprecation")
     private void stopAll() {
+        endCapture(true);
         if (phone != null && callWatcher != null) {
             try {
                 if (Build.VERSION.SDK_INT >= 31 && callWatcher instanceof TelephonyCallback) phone.unregisterTelephonyCallback((TelephonyCallback) callWatcher);
@@ -194,6 +308,7 @@ public class VoiceService extends Service {
 
     @Override
     public void onDestroy() {
+        endCapture(true);
         if (running == this) running = null;
         if (wake != null && wake.isHeld()) wake.release();
         if (wifi != null && wifi.isHeld()) wifi.release();

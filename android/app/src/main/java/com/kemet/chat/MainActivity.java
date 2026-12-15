@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
     private static final int REQ_ROOM_PERMS = 12;
     private static final int REQ_FILE = 21;
     private static final int REQ_CAMERA_FOR_FILE = 13;
+    private static final int REQ_CAPTURE = 31;
 
     private static MainActivity current;
 
@@ -55,6 +56,13 @@ public class MainActivity extends Activity {
     private boolean roomPermsAsked;
     private String pendingGoogle; // تذكرة جوجل وصلت قبل ما الصفحة تحمّل
     private static final String PREFS = "kemet";
+
+    // 🎵 صوت أغاني الموبايل (من أي تطبيق) بيتبعت للموقع حتت صغيرة (PCM 48kHz mono, base64)
+    static void toWebPcm(String b64) {
+        MainActivity a = current;
+        if (a == null || a.web == null) return;
+        a.runOnUiThread(() -> a.web.evaluateJavascript("window.__kemetPcm&&window.__kemetPcm('" + b64 + "')", null));
+    }
 
     // الخدمة (أزرار الإشعار، المكالمات) بتبعت للموقع من هنا
     static void toWeb(String action, String state) {
@@ -285,6 +293,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int code, int resultCode, Intent data) {
         super.onActivityResult(code, resultCode, data);
+        if (code == REQ_CAPTURE) {
+            if (resultCode == RESULT_OK && data != null) VoiceService.startCapture(this, resultCode, data);
+            else toWeb("capture", "denied");
+            return;
+        }
         if (code != REQ_FILE) return;
         if (resultCode != RESULT_OK) { finishFile(null); return; }
         Uri[] picked = null;
@@ -399,6 +412,24 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (!ourPage(Uri.parse(web.getUrl() == null ? "" : web.getUrl()))) return;
                 startGoogle();
+            });
+        }
+
+        // 🎵 أغاني الموبايل للغرفة: أندرويد بيسأل مرة («السماح بتسجيل صوت الجهاز»)، وبعدها أي أغنية من أي تطبيق بتتبث
+        @JavascriptInterface
+        public void capture(boolean on) {
+            runOnUiThread(() -> {
+                if (!ourPage(Uri.parse(web.getUrl() == null ? "" : web.getUrl()))) return;
+                if (!on) { VoiceService.stopCapture(); return; }
+                if (Build.VERSION.SDK_INT < 29) { toWeb("capture", "unsupported"); return; }
+                if (VoiceService.capturing()) { toWeb("capture", "on"); return; }
+                if (!VoiceService.isRunning()) { toWeb("capture", "error"); return; }
+                try {
+                    android.media.projection.MediaProjectionManager mpm = (android.media.projection.MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+                    startActivityForResult(mpm.createScreenCaptureIntent(), REQ_CAPTURE);
+                } catch (Exception e) {
+                    toWeb("capture", "error");
+                }
             });
         }
 
