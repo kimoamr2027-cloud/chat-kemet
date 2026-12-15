@@ -82,6 +82,8 @@ jobs:
         env:
           VERSION_CODE: ${{ env.VCODE }}
           KEYSTORE_PATH: release.jks
+          # النسخ التجريبية بتفتح لينك التجربة (test.chatkemet.pages.dev) مش الموقع الرسمي
+          SITE: ${{ github.ref == 'refs/heads/main' && 'chatkemet.pages.dev' || 'test.chatkemet.pages.dev' }}
         run: STORE=apk gradle assembleRelease --no-daemon --stacktrace
 
       # نسخة جوجل بلاي (AAB): نفس التطبيق بس بيفتح بـ ?source=play (الشحن بيستخبى)

@@ -39,7 +39,7 @@ import java.util.Arrays;
 import java.util.List;
 
 public class MainActivity extends Activity {
-    static final String HOST = "chatkemet.pages.dev";
+    static final String HOST = BuildConfig.SITE;
     private static final int REQ_WEB_PERMS = 11;
     private static final int REQ_ROOM_PERMS = 12;
     private static final int REQ_FILE = 21;
