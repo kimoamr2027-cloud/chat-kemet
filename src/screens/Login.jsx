@@ -4,6 +4,7 @@ import pyramids from '../assets/pyramids-night.png'
 import { Google } from '../components/Icons.jsx'
 import { WhatsAppLink } from '../components/ui.jsx'
 import { inAppBrowser, isAndroid, chromeIntent } from '../browser.js'
+import { nativeApp } from '../native.js'
 import { useAuth, loginWithUsername, signUpWithUsername, USERNAME_RE, normalizeUsername, passwordErrorText, signInWithGoogle, setPendingProfile, saveProfile, signOutUser, authErrorText, signInAsGuest } from '../auth.jsx'
 import { pharaohName } from '../names.js'
 
@@ -48,7 +49,7 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [showPw, setShowPw] = useState(false)
   const [suName, setSuName] = useState('')
-  const inApp = inAppBrowser()
+  const inApp = nativeApp() ? null : inAppBrowser() // تطبيقنا بيدخل بجوجل من المتصفح لوحده
   const triedGuest = useRef(false)
 
   useEffect(() => { if (user) setError('') }, [user])
