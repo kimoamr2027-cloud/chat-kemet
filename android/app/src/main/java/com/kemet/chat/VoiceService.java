@@ -63,6 +63,8 @@ public class VoiceService extends Service {
     private AudioRecord rec;
     private volatile boolean capturingNow;
     static volatile boolean webMedia; // الموقع نفسه بيشغّل صوت (مشغّل الغرفة/أغانيك)
+    // ⏸ وقفنا النقل من الزرار: الإذن بيفضل لحد ما تخرج من الغرفة، فمش هيسألك تاني لما تشغّله
+    static volatile boolean paused;
     private Thread capThread;
 
     static boolean isRunning() { return running != null; }
@@ -76,6 +78,8 @@ public class VoiceService extends Service {
     static void stopCapture() {
         if (running != null) running.endCapture(false);
     }
+
+    static void pauseCapture(boolean p) { paused = p; }
 
     @android.annotation.SuppressLint("MissingPermission")
     private void beginCapture(int code, Intent data) {
@@ -109,6 +113,7 @@ public class VoiceService extends Service {
                     .build();
             rec.startRecording();
             capturingNow = true;
+            paused = false;
             final AudioRecord r = rec;
             capThread = new Thread(() -> pump(r), "kemet-capture");
             capThread.start();
@@ -141,6 +146,11 @@ public class VoiceService extends Service {
                 bytes[i * 2 + 1] = (byte) ((buf[i] >> 8) & 0xff);
             }
             long now = SystemClock.elapsedRealtime();
+            if (paused) {
+                lastSound = now;
+                if (blocked) { blocked = false; streak = 0; MainActivity.toWeb("capture", "clear"); }
+                continue;
+            }
             if (peak >= 8) {
                 lastSound = now;
                 MainActivity.toWebPcm(Base64.encodeToString(bytes, 0, n * 2, Base64.NO_WRAP));

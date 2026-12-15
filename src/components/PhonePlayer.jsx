@@ -2,7 +2,7 @@
 // الأغنية بتتخلط جوه صوت الغرفة نفسه (مش من السماعة للمايك)، ومنع الصدى في المايك شغّال دايمًا
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Sheet } from './ui.jsx'
-import { nativeCapture, nativeCaptureReady, nativeHeadphones, nativeMediaKey, nativeMediaKeyReady, nativeSongs, nativeSongsReady, nativeSongUrl } from '../native.js'
+import { onNative, nativeCapture, nativeCaptureReady, nativeHeadphones, nativeMediaKey, nativeMediaKeyReady, nativeSongs, nativeSongsReady, nativeSongUrl } from '../native.js'
 import { supportsRoomAudioFile } from '../voiceRoomAudio.js'
 import { favSongs, recentSongs, toggleFav } from '../songPrefs.js'
 import './phone-player.css'
@@ -137,7 +137,7 @@ export function PhoneLibrarySheet({ audio, onClose, showToast }) {
 }
 
 // 🎵 كارت «انقل صوت موبايلك» جوه إعدادات الصوت
-export function PhonePlayerPanel({ audio, canManage, ready, showToast, openLibrary, allowShare = false }) {
+export function PhonePlayerPanel({ audio, canManage, ready, showToast, openLibrary, allowShare = false, mm = null }) {
   const pick = useRef(null)
   const { pending, run } = useStarter(showToast)
   const p = audio.player
@@ -146,6 +146,7 @@ export function PhonePlayerPanel({ audio, canManage, ready, showToast, openLibra
   const filesOk = supportsRoomAudioFile()
   const on = !!(p || audio.deviceOn)
   const level = useLevel(audio, on)
+  const music = !!mm?.on // 🎤 وضع الموسيقى: المايك بيلقط الأغنية من سماعة الموبايل (من غير أي رسالة من أندرويد)
   const [recent, setRecent] = useState(recentSongs)
   const [phones, setPhones] = useState(nativeHeadphones)
   useEffect(() => { setRecent(recentSongs()) }, [p?.title])
@@ -153,10 +154,21 @@ export function PhonePlayerPanel({ audio, canManage, ready, showToast, openLibra
     const t = setInterval(() => setPhones(nativeHeadphones()), 3000)
     return () => clearInterval(t)
   }, [])
+  const toast = useRef(showToast)
+  toast.current = showToast
+  useEffect(() => onNative(({ action, state }) => {
+    if (action !== 'capture') return
+    if (state === 'error') toast.current('مقدرناش ننقل صوت الموبايل · جرّب تاني')
+    else if (state === 'unsupported') toast.current('نقل صوت الموبايل محتاج أندرويد ١٠ أو أحدث')
+  }), [])
 
   if (!canManage) return audio.remoteSharing ? <div className="pm-box"><div className="pm-row"><span>🎵 فيه أغاني شغّالة في الغرفة</span><Eq level={0.5} /></div></div> : null
   if (!native && !filesOk && !capture && !allowShare) return null
 
+  const toggleMusic = (want) => {
+    if (want && !ready) { showToast('اقعد على مايك واتأكد إن الصوت متصل الأول'); return }
+    mm.set(want).then(() => showToast(want ? '🎵 وضع الموسيقى اشتغل · شغّل الأغنية وخلي المايك مفتوح' : 'رجعنا لوضع الكلام'), (e) => showToast(e?.message || 'حصلت مشكلة، جرب تاني'))
+  }
   const toggle = (want) => {
     if (!want) { audio.stopPlayer(); audio.stopDevice(); return }
     if (!ready) { showToast('اقعد على مايك واتأكد إن الصوت متصل الأول'); return }
@@ -168,7 +180,7 @@ export function PhonePlayerPanel({ audio, canManage, ready, showToast, openLibra
     if (p) run(k === 'prev' ? audio.prev : k === 'next' ? () => audio.next() : audio.toggleFilePause)
     else nativeMediaKey(k)
   }
-  const keysOk = !!p || (audio.deviceOn && nativeMediaKeyReady())
+  const keysOk = !!p || ((audio.deviceOn || music) && nativeMediaKeyReady())
   const now = p
     ? { title: p.title, sub: p.loading ? 'بتحمّل…' : [p.artist, p.paused ? 'واقفة' : 'من أغانيك'].filter(Boolean).join(' · ') }
     : audio.autoMusic
@@ -176,12 +188,38 @@ export function PhonePlayerPanel({ audio, canManage, ready, showToast, openLibra
       : { title: level > 0.02 ? 'أغنية من تطبيق تاني' : 'شغّل أي أغنية على موبايلك', sub: level > 0.02 ? 'بتتنقل للغرفة دلوقتي' : 'وهي هتتنقل للغرفة لوحدها' }
 
   return (
-    <div className={`pm-box${on ? ' on' : ''}`}>
-      <div className="pm-row pm-main">
-        <span>🎵 انقل صوت موبايلك</span>
-        {on && <Eq level={level} />}
-        <Switch on={on} label="انقل صوت موبايلك" disabled={audio.startingShare} onChange={toggle} />
-      </div>
+    <div className={`pm-box${on || music ? ' on' : ''}`}>
+      {mm && <>
+        <div className="pm-row pm-main">
+          <span>🎵 وضع الموسيقى</span>
+          <Switch on={music} label="وضع الموسيقى" onChange={toggleMusic} />
+        </div>
+        {!music && <small className="pm-hint">شغّل من أي تطبيق: ساوند كلاود، يوتيوب، أنغامي…</small>}
+        {music && <>
+          <small className="pm-hint">شغّل الأغنية على سماعة الموبايل وخلي المايك مفتوح</small>
+          <div className="pm-lv"><span>صوت الأغنية في الغرفة</span>
+            <div className="pm-lvls" role="radiogroup" aria-label="صوت الأغنية في الغرفة">
+              {[['low', 'واطي'], ['mid', 'متوسط'], ['high', 'عالي']].map(([k, t]) => (
+                <button key={k} type="button" role="radio" aria-checked={mm.level === k} className={mm.level === k ? 'on' : undefined} onClick={() => mm.setLevel(k)}>{t}</button>
+              ))}
+            </div>
+          </div>
+          {!p && !audio.deviceOn && keysOk && (
+            <div className="pm-ctr">
+              <button type="button" className="pm-b" aria-label="الأغنية السابقة" onClick={() => nativeMediaKey('prev')}>⏮</button>
+              <button type="button" className="pm-b pm-p" aria-label="تشغيل أو إيقاف" onClick={() => nativeMediaKey('toggle')}>⏯</button>
+              <button type="button" className="pm-b" aria-label="الأغنية التالية" onClick={() => nativeMediaKey('next')}>⏭</button>
+            </div>
+          )}
+        </>}
+      </>}
+      {(!mm || on) && (
+        <div className="pm-row pm-main">
+          <span>{p ? '🎶 أغاني موبايلك' : '📱 انقل صوت موبايلك'}</span>
+          {on && <Eq level={level} />}
+          <Switch on={on} label="انقل صوت موبايلك" disabled={audio.startingShare} onChange={toggle} />
+        </div>
+      )}
       {on && <>
         <div className="pm-now">
           <span className="pm-cv" aria-hidden="true">{now.warn ? '📱' : '🎶'}</span>
@@ -213,10 +251,13 @@ export function PhonePlayerPanel({ audio, canManage, ready, showToast, openLibra
         : filesOk && <button type="button" className="pm-row pm-link" disabled={!ready} onClick={() => pick.current?.click()}><span>📂 اختار أغاني من موبايلك</span><em>›</em></button>}
       <input ref={pick} type="file" accept={AUDIO_ACCEPT} multiple hidden
         onChange={(e) => { const items = fromFiles(e.target.files); e.target.value = ''; if (items.length) run(() => (p ? audio.addSongs(items) : audio.playSongs(items))) }} />
-      <div className="pm-row pm-echo"><span>🛡️ منع الصدى</span><b>● شغّال دايمًا</b></div>
-      {phones === true && <div className="pm-hp">🎧 سماعة متوصلة · أحسن حاجة ضد الصدى</div>}
+      {music
+        ? <div className="pm-row pm-echo"><span>🛡️ منع الصدى</span><b className="off">مقفول في وضع الموسيقى</b></div>
+        : <div className="pm-row pm-echo"><span>🛡️ منع الصدى</span><b>● شغّال</b></div>}
+      {phones === true && !music && <div className="pm-hp">🎧 سماعة متوصلة · أحسن حاجة ضد الصدى</div>}
       <div className="pm-row pm-echo"><span>🔇 وطّي الأغنية لما حد يتكلم</span><Switch on={audio.duckOn} label="وطّي الأغنية لما حد يتكلم" onChange={audio.setDuckOn} /></div>
       {p && <button type="button" className="pm-stop" onClick={audio.stopPlayer}>⏹ وقّف أغاني المكتبة</button>}
+      {mm && capture && !on && !music && <button type="button" className="pm-sec" disabled={!ready || audio.startingShare} onClick={() => toggle(true)}>📱 انقل الصوت من جوه الموبايل (أندرويد هيسألك)</button>}
       {allowShare && !on && <button type="button" className="pm-sec" disabled={!ready || audio.startingShare}
         onClick={() => audio.share().catch((e) => { if (e?.name !== 'NotAllowedError') showToast(e?.message || 'مقدرناش نبث الموسيقى') })}>مشاركة صوت تبويب أو جهاز الكمبيوتر</button>}
       {!ready && <small className="pm-hint">اقعد على مايك واتأكد إن الصوت متصل عشان تنقل صوت موبايلك.</small>}
