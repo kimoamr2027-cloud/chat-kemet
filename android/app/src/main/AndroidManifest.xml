@@ -65,6 +65,14 @@
                     android:scheme="https"
                     android:host="chatkemet.pages.dev" />
             </intent-filter>
+
+            <!-- 🔑 رجوع من صفحة الدخول بجوجل في المتصفح -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="kemetauth" android:host="google" />
+            </intent-filter>
         </activity>
 
         <!-- 🎙️ «إنت في غرفة صوتية» -->

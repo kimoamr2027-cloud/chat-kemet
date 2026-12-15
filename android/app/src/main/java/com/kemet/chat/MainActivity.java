@@ -33,6 +33,7 @@ import androidx.core.content.FileProvider;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -52,6 +53,8 @@ public class MainActivity extends Activity {
     private WebChromeClient.FileChooserParams fileParams;
     private Uri cameraOutput;
     private boolean roomPermsAsked;
+    private String pendingGoogle; // تذكرة جوجل وصلت قبل ما الصفحة تحمّل
+    private static final String PREFS = "kemet";
 
     // الخدمة (أزرار الإشعار، المكالمات) بتبعت للموقع من هنا
     static void toWeb(String action, String state) {
@@ -104,6 +107,7 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new Chrome());
 
         String url = startUrl(getIntent());
+        googleBack(getIntent());
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(url);
     }
@@ -121,6 +125,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (googleBack(intent)) return;
         if (intent.getData() != null && HOST.equals(intent.getData().getHost())) web.loadUrl(startUrl(intent));
     }
 
@@ -147,6 +152,49 @@ public class MainActivity extends Activity {
 
     private boolean has(String perm) {
         return checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    // ===== الدخول بجوجل =====
+    // جوجل بيمنع الدخول من جوه WebView، فبنفتح صفحة الدخول في متصفح الموبايل،
+    // وهي بترجّع التذكرة لتطبيقنا بالاسم (intent بـ package) + رقم سري (state) عملناه هنا علشان محدش يزوّرها
+    private void startGoogle() {
+        byte[] b = new byte[16];
+        new SecureRandom().nextBytes(b);
+        StringBuilder st = new StringBuilder();
+        for (byte x : b) st.append(String.format("%02x", x));
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("gstate", st.toString()).apply();
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + HOST + "/#/app-login?state=" + st));
+        i.addCategory(Intent.CATEGORY_BROWSABLE);
+        try { startActivity(i); } catch (ActivityNotFoundException e) { toWeb("google", "{}"); }
+    }
+
+    private boolean googleBack(Intent intent) {
+        Uri d = intent != null ? intent.getData() : null;
+        if (d == null || !"kemetauth".equals(d.getScheme())) return false;
+        String expected = getSharedPreferences(PREFS, MODE_PRIVATE).getString("gstate", null);
+        String state = intent.getStringExtra("state");
+        String idt = intent.getStringExtra("idt");
+        String at = intent.getStringExtra("at");
+        if (expected == null || !expected.equals(state) || idt == null) return true; // مش احنا اللي طلبناها
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove("gstate").apply();
+        try {
+            JSONObject o = new JSONObject();
+            o.put("idToken", idt);
+            if (at != null) o.put("accessToken", at);
+            pendingGoogle = o.toString();
+        } catch (Exception ignored) {
+            return true;
+        }
+        // لو الصفحة شغالة نبعت على طول، غير كده لما تحمّل (onPageFinished)
+        if (web != null && web.getUrl() != null && ourPage(Uri.parse(web.getUrl()))) deliverGoogle();
+        return true;
+    }
+
+    private void deliverGoogle() {
+        if (pendingGoogle == null) return;
+        String t = pendingGoogle;
+        pendingGoogle = null;
+        toWeb("google", t);
     }
 
     private static boolean ourPage(Uri u) {
@@ -308,6 +356,12 @@ public class MainActivity extends Activity {
         }
 
         @Override
+        public void onPageFinished(WebView view, String url) {
+            // الموقع لسه بيحمّل: نستنى ثانية علشان يكون بيسمع
+            if (pendingGoogle != null) view.postDelayed(MainActivity.this::deliverGoogle, 1500);
+        }
+
+        @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             if (!request.isForMainFrame()) return;
             String retry = getString(R.string.launch_url);
@@ -337,6 +391,14 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {
                     // JSON بايظ
                 }
+            });
+        }
+
+        @JavascriptInterface
+        public void googleLogin() {
+            runOnUiThread(() -> {
+                if (!ourPage(Uri.parse(web.getUrl() == null ? "" : web.getUrl()))) return;
+                startGoogle();
             });
         }
 
