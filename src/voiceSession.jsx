@@ -112,7 +112,7 @@ export function useLiveVoice(roomId, me, onSys) {
     const m = micModeRef.current
     if (!voiceDefaults.current) voiceDefaults.current = { ...r.options.publishDefaults }
     const clean = m !== 'voice'
-    r.options.audioCaptureDefaults = { ...r.options.audioCaptureDefaults, echoCancellation: true, noiseSuppression: !clean, autoGainControl: !clean }
+    r.options.audioCaptureDefaults = { ...r.options.audioCaptureDefaults, echoCancellation: m !== 'music', noiseSuppression: !clean, autoGainControl: !clean }
     r.options.publishDefaults = m === 'music'
       ? { ...voiceDefaults.current, audioPreset: { maxBitrate: 96000 }, dtx: false }
       : m === 'balanced' ? { ...voiceDefaults.current, audioPreset: { maxBitrate: 64000 }, dtx: false }
@@ -513,15 +513,13 @@ function useNativeRoom(roomId, me, lk, exit) {
     setMic: lk.setMic,
     exit,
   })
-  // 🎵 تطبيق أندرويد: أول ما تقعد على مايك، أندرويد يسألك مرة، وبعدها أي أغنية من أي تطبيق بتوصل للغرفة لوحدها
+  // 🎵 تطبيق أندرويد: لما تشغّل «انقل صوت موبايلك» أندرويد بيسألك مرة واحدة لحد ما تخرج من الغرفة
   const ra = lk.roomAudio
   const canShare = seated && !!lk.st.canPublish && lk.st.status === 'on'
   const live = useRef({})
   live.current = { canShare, ra, setMusicMode: lk.setMusicMode }
-  const asked = useRef(null)
   useEffect(() => {
     if (!nativeCaptureReady()) return
-    if (canShare && asked.current !== roomId && !ra.sharing) { asked.current = roomId; nativeCapture(true) }
     if (!canShare && ra.deviceOn) ra.stopDevice()
   }, [canShare, roomId]) // eslint-disable-line react-hooks/exhaustive-deps
   // 🎧 تطبيق بيمنع سحب صوته: بنعرض رسالة بس (من غير مانقفل منع الصدى)

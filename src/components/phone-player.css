@@ -87,3 +87,9 @@
 .pm-bar-vol { flex: 0 0 100%; }
 .pm-bar-vol .pm-lv { min-height: 34px; color: #f3e6cf; }
 .pm-bar-vol .pm-lv b { color: #e9c46a; }
+
+/* 🎤 وضع الموسيقى: واطي / متوسط / عالي */
+.pm-lvls { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pm-lvls button { height: 34px; border-radius: 10px; border: 1.5px solid var(--input-line, #D9D2C7); background: #fff; font: inherit; font-size: 13px; font-weight: 700; color: var(--text, #1F1A14); cursor: pointer; }
+.pm-lvls button.on { background: var(--gold-tint, #F1E6D3); border-color: #d5a959; }
+.pm-echo b.off { color: #a07a3a; }
