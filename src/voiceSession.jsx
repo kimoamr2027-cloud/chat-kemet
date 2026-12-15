@@ -202,7 +202,8 @@ export function useLiveVoice(roomId, me, onSys) {
     clearTimeout(retryTimer.current)
     if (!navigator.onLine || retries.current >= 6) return // بعد ٦ مرات ورا بعض بنستنى العضو يرجع للشات أو يدوس «جرب تاني»
     retries.current += 1
-    retryTimer.current = setTimeout(() => { if (document.visibilityState === 'visible' && navigator.onLine) setKey((k) => k + 1) }, ms)
+    // 📱 جوه التطبيق بنرجع نتوصّل حتى لو انت في برنامج تاني (زي برنامج الأغاني) — الخدمة شغالة في الخلفية
+    retryTimer.current = setTimeout(() => { if ((document.visibilityState === 'visible' || nativeApp()) && navigator.onLine) setKey((k) => k + 1) }, ms)
   }
   useEffect(() => {
     if (!roomId) return
