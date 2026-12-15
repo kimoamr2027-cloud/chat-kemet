@@ -6,8 +6,8 @@ import './voice-room-depth.css'
 import './voice-room-settings.css'
 import './voice-audio.css'
 import { setRoomAnnouncements, setRoomGravity, setRoomSpeedMode, useRoomAnnouncements, useRoomGravity, useRoomSpeedMode } from '../roomAnnouncements.js'
-import { supportsRoomAudioFile, supportsRoomAudioShare } from '../voiceRoomAudio.js'
-import { nativeCapture, nativeCaptureReady } from '../native.js'
+import { supportsRoomAudioShare } from '../voiceRoomAudio.js'
+import { PhonePlayerPanel, PhoneLibrarySheet, RoomSongBar } from '../components/PhonePlayer.jsx'
 import { useIsGuest, GuestWall } from '../components/Signup.jsx'
 import { GoldIcon } from '../components/SkinArt.jsx'
 import { Home, Back, Close, Gear, Lock, Members, Mic, RoomChat, RoomSeat, RoomTheme, RoomVolume } from '../components/Icons.jsx'
@@ -420,57 +420,6 @@ function RoomMusicPlayer({ room, current, list, run, canManage }) {
   </div>
 }
 
-function RoomMusicBroadcast({ audio, canManage, ready, showToast, allowFiles = false }) {
-  const [file, setFile] = useState(null)
-  const pick = useRef(null)
-  // بنحاول نشغّل على طول بعد اختيار الملف، ولو المتصفح طلب لمسة تانية بيظهر زرار «ابدأ»
-  const start = (f) => {
-    setFile(null)
-    audio.shareFile(f).catch((error) => {
-      if (error?.name === 'NotAllowedError') { setFile(f); showToast('دوس «ابدأ» علشان الأغنية تشتغل') }
-      else report(error)
-    })
-  }
-  const report = (error) => {
-    if (error?.name !== 'NotAllowedError') showToast(error?.message || 'مقدرناش نبث الموسيقى')
-  }
-  if (audio.sharing) return <div className="v-songs">
-    <small role="status">{audio.fileShare?.title || 'صوت المشغّل بيتشارك في الغرفة'}</small>
-    {audio.fileShare && <>
-      {audio.fileShare.device && <small className="sheet-sub">شغّل أي أغنية من أي تطبيق (ساوند كلاود، مشغّل الأغاني...) وهتوصل للغرفة لوحدها</small>}
-      {!audio.fileShare.device && <button type="button" className="menu-item" onClick={() => audio.toggleFilePause().catch(report)}>
-        {audio.fileShare.paused ? 'استئناف بث الملف' : 'إيقاف الملف مؤقتًا'}
-      </button>}
-      <label className="v-sound-level"><span>صوت الأغنية في الغرفة</span>
-        <input type="range" min="0" max="1" step="0.05" value={audio.fileVolume} onChange={(e) => audio.setFileVolume(Number(e.target.value))} />
-      </label>
-    </>}
-    <button type="button" className="menu-item" onClick={audio.stopShare}>⏹ وقّف الأغنية</button>
-  </div>
-  if (!canManage) return audio.remoteSharing ? <small role="status">فيه بث موسيقى في الغرفة</small> : null
-  const allowFile = allowFiles && supportsRoomAudioFile()
-  const allowShare = supportsRoomAudioShare()
-  if (!allowFile && !allowShare) return null
-  return <div className="v-songs v-phone-song">
-    {nativeCaptureReady() && <button type="button" className="pill-btn pill-gold" disabled={!ready || audio.startingShare} onClick={() => nativeCapture(true)}>
-      🎵 شغّل أغاني موبايلك للغرفة (من أي تطبيق)
-    </button>}
-    {allowFile && <>
-      <button type="button" className="pill-btn pill-gold" disabled={!ready || audio.startingShare} onClick={() => pick.current?.click()}>
-        🎵 شغّل أغنية من موبايلك
-      </button>
-      <input ref={pick} type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus" hidden
-        onChange={(event) => { const f = event.target.files?.[0] || null; event.target.value = ''; if (f) start(f) }} />
-      {file && <button type="button" className="menu-item" disabled={!ready || audio.startingShare} onClick={() => start(file)}>▶️ ابدأ «{file.name}»</button>}
-      <small className="sheet-sub">الأغنية بتوصل للغرفة كلها من غير صدى، وبتوطى لوحدها لما حد يتكلم</small>
-    </>}
-    {allowShare && <button type="button" className="menu-item" disabled={!ready || audio.startingShare}
-      onClick={() => audio.share().catch(report)}>مشاركة صوت تبويب أو جهاز الكمبيوتر</button>}
-    {audio.startingShare && <small role="status">جاري تجهيز الأغنية…</small>}
-    {!ready && <small className="sheet-sub">اقعد على مايك واتأكد إن الصوت متصل عشان تشغّل أغنية.</small>}
-  </div>
-}
-
 function SongsBox({ room, showToast, music, canManage }) {
   const list = useSongs(room, canManage)
   const ref = useRef(null)
@@ -562,6 +511,11 @@ function VoiceRoomInner({ id }) {
   const [toast, showToast] = useToast()
   // الصوت شغال من مكان عام (voiceSession) علشان يفضل شغال لو رحت أي شاشة تانية
   const { roomId, lk, sys, enter, exit, music } = useVoiceSession()
+  // 🎧 تطبيق بيمنع سحب صوته (زي ساوند كلاود): الميك اتحوّل لوضع الموسيقى لوحده لحد ما الأغنية تخلص
+  const autoMusic = lk.roomAudio.autoMusic
+  useEffect(() => {
+    if (autoMusic) showToast('🎧 التطبيق ده مابيسمحش بسحب الصوت، فالأغنية بتتنقل من المايك لحد ما تخلص')
+  }, [autoMusic]) // eslint-disable-line react-hooks/exhaustive-deps
   // 🎮 اللي بيكسب في ألعاب الغرفة بيظهر للكل
   const announcements = useRoomAnnouncements(me)
   const gravity = useRoomGravity(me)
@@ -1082,6 +1036,8 @@ function VoiceRoomInner({ id }) {
         <button type="button" className="v-reqs" onClick={() => setSheet({ kind: 'reqs' })}>✋ طلبات الكراسي ({ar(requests.length)})</button>
       )}
 
+      <RoomSongBar audio={lk.roomAudio} me={me} onOpen={() => setSheet({ kind: 'topic', section: 'موسيقى الغرفة' })} />
+
       <VoiceActivityTabs selected={activityTab} onSelect={setActivityTab} muted={activityMuted} onToggleSound={toggleActivitySound} />
 
       {arrivalWelcome && <div className="v-pinned v-arrival-welcome" role="status">
@@ -1208,8 +1164,8 @@ function VoiceRoomInner({ id }) {
         </div>
       )}
             {/* 🎵 أغنية من الموبايل: بتتبث لوحدها (مش من المايك) فمفيش صدى، وبتوطى لما حد يتكلم */}
-            <RoomMusicBroadcast audio={lk.roomAudio} canManage={canAppoint || !!mySeat} allowFiles
-              ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} />
+            <PhonePlayerPanel audio={lk.roomAudio} canManage={canAppoint || !!mySeat} allowShare={supportsRoomAudioShare()}
+              ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} openLibrary={(add) => setSheet({ kind: 'phone-lib', add, back: 'audio' })} />
             <button type="button" className="pill-btn" onClick={() => setSheet({ kind: 'topic', section: 'موسيقى الغرفة' })}>مشغّل موسيقى الغرفة</button>
           </div>
         </Sheet>
@@ -1327,8 +1283,8 @@ function VoiceRoomInner({ id }) {
             </div>
           </>}
           {sheet.section === 'موسيقى الغرفة' && <div className="v-settings-content">
-            <RoomMusicBroadcast audio={lk.roomAudio} canManage={canAppoint}
-              ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} />
+            <PhonePlayerPanel audio={lk.roomAudio} canManage={canAppoint || !!mySeat} allowShare={supportsRoomAudioShare()}
+              ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} openLibrary={(add) => setSheet({ kind: 'phone-lib', add, back: 'music' })} />
             <SongsBox room={id} showToast={showToast} music={music} canManage={canAppoint} />
           </div>}
           {royal && <>
@@ -1524,6 +1480,8 @@ function VoiceRoomInner({ id }) {
           </div>
         </Sheet>
       )}
+      {sheet?.kind === 'phone-lib' && <PhoneLibrarySheet audio={lk.roomAudio} add={sheet.add} showToast={showToast}
+        onClose={() => setSheet(sheet.back === 'audio' ? { kind: 'audio' } : { kind: 'topic', section: 'موسيقى الغرفة' })} />}
       {sheet?.kind === 'games' && <MiniGamesSheet room={id} me={me} onClose={() => setSheet(null)} showToast={showToast} />}
       {sheet?.kind === 'person' && (
         <>
