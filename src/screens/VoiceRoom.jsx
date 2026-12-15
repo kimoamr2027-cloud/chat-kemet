@@ -21,7 +21,7 @@ import BottomNav from '../components/BottomNav.jsx'
 import { useLayoutEffect, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Avatar, Sheet, UserName, useToast } from '../components/ui.jsx'
-import { PhoneMusicChip, PhoneMusicSheet } from '../components/RoomPhoneMusic.jsx'
+import { PhoneMusicSheet, PhoneMusicIcon } from '../components/RoomPhoneMusic.jsx'
 import { isAdminUid } from '../roles.js'
 import { pb } from '../pb/client.js'
 import { Sticker, StickerPanel } from '../components/Chat.jsx'
@@ -1078,7 +1078,6 @@ function VoiceRoomInner({ id }) {
         {activityTab === 'chat' && hasNewRoomMessage && <button className="v-new-room-message" type="button" onClick={jumpToLatestMessage}>
           <span aria-hidden="true">↓</span> رسالة جديدة
         </button>}
-        {mySeat && <PhoneMusicChip on={musicMode} onOpen={() => setSheet({ kind: 'phone-music' })} />}
         {mySeat && (
           <button type="button" className={`v-btn ${st.mic && !iMuted ? 'v-mic-on' : 'v-mic-off'}${musicMode ? ' v-mic-music' : ''}`}
             aria-label={st.mic && !iMuted ? 'اقفل المايك' : 'افتح المايك'} onClick={toggleMic}>
@@ -1139,7 +1138,7 @@ function VoiceRoomInner({ id }) {
           </div>
         </Sheet>
       )}
-      {sheet?.kind === 'phone-music' && <PhoneMusicSheet musicMode={musicMode} setMusicMode={setMusicMode} onClose={() => setSheet(null)} />}
+      {sheet?.kind === 'phone-music' && <PhoneMusicSheet musicMode={musicMode} setMusicMode={setMusicMode} onClose={() => setSheet({ kind: 'topic' })} />}
       {sheet?.kind === 'mic-test' && <RoomMicTest onClose={() => setSheet({ kind: 'audio' })} />}
       {sheet?.kind === 'timed-mute' && (
         <Sheet className="v-set v-settings" onClose={() => setSheet(sheet.back || null)}>
@@ -1281,6 +1280,7 @@ function VoiceRoomInner({ id }) {
               {royal && <RoomSettingsTile label="مظهر المايك" icon={<Mic />} onClick={() => setSheet({ kind: 'topic', section: 'مظهر المايك' })} />}
               {royal && <RoomSettingsTile label={`قائمة الانتظار (${ar(requests.length)})`} icon={<Members />} onClick={() => setSheet({ kind: 'reqs' })} />}
               {royal && !pk.cur && <RoomSettingsTile label="PK" icon={<b className="v-settings-pk" dir="ltr"><i>P</i><i>K</i></b>} onClick={() => setSheet({ kind: 'teams' })} />}
+              <RoomSettingsTile label="أغاني من موبايلك" icon={<PhoneMusicIcon />} onClick={() => setSheet({ kind: 'phone-music' })} />
               <RoomSettingsTile label="دعوة للغرفة" icon="↗" onClick={() => setSheet({ kind: 'invite' })} />
               <RoomSettingsTile label="إعدادات الصوت" icon={<RoomVolume />} onClick={() => setSheet({ kind: 'audio' })} />
               <RoomSettingsTile label="الهدايا" icon={<GoldIcon name="gift" size={24} />} onClick={() => setSheet({ kind: 'gift-preferences' })} />
@@ -1298,6 +1298,8 @@ function VoiceRoomInner({ id }) {
                   setRoomAnnouncements(me, !announcements)
                 }} />
                 {royal && <RoomSettingsTile label="تأثير الهدية" description="المؤثرات في الغرفة" icon={<GoldIcon name="gift" size={24} />} pressed={roomGiftEffects} onClick={() => act('look', { key: 'effects', value: roomGiftEffects ? 'off' : 'on' })} />}
+                <RoomSettingsTile label="وضع الموسيقى" description={musicMode ? 'الأغنية وصوتك شغالين' : 'أغاني موبايلك مع صوتك'}
+                  icon={<PhoneMusicIcon />} pressed={musicMode} onClick={() => setMusicMode(!musicMode)} />
                 <RoomSettingsTile className="v-settings-headphone-tile" label="السماعة"
                   description={roomMuted ? 'مكتومة عندك' : 'صوت الغرفة شغّال'}
                   icon={<RoomHeadphones muted={roomMuted} />} pressed={!roomMuted} onClick={toggleRoomSound} />

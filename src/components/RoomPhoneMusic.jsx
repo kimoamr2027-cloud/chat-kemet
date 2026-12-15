@@ -6,15 +6,6 @@ import { useRef, useState } from 'react'
 import { Sheet } from './ui.jsx'
 import './room-phone-music.css'
 
-export function PhoneMusicChip({ on, onOpen }) {
-  return (
-    <button type="button" className={`v-pm-chip ${on ? 'on' : ''}`} onClick={onOpen}>
-      {on ? <span className="v-pm-eq" aria-hidden="true"><i /><i /><i /></span> : <span aria-hidden="true">🎵</span>}
-      {on ? 'وضع الموسيقى شغال' : 'أغاني من موبايلك'}
-    </button>
-  )
-}
-
 export function PhoneMusicSheet({ musicMode, setMusicMode, onClose }) {
   const pick = useRef(null)
   const [song, setSong] = useState(null) // { title, paused }
@@ -59,5 +50,18 @@ export function PhoneMusicSheet({ musicMode, setMusicMode, onClose }) {
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setSong({ title: f.name.replace(/\.[^.]+$/, ''), paused: false }) }} />
       </section>
     </Sheet>
+  )
+}
+
+// أيقونة موبايل عليه نوتة — بنفس لون أيقونات إعدادات الغرفة
+export function PhoneMusicIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="6" y="2.5" width="12" height="19" rx="2.6" />
+      <path d="M10.5 18.5h3" />
+      <path d="M13.6 6.6v6.2" />
+      <path d="M13.6 6.6l2.2.8" />
+      <circle cx="12" cy="13" r="1.7" fill="currentColor" stroke="none" />
+    </svg>
   )
 }
