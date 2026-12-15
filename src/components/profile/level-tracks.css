@@ -166,3 +166,6 @@
 .level-artwork { display: block; position: relative; overflow: hidden; width: 100%; }
 .level-artwork img { position: absolute; display: block; max-width: none; height: auto; }
 .level-tracks-tier[data-tier="150"] { border-color: #e8be72; }
+
+.level-artwork.level-artwork-compact { flex: none; width: 15px; border-radius: 4px; }
+.profile-rank-values > span { display: flex; align-items: center; gap: 4px; }

@@ -507,8 +507,6 @@
   font-weight: 800;
   white-space: nowrap;
 }
-.up-identity-badge i { color: var(--identity-edge); font-style: normal; text-shadow: 0 0 4px currentColor; }
-.up-identity-badge img { width: 12px; height: 12px; object-fit: contain; }
 .up-identity-wealth { --identity-edge: #e8a16a; --identity-glass: #873328; }
 .up-identity-charm { --identity-edge: #cca1fa; --identity-glass: #5a3279; }
-.up-identity-vip { --identity-edge: #e9bf68; --identity-glass: #715025; }
+.up-identity-vip-art { display: block; width: auto; height: clamp(19px, 5.4vw, 23px); object-fit: contain; }

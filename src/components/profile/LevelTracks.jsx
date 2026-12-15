@@ -15,16 +15,22 @@ const badgeArtwork = {
   wealth: { width: 1448, height: 1086, x: [70, 417, 765, 1109], y: [38, 300, 544, 792], cropWidth: 270, cropHeight: 207 },
 }
 
-function BadgeArtwork({ track, index }) {
+const badgeTiers = [1, ...Array.from({ length: 15 }, (_, index) => (index + 1) * 10)]
+
+export function BadgeArtwork({ track, index, level }) {
+  const compact = level !== undefined
+  if (compact) index = Math.min(badgeTiers.length - 1, Math.max(0, Math.floor(level / 10)))
   const frame = badgeArtwork[track]
-  if (!frame) return null
-  const left = frame.x[3 - index % 4]
-  const top = frame.y[Math.floor(index / 4)]
-  return <span className="level-artwork" aria-hidden="true" style={{ aspectRatio: frame.cropWidth / frame.cropHeight }}>
+  const wealth = track === 'wealth'
+  const left = frame.x[3 - index % 4] + (compact && wealth ? 52 : 0)
+  const top = frame.y[Math.floor(index / 4)] + (compact && !wealth ? 6 : 0)
+  const width = compact ? (wealth ? 166 : 78) : frame.cropWidth
+  const height = compact ? (wealth ? 155 : 78) : frame.cropHeight
+  return <span className={`level-artwork${compact ? ' level-artwork-compact' : ''}`} aria-hidden="true" style={{ aspectRatio: width / height }}>
     <img alt="" src={`${import.meta.env.BASE_URL}level-art/${track}.webp`} style={{
-      width: `${100 * frame.width / frame.cropWidth}%`,
-      left: `${-100 * left / frame.cropWidth}%`,
-      top: `${-100 * top / frame.cropHeight}%`,
+      width: `${100 * frame.width / width}%`,
+      left: `${-100 * left / width}%`,
+      top: `${-100 * top / height}%`,
     }} />
   </span>
 }
@@ -54,7 +60,6 @@ export default function LevelTracks({ person, points, failed, onClose }) {
   const level = trackLevel(xp, max)
   const start = xpFor(level)
   const next = xpFor(level + 1)
-  const tiers = [1, ...Array.from({ length: max / 10 }, (_, i) => (i + 1) * 10)]
   return (
     <Sheet onClose={onClose} className="level-tracks-sheet">
       <div className={`level-tracks level-tracks-${track}`} dir="rtl">
@@ -81,8 +86,8 @@ export default function LevelTracks({ person, points, failed, onClose }) {
         </div>
         <p className="level-tracks-rule">{rule}</p>
         <div className="level-tracks-grid" aria-label={`شارات ${name}`}>
-          {tiers.map((tier, i) => {
-            const end = tiers[i + 1] ? tiers[i + 1] - 1 : max
+          {badgeTiers.map((tier, i) => {
+            const end = badgeTiers[i + 1] ? badgeTiers[i + 1] - 1 : max
             return (
               <div key={tier} className="level-tracks-tier" data-current={!!points && level >= tier && level <= end}
                 data-tier={tier}>

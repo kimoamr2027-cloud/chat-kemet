@@ -17,7 +17,7 @@ import { useAuth, blockUser } from '../../auth.jsx'
 import { useUser, reportUser } from '../../dm.js'
 import { useVip, VIP_LEVELS } from '../../vip.js'
 import { useCouple, relInfo } from '../../perks.js'
-import LevelTracks, { trackLevel, useLevelTracks } from './LevelTracks.jsx'
+import LevelTracks, { BadgeArtwork, trackLevel, useLevelTracks } from './LevelTracks.jsx'
 import { useFollowStats, followUser } from '../../follow.js'
 import { useFriends, useNewVisits, recordVisit, friendState, friendAct } from '../../social.js'
 import { useUserPresence } from '../../presence.js'
@@ -180,8 +180,8 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
             <div className="up-pair profile-rank-cards" dir="ltr">
               <button type="button" className="profile-rank-card profile-rank-level" onClick={() => setSheet('level')}>
                 {levelTracks.points && <span className="profile-rank-values" aria-hidden="true">
-                  <span>🪷 {trackLevel(levelTracks.points.charm)}</span>
-                  <span>🪲 {trackLevel(levelTracks.points.wealth)}</span>
+                  <span><BadgeArtwork track="charm" level={trackLevel(levelTracks.points.charm)} /> {trackLevel(levelTracks.points.charm)}</span>
+                  <span><BadgeArtwork track="wealth" level={trackLevel(levelTracks.points.wealth)} /> {trackLevel(levelTracks.points.wealth)}</span>
                 </span>}
                 <b>Level</b>
               </button>
@@ -276,6 +276,9 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, onSi
   const vip = useVip(uid)
   const presence = useUserPresence(uid)
   const crown = crownOf(vip, admin)
+  const charmLevel = points ? points.charmLevel ?? trackLevel(points.charm) : null
+  const wealthLevel = points ? points.wealthLevel ?? trackLevel(points.wealth) : null
+  const vipBadge = VIP_LEVELS[vip - 1]?.badge
   const agency = useProfileAgency(embedded ? null : uid)
   const copy = () => { try { navigator.clipboard?.writeText(String(person?.num)); showToast?.('📋 اتنسخ الرقم') } catch { /* مش مهم */ } }
   return (
@@ -316,10 +319,10 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, onSi
             </button>
           )}
           {points && <div className="up-identity-ranks">
-            <span className="up-identity-badge up-identity-wealth" title="مستوى الثروة"><i aria-hidden="true">◆</i> Lv {points.wealthLevel ?? trackLevel(points.wealth)}</span>
-            <span className="up-identity-badge up-identity-charm" title="مستوى السحر"><i aria-hidden="true">✦</i> S {points.charmLevel ?? trackLevel(points.charm)}</span>
+            <span className="up-identity-badge up-identity-wealth" title="مستوى الثروة"><BadgeArtwork track="wealth" level={wealthLevel} /> Lv {wealthLevel}</span>
+            <span className="up-identity-badge up-identity-charm" title="مستوى السحر"><BadgeArtwork track="charm" level={charmLevel} /> S {charmLevel}</span>
           </div>}
-          {vip > 0 && <span className="up-identity-badge up-identity-vip" title="رتبة VIP"><img src={A.crownSmall} alt="" /> VIP {vip}</span>}
+          {vipBadge && <img className="up-identity-vip-art" src={vipBadge} alt={`VIP ${vip}`} title="رتبة VIP" />}
         </div>
       )}
       </div>
