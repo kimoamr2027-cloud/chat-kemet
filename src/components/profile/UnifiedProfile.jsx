@@ -93,7 +93,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const [sheet, setSheet] = useState(null) // followers | following | level | gifts | sups | more | signup
   const [walletTab, setWalletTab] = useState(null)
   const guest = useIsGuest()
-  const levelTracks = useLevelTracks(mine && !guest)
+  const levelTracks = useLevelTracks(!guest, own ? undefined : uid)
   const box = useRef(null)
   const profileTop = useRef(null)
   const [topScale, setTopScale] = useState(1)
@@ -160,7 +160,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
       {hasWallpaper && <CoverMedia video={coverVideo} />}
       <div className="up-in">
         <div className="up-profile-top" ref={profileTop} style={embedded ? undefined : { zoom: topScale }}>
-          <ProfileHeader uid={uid} person={person} mine={mine} embedded={embedded} admin={admin} cover={hasWallpaper}
+          <ProfileHeader uid={uid} points={levelTracks.points} person={person} mine={mine} embedded={embedded} admin={admin} cover={hasWallpaper}
             onSignup={guest ? () => setSheet('signup') : undefined}
             onEditCover={supportsProfileCover && mine && !embedded ? () => setSheet(guest ? 'signup' : 'cover') : undefined}
             showToast={showToast} />
@@ -271,7 +271,7 @@ function EditPencil() {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L20 7l-4-4L4 15z" /></svg>
 }
 
-function ProfileHeader({ uid, person, mine, embedded, admin, cover, onSignup, onEditCover, showToast }) {
+function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, onSignup, onEditCover, showToast }) {
   const name = person?.name || '...'
   const vip = useVip(uid)
   const presence = useUserPresence(uid)
@@ -308,11 +308,20 @@ function ProfileHeader({ uid, person, mine, embedded, admin, cover, onSignup, on
       {crown && !cover && <img className="up-crown" src={A.crown} alt="" aria-hidden="true" />}
 
       <h1 className="up-name">{crown && <img src={A.crownSmall} alt="" />}<span>{name}</span></h1>
-      {person?.num ? (
-        <button type="button" className={`up-id ${person?.numVip ? 'up-id-vip' : ''}`} onClick={copy} aria-label={`رقم العضو ${person.num}، دوس علشان تنسخه`}>
-          <span dir="ltr">{person?.numVip ? '👑' : 'ID:'} {person.num}</span><i aria-hidden="true">⧉</i>
-        </button>
-      ) : null}
+      {(person?.num || points || vip > 0) && (
+        <div className="up-identity" dir="ltr">
+          {person?.num && (
+            <button type="button" className={`up-id ${person?.numVip ? 'up-id-vip' : ''}`} onClick={copy} aria-label={`نسخ رقم العضو ${person.num}`}>
+              <span>{person?.numVip ? '👑' : 'ID:'} {person.num}</span><i aria-hidden="true">⧉</i>
+            </button>
+          )}
+          {points && <div className="up-identity-ranks">
+            <span className="up-identity-badge up-identity-wealth" title="مستوى الثروة"><i aria-hidden="true">◆</i> Lv {points.wealthLevel ?? trackLevel(points.wealth)}</span>
+            <span className="up-identity-badge up-identity-charm" title="مستوى السحر"><i aria-hidden="true">✦</i> S {points.charmLevel ?? trackLevel(points.charm)}</span>
+          </div>}
+          {vip > 0 && <span className="up-identity-badge up-identity-vip" title="رتبة VIP"><img src={A.crownSmall} alt="" /> VIP {vip}</span>}
+        </div>
+      )}
       </div>
       {agency && <Link className="up-agency-badge" to={`/agencies/${agency.id}`} aria-label={`${agency.name}${agency.rank ? `، المركز ${agency.rank} هذا الشهر` : ''}`}>
         {agency.rank > 0 && <b className="up-agency-rank" dir="ltr">TOP {agency.rank}</b>}

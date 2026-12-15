@@ -14,18 +14,18 @@ const BADGE_HUES = {
 }
 const number = new Intl.NumberFormat('ar-EG')
 
-export function useLevelTracks(enabled) {
-  const [points, setPoints] = useState(null)
-  const [failed, setFailed] = useState(false)
+export function useLevelTracks(enabled, memberUid) {
+  const [result, setResult] = useState(null)
   useEffect(() => {
     if (!enabled) return
     let active = true
-    pb.send('/api/kemet/my-level-tracks', { method: 'GET', requestKey: null })
-      .then((result) => { if (active) setPoints(result) })
-      .catch(() => { if (active) setFailed(true) })
+    const query = memberUid ? `?uid=${encodeURIComponent(memberUid)}` : ''
+    pb.send(`/api/kemet/my-level-tracks${query}`, { method: 'GET', requestKey: null })
+      .then((points) => { if (active) setResult({ memberUid, points, failed: false }) })
+      .catch(() => { if (active) setResult({ memberUid, points: null, failed: true }) })
     return () => { active = false }
-  }, [enabled])
-  return { points, failed }
+  }, [enabled, memberUid])
+  return enabled && result?.memberUid === memberUid && result ? result : { points: null, failed: false }
 }
 
 export const trackLevel = (xp, max = 150) => Math.min(max, Math.floor(Math.sqrt(Math.max(0, xp) / 100)) + 1)
