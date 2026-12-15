@@ -18,6 +18,7 @@ import { useUser, reportUser } from '../../dm.js'
 import { useVip, VIP_LEVELS } from '../../vip.js'
 import { useCouple, relInfo } from '../../perks.js'
 import { useLevel } from '../../levels.jsx'
+import LevelTracks, { trackLevel, useLevelTracks } from './LevelTracks.jsx'
 import { useFollowStats, followUser } from '../../follow.js'
 import { useFriends, useNewVisits, recordVisit, friendState, friendAct } from '../../social.js'
 import { useUserPresence } from '../../presence.js'
@@ -93,6 +94,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const [sheet, setSheet] = useState(null) // followers | following | level | gifts | sups | more | signup
   const [walletTab, setWalletTab] = useState(null)
   const guest = useIsGuest()
+  const levelTracks = useLevelTracks(mine && !guest)
   const box = useRef(null)
   const profileTop = useRef(null)
   const [topScale, setTopScale] = useState(1)
@@ -144,7 +146,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const bio = person?.bio && (
     <div className="up-bio"><img src={A.heartSmall} alt="" /><p>{person.bio}</p><img src={A.heartSmall} alt="" /></div>
   )
-  const profileInfo = <ProfileInfoRow uid={uid} onLevelInfo={() => setSheet('level')} />
+  const profileInfo = <ProfileInfoRow uid={uid} mine={mine && !guest} onLevelInfo={() => setSheet('level')} />
   const activity = (
     <>
       <StatsPanel uid={uid} mine={mine} own={own} onList={setSheet} />
@@ -175,6 +177,21 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
           {roomTag && <p className="up-roomtag">{roomTag}</p>}
           {roomActions && <div className="up-room-acts">{roomActions}</div>}
 
+          {mine && !guest && (
+            <div className="up-pair profile-rank-cards" dir="ltr">
+              <button type="button" className="profile-rank-card profile-rank-level" onClick={() => setSheet('level')}>
+                {levelTracks.points && <span className="profile-rank-values" aria-hidden="true">
+                  <span>🪷 {trackLevel(levelTracks.points.charm)}</span>
+                  <span>🪲 {trackLevel(levelTracks.points.wealth)}</span>
+                </span>}
+                <b>Level</b>
+              </button>
+              <button type="button" className="profile-rank-card profile-rank-vip" onClick={() => openWallet('vip')}>
+                <img src={A.badgeVip} alt="" />
+                <b>VIP</b>
+              </button>
+            </div>
+          )}
           {mine && (
             <div className="up-pair">
               <button type="button" className="up-tile up-tile-wallet" onClick={() => openWallet('wallet')}>
@@ -204,7 +221,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
       </div>
 
       {(sheet === 'followers' || sheet === 'following') && <FollowListSheet uid={uid} kind={sheet} name={name} onClose={() => setSheet(null)} />}
-      {sheet === 'level' && <LevelSheet mine={mine} onClose={() => setSheet(null)} />}
+      {sheet === 'level' && (mine && !guest ? <LevelTracks person={person} {...levelTracks} onClose={() => setSheet(null)} /> : <LevelSheet mine={mine} onClose={() => setSheet(null)} />)}
       {sheet === 'cover' && mine && !embedded && !guest && (
         <Sheet onClose={() => setSheet(null)}>
           <span className="grabber" aria-hidden="true" />
@@ -309,13 +326,13 @@ function ProfileHeader({ uid, person, mine, embedded, admin, cover, onSignup, on
 }
 
 // ===== بيانات العضو: الظهور، الرتبة والـ VIP والمستوى، الارتباط =====
-function ProfileInfoRow({ uid, onLevelInfo }) {
+function ProfileInfoRow({ uid, mine, onLevelInfo }) {
   const seen = useUserPresence(uid)
   const vip = useVip(uid)
   return (
     <div className="up-info">
       <div className="up-pill up-pill-m">
-        <LevelRow uid={uid} onInfo={onLevelInfo} />
+        {!mine && <LevelRow uid={uid} onInfo={onLevelInfo} />}
         {vip > 0 && (
           <span className="up-vip" dir="ltr" title={VIP_LEVELS[vip - 1]?.name}>
             <img src={A.badgeVip} alt="VIP" />

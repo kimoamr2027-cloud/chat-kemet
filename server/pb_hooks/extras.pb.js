@@ -97,3 +97,15 @@ routerAdd("GET", "/api/kemet/levels", (e) => {
   for (const r of rows) out[r.id] = r.xp
   return e.json(200, out)
 }, $apis.requireAuth("users"))
+
+// حساب المستوى من المعاملات المسجلة، بما فيها المعاملات القديمة.
+routerAdd("GET", "/api/kemet/my-level-tracks", (e) => {
+  const rows = arrayOf(new DynamicModel({ wealth: 0, charm: 0 }))
+  e.app.db().newQuery(`
+    SELECT
+      (SELECT COALESCE(SUM(-amount), 0) FROM coinlog WHERE owner = {:uid} AND amount < 0) AS wealth,
+      (SELECT COALESCE(SUM(price), 0) FROM gifts
+        WHERE "to" = {:uid} AND COALESCE(NULLIF("by", ''), "from", '') != {:uid} AND price > 0) AS charm
+  `).bind({ uid: e.auth.id }).all(rows)
+  return e.json(200, rows[0])
+}, $apis.requireAuth("users"))
