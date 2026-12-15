@@ -6,7 +6,7 @@ import './voice-room-depth.css'
 import './voice-room-settings.css'
 import './voice-audio.css'
 import { setRoomAnnouncements, setRoomGravity, setRoomSpeedMode, useRoomAnnouncements, useRoomGravity, useRoomSpeedMode } from '../roomAnnouncements.js'
-import { supportsRoomAudioShare } from '../voiceRoomAudio.js'
+import { supportsRoomAudioFile, supportsRoomAudioShare } from '../voiceRoomAudio.js'
 import { useIsGuest, GuestWall } from '../components/Signup.jsx'
 import { GoldIcon } from '../components/SkinArt.jsx'
 import { Home, Back, Close, Gear, Lock, Members, Mic, RoomChat, RoomSeat, RoomTheme, RoomVolume } from '../components/Icons.jsx'
@@ -418,23 +418,43 @@ function RoomMusicPlayer({ room, current, list, run, canManage }) {
   </div>
 }
 
-function RoomMusicBroadcast({ audio, canManage, ready, showToast }) {
+function RoomMusicBroadcast({ audio, canManage, ready, showToast, allowFiles = false }) {
+  const [file, setFile] = useState(null)
+  const report = (error) => {
+    if (error?.name !== 'NotAllowedError') showToast(error?.message || 'مقدرناش نبث الموسيقى')
+  }
   if (audio.sharing) return <div className="v-songs">
-    <small role="status">صوت المشغّل بيتشارك في الغرفة</small>
+    <small role="status">{audio.fileShare?.title || 'صوت المشغّل بيتشارك في الغرفة'}</small>
+    {audio.fileShare && <>
+      <button type="button" className="menu-item" onClick={() => audio.toggleFilePause().catch(report)}>
+        {audio.fileShare.paused ? 'استئناف بث الملف' : 'إيقاف الملف مؤقتًا'}
+      </button>
+      <label className="v-sound-level"><span>مستوى بث الموسيقى</span>
+        <input type="range" min="0" max="1" step="0.05" value={audio.fileVolume} onChange={(e) => audio.setFileVolume(Number(e.target.value))} />
+      </label>
+    </>}
     <button type="button" className="menu-item" onClick={audio.stopShare}>⏹ إيقاف بث الموسيقى</button>
   </div>
   if (!canManage) return audio.remoteSharing ? <small role="status">فيه بث موسيقى في الغرفة</small> : null
-  if (!supportsRoomAudioShare()) return <p className="sheet-sub">بث صوت مشغّل خارجي متاح من متصفح كمبيوتر بيدعم مشاركة الصوت.</p>
+  const allowFile = allowFiles && supportsRoomAudioFile()
+  const allowShare = supportsRoomAudioShare()
+  if (!allowFile && !allowShare) return null
   return <div className="v-songs">
-    <button type="button" className="menu-item" disabled={!ready || audio.startingShare}
-      onClick={() => audio.share().catch((error) => {
-        if (error?.name !== 'NotAllowedError') showToast(error?.message || 'مقدرناش نبث الموسيقى')
-      })}>
-      {audio.startingShare ? 'مستني اختيار مصدر الصوت…' : '🎵 بث موسيقى من الكمبيوتر'}
-    </button>
-    <small className="sheet-sub">{ready
-      ? 'اختار تبويب الأغاني وفعّل مشاركة صوته. لمشغّل على الكمبيوتر اختار مشاركة صوت النظام لو ظهرت.'
-      : 'اقعد على مايك واتأكد إن الصوت متصل عشان تبدأ البث.'}</small>
+    {allowFile && <>
+      <label className="v-sound-level"><span>اختار ملف صوت</span>
+        <input type="file" accept="audio/*,.mp3,.wav,.m4a" disabled={!ready || audio.startingShare}
+          onChange={(event) => { setFile(event.target.files?.[0] || null) }} />
+      </label>
+      {file && <button type="button" className="menu-item" disabled={!ready || audio.startingShare}
+        onClick={() => audio.shareFile(file).catch((error) => {
+          if (error?.name === 'NotAllowedError') showToast('المتصفح منع تشغيل الملف. دوس على بث الملف مرة تانية')
+          else report(error)
+        })}>ابدأ بث الملف</button>}
+    </>}
+    {allowShare && <button type="button" className="menu-item" disabled={!ready || audio.startingShare}
+      onClick={() => audio.share().catch(report)}>مشاركة صوت تبويب أو جهاز الكمبيوتر</button>}
+    {audio.startingShare && <small role="status">جاري تجهيز مصدر الصوت…</small>}
+    {!ready && <small className="sheet-sub">اقعد على مايك واتأكد إن الصوت متصل عشان تبدأ البث.</small>}
   </div>
 }
 
@@ -1136,6 +1156,7 @@ function VoiceRoomInner({ id }) {
           <span className="grabber" aria-hidden="true" />
           <h2 className="sheet-title">الصوت</h2>
           <div className="v-sound-panel" role="dialog" aria-label="إعدادات الصوت">
+            {mySeat && <button type="button" className="menu-item" onClick={toggleMic}>{st.mic ? 'اكتم المايك' : 'افتح المايك'}</button>}
             {mySeat && <button type="button" className="menu-item" disabled={listenBusy} onClick={enterListeningMode}>انزل من المقعد وخليك بتسمع</button>}
             <section className="v-connection-state">
               <b role="status" className={st.status === 'on' ? 'v-connection-on' : undefined}>● {VOICE_CONNECTION_LABELS[st.status] || 'الصوت غير متصل'}</b>
@@ -1164,7 +1185,7 @@ function VoiceRoomInner({ id }) {
           {canAppoint && <button type="button" className="v-sbtn" aria-label="اللي بعدها" onClick={() => musicAct(id, 'next', {}).catch(() => {})}>⏭</button>}
         </div>
       )}
-            <RoomMusicBroadcast audio={lk.roomAudio} canManage={canAppoint}
+            <RoomMusicBroadcast audio={lk.roomAudio} canManage={canAppoint} allowFiles
               ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} />
             <button type="button" className="pill-btn" onClick={() => setSheet({ kind: 'topic', section: 'موسيقى الغرفة' })}>مشغّل موسيقى الغرفة</button>
           </div>

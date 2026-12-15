@@ -367,10 +367,14 @@ export function VoiceProvider({ children }) {
 function useMicGuard(roomId, me, lk) {
   const v = useVoiceRoom(roomId)
   const ready = !!roomId && !!v && v.id === roomId
-  const off = ready && (!seatOf(v, me) || !!v.muted?.[me])
+  const leftSeat = ready && !seatOf(v, me)
+  const off = ready && (leftSeat || !!v.muted?.[me])
   const setMic = useRef(lk.setMic)
+  const stopShare = useRef(lk.roomAudio.stopShare)
   setMic.current = lk.setMic
+  stopShare.current = lk.roomAudio.stopShare
   useEffect(() => { if (off) setMic.current(false).catch(() => {}) }, [off])
+  useEffect(() => { if (leftSeat) stopShare.current() }, [leftSeat])
 }
 
 // 🎵 الأغنية الشغالة في الغرفة: كل موبايل بيشغّلها من نفس الثانية (حسب ساعة السيرفر)

@@ -6,9 +6,22 @@ export const supportsRoomAudioShare = () => typeof navigator !== 'undefined'
   && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
   && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 
+const audioContextType = () => globalThis.AudioContext || globalThis.webkitAudioContext
+
+export function supportsRoomAudioFile() {
+  if (typeof navigator === 'undefined') return false
+  const desktop = !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+    && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  if (!desktop || !/\b(?:Chrome|Chromium)\//.test(navigator.userAgent)) return false
+  const context = audioContextType()
+  return !!(context?.prototype.createMediaElementSource && context.prototype.createMediaStreamDestination && globalThis.URL?.createObjectURL)
+}
+
 export function useVoiceRoomAudio(roomRef) {
   const capture = useRef(null)
   const [sharing, setSharing] = useState(false)
+  const [fileShare, setFileShare] = useState(null)
+  const [fileVolume, setFileVolumeState] = useState(0.65)
   const [startingShare, setStartingShare] = useState(false)
   const [remoteSharing, setRemoteSharing] = useState(false)
   const [mutedMembers, setMutedMembers] = useState(() => new Set())
@@ -23,12 +36,20 @@ export function useVoiceRoomAudio(roomRef) {
     const active = capture.current
     if (!active) return
     capture.current = null
+    if (active.player) {
+      active.player.pause()
+      active.player.removeAttribute('src')
+      active.player.load()
+      URL.revokeObjectURL(active.url)
+      active.context?.close().catch(() => {})
+    }
     active.stream?.getTracks().forEach((track) => track.stop())
     if (active.audio && active.room.localParticipant.audioTrackPublications.size) {
       active.room.localParticipant.unpublishTrack(active.audio).catch(() => {})
     }
     setSharing(false)
     setStartingShare(false)
+    setFileShare(null)
   }
 
   async function share() {
@@ -71,6 +92,72 @@ export function useVoiceRoomAudio(roomRef) {
       if (capture.current === active) stopShare()
       throw error
     }
+  }
+
+  async function shareFile(file) {
+    const room = roomRef.current
+    if (!supportsRoomAudioFile() || !room || room.state !== 'connected' || !room.localParticipant.permissions?.canPublish) {
+      throw new Error('لازم تكون على كرسي متاح ومتصل بالروم')
+    }
+    if (!file?.size || (!file.type.startsWith('audio/') && !/\.(mp3|wav|m4a|aac|ogg|opus)$/i.test(file.name))) {
+      throw new Error('اختار ملف صوت صالح')
+    }
+    if (capture.current) return
+    const active = { room, player: new Audio(), url: URL.createObjectURL(file) }
+    capture.current = active
+    setStartingShare(true)
+    const available = () => capture.current === active && roomRef.current === room && room.state === 'connected' && room.localParticipant.permissions?.canPublish
+    try {
+      active.context = new (audioContextType())()
+      const source = active.context.createMediaElementSource(active.player)
+      const destination = active.context.createMediaStreamDestination()
+      active.stream = destination.stream
+      active.audio = active.stream.getAudioTracks()[0]
+      if (!active.audio) throw new Error('المتصفح مش قادر يبث الملف')
+      active.sendGain = active.context.createGain()
+      active.sendGain.gain.value = fileVolume
+      active.monitor = active.context.createGain()
+      active.monitor.gain.value = roomMutedRef.current ? 0 : volumes.current.music
+      source.connect(active.sendGain).connect(destination)
+      source.connect(active.monitor).connect(active.context.destination)
+      active.player.addEventListener('ended', () => {
+        if (capture.current === active) stopShare()
+      }, { once: true })
+      active.player.src = active.url
+      await Promise.all([active.context.resume(), active.player.play()])
+      if (!available()) {
+        if (capture.current === active) stopShare()
+        return
+      }
+      await room.localParticipant.publishTrack(active.audio, { source: sharedSource, name: 'kemet-room-music', dtx: false })
+      if (!available() || active.audio.readyState === 'ended') {
+        await room.localParticipant.unpublishTrack(active.audio).catch(() => {})
+        if (capture.current === active) stopShare()
+        return
+      }
+      setFileShare({ title: file.name, paused: false })
+      setStartingShare(false)
+      setSharing(true)
+    } catch (error) {
+      if (capture.current !== active) return
+      stopShare()
+      if (error?.name === 'NotSupportedError') throw new Error('المتصفح مش بيدعم تشغيل الملف ده')
+      throw error
+    }
+  }
+
+  async function toggleFilePause() {
+    const active = capture.current
+    if (!active?.player || !fileShare) return
+    if (active.player.paused) {
+      await Promise.all([active.context.resume(), active.player.play()])
+    } else active.player.pause()
+    if (capture.current === active) setFileShare({ ...fileShare, paused: active.player.paused })
+  }
+
+  function setFileVolume(value) {
+    setFileVolumeState(value)
+    if (capture.current?.sendGain) capture.current.sendGain.gain.value = value
   }
 
   function applyVolume(track, publication, uid) {
@@ -119,10 +206,11 @@ export function useVoiceRoomAudio(roomRef) {
   }
 
   function refreshVolumes() {
+    if (capture.current?.monitor) capture.current.monitor.gain.value = roomMutedRef.current ? 0 : volumes.current.music
     roomRef.current?.remoteParticipants.forEach((participant) => participant.audioTrackPublications.forEach((publication) => {
       if (publication.audioTrack) applyVolume(publication.audioTrack, publication, participant.identity)
     }))
   }
 
-  return { sharing, startingShare, remoteSharing, voiceVolume, roomMuted, setRoomMuted, mutedMembers, toggleMemberMute, share, stopShare, applyVolume, setVolume, syncRemote }
+  return { sharing, startingShare, remoteSharing, fileShare, fileVolume, setFileVolume, shareFile, toggleFilePause, voiceVolume, roomMuted, setRoomMuted, mutedMembers, toggleMemberMute, share, stopShare, applyVolume, setVolume, syncRemote }
 }
