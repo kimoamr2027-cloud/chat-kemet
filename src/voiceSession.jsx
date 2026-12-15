@@ -10,7 +10,7 @@ import { useAvatar } from './dm.js'
 import { logDiag } from './diag.js'
 import { isRoomSound, playRoomSound, prepareRoomSound, ROOM_SOUND_DELAY, setVoiceActive } from './sound.js'
 import { useVoiceRoomAudio } from './voiceRoomAudio.js'
-import { useNativeVoice, nativeCapture, nativeCaptureReady, nativeMediaBusy, onNative } from './native.js'
+import { useNativeVoice, nativeApp, nativeCapture, nativeCaptureReady, nativeMediaBusy, onNative } from './native.js'
 
 export const MIC_MODES = ['voice', 'music'] // «متوازن» اتشال: إلغاء الصدى على الموبايل بيشيل الأغنية برضه
 // مستوى الأغنية اللي بيتبعت للغرفة في وضع الموسيقى (بعد الليميتر)
@@ -517,7 +517,7 @@ function useNativeRoom(roomId, me, lk, exit) {
   const ra = lk.roomAudio
   const canShare = seated && !!lk.st.canPublish && lk.st.status === 'on'
   const live = useRef({})
-  live.current = { canShare, ra, setMusicMode: lk.setMusicMode }
+  live.current = { canShare, ra, setMusicMode: lk.setMusicMode, musicMode: lk.musicMode }
   useEffect(() => {
     if (!nativeCaptureReady()) return
     if (!canShare && ra.deviceOn) ra.stopDevice()
@@ -529,7 +529,37 @@ function useNativeRoom(roomId, me, lk, exit) {
     autoMusic.current = false
     live.current.ra.setAutoMusic(false)
   }
-  useEffect(() => { if (!canShare) endAutoMusic() }, [canShare]) // eslint-disable-line react-hooks/exhaustive-deps
+  // 🎵 وضع الموسيقى لوحده: أول ما تشغّل أغنية من أي برنامج (والمايك هو اللي بينقلها)، ويرجع للكلام لما تقف
+  const otherMusic = useRef(false)
+  const autoMode = useRef(false)
+  const syncAutoMode = () => {
+    const c = live.current
+    const capturing = c.ra.deviceOn && !autoMusic.current // نقل الصوت من جوه الموبايل شغّال: مش محتاجين المايك
+    const want = otherMusic.current && c.canShare && !capturing && !c.ra.autoBlocked() && !(c.ra.player && !c.ra.player.paused)
+    if (want && !autoMode.current && !c.musicMode) {
+      autoMode.current = true
+      c.ra.setMusicAuto(true)
+      c.setMusicMode(true).catch(() => {})
+    } else if (!want && autoMode.current) {
+      autoMode.current = false
+      c.ra.setMusicAuto(false)
+      if (c.musicMode) c.setMusicMode(false).catch(() => {})
+    }
+  }
+  // العضو قفل وضع الموسيقى بإيده وهو تلقائي: نسيبه لحد ما الأغنية تقف
+  useEffect(() => { if (!lk.musicMode && autoMode.current) { autoMode.current = false; ra.setMusicAuto(false); ra.blockAuto(true) } }, [lk.musicMode]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!canShare) endAutoMusic(); syncAutoMode() }, [canShare, ra.deviceOn, !!(ra.player && !ra.player.paused)]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!nativeApp()) return undefined
+    const off = onNative(({ action, state }) => {
+      if (action !== 'othermusic') return
+      otherMusic.current = state === 'on'
+      if (!otherMusic.current) live.current.ra.blockAuto(false)
+      syncAutoMode()
+    })
+    try { window.KemetAndroid.otherMusic?.() } catch { /* نسخة قديمة */ }
+    return off
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!nativeCaptureReady()) return undefined
     return onNative(({ action, state }) => {
@@ -545,7 +575,8 @@ function useNativeRoom(roomId, me, lk, exit) {
         // 🛡️ مابنقفلش منع الصدى: بنقول بس إن التطبيق ده مابيسمحش بنقل صوته
         autoMusic.current = true
         c.ra.setAutoMusic(true)
-      } else if (state === 'clear') endAutoMusic()
+        syncAutoMode()
+      } else if (state === 'clear') { endAutoMusic(); syncAutoMode() }
       else if (state === 'error') logDiag('native.capture', new Error('capture error'))
     })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
