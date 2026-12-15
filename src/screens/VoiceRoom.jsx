@@ -645,13 +645,19 @@ function VoiceRoomInner({ id }) {
   }, [seatAt, st.canPublish, iMuted]) // eslint-disable-line react-hooks/exhaustive-deps
   // 🎙 المايك ماشتغلش: نعرف ليه، ونسجّل السبب (علشان نعرف لو فيه مشكلة في متصفح معيّن)
   const [micFix, setMicFix] = useState(null) // null | 'tap' | 'denied' | 'nomic' | 'busy' | 'other'
-  async function micFailed(e, where, auto) {
+  async function micFailed(e, where, auto, retry = true) {
     const kind = micErrKind(e)
     const perm = await micPerm()
     logDiag(where, e, { name: e?.name || '', kind, perm })
+    // الإذن موجود أصلاً: المايك اتلخبط لحظة (لمسات سريعة، النظام لسه بيقفل التراك القديم) — نجرب تاني بهدوء مرة واحدة
+    if (retry && perm === 'granted' && mySeat && !iMuted) {
+      await new Promise((r) => setTimeout(r, 800))
+      try { await lk.setMic(true); setMicFix(null); return } catch (e2) { return micFailed(e2, where + '.retry', auto, false) }
+    }
     // لسه ماترفضش نهائي (العضو قفل الرسالة أو المتصفح مستني لمسة): زرار «افتح المايك»
     if (kind === 'denied' && perm !== 'denied' && auto) return setMicFix('tap')
-    setMicFix(kind)
+    // رسالة «الأذونات» بس لما الإذن مرفوض فعلاً — غير كده المشكلة إن المايك مشغول
+    setMicFix(kind === 'denied' && perm === 'granted' ? 'busy' : kind)
   }
   async function micRetry() {
     setMicFix(null)
@@ -776,7 +782,9 @@ function VoiceRoomInner({ id }) {
     if (!mySeat) return showToast('اقعد على كرسي الأول علشان تتكلم 🎤')
     if (iMuted) return showToast('المشرف كاتم صوتك 🔇')
     if (!st.canPublish) { lk.reconnect(); return showToast('لحظة... بنجهّز المايك') }
-    try { await lk.setMic(!st.mic); setMicFix(null) } catch (e) { micFailed(e, 'voice.mic', false) }
+    if (lk.micBusy()) return
+    const on = !st.mic
+    try { await lk.setMic(on); setMicFix(null) } catch (e) { micFailed(e, 'voice.mic', false, on) }
   }
   function toggleRoomSound() {
     lk.roomAudio.setRoomMuted(!roomMuted)

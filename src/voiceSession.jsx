@@ -39,6 +39,7 @@ export function useLiveVoice(roomId, me, onSys) {
   // 🎤 العضو عايز المايك مفتوح ولا لأ (هو فتحه أو اتفتح لوحده لما قعد على الكرسي)
   // علشان لو الاتصال وقع (الشاشة قفلت، النت فصل) ورجع، المايك يرجع مفتوح لوحده زي ما كان
   const wantMic = useRef(false)
+  const micOp = useRef(null)
   // 🎤 نوع المايك (العضو بيختاره، وبيتحفظ على جهازه):
   // voice = كلام (إلغاء صدى + كتم ضوضاء + تعلية تلقائية) — الافتراضي
   // balanced = متوازن: إلغاء الصدى شغال (علشان صوت الغرفة مايرجعش) بس من غير كتم ضوضاء/تعلية علشان الأغاني اللي شغالة على الموبايل متتقطعش
@@ -290,6 +291,7 @@ export function useLiveVoice(roomId, me, onSys) {
   const room = () => roomRef.current
   const changeMicMode = async (mode) => {
     if (!MIC_MODES.includes(mode)) return
+    if (micOp.current) await micOp.current.catch(() => {})
     micModeRef.current = mode
     if (mode !== 'music') lastSpeechMode.current = mode
     setMicModeState(mode)
@@ -345,12 +347,20 @@ export function useLiveVoice(roomId, me, onSys) {
       if (room() === active) hearRoomSound(effect, me)
       return true
     },
+    // 🎤 لمسة واحدة في المرة: لو المايك لسه بيفتح/بيقفل، اللمسات الزيادة بتستنى نفس العملية
+    // (كانت اللمسات السريعة بتبعت فتح/قفل/قفل ورا بعض والموبايل يفشل يمسك المايك)
     setMic: (on) => {
+      if (micOp.current) return micOp.current
       wantMic.current = !!on
       const r = room()
       if (!r) return Promise.resolve()
-      return r.localParticipant.setMicrophoneEnabled(on).then(() => setSt((s) => ({ ...s, mic: on, micDenied: false })), (e) => { if (on) wantMic.current = false; throw e })
+      const op = r.localParticipant.setMicrophoneEnabled(on)
+        .then(() => setSt((s) => ({ ...s, mic: on, micDenied: false })), (e) => { if (on) wantMic.current = false; throw e })
+        .finally(() => { if (micOp.current === op) micOp.current = null })
+      micOp.current = op
+      return op
     },
+    micBusy: () => !!micOp.current,
     say: (text) => { send({ t: 'chat', text }); setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: 'انت', uid: me, text, mine: true }]) },
     // إيموشن كيمت كرسالة في الشات (للي مش قاعد على كرسي) — النسخ القديمة بتشوف ✨
     saySticker: (sid) => { send({ t: 'chat', text: '✨', s: sid }); setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: 'انت', uid: me, text: '', s: sid, mine: true }]) },
