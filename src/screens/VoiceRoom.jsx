@@ -1138,7 +1138,7 @@ function VoiceRoomInner({ id }) {
       )}
       {sheet?.kind === 'mic-test' && <RoomMicTest onClose={() => setSheet({ kind: 'audio' })} />}
       {sheet?.kind === 'timed-mute' && (
-        <Sheet className="v-set v-settings" onClose={() => setSheet(null)}>
+        <Sheet className="v-set v-settings" onClose={() => setSheet(sheet.back || null)}>
           <h2 className="sheet-title">كتم مؤقت</h2>
           <p className="sheet-sub">كتم مايك {sheet.name}. السماح بالمايك بيرجع تلقائيًا بعد انتهاء المدة.</p>
           <div className="v-throws">{[5, 15].map((minutes) => (
@@ -1488,7 +1488,7 @@ function VoiceRoomInner({ id }) {
         </Sheet>
       )}
       {sheet?.kind === 'move' && (
-        <Sheet onClose={() => setSheet(null)}>
+        <Sheet onClose={() => setSheet(sheet.back || null)}>
           <h2 className="sheet-title">🔀 انقل {sheet.name} لكرسي</h2>
           <div className="v-move">
             {v.seats.ring.map((x, k) => (
@@ -1501,53 +1501,67 @@ function VoiceRoomInner({ id }) {
       )}
       {sheet?.kind === 'games' && <MiniGamesSheet room={id} me={me} onClose={() => setSheet(null)} showToast={showToast} />}
       {sheet?.kind === 'person' && (
-        <Sheet className="up-sheet" onClose={() => setSheet(null)}>
-          {/* 👑 نفس البروفايل الملكي الموحّد — جوه شيت فوق الغرفة: الصوت والمايك والكرسي زي ما هم */}
-          <UnifiedProfile uid={sheet.uid} embedded showToast={showToast}
-            roomTag={sheet.uid === v?.owner ? '🎉 صاحب الحفلة' : isRoomMod(sheet.uid) ? '🛡 مشرف الغرفة' : ''} />
-          {sheet.uid === me ? (
-            <>
-              {GIFTS_ON && <button type="button" className="menu-item" onClick={() => openGift(me)}>🎁 ابعت لنفسك هدية</button>}
-              {mySeat && <button type="button" className="menu-item" onClick={() => { setSheet(null); toggleMic() }}>
-                {st.mic ? 'اقفل المايك' : 'افتح المايك'}
-              </button>}
-              {sheet.seated && <button type="button" className="menu-item" onClick={() => { act('leave', {}, 'نزلت من الكرسي'); setSheet(null) }}>⬇️ انزل من الكرسي</button>}
-            </>
-          ) : (
-            <>
-              <button type="button" className="menu-item" onClick={() => lk.roomAudio.toggleMemberMute(sheet.uid)}>
-                {lk.roomAudio.mutedMembers.has(sheet.uid) ? 'شغّل صوته عندي' : 'كتم صوته عندي'}
-              </button>
-              {royal && mySeat && sheet.seated && !pk.cur && (
-                <div className="v-throws">
-                  {[3, 5, 10].map((m) => (
-                    <button key={m} type="button" className="pill-btn pill-gold" onClick={() => { pkAct(id, { action: 'invite', to: sheet.uid, mins: m }).then(() => showToast(`⚔️ بعتنا التحدي لـ ${sheet.name}`)).catch((er) => showToast(er?.response?.message || 'حصلت مشكلة')); setSheet(null) }}>⚔️ تحداه {ar(m)} د</button>
-                  ))}
-                </div>
-              )}
-              {canAppoint && sheet.uid !== v?.owner && !isAdminUid(roles, sheet.uid) && (
-                <button type="button" className="menu-item danger" onClick={() => { if (window.confirm(`تمنع ${sheet.name} من الروم دي؟ هيطلع ومش هيقدر يدخلها تاني`)) { act('ban', { uid: sheet.uid, on: true }, `⛔ ${sheet.name} اتمنع من الروم`); setSheet(null) } }}>⛔ امنعه من الروم دي</button>
-              )}
-              {canAppoint && sheet.uid !== v?.owner && (isRoomMod(sheet.uid)
-                ? <button type="button" className="menu-item" onClick={() => { act('mod', { uid: sheet.uid, on: false }, `${sheet.name} مبقاش مشرف`); setSheet(null) }}>🛡 شيل الإشراف</button>
-                : <button type="button" className="menu-item" onClick={() => { act('mod', { uid: sheet.uid, on: true }, `🛡 ${sheet.name} بقى مشرف في الغرفة`); setSheet(null) }}>🛡 خليه مشرف في الغرفة دي</button>)}
-              {royal && sheet.seated && (
+        <>
+          <Sheet className="up-sheet v-member-profile" onClose={() => setSheet(null)}>
+            {(sheet.uid !== me || GIFTS_ON || mySeat || sheet.seated) && (
+              <button type="button" className="v-member-options-toggle" aria-label="خيارات العضو"
+                aria-expanded={!!sheet.actions} onClick={() => setSheet({ ...sheet, actions: true })}>⋯</button>
+            )}
+            <button type="button" className="v-member-profile-close" aria-label="إغلاق البروفايل"
+              onClick={() => setSheet(null)}>×</button>
+            <UnifiedProfile uid={sheet.uid} embedded showToast={showToast}
+              roomTag={sheet.uid === v?.owner ? '🎉 صاحب الحفلة' : isRoomMod(sheet.uid) ? '🛡 مشرف الغرفة' : ''} />
+          </Sheet>
+          {sheet.actions && <div className="v-member-options-layer">
+            <Sheet className="v-member-options" onClose={() => setSheet({ ...sheet, actions: false })}>
+              <span className="grabber" aria-hidden="true" />
+              <h2 className="sheet-title">خيارات العضو</h2>
+              {sheet.uid === me ? (
                 <>
-                  {v.seats.ring.some((x, k) => !x && !v.seats.locked.includes(k)) && <button type="button" className="menu-item" onClick={() => setSheet({ kind: 'move', uid: sheet.uid, name: sheet.name })}>🔀 انقله لكرسي تاني</button>}
-                  {!v.muted[sheet.uid] && <button type="button" className="menu-item" onClick={() => setSheet({ kind: 'timed-mute', uid: sheet.uid, name: sheet.name })}>كتم مؤقت</button>}
-                  <button type="button" className="menu-item" onClick={() => { act('mute', { uid: sheet.uid, on: !v.muted[sheet.uid] }, v.muted[sheet.uid] ? 'اتفك الكتم' : 'اتكتم 🔇'); setSheet(null) }}>{v.muted[sheet.uid] ? '🔊 فك الكتم' : '🔇 اكتم صوته'}</button>
-                  <button type="button" className="menu-item danger" onClick={() => { act('kick', { uid: sheet.uid }, 'نزل من الكرسي'); setSheet(null) }}>⬇️ نزّله من الكرسي</button>
+                  {GIFTS_ON && <button type="button" className="menu-item" onClick={() => openGift(me)}>🎁 ابعت لنفسك هدية</button>}
+                  {mySeat && <button type="button" className="menu-item" onClick={() => { setSheet(null); toggleMic() }}>
+                    {st.mic ? 'اقفل المايك' : 'افتح المايك'}
+                  </button>}
+                  {sheet.seated && <button type="button" className="menu-item" onClick={() => { act('leave', {}, 'نزلت من الكرسي'); setSheet(null) }}>⬇️ انزل من الكرسي</button>}
+                </>
+              ) : (
+                <>
+                  <button type="button" className="menu-item" onClick={() => lk.roomAudio.toggleMemberMute(sheet.uid)}>
+                    {lk.roomAudio.mutedMembers.has(sheet.uid) ? 'شغّل صوته عندي' : 'كتم صوته عندي'}
+                  </button>
+                  {royal && mySeat && sheet.seated && !pk.cur && (
+                    <div className="v-throws">
+                      {[3, 5, 10].map((m) => (
+                        <button key={m} type="button" className="pill-btn pill-gold" onClick={() => { pkAct(id, { action: 'invite', to: sheet.uid, mins: m }).then(() => showToast(`⚔️ بعتنا التحدي لـ ${sheet.name}`)).catch((er) => showToast(er?.response?.message || 'حصلت مشكلة')); setSheet(null) }}>⚔️ تحداه {ar(m)} د</button>
+                      ))}
+                    </div>
+                  )}
+                  {canInviteCouple && sheet.uid === partnerId && (
+                    <button type="button" className="menu-item" disabled={coupleBusy} onClick={sendCoupleInvite}>💞 ادعُ شريكك للمايك</button>
+                  )}
+                  {(royal || (canAppoint && sheet.uid !== v?.owner)) && <h3 className="v-member-options-section">إدارة العضو</h3>}
+                  {canAppoint && sheet.uid !== v?.owner && (isRoomMod(sheet.uid)
+                    ? <button type="button" className="menu-item" onClick={() => { act('mod', { uid: sheet.uid, on: false }, `${sheet.name} مبقاش مشرف`); setSheet(null) }}>🛡 شيل الإشراف</button>
+                    : <button type="button" className="menu-item" onClick={() => { act('mod', { uid: sheet.uid, on: true }, `🛡 ${sheet.name} بقى مشرف في الغرفة`); setSheet(null) }}>🛡 خليه مشرف في الغرفة دي</button>)}
+                  {royal && sheet.seated && (
+                    <>
+                      {v.seats.ring.some((x, k) => !x && !v.seats.locked.includes(k)) && <button type="button" className="menu-item" onClick={() => setSheet({ kind: 'move', uid: sheet.uid, name: sheet.name, back: sheet })}>🔀 انقله لكرسي تاني</button>}
+                      {!v.muted[sheet.uid] && <button type="button" className="menu-item" onClick={() => setSheet({ kind: 'timed-mute', uid: sheet.uid, name: sheet.name, back: sheet })}>كتم مؤقت</button>}
+                      <button type="button" className="menu-item" onClick={() => { act('mute', { uid: sheet.uid, on: !v.muted[sheet.uid] }, v.muted[sheet.uid] ? 'اتفك الكتم' : 'اتكتم 🔇'); setSheet(null) }}>{v.muted[sheet.uid] ? '🔊 فك الكتم' : '🔇 اكتم صوته'}</button>
+                      <button type="button" className="menu-item danger" onClick={() => { act('kick', { uid: sheet.uid }, 'نزل من الكرسي'); setSheet(null) }}>⬇️ نزّله من الكرسي</button>
+                    </>
+                  )}
+                  {royal && !sheet.seated && (
+                    <button type="button" className="menu-item" onClick={() => { act('invite', { uid: sheet.uid }, `${sheet.name} طلع على الكرسي 🎤`); setSheet(null) }}>🎤 طلّعه على كرسي{v?.hands?.[sheet.uid] ? ' (طالب كرسي ✋)' : ''}</button>
+                  )}
+                  {canAppoint && sheet.uid !== v?.owner && !isAdminUid(roles, sheet.uid) && (
+                    <button type="button" className="menu-item danger" onClick={() => { if (window.confirm(`تمنع ${sheet.name} من الروم دي؟ هيطلع ومش هيقدر يدخلها تاني`)) { act('ban', { uid: sheet.uid, on: true }, `⛔ ${sheet.name} اتمنع من الروم`); setSheet(null) } }}>⛔ امنعه من الروم دي</button>
+                  )}
                 </>
               )}
-              {canInviteCouple && sheet.uid === partnerId && (
-                <button type="button" className="menu-item" disabled={coupleBusy} onClick={sendCoupleInvite}>💞 ادعُ شريكك للمايك</button>
-              )}
-              {royal && !sheet.seated && (
-                <button type="button" className="menu-item" onClick={() => { act('invite', { uid: sheet.uid }, `${sheet.name} طلع على الكرسي 🎤`); setSheet(null) }}>🎤 طلّعه على كرسي{v?.hands?.[sheet.uid] ? ' (طالب كرسي ✋)' : ''}</button>
-              )}
-            </>
-          )}
-        </Sheet>
+            </Sheet>
+          </div>}
+        </>
       )}
       {sheet?.kind === 'gift' && (
         <GiftPanel room={id} people={giftPeople.map((p) => (p.self ? { ...p, name: 'لنفسي' } : p))} to={sheet.to || giftPeople.find((p) => !p.self)?.uid || me}
