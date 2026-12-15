@@ -67,6 +67,32 @@ public class VoiceService extends Service {
     static volatile boolean paused;
     private Thread capThread;
 
+    // 🎵 فيه أغنية شغالة من برنامج تاني؟ (من غير أي إذن) → الموقع يشغّل «وضع الموسيقى» لوحده
+    private final Handler musicWatch = new Handler(Looper.getMainLooper());
+    private boolean musicWatching;
+    private boolean otherMusicOn;
+    private int musicStreak;
+    private final Runnable musicTick = new Runnable() {
+        @Override
+        public void run() {
+            if (running != VoiceService.this) { musicWatching = false; return; }
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            boolean now = !webMedia && otherAppMusic(am);
+            // تشغيل بعد ثانيتين، وإيقاف بعد ٤ ثواني (علشان الفاصل بين الأغاني مايقلبش الوضع)
+            musicStreak = now == otherMusicOn ? 0 : musicStreak + 1;
+            if (musicStreak >= (now ? 2 : 4)) {
+                otherMusicOn = now;
+                musicStreak = 0;
+                MainActivity.toWeb("othermusic", now ? "on" : "off");
+            }
+            musicWatch.postDelayed(this, 1000);
+        }
+    };
+
+    static void resendOtherMusic() {
+        if (running != null && running.otherMusicOn) MainActivity.toWeb("othermusic", "on");
+    }
+
     static boolean isRunning() { return running != null; }
     static boolean capturing() { return running != null && running.capturingNow; }
 
@@ -236,6 +262,7 @@ public class VoiceService extends Service {
         update();
         if (wake == null) hold();
         if (callWatcher == null) watchCalls();
+        if (!musicWatching) { musicWatching = true; musicWatch.postDelayed(musicTick, 1000); }
         return START_NOT_STICKY;
     }
 
@@ -358,6 +385,8 @@ public class VoiceService extends Service {
 
     @Override
     public void onDestroy() {
+        musicWatch.removeCallbacks(musicTick);
+        musicWatching = false;
         endCapture(true);
         if (running == this) running = null;
         if (wake != null && wake.isHeld()) wake.release();

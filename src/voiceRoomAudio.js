@@ -60,7 +60,11 @@ export function useVoiceRoomAudio(roomRef) {
   const ply = useRef(null)
   const [sharing, setSharing] = useState(false)
   const [deviceOn, setDeviceOn] = useState(false)
-  const [autoMusic, setAutoMusic] = useState(false) // المايك اتحوّل لوضع الموسيقى لوحده (تطبيق بيمنع سحب صوته)
+  const [autoMusic, setAutoMusic] = useState(false) // تطبيق بيمنع سحب صوته من جوه الموبايل
+  const [musicAuto, setMusicAuto] = useState(false) // «وضع الموسيقى» اشتغل لوحده علشان فيه أغنية شغالة
+  const autoBlockedRef = useRef(false)
+  const blockAuto = (on) => { autoBlockedRef.current = !!on }
+  const autoBlocked = () => autoBlockedRef.current
   const [player, setPlayer] = useState(null)
   const [roomSongs, setRoomSongs] = useState(() => new Map())
   const [fileVolume, setFileVolumeState] = useState(1) // من ٠ لـ ٢ (٠٪ → ٢٠٠٪)
@@ -652,5 +656,5 @@ export function useVoiceRoomAudio(roomRef) {
 
   return { sharing, startingShare, remoteSharing, fileShare, fileVolume, setFileVolume, shareFile, toggleFilePause, voiceVolume, roomMuted, setRoomMuted, mutedMembers, toggleMemberMute, share, stopShare, applyVolume, setVolume, syncRemote, setDucked, shareDevice,
     deviceOn, stopDevice, autoMusic, setAutoMusic, player, playSongs, addSongs, next, prev, playAt, seek, cycleRepeat, toggleShuffle, stopPlayer, roomSongs, onSongData,
-    modes, duckOn, setDuckOn, musicLevel }
+    modes, duckOn, setDuckOn, musicLevel, musicAuto, setMusicAuto, blockAuto, autoBlocked }
 }

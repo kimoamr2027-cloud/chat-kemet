@@ -539,6 +539,12 @@ public class MainActivity extends Activity {
             VoiceService.webMedia = busy;
         }
 
+        // الموقع اتفتح من جديد: يعرف لو فيه أغنية شغالة دلوقتي
+        @JavascriptInterface
+        public void otherMusic() {
+            VoiceService.resendOtherMusic();
+        }
+
         // ⏮ ⏯ ⏭ للتطبيق اللي شغّال الأغنية (زي زراير السماعة بالظبط، من غير أي إذن)
         @JavascriptInterface
         public void mediaKey(String key) {
