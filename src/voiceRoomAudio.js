@@ -1,4 +1,8 @@
 import { useRef, useState } from 'react'
+import { Track } from 'livekit-client'
+
+// 🎚 الكلام أعلى من الأغنية: أول ما حد يتكلم الأغنية توطى للنسبة دي، وترجع لما يسكت
+const DUCK = 0.3
 
 const sharedSource = 'screen_share_audio'
 export const supportsRoomAudioShare = () => typeof navigator !== 'undefined'
@@ -19,7 +23,9 @@ export function useVoiceRoomAudio(roomRef) {
   const capture = useRef(null)
   const [sharing, setSharing] = useState(false)
   const [fileShare, setFileShare] = useState(null)
-  const [fileVolume, setFileVolumeState] = useState(0.65)
+  const [fileVolume, setFileVolumeState] = useState(0.5)
+  const fileVolumeRef = useRef(0.5)
+  const ducked = useRef(false)
   const [startingShare, setStartingShare] = useState(false)
   const [remoteSharing, setRemoteSharing] = useState(false)
   const [mutedMembers, setMutedMembers] = useState(() => new Set())
@@ -34,6 +40,7 @@ export function useVoiceRoomAudio(roomRef) {
     const active = capture.current
     if (!active) return
     capture.current = null
+    clearInterval(active.duckTimer)
     if (active.player) {
       active.player.pause()
       active.player.removeAttribute('src')
@@ -118,6 +125,7 @@ export function useVoiceRoomAudio(roomRef) {
       active.monitor.gain.value = roomMutedRef.current ? 0 : volumes.current.music
       source.connect(active.sendGain).connect(destination)
       source.connect(active.monitor).connect(active.context.destination)
+      duckWhileTalking(active)
       active.player.addEventListener('ended', () => {
         if (capture.current === active) stopShare()
       }, { once: true })
@@ -144,6 +152,40 @@ export function useVoiceRoomAudio(roomRef) {
     }
   }
 
+  // صاحب الأغنية بيتكلم: نوطّي الأغنية قبل ما تتبعت (بنسمع مستوى المايك بتاعه كل ١٠٠ مللي ثانية)
+  function duckWhileTalking(active) {
+    const analyser = active.context.createAnalyser()
+    analyser.fftSize = 512
+    const buf = new Float32Array(analyser.fftSize)
+    let micTrack = null
+    let micSource = null
+    let lastTalk = 0
+    active.duckTimer = setInterval(() => {
+      const pub = active.room.localParticipant.getTrackPublication?.(Track.Source.Microphone)
+      const t = pub && !pub.isMuted ? pub.track?.mediaStreamTrack : null
+      if (t !== micTrack) {
+        try { micSource?.disconnect() } catch { /* مش مهم */ }
+        micSource = null
+        micTrack = t
+        if (t && t.readyState === 'live') {
+          try { micSource = active.context.createMediaStreamSource(new MediaStream([t])); micSource.connect(analyser) } catch { micSource = null }
+        }
+      }
+      let talking = false
+      if (micSource) {
+        analyser.getFloatTimeDomainData(buf)
+        let sum = 0
+        for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i]
+        talking = Math.sqrt(sum / buf.length) > 0.02
+      }
+      const now = Date.now()
+      if (talking) lastTalk = now
+      const down = now - lastTalk < 700
+      const target = fileVolumeRef.current * (down ? DUCK : 1)
+      active.sendGain.gain.setTargetAtTime(target, active.context.currentTime, down ? 0.05 : 0.25)
+    }, 100)
+  }
+
   async function toggleFilePause() {
     const active = capture.current
     if (!active?.player || !fileShare) return
@@ -155,11 +197,12 @@ export function useVoiceRoomAudio(roomRef) {
 
   function setFileVolume(value) {
     setFileVolumeState(value)
+    fileVolumeRef.current = value
     if (capture.current?.sendGain) capture.current.sendGain.gain.value = value
   }
 
   function applyVolume(track, publication, uid) {
-    const volume = publication.source === sharedSource ? volumes.current.music : volumes.current.voice
+    const volume = publication.source === sharedSource ? volumes.current.music * (ducked.current ? DUCK : 1) : volumes.current.voice
     track.setVolume(roomMutedRef.current || mutedMembersRef.current.has(uid) ? 0 : volume)
     const previousMute = elementMuteBeforeRoomMute.current
     for (const element of track.attachedElements || []) {
@@ -197,6 +240,12 @@ export function useVoiceRoomAudio(roomRef) {
     refreshVolumes()
   }
 
+  function setDucked(on) {
+    if (ducked.current === on) return
+    ducked.current = on
+    refreshVolumes()
+  }
+
   function setRoomMuted(muted) {
     roomMutedRef.current = muted
     setRoomMutedState(muted)
@@ -210,5 +259,5 @@ export function useVoiceRoomAudio(roomRef) {
     }))
   }
 
-  return { sharing, startingShare, remoteSharing, fileShare, fileVolume, setFileVolume, shareFile, toggleFilePause, voiceVolume, roomMuted, setRoomMuted, mutedMembers, toggleMemberMute, share, stopShare, applyVolume, setVolume, syncRemote }
+  return { sharing, startingShare, remoteSharing, fileShare, fileVolume, setFileVolume, shareFile, toggleFilePause, voiceVolume, roomMuted, setRoomMuted, mutedMembers, toggleMemberMute, share, stopShare, applyVolume, setVolume, syncRemote, setDucked }
 }
