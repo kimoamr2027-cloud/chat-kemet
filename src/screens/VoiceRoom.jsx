@@ -21,7 +21,7 @@ import BottomNav from '../components/BottomNav.jsx'
 import { useLayoutEffect, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Avatar, Sheet, UserName, useToast } from '../components/ui.jsx'
-import { PhoneMusicSheet, PhoneMusicIcon } from '../components/RoomPhoneMusic.jsx'
+import { PhoneMusicIcon } from '../components/RoomPhoneMusic.jsx'
 import { isAdminUid } from '../roles.js'
 import { pb } from '../pb/client.js'
 import { Sticker, StickerPanel } from '../components/Chat.jsx'
@@ -645,13 +645,19 @@ function VoiceRoomInner({ id }) {
   }, [seatAt, st.canPublish, iMuted]) // eslint-disable-line react-hooks/exhaustive-deps
   // 🎙 المايك ماشتغلش: نعرف ليه، ونسجّل السبب (علشان نعرف لو فيه مشكلة في متصفح معيّن)
   const [micFix, setMicFix] = useState(null) // null | 'tap' | 'denied' | 'nomic' | 'busy' | 'other'
-  async function micFailed(e, where, auto) {
+  async function micFailed(e, where, auto, retry = true) {
     const kind = micErrKind(e)
     const perm = await micPerm()
     logDiag(where, e, { name: e?.name || '', kind, perm })
+    // الإذن موجود أصلاً: المايك اتلخبط لحظة (لمسات سريعة، النظام لسه بيقفل التراك القديم) — نجرب تاني بهدوء مرة واحدة
+    if (retry && perm === 'granted' && mySeat && !iMuted) {
+      await new Promise((r) => setTimeout(r, 800))
+      try { await lk.setMic(true); setMicFix(null); return } catch (e2) { return micFailed(e2, where + '.retry', auto, false) }
+    }
     // لسه ماترفضش نهائي (العضو قفل الرسالة أو المتصفح مستني لمسة): زرار «افتح المايك»
     if (kind === 'denied' && perm !== 'denied' && auto) return setMicFix('tap')
-    setMicFix(kind)
+    // رسالة «الأذونات» بس لما الإذن مرفوض فعلاً — غير كده المشكلة إن المايك مشغول
+    setMicFix(kind === 'denied' && perm === 'granted' ? 'busy' : kind)
   }
   async function micRetry() {
     setMicFix(null)
@@ -776,7 +782,9 @@ function VoiceRoomInner({ id }) {
     if (!mySeat) return showToast('اقعد على كرسي الأول علشان تتكلم 🎤')
     if (iMuted) return showToast('المشرف كاتم صوتك 🔇')
     if (!st.canPublish) { lk.reconnect(); return showToast('لحظة... بنجهّز المايك') }
-    try { await lk.setMic(!st.mic); setMicFix(null) } catch (e) { micFailed(e, 'voice.mic', false) }
+    if (lk.micBusy()) return
+    const on = !st.mic
+    try { await lk.setMic(on); setMicFix(null) } catch (e) { micFailed(e, 'voice.mic', false, on) }
   }
   function toggleRoomSound() {
     lk.roomAudio.setRoomMuted(!roomMuted)
@@ -1138,7 +1146,6 @@ function VoiceRoomInner({ id }) {
           </div>
         </Sheet>
       )}
-      {sheet?.kind === 'phone-music' && <PhoneMusicSheet musicMode={musicMode} setMusicMode={setMusicMode} audio={lk.roomAudio} ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} onClose={() => setSheet({ kind: 'topic' })} />}
       {sheet?.kind === 'mic-test' && <RoomMicTest onClose={() => setSheet({ kind: 'audio' })} />}
       {sheet?.kind === 'timed-mute' && (
         <Sheet className="v-set v-settings" onClose={() => setSheet(sheet.back || null)}>
@@ -1168,16 +1175,26 @@ function VoiceRoomInner({ id }) {
                 <button type="button" className="pill-btn pill-gold" disabled={st.status === 'connecting'} onClick={lk.reconnect}>إعادة اتصال الصوت</button>
               )}
             </section>
-            <section className="v-mic-modes" aria-label="نوع المايك">
-              <h3>نوع المايك <small>جرّبهم وانت فاتح أغنية على موبايلك</small></h3>
-              <div className="v-mic-modes-row" role="radiogroup">
-                {[['voice', 'كلام', 'أنضف صوت للكلام'], ['balanced', 'متوازن', 'الأغاني + من غير صدى'], ['music', 'موسيقى', 'أعلى جودة، بالسماعة']].map(([mode, label, hint]) => (
+            <section className="v-mic-modes" aria-label="أغاني من موبايلك">
+              <h3>🎵 أغاني من موبايلك <small>اختار «موسيقى» وشغّل الأغنية من أي تطبيق على سماعة الموبايل</small></h3>
+              <div className="v-mic-modes-row v-mic-modes-2" role="radiogroup" aria-label="نوع المايك">
+                {[['voice', 'كلام', 'أنضف صوت للكلام'], ['music', 'موسيقى', 'الأغاني توصل للكل']].map(([mode, label, hint]) => (
                   <button key={mode} type="button" role="radio" aria-checked={lk.micMode === mode} className={`v-mic-mode${lk.micMode === mode ? ' on' : ''}`}
                     onClick={() => lk.setMicMode(mode).catch((e) => showToast(e?.message || 'حصلت مشكلة، جرب تاني'))}>
                     <b>{label}</b><small>{hint}</small>
                   </button>
                 ))}
               </div>
+              {lk.micMode === 'music' && (
+                <div className="v-pm-level" role="radiogroup" aria-label="صوت الأغنية في الغرفة">
+                  <span>صوت الأغنية في الغرفة</span>
+                  <div className="v-mic-modes-row">
+                    {[['low', 'واطي'], ['mid', 'متوسط'], ['high', 'عالي']].map(([level, label]) => (
+                      <button key={level} type="button" role="radio" aria-checked={lk.musicLevel === level} className={`v-mic-mode${lk.musicLevel === level ? ' on' : ''}`} onClick={() => lk.setMusicLevel(level)}><b>{label}</b></button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </section>
             <button type="button" className="menu-item" onClick={() => {
               if (st.mic) return showToast('اقفل المايك في الغرفة الأول، وبعدها افتح الاختبار')
@@ -1199,7 +1216,8 @@ function VoiceRoomInner({ id }) {
           {canAppoint && <button type="button" className="v-sbtn" aria-label="اللي بعدها" onClick={() => musicAct(id, 'next', {}).catch(() => {})}>⏭</button>}
         </div>
       )}
-            <RoomMusicBroadcast audio={lk.roomAudio} canManage={canAppoint} allowFiles
+            {/* بث أغنية من ملف على الموبايل/الكمبيوتر: لأي حد قاعد على كرسي */}
+            <RoomMusicBroadcast audio={lk.roomAudio} canManage={canAppoint || !!mySeat} allowFiles
               ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} />
             <button type="button" className="pill-btn" onClick={() => setSheet({ kind: 'topic', section: 'موسيقى الغرفة' })}>مشغّل موسيقى الغرفة</button>
           </div>
@@ -1291,7 +1309,6 @@ function VoiceRoomInner({ id }) {
               {royal && <RoomSettingsTile label="مظهر المايك" icon={<Mic />} onClick={() => setSheet({ kind: 'topic', section: 'مظهر المايك' })} />}
               {royal && <RoomSettingsTile label={`قائمة الانتظار (${ar(requests.length)})`} icon={<Members />} onClick={() => setSheet({ kind: 'reqs' })} />}
               {royal && !pk.cur && <RoomSettingsTile label="PK" icon={<b className="v-settings-pk" dir="ltr"><i>P</i><i>K</i></b>} onClick={() => setSheet({ kind: 'teams' })} />}
-              <RoomSettingsTile label="أغاني من موبايلك" icon={<PhoneMusicIcon />} onClick={() => setSheet({ kind: 'phone-music' })} />
               <RoomSettingsTile label="دعوة للغرفة" icon="↗" onClick={() => setSheet({ kind: 'invite' })} />
               <RoomSettingsTile label="إعدادات الصوت" icon={<RoomVolume />} onClick={() => setSheet({ kind: 'audio' })} />
               <RoomSettingsTile label="الهدايا" icon={<GoldIcon name="gift" size={24} />} onClick={() => setSheet({ kind: 'gift-preferences' })} />

@@ -11,7 +11,42 @@ import { logDiag } from './diag.js'
 import { isRoomSound, playRoomSound, prepareRoomSound, ROOM_SOUND_DELAY, setVoiceActive } from './sound.js'
 import { useVoiceRoomAudio } from './voiceRoomAudio.js'
 
-export const MIC_MODES = ['voice', 'balanced', 'music']
+export const MIC_MODES = ['voice', 'music'] // «متوازن» اتشال: إلغاء الصدى على الموبايل بيشيل الأغنية برضه
+// مستوى الأغنية اللي بيتبعت للغرفة في وضع الموسيقى (بعد الليميتر)
+export const MUSIC_LEVELS = { low: 0.3, mid: 0.5, high: 0.8 }
+
+// معالج صوت LiveKit: ضاغط بيقصّ القمم العالية + مستوى ثابت
+function musicLevelProcessor(level) {
+  let nodes = []
+  const proc = {
+    name: 'kemet-music-level',
+    processedTrack: undefined,
+    async init({ track, audioContext }) {
+      const src = audioContext.createMediaStreamSource(new MediaStream([track]))
+      const comp = audioContext.createDynamicsCompressor()
+      comp.threshold.value = -26
+      comp.knee.value = 10
+      comp.ratio.value = 8
+      comp.attack.value = 0.004
+      comp.release.value = 0.25
+      const gain = audioContext.createGain()
+      gain.gain.value = level()
+      const dest = audioContext.createMediaStreamDestination()
+      src.connect(comp).connect(gain).connect(dest)
+      nodes = [src, comp, gain]
+      proc.gain = gain
+      proc.processedTrack = dest.stream.getAudioTracks()[0]
+    },
+    async restart(opts) { await proc.destroy(); await proc.init(opts) },
+    async destroy() {
+      nodes.forEach((n) => { try { n.disconnect() } catch { /* خلاص */ } })
+      nodes = []
+      proc.processedTrack?.stop()
+    },
+    setLevel(v) { if (proc.gain) proc.gain.gain.value = v },
+  }
+  return proc
+}
 
 // الاتصال بالصوت (LiveKit) — بيتحمّل بس لما تدخل الغرفة
 export function useLiveVoice(roomId, me, onSys) {
@@ -39,6 +74,7 @@ export function useLiveVoice(roomId, me, onSys) {
   // 🎤 العضو عايز المايك مفتوح ولا لأ (هو فتحه أو اتفتح لوحده لما قعد على الكرسي)
   // علشان لو الاتصال وقع (الشاشة قفلت، النت فصل) ورجع، المايك يرجع مفتوح لوحده زي ما كان
   const wantMic = useRef(false)
+  const micOp = useRef(null)
   // 🎤 نوع المايك (العضو بيختاره، وبيتحفظ على جهازه):
   // voice = كلام (إلغاء صدى + كتم ضوضاء + تعلية تلقائية) — الافتراضي
   // balanced = متوازن: إلغاء الصدى شغال (علشان صوت الغرفة مايرجعش) بس من غير كتم ضوضاء/تعلية علشان الأغاني اللي شغالة على الموبايل متتقطعش
@@ -48,6 +84,26 @@ export function useLiveVoice(roomId, me, onSys) {
   const micModeRef = useRef(micMode)
   const lastSpeechMode = useRef(micMode === 'music' ? 'voice' : micMode)
   const voiceDefaults = useRef(null)
+  // 🔉 مستوى الأغنية في وضع الموسيقى: المايك من غير تعلية تلقائية بيلقط سماعة الموبايل عالية قوي
+  // فبنعدّي الصوت على «ليميتر» (ضاغط) + مستوى يختاره العضو قبل ما يتبعت للغرفة
+  const readLevel = () => { try { const l = localStorage.getItem('kemet.musicLevel'); return MUSIC_LEVELS[l] ? l : 'mid' } catch { return 'mid' } }
+  const [musicLevel, setMusicLevelState] = useState(readLevel)
+  const musicLevelRef = useRef(musicLevel)
+  const levelCtx = useRef(null)
+  const levelProc = useRef(null)
+  const attachMusicLevel = async (track) => {
+    if (!track || track.kind !== 'audio' || micModeRef.current !== 'music' || track.getProcessor?.()) return
+    const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext
+    if (!Ctx) return
+    try {
+      if (!levelCtx.current || levelCtx.current.state === 'closed') levelCtx.current = new Ctx()
+      await levelCtx.current.resume().catch(() => {})
+      track.setAudioContext(levelCtx.current)
+      const proc = musicLevelProcessor(() => MUSIC_LEVELS[musicLevelRef.current])
+      levelProc.current = proc
+      await track.setProcessor(proc)
+    } catch (e) { logDiag('voice.musiclevel', e, { name: e?.name || '' }) }
+  }
   const applyMicMode = (r) => {
     if (!r) return
     const m = micModeRef.current
@@ -204,7 +260,10 @@ export function useLiveVoice(roomId, me, onSys) {
           .on(RoomEvent.TrackPublished, refresh)
           .on(RoomEvent.TrackUnpublished, refresh)
           .on(RoomEvent.AudioPlaybackStatusChanged, refresh)
-          .on(RoomEvent.LocalTrackPublished, refresh)
+          .on(RoomEvent.LocalTrackPublished, (publication) => {
+            refresh()
+            if (publication.source === Track.Source.Microphone) attachMusicLevel(publication.track)
+          })
           .on(RoomEvent.LocalTrackUnpublished, refresh)
           .on(RoomEvent.TrackMuted, refresh)
           .on(RoomEvent.TrackUnmuted, refresh)
@@ -290,6 +349,7 @@ export function useLiveVoice(roomId, me, onSys) {
   const room = () => roomRef.current
   const changeMicMode = async (mode) => {
     if (!MIC_MODES.includes(mode)) return
+    if (micOp.current) await micOp.current.catch(() => {})
     micModeRef.current = mode
     if (mode !== 'music') lastSpeechMode.current = mode
     setMicModeState(mode)
@@ -313,6 +373,14 @@ export function useLiveVoice(roomId, me, onSys) {
     // بيقفل تراك المايك الحالي ويفتحه تاني بالإعدادات الجديدة (لو كان مفتوح)
     micMode,
     musicMode: micMode === 'music',
+    musicLevel,
+    setMusicLevel: (level) => {
+      if (!MUSIC_LEVELS[level]) return
+      musicLevelRef.current = level
+      setMusicLevelState(level)
+      try { localStorage.setItem('kemet.musicLevel', level) } catch { /* مش مهم */ }
+      levelProc.current?.setLevel(MUSIC_LEVELS[level])
+    },
     // بيقفل تراك المايك الحالي ويفتحه تاني بالإعدادات الجديدة (لو كان مفتوح)
     setMicMode: (mode) => changeMicMode(mode),
     setMusicMode: (on) => changeMicMode(on ? 'music' : lastSpeechMode.current),
@@ -345,12 +413,20 @@ export function useLiveVoice(roomId, me, onSys) {
       if (room() === active) hearRoomSound(effect, me)
       return true
     },
+    // 🎤 لمسة واحدة في المرة: لو المايك لسه بيفتح/بيقفل، اللمسات الزيادة بتستنى نفس العملية
+    // (كانت اللمسات السريعة بتبعت فتح/قفل/قفل ورا بعض والموبايل يفشل يمسك المايك)
     setMic: (on) => {
+      if (micOp.current) return micOp.current
       wantMic.current = !!on
       const r = room()
       if (!r) return Promise.resolve()
-      return r.localParticipant.setMicrophoneEnabled(on).then(() => setSt((s) => ({ ...s, mic: on, micDenied: false })), (e) => { if (on) wantMic.current = false; throw e })
+      const op = r.localParticipant.setMicrophoneEnabled(on)
+        .then(() => setSt((s) => ({ ...s, mic: on, micDenied: false })), (e) => { if (on) wantMic.current = false; throw e })
+        .finally(() => { if (micOp.current === op) micOp.current = null })
+      micOp.current = op
+      return op
     },
+    micBusy: () => !!micOp.current,
     say: (text) => { send({ t: 'chat', text }); setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: 'انت', uid: me, text, mine: true }]) },
     // إيموشن كيمت كرسالة في الشات (للي مش قاعد على كرسي) — النسخ القديمة بتشوف ✨
     saySticker: (sid) => { send({ t: 'chat', text: '✨', s: sid }); setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: 'انت', uid: me, text: '', s: sid, mine: true }]) },
