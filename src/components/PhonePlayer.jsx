@@ -194,7 +194,7 @@ export function PhonePlayerPanel({ audio, canManage, ready, showToast, openLibra
           <span>🎵 وضع الموسيقى</span>
           <Switch on={music} label="وضع الموسيقى" onChange={toggleMusic} />
         </div>
-        {!music && <small className="pm-hint">بيشتغل لوحده أول ما تشغّل أغنية من أي برنامج</small>}
+        {!music && <small className="pm-hint">شغّله وشغّل الأغنية من أي برنامج على سماعة الموبايل</small>}
         {music && <>
           <small className="pm-hint">{audio.musicAuto ? '🎶 لقينا أغنية شغالة · خلي المايك مفتوح وسماعة الموبايل شغالة' : 'شغّل الأغنية على سماعة الموبايل وخلي المايك مفتوح'}</small>
           <div className="pm-lv"><span>صوت الأغنية في الغرفة</span>
