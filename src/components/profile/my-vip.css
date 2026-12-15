@@ -1,0 +1,16 @@
+.sheet.my-vip-sheet { background: #201429; color: #fff0db; max-height: 86dvh; }
+.my-vip-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.my-vip-header button { min-width: 40px; min-height: 40px; border: 1px solid #c7a28b70; border-radius: 50%; color: inherit; background: #ffffff0d; font-size: 22px; }
+.my-vip-card { border: 1px solid var(--vc2, #ecc2ab); border-radius: 18px; padding: 12px; background: linear-gradient(145deg, #3a2345, #211528); }
+.my-vip-summary { display: flex; align-items: center; gap: 12px; }
+.my-vip-summary img { width: 76px; height: 76px; object-fit: contain; }
+.my-vip-summary h3 { margin: 0 0 4px; font-size: 16px; }
+.my-vip-summary small { display: block; color: #ead4be; font-size: 12px; }
+.my-vip-previews { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.my-vip-previews li { display: grid; justify-items: center; align-content: space-between; gap: 6px; padding: 8px 4px; min-width: 0; border: 1px solid #edc0a635; border-radius: 12px; background: #160e1b80; text-align: center; font-size: 12px; }
+.my-vip-previews li > img { width: 100%; height: 56px; object-fit: contain; }
+.my-vip-composer { align-self: center; display: flex; align-items: center; gap: 4px; padding: 3px 6px; border: 1px solid #dca898; border-radius: 50px; white-space: nowrap; }
+.my-vip-composer img { width: 18px; height: 18px; object-fit: contain; }
+.my-vip-benefit { padding-top: 12px; }
+.my-vip-benefit img { width: 62px; height: auto; }
+.my-vip-benefit p, .my-vip-empty { margin: 6px 0; line-height: 1.6; }

@@ -49,6 +49,7 @@ import GiftFX from '../components/GiftFX.jsx'
 import MicFix, { micErrKind, micPerm, IOS_OTHER, safariHref } from '../components/MicFix.jsx'
 import { useVip, useVips, vipLevelOf } from '../vip.js'
 import { SwanArt, SwanFrame } from '../components/SwanVip.jsx'
+import RoomChatRanks, { useRoomChatRanks } from '../components/RoomChatRanks.jsx'
 import { VipEntry } from '../components/Vip.jsx'
 import { useWish, useWishDone, SeatGot } from '../components/Wish.jsx'
 import { closeParty, renameParty } from '../party.js'
@@ -705,6 +706,7 @@ function VoiceRoomInner({ id }) {
   const [hasNewRoomMessage, setHasNewRoomMessage] = useState(false)
   const messages = lk.chat.filter((line) => line.mine || canTalk(line.uid))
   const visibleLines = [...sys.map((line) => ({ ...line, sys: true })), ...messages].slice(-40)
+  const chatRanks = useRoomChatRanks(visibleLines)
   const lastLineKey = visibleLines.at(-1)?.id
   const lastMessageId = messages.at(-1)?.id
   const previousMessage = useRef(lastMessageId)
@@ -1097,16 +1099,25 @@ function VoiceRoomInner({ id }) {
       </div>}
       {v?.chatLock && <div className="v-locked-chat">🔒 الشات مقفول — المشرفين بس اللي بيكتبوا</div>}
       <div className="v-chat v-room-chat" ref={chatRef} onScroll={trackChatScroll} hidden={activityTab !== 'chat'}>
-        {visibleLines.map((l) => !l.sys && vipLevelOf(vipRanks, l.uid) === 1 ? (
-          <div key={l.id} className="v-cm swan-vip-message">
-            <SwanArt name="message" className="swan-vip-message-frame" />
-            <span className="swan-vip-message-name">
-              {l.mine ? <b>{l.name}</b> : <button type="button" className="v-cm-name" onClick={() => mention(l.name)} aria-label={`منشن ${l.name}`}>{l.name}</button>}
-              <SwanArt name="badge" alt="VIP1" />
-            </span>
-            <span className="swan-vip-message-text">{l.s ? <Sticker i={l.s} size={56} /> : l.text}</span>
+        {visibleLines.map((line) => {
+          const vip = vipLevelOf(vipRanks, line.uid)
+          const swan = !line.sys && vip === 1
+          const animated = !speedMode && animatedMessage === line.id
+          const message = line.s ? <Sticker i={line.s} size={56} /> : line.text
+          return <div key={line.id} className={`v-cm${line.sys ? ' v-sys' : ''}${swan ? ' swan-vip-message' : ''}${animated ? ' v-activity-animated' : ''}`}>
+            {line.sys ? <>
+              {ar(line.text ?? '')}
+              {line.join && line.uid !== me && <button type="button" className="v-welcome" onClick={() => { mention(line.join); setDraft((text) => text.includes('نورت') ? text : text + 'نورت 🌹') }}>👋 رحّب بيه</button>}
+            </> : <>
+              {swan && <SwanArt name="message" className="swan-vip-message-frame" />}
+              <span className="room-chat-sender">
+                {line.mine ? <b>{line.name}</b> : <button type="button" className="v-cm-name" onClick={() => mention(line.name)} aria-label={`منشن ${line.name}`}>{line.name}</button>}
+                <RoomChatRanks points={chatRanks[line.uid]} vip={vip} />
+              </span>
+              {swan ? <span className="swan-vip-message-text">{message}</span> : message}
+            </>}
           </div>
-        ) : <div key={l.id} className={`v-cm ${l.sys ? 'v-sys' : ''}${!speedMode && animatedMessage === l.id ? ' v-activity-animated' : ''}`}>{l.sys ? <>{ar(l.text ?? '')}{l.join && l.uid !== me && <button type="button" className="v-welcome" onClick={() => { mention(l.join); setDraft((d) => d.includes('نورت') ? d : `${d}نورت 🌹`) }}>👋 رحّب بيه</button>}</> : <>{l.mine ? <b>{l.name}:</b> : <button type="button" className="v-cm-name" onClick={() => mention(l.name)} aria-label={`منشن ${l.name}`}>{l.name}:</button>} {l.s ? <Sticker i={l.s} size={56} /> : l.text}</>}</div>)}
+        })}
       </div>
 
       {activityTab !== 'chat' && <VoiceActivityFeed key={activityTab} activity={activity} selected={activityTab} room={id} roomName={v.name} speedMode={speedMode} />}

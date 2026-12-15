@@ -1,0 +1,15 @@
+.room-chat-ranks { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; }
+.room-chat-rank { position: relative; display: grid; align-items: center; width: clamp(65px, 22vw, 96px); aspect-ratio: 2.1; }
+.room-chat-rank img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+.room-chat-rank b {
+  position: relative;
+  padding-inline: 40% 9%;
+  text-align: center;
+  font-size: clamp(10px, 2.85vw, 13px);
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+  color: #fff1d4;
+  text-shadow: 0 1px 3px #2a0713;
+}
+.room-chat-sender { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
