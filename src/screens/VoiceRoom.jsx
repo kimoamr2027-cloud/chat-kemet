@@ -1146,7 +1146,7 @@ function VoiceRoomInner({ id }) {
           </div>
         </Sheet>
       )}
-      {sheet?.kind === 'phone-music' && <PhoneMusicSheet musicMode={musicMode} setMusicMode={setMusicMode} audio={lk.roomAudio} ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} onClose={() => setSheet({ kind: 'topic' })} />}
+      {sheet?.kind === 'phone-music' && <PhoneMusicSheet musicMode={musicMode} setMusicMode={setMusicMode} musicLevel={lk.musicLevel} setMusicLevel={lk.setMusicLevel} audio={lk.roomAudio} ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} onClose={() => setSheet({ kind: 'topic' })} />}
       {sheet?.kind === 'mic-test' && <RoomMicTest onClose={() => setSheet({ kind: 'audio' })} />}
       {sheet?.kind === 'timed-mute' && (
         <Sheet className="v-set v-settings" onClose={() => setSheet(sheet.back || null)}>

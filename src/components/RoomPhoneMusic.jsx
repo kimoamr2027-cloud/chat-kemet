@@ -6,7 +6,7 @@ import { Sheet } from './ui.jsx'
 import { supportsRoomAudioFile } from '../voiceRoomAudio.js'
 import './room-phone-music.css'
 
-export function PhoneMusicSheet({ musicMode, setMusicMode, audio, ready, showToast, onClose }) {
+export function PhoneMusicSheet({ musicMode, setMusicMode, musicLevel, setMusicLevel, audio, ready, showToast, onClose }) {
   const pick = useRef(null)
   const [busy, setBusy] = useState(false)
   const canFile = supportsRoomAudioFile()
@@ -41,7 +41,15 @@ export function PhoneMusicSheet({ musicMode, setMusicMode, audio, ready, showToa
           <li>افتح التطبيق وشغّل الأغنية على <b>سماعة الموبايل</b></li>
           <li>ارجع للغرفة — الأغنية بتوصل للكل وانت بتتكلم</li>
         </ol>
-        <small className="v-pm-note">💡 علّي صوت الموبايل، ومن غير سماعة أذن</small>
+        <div className="v-pm-level" role="radiogroup" aria-label="صوت الأغنية في الغرفة">
+          <span>صوت الأغنية في الغرفة</span>
+          <div className="v-mic-modes-row">
+            {[['low', 'واطي'], ['mid', 'متوسط'], ['high', 'عالي']].map(([level, label]) => (
+              <button key={level} type="button" role="radio" aria-checked={musicLevel === level} className={`v-mic-mode${musicLevel === level ? ' on' : ''}`} onClick={() => setMusicLevel(level)}><b>{label}</b></button>
+            ))}
+          </div>
+        </div>
+        <small className="v-pm-note">💡 لو الأغنية لسه عالية على الناس: اختار «واطي» أو وطّي صوت الموبايل شوية</small>
       </section>
 
       <section className="v-pm-card">
