@@ -17,7 +17,6 @@ import { useAuth, blockUser } from '../../auth.jsx'
 import { useUser, reportUser } from '../../dm.js'
 import { useVip, VIP_LEVELS } from '../../vip.js'
 import { useCouple, relInfo } from '../../perks.js'
-import { useLevel } from '../../levels.jsx'
 import LevelTracks, { trackLevel, useLevelTracks } from './LevelTracks.jsx'
 import { useFollowStats, followUser } from '../../follow.js'
 import { useFriends, useNewVisits, recordVisit, friendState, friendAct } from '../../social.js'
@@ -146,7 +145,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const bio = person?.bio && (
     <div className="up-bio"><img src={A.heartSmall} alt="" /><p>{person.bio}</p><img src={A.heartSmall} alt="" /></div>
   )
-  const profileInfo = <ProfileInfoRow uid={uid} mine={mine && !guest} onLevelInfo={() => setSheet('level')} />
+  const profileInfo = <ProfileInfoRow uid={uid} />
   const activity = (
     <>
       <StatsPanel uid={uid} mine={mine} own={own} onList={setSheet} />
@@ -221,7 +220,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
       </div>
 
       {(sheet === 'followers' || sheet === 'following') && <FollowListSheet uid={uid} kind={sheet} name={name} onClose={() => setSheet(null)} />}
-      {sheet === 'level' && (mine && !guest ? <LevelTracks person={person} {...levelTracks} onClose={() => setSheet(null)} /> : <LevelSheet mine={mine} onClose={() => setSheet(null)} />)}
+      {sheet === 'level' && mine && !guest && <LevelTracks person={person} {...levelTracks} onClose={() => setSheet(null)} />}
       {sheet === 'cover' && mine && !embedded && !guest && (
         <Sheet onClose={() => setSheet(null)}>
           <span className="grabber" aria-hidden="true" />
@@ -326,20 +325,17 @@ function ProfileHeader({ uid, person, mine, embedded, admin, cover, onSignup, on
 }
 
 // ===== بيانات العضو: الظهور، الرتبة والـ VIP والمستوى، الارتباط =====
-function ProfileInfoRow({ uid, mine, onLevelInfo }) {
+function ProfileInfoRow({ uid }) {
   const seen = useUserPresence(uid)
   const vip = useVip(uid)
   return (
     <div className="up-info">
-      <div className="up-pill up-pill-m">
-        {!mine && <LevelRow uid={uid} onInfo={onLevelInfo} />}
-        {vip > 0 && (
+      {vip > 0 && <div className="up-pill up-pill-m">
           <span className="up-vip" dir="ltr" title={VIP_LEVELS[vip - 1]?.name}>
             <img src={A.badgeVip} alt="VIP" />
             <b>{vip}</b>
           </span>
-        )}
-      </div>
+      </div>}
       <span className="up-pill up-pill-l">
         {seen.online ? <><i className="up-dot" />متصل الآن</> : seen.at ? <>آخر ظهور {ago(new Date(seen.at))}</> : 'مش متصل دلوقتي'}
       </span>
@@ -404,19 +400,6 @@ function CoupleCard({ uid, person, mine }) {
         </div>
       )}
     </section>
-  )
-}
-
-// ===== المستوى =====
-function LevelRow({ uid, onInfo }) {
-  const { xp, lv, next, from } = useLevel(uid)
-  const pct = lv >= 99 ? 100 : Math.min(100, Math.round(((xp - from) / Math.max(1, next - from)) * 100))
-  return (
-    <button type="button" className="up-level" onClick={onInfo} aria-label={`المستوى ${lv}`}>
-      <span className="up-level-badge">Lv{ar(lv)}</span>
-      <span className="up-level-track"><i style={{ width: `${pct}%` }} /></span>
-      <small>{lv >= 99 ? 'أعلى مستوى 👑' : `فاضل ${ar(next - xp)} نقطة`}</small>
-    </button>
   )
 }
 
@@ -496,25 +479,5 @@ function ReportBlock({ uid, name, me, showToast, onDone }) {
       <button type="button" className="btn-outline profile-btn" onClick={report}>⚠️ بلاغ</button>
       {!blocked && <button type="button" className="btn-outline profile-btn danger-text" onClick={() => { if (!window.confirm(`تحظر ${name}؟ مش هيقدر يبعتلك رسايل`)) return; blockUser(me, uid, name).then(() => showToast(`⛔ حظرت ${name}`)).catch(() => showToast('حصلت مشكلة')); onDone?.() }}>⛔ حظر</button>}
     </>
-  )
-}
-
-function LevelSheet({ mine, onClose }) {
-  return (
-    <Sheet onClose={onClose}>
-      <span className="grabber" aria-hidden="true" />
-      <h2 className="sheet-title">⭐ {mine ? 'مستواك في كيمت' : 'المستوى في كيمت'}</h2>
-      <p className="sheet-sub">المستوى بيظهر جنب الاسم في كل حتة، وكل ما تتفاعل أكتر بيعلى.</p>
-      <ul className="lv-how">
-        <li><span>🎙</span>كل دقيقة في غرفة صوتية<b>+١</b></li>
-        <li><span>💬</span>كل رسالة في غرفة دردشة<b>+١</b></li>
-        <li><small>(الاتنين لحد ٣٠٠ نقطة في اليوم)</small></li>
-        <li><span>🎁</span>كل ١٠ كوينز هدايا بتبعتها<b>+١</b></li>
-        <li><span>💝</span>كل ٢٠ كوين هدايا بتجيلك<b>+١</b></li>
-      </ul>
-      <div className="lv-tiers">
-        {[[1, 'برونزي'], [10, 'فضي'], [20, 'دهبي'], [30, 'ملكي'], [50, 'أسطوري']].map(([l, n], i) => <span key={l} className="lv-tier"><span className={`lv-chip lv-t${i + 1}`}>Lv{ar(l)}+</span>{n}</span>)}
-      </div>
-    </Sheet>
   )
 }

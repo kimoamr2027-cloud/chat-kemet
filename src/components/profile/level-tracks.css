@@ -71,3 +71,122 @@
 .profile-rank-vip { --rank-border: #b18a47; --rank-surface: #b18a4724; --rank-text: #ffe0a0; }
 .profile-rank-vip img { width: 30px; height: 30px; object-fit: contain; }
 .profile-rank-values { display: grid; gap: 2px; white-space: nowrap; font-size: 11px; line-height: 1.2; }
+
+.sheet.level-tracks-sheet {
+  width: min(100%, 480px);
+  max-height: 96dvh;
+  padding: 0;
+  background: #14111d;
+  overflow-y: auto;
+}
+.level-tracks {
+  --level-light: #a779f5;
+  --level-gold: #f6d693;
+  background: radial-gradient(ellipse at 50% 30%, #49335f 0%, transparent 37%), #15121f;
+  padding: 16px clamp(12px, 4vw, 22px) 24px;
+}
+.level-tracks-wealth {
+  --level-light: #63e0ae;
+  background: radial-gradient(ellipse at 50% 30%, #214a3c 0%, transparent 39%), #101e20;
+}
+.level-tracks-header { position: relative; text-align: center; margin-bottom: 12px; }
+.level-tracks-header h2 { margin: 0; color: var(--level-gold); font: 600 18px Georgia, serif; }
+.level-tracks-header button {
+  position: absolute;
+  inset-inline-start: 0;
+  top: -4px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #f6d69355;
+  border-radius: 50%;
+  background: #17131f55;
+  color: var(--level-gold);
+  font-size: 22px;
+  line-height: 1;
+}
+.level-tracks-tabs {
+  padding: 3px;
+  border: 1px solid #ffffff25;
+  border-radius: 24px;
+  background: #ffffff0a;
+}
+.level-tracks-tabs button { border-radius: 22px; }
+.level-tracks-tabs button[aria-pressed="true"] {
+  background: linear-gradient(#ffffff20, #ffffff07);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--level-light) 45%, transparent);
+}
+.level-tracks-avatar {
+  margin-top: 10px;
+  padding: 6px;
+  border: 2px solid var(--level-gold);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #d7b46c45, 0 0 28px color-mix(in srgb, var(--level-light) 55%, transparent);
+}
+.level-tracks-summary strong {
+  z-index: 1;
+  margin-top: -24px;
+  padding: 2px 18px;
+  border: 1px solid var(--level-gold);
+  border-radius: 20px;
+  background: linear-gradient(150deg, #41334e, #181620);
+  color: var(--level-gold);
+}
+.level-tracks-progress {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: min(100%, 340px);
+  color: var(--level-gold);
+}
+.level-tracks-summary progress {
+  appearance: none;
+  height: 10px;
+  border: 1px solid #f6d69377;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.level-tracks-summary progress::-webkit-progress-bar { background: #ffffff1a; }
+.level-tracks-summary progress::-webkit-progress-value {
+  border-radius: 12px;
+  background: linear-gradient(to left, var(--level-light), var(--level-gold));
+}
+.level-tracks-summary progress::-moz-progress-bar { background: var(--level-light); }
+.level-tracks-rule { padding-block: 18px; }
+.level-tracks-grid {
+  padding: 8px;
+  border: 1px solid #f6d69344;
+  border-radius: 18px;
+  background: #ffffff08;
+}
+.level-tracks-tier {
+  border-color: #ffffff30;
+  background: linear-gradient(150deg, #ffffff16, #ffffff05);
+  box-shadow: inset 0 1px 1px #ffffff1c;
+}
+.level-tracks-tier[data-current="true"] {
+  border-color: var(--level-light);
+  box-shadow: inset 0 0 16px color-mix(in srgb, var(--level-light) 27%, transparent), 0 0 12px color-mix(in srgb, var(--level-light) 42%, transparent);
+}
+.level-tracks-tier b {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+  padding: 2px 5px 2px 2px;
+  border-radius: 16px;
+  border: 1px solid hsl(var(--badge-hue) 62% 62% / .65);
+  background: linear-gradient(150deg, hsl(var(--badge-hue) 54% 39%), hsl(var(--badge-hue) 46% 17%));
+  color: #fff;
+  font-size: clamp(11px, 3vw, 16px);
+}
+.level-tracks-tier b span {
+  width: clamp(13px, 4vw, 21px);
+  aspect-ratio: 1;
+  filter: none;
+  clip-path: polygon(50% 0, 93% 22%, 100% 66%, 50% 100%, 0 66%, 7% 22%);
+  background: conic-gradient(from 24deg, hsl(var(--badge-hue) 91% 81%), hsl(var(--badge-hue) 78% 35%), hsl(var(--badge-hue) 91% 65%), #fff9, hsl(var(--badge-hue) 79% 36%), hsl(var(--badge-hue) 91% 81%));
+}
+.level-tracks-tier[data-royal="true"] b {
+  border-color: #dfb762;
+  box-shadow: inset 0 0 5px #f5cd6c6b, 0 1px 3px #0008;
+}
