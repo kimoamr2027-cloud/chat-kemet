@@ -1,0 +1,348 @@
+package com.kemet.chat;
+
+// شات كيمت للأندرويد: الموقع شغال جوه WebView في تطبيقنا (مش جوه Chrome)
+// علشان المايك والصوت يبقوا تبع التطبيق، ويفضلوا شغالين في الخلفية بخدمة «إنت في غرفة صوتية»
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.MediaStore;
+import android.view.WindowInsets;
+import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import androidx.core.content.FileProvider;
+
+import org.json.JSONObject;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+public class MainActivity extends Activity {
+    static final String HOST = "chatkemet.pages.dev";
+    private static final int REQ_WEB_PERMS = 11;
+    private static final int REQ_ROOM_PERMS = 12;
+    private static final int REQ_FILE = 21;
+    private static final int REQ_CAMERA_FOR_FILE = 13;
+
+    private static MainActivity current;
+
+    private WebView web;
+    private PermissionRequest pendingWebPerm;
+    private ValueCallback<Uri[]> fileCallback;
+    private WebChromeClient.FileChooserParams fileParams;
+    private Uri cameraOutput;
+    private boolean roomPermsAsked;
+
+    // الخدمة (أزرار الإشعار، المكالمات) بتبعت للموقع من هنا
+    static void toWeb(String action, String state) {
+        MainActivity a = current;
+        if (a == null || a.web == null) return;
+        String detail = "{action:" + JSONObject.quote(action) + (state != null ? ",state:" + JSONObject.quote(state) : "") + "}";
+        a.runOnUiThread(() -> a.web.evaluateJavascript(
+                "window.dispatchEvent(new CustomEvent('kemet-native',{detail:" + detail + "}))", null));
+    }
+
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        current = this;
+        getWindow().setStatusBarColor(Color.parseColor("#0d0b12"));
+        getWindow().setNavigationBarColor(Color.parseColor("#0d0b12"));
+
+        web = new WebView(this);
+        web.setBackgroundColor(Color.parseColor("#0d0b12"));
+        setContentView(web);
+        // أندرويد ١٥+ بيرسم التطبيق تحت شريط الحالة والأزرار: نسيب مسافتهم (والكيبورد) علشان الموقع مايستخباش
+        web.setOnApplyWindowInsetsListener((v, insets) -> {
+            int l, t, r, b;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
+                l = i.left; t = i.top; r = i.right; b = i.bottom;
+            } else {
+                l = insets.getSystemWindowInsetLeft(); t = insets.getSystemWindowInsetTop();
+                r = insets.getSystemWindowInsetRight(); b = insets.getSystemWindowInsetBottom();
+            }
+            v.setPadding(l, t, r, b);
+            return insets;
+        });
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(true);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setUserAgentString(s.getUserAgentString() + " KemetApp/" + BuildConfig.VERSION_CODE);
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+
+        web.addJavascriptInterface(new Bridge(), "KemetAndroid");
+        web.setWebViewClient(new Client());
+        web.setWebChromeClient(new Chrome());
+
+        String url = startUrl(getIntent());
+        if (savedInstanceState != null) web.restoreState(savedInstanceState);
+        else web.loadUrl(url);
+    }
+
+    private String startUrl(Intent intent) {
+        Uri data = intent != null ? intent.getData() : null;
+        if (data != null && HOST.equals(data.getHost())) {
+            String u = data.toString();
+            if (!u.contains("source=")) u += (u.contains("?") ? "&" : "?") + "source=" + BuildConfig.STORE;
+            return u;
+        }
+        return getString(R.string.launch_url);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent.getData() != null && HOST.equals(intent.getData().getHost())) web.loadUrl(startUrl(intent));
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        web.saveState(out);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web.canGoBack()) web.goBack();
+        else moveTaskToBack(true); // مانقفلش التطبيق: لو فيه غرفة صوتية تفضل شغالة
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (current == this) current = null;
+        // لو التطبيق اتقفل خالص: الغرفة بتقفل (الصوت كان جوه الـ WebView ده)
+        VoiceService.stop(this);
+        web.destroy();
+        super.onDestroy();
+    }
+
+    private boolean has(String perm) {
+        return checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private static boolean ourPage(Uri u) {
+        return u != null && "https".equals(u.getScheme()) && HOST.equals(u.getHost());
+    }
+
+    // أول مرة يدخل غرفة صوتية: الإشعارات + المكالمات + البلوتوث (لو موصّل سماعة)
+    private void askRoomPerms() {
+        if (roomPermsAsked) return;
+        roomPermsAsked = true;
+        List<String> need = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= 33 && !has(Manifest.permission.POST_NOTIFICATIONS)) need.add(Manifest.permission.POST_NOTIFICATIONS);
+        if (!has(Manifest.permission.READ_PHONE_STATE)) need.add(Manifest.permission.READ_PHONE_STATE);
+        if (Build.VERSION.SDK_INT >= 31 && bluetoothHeadset() && !has(Manifest.permission.BLUETOOTH_CONNECT)) need.add(Manifest.permission.BLUETOOTH_CONNECT);
+        if (!need.isEmpty()) requestPermissions(need.toArray(new String[0]), REQ_ROOM_PERMS);
+    }
+
+    private boolean bluetoothHeadset() {
+        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+            int t = d.getType();
+            if (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                    || (Build.VERSION.SDK_INT >= 31 && t == AudioDeviceInfo.TYPE_BLE_HEADSET)) return true;
+        }
+        return false;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        if (code == REQ_WEB_PERMS && pendingWebPerm != null) {
+            PermissionRequest req = pendingWebPerm;
+            pendingWebPerm = null;
+            List<String> ok = new ArrayList<>();
+            for (String r : req.getResources()) {
+                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r) && has(Manifest.permission.RECORD_AUDIO)) ok.add(r);
+                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) && has(Manifest.permission.CAMERA)) ok.add(r);
+            }
+            if (ok.isEmpty()) req.deny();
+            else req.grant(ok.toArray(new String[0]));
+        } else if (code == REQ_ROOM_PERMS) {
+            VoiceService.refresh(this); // لو وافق على المايك/الإشعارات بعد ما الخدمة اشتغلت
+        } else if (code == REQ_CAMERA_FOR_FILE) {
+            openChooser(has(Manifest.permission.CAMERA));
+        }
+    }
+
+    // ===== رفع الملفات (صورة البروفايل، الأغاني...) + التصوير من الكاميرا =====
+    private void openChooser(boolean withCamera) {
+        Intent pick = fileParams.createIntent();
+        if (fileParams.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        Intent chooser = Intent.createChooser(pick, "اختار");
+        cameraOutput = null;
+        if (withCamera) {
+            try {
+                File dir = new File(getCacheDir(), "camera");
+                if (!dir.exists()) dir.mkdirs();
+                File f = new File(dir, "photo-" + System.currentTimeMillis() + ".jpg");
+                cameraOutput = FileProvider.getUriForFile(this, getPackageName() + ".files", f);
+                Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                cam.putExtra(MediaStore.EXTRA_OUTPUT, cameraOutput);
+                cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
+            } catch (Exception e) {
+                cameraOutput = null;
+            }
+        }
+        try {
+            startActivityForResult(chooser, REQ_FILE);
+        } catch (ActivityNotFoundException e) {
+            finishFile(null);
+        }
+    }
+
+    private boolean wantsImage(WebChromeClient.FileChooserParams p) {
+        for (String t : p.getAcceptTypes()) {
+            if (t == null || t.isEmpty() || t.startsWith("image") || t.equals("*/*")) return true;
+        }
+        return false;
+    }
+
+    private void finishFile(Uri[] result) {
+        if (fileCallback != null) fileCallback.onReceiveValue(result);
+        fileCallback = null;
+        fileParams = null;
+    }
+
+    @Override
+    protected void onActivityResult(int code, int resultCode, Intent data) {
+        super.onActivityResult(code, resultCode, data);
+        if (code != REQ_FILE) return;
+        if (resultCode != RESULT_OK) { finishFile(null); return; }
+        Uri[] picked = null;
+        if (data != null && data.getClipData() != null) {
+            int n = data.getClipData().getItemCount();
+            picked = new Uri[n];
+            for (int i = 0; i < n; i++) picked[i] = data.getClipData().getItemAt(i).getUri();
+        } else if (data != null && data.getData() != null) {
+            picked = new Uri[]{data.getData()};
+        } else if (cameraOutput != null) {
+            picked = new Uri[]{cameraOutput};
+        }
+        finishFile(picked);
+    }
+
+    private class Chrome extends WebChromeClient {
+        @Override
+        public void onPermissionRequest(PermissionRequest request) {
+            runOnUiThread(() -> {
+                if (!ourPage(request.getOrigin())) { request.deny(); return; }
+                List<String> need = new ArrayList<>();
+                List<String> resources = Arrays.asList(request.getResources());
+                if (resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE) && !has(Manifest.permission.RECORD_AUDIO)) need.add(Manifest.permission.RECORD_AUDIO);
+                if (resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE) && !has(Manifest.permission.CAMERA)) need.add(Manifest.permission.CAMERA);
+                if (need.isEmpty()) {
+                    request.grant(request.getResources());
+                    VoiceService.refresh(MainActivity.this);
+                    return;
+                }
+                if (pendingWebPerm != null) pendingWebPerm.deny();
+                pendingWebPerm = request;
+                requestPermissions(need.toArray(new String[0]), REQ_WEB_PERMS);
+            });
+        }
+
+        @Override
+        public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+            if (fileCallback != null) fileCallback.onReceiveValue(null);
+            fileCallback = callback;
+            fileParams = params;
+            boolean camera = wantsImage(params);
+            if (camera && !has(Manifest.permission.CAMERA)) {
+                requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA_FOR_FILE);
+            } else {
+                openChooser(camera);
+            }
+            return true;
+        }
+    }
+
+    private class Client extends WebViewClient {
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            Uri u = request.getUrl();
+            String scheme = u.getScheme() == null ? "" : u.getScheme();
+            String host = u.getHost() == null ? "" : u.getHost();
+            // صفحاتنا + تسجيل الدخول (Firebase) جوه التطبيق، وأي لينك تاني (واتساب، يوتيوب...) يفتح في تطبيقه
+            if (scheme.equals("https") && (host.equals(HOST) || host.endsWith(".firebaseapp.com"))) return false;
+            try {
+                Intent i = scheme.equals("intent") ? Intent.parseUri(u.toString(), Intent.URI_INTENT_SCHEME) : new Intent(Intent.ACTION_VIEW, u);
+                i.addCategory(Intent.CATEGORY_BROWSABLE);
+                i.setComponent(null);
+                i.setSelector(null);
+                startActivity(i);
+            } catch (Exception ignored) {
+                // مفيش تطبيق يفتحه
+            }
+            return true;
+        }
+
+        @Override
+        public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+            if (!request.isForMainFrame()) return;
+            String retry = getString(R.string.launch_url);
+            view.loadDataWithBaseURL(null,
+                    "<html dir='rtl'><body style='background:#0d0b12;color:#f1e3cc;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:90vh;text-align:center'>"
+                            + "<div style='font-size:48px'>📶</div><h3>مفيش اتصال بالنت</h3><p>اتأكد من النت وجرّب تاني</p>"
+                            + "<a href='" + retry + "' style='background:#c9a45c;color:#1a1208;padding:12px 28px;border-radius:24px;text-decoration:none;font-weight:bold'>جرّب تاني</a></body></html>",
+                    "text/html", "utf-8", null);
+        }
+    }
+
+    // ===== الجسر: الموقع بيكلّم التطبيق (window.KemetAndroid) =====
+    private class Bridge {
+        // الغرفة الصوتية: {on, title, mic, canTalk}
+        @JavascriptInterface
+        public void voice(String json) {
+            runOnUiThread(() -> {
+                if (!ourPage(Uri.parse(web.getUrl() == null ? "" : web.getUrl()))) return;
+                try {
+                    JSONObject o = new JSONObject(json);
+                    if (o.optBoolean("on")) {
+                        askRoomPerms();
+                        VoiceService.show(MainActivity.this, o.optString("title", "غرفة صوتية"), o.optBoolean("mic"), o.optBoolean("canTalk"));
+                    } else {
+                        VoiceService.stop(MainActivity.this);
+                    }
+                } catch (Exception ignored) {
+                    // JSON بايظ
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String platform() {
+            return "android:" + BuildConfig.VERSION_CODE + ":" + BuildConfig.STORE;
+        }
+    }
+}

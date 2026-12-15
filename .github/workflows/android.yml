@@ -118,3 +118,19 @@ jobs:
             **chat-kemet-play.aab** ده لجوجل بلاي بس (بيترفع على Play Console، مش بيتسطّب على الموبايل).
             التوقيع: ${{ env.SIGNING }}
             SHA-256: `${{ env.FINGERPRINT }}`
+
+      # 🧪 نسخة تجريبية من فرع غير main: لينك منفصل (Pre-release) ومابتغيّرش الـ APK الرسمي
+      - name: نشر نسخة تجريبية
+        if: env.SKIP != '1' && github.ref != 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-test-${{ github.run_number }}
+          name: 🧪 نسخة تجريبية ${{ github.run_number }} (${{ github.ref_name }})
+          prerelease: true
+          make_latest: false
+          target_commitish: ${{ github.sha }}
+          files: |
+            chat-kemet.apk
+          body: |
+            ⚠️ نسخة تجريبية للتجربة بس — مش الإصدار الرسمي.
+            التوقيع: ${{ env.SIGNING }} (نفس توقيع الرسمي، فبتتسطّب فوقه)

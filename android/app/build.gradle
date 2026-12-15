@@ -1,4 +1,5 @@
-// تطبيق أندرويد لشات كيمت: بيفتح الموقع جوه Chrome كتطبيق لوحده (Trusted Web Activity)
+// تطبيق أندرويد لشات كيمت: الموقع جوه WebView في التطبيق نفسه (مش Chrome)
+// علشان المايك والصوت يفضلوا شغالين في الخلفية (خدمة «إنت في غرفة صوتية»)
 // نسختين من نفس الكود: STORE=play (لجوجل بلاي — من غير شحن فودافون كاش) و STORE=apk (الملف اللي على الموقع)
 plugins {
     id 'com.android.application'
@@ -13,11 +14,16 @@ android {
 
     defaultConfig {
         applicationId "com.kemet.chat"
-        minSdk 21
+        minSdk 24
         targetSdk 36
         versionCode buildNumber
         versionName "1.0.${buildNumber}"
         resValue "string", "launch_url", "https://chatkemet.pages.dev/?source=" + store
+        buildConfigField "String", "STORE", "\"" + store + "\""
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     signingConfigs {
@@ -43,5 +49,5 @@ android {
 }
 
 dependencies {
-    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+    implementation 'androidx.core:core:1.13.1'
 }
