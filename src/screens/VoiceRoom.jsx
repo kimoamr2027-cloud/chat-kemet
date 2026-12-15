@@ -7,6 +7,7 @@ import './voice-room-settings.css'
 import './voice-audio.css'
 import { setRoomAnnouncements, setRoomGravity, setRoomSpeedMode, useRoomAnnouncements, useRoomGravity, useRoomSpeedMode } from '../roomAnnouncements.js'
 import { supportsRoomAudioFile, supportsRoomAudioShare } from '../voiceRoomAudio.js'
+import { nativeCapture, nativeCaptureReady } from '../native.js'
 import { useIsGuest, GuestWall } from '../components/Signup.jsx'
 import { GoldIcon } from '../components/SkinArt.jsx'
 import { Home, Back, Close, Gear, Lock, Members, Mic, RoomChat, RoomSeat, RoomTheme, RoomVolume } from '../components/Icons.jsx'
@@ -436,9 +437,10 @@ function RoomMusicBroadcast({ audio, canManage, ready, showToast, allowFiles = f
   if (audio.sharing) return <div className="v-songs">
     <small role="status">{audio.fileShare?.title || 'صوت المشغّل بيتشارك في الغرفة'}</small>
     {audio.fileShare && <>
-      <button type="button" className="menu-item" onClick={() => audio.toggleFilePause().catch(report)}>
+      {audio.fileShare.device && <small className="sheet-sub">شغّل أي أغنية من أي تطبيق (ساوند كلاود، مشغّل الأغاني...) وهتوصل للغرفة لوحدها</small>}
+      {!audio.fileShare.device && <button type="button" className="menu-item" onClick={() => audio.toggleFilePause().catch(report)}>
         {audio.fileShare.paused ? 'استئناف بث الملف' : 'إيقاف الملف مؤقتًا'}
-      </button>
+      </button>}
       <label className="v-sound-level"><span>صوت الأغنية في الغرفة</span>
         <input type="range" min="0" max="1" step="0.05" value={audio.fileVolume} onChange={(e) => audio.setFileVolume(Number(e.target.value))} />
       </label>
@@ -450,6 +452,9 @@ function RoomMusicBroadcast({ audio, canManage, ready, showToast, allowFiles = f
   const allowShare = supportsRoomAudioShare()
   if (!allowFile && !allowShare) return null
   return <div className="v-songs v-phone-song">
+    {nativeCaptureReady() && <button type="button" className="pill-btn pill-gold" disabled={!ready || audio.startingShare} onClick={() => nativeCapture(true)}>
+      🎵 شغّل أغاني موبايلك للغرفة (من أي تطبيق)
+    </button>}
     {allowFile && <>
       <button type="button" className="pill-btn pill-gold" disabled={!ready || audio.startingShare} onClick={() => pick.current?.click()}>
         🎵 شغّل أغنية من موبايلك
