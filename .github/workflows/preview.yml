@@ -30,5 +30,7 @@ jobs:
         env:
           VITE_BACKEND: pb
           VITE_BASE: /
+          # الطلبات بتعدّي من لينك التجربة نفسه (functions/pbx)
+          VITE_PB_URL: https://test.chatkemet.pages.dev/pbx
       - name: نشر على لينك التجربة بس (فرع test، مش main)
         run: npx --yes wrangler@3 pages deploy dist --project-name chatkemet --branch test --commit-dirty=true
