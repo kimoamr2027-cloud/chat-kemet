@@ -11,6 +11,8 @@ import { logDiag } from './diag.js'
 import { isRoomSound, playRoomSound, prepareRoomSound, ROOM_SOUND_DELAY, setVoiceActive } from './sound.js'
 import { useVoiceRoomAudio } from './voiceRoomAudio.js'
 
+export const MIC_MODES = ['voice', 'balanced', 'music']
+
 // الاتصال بالصوت (LiveKit) — بيتحمّل بس لما تدخل الغرفة
 export function useLiveVoice(roomId, me, onSys) {
   const roomRef = useRef(null)
@@ -37,19 +39,25 @@ export function useLiveVoice(roomId, me, onSys) {
   // 🎤 العضو عايز المايك مفتوح ولا لأ (هو فتحه أو اتفتح لوحده لما قعد على الكرسي)
   // علشان لو الاتصال وقع (الشاشة قفلت، النت فصل) ورجع، المايك يرجع مفتوح لوحده زي ما كان
   const wantMic = useRef(false)
-  // 🎵 وضع الموسيقى: المايك من غير إلغاء صدى/كتم ضوضاء/تعلية تلقائية وبجودة أعلى
-  // علشان الأغنية اللي شغالة على سماعة الموبايل (ساوند كلاود، يوتيوب…) توصل للغرفة كاملة مع صوتك
-  const [musicMode, setMusicModeState] = useState(false)
-  const musicModeRef = useRef(false)
+  // 🎤 نوع المايك (العضو بيختاره، وبيتحفظ على جهازه):
+  // voice = كلام (إلغاء صدى + كتم ضوضاء + تعلية تلقائية) — الافتراضي
+  // balanced = متوازن: إلغاء الصدى شغال (علشان صوت الغرفة مايرجعش) بس من غير كتم ضوضاء/تعلية علشان الأغاني اللي شغالة على الموبايل متتقطعش
+  // music = موسيقى: كل المعالجة مقفولة وجودة أعلى (أحسن مع سماعة أذن)
+  const readMode = () => { try { const m = localStorage.getItem('kemet.micMode'); return MIC_MODES.includes(m) ? m : 'voice' } catch { return 'voice' } }
+  const [micMode, setMicModeState] = useState(readMode)
+  const micModeRef = useRef(micMode)
+  const lastSpeechMode = useRef(micMode === 'music' ? 'voice' : micMode)
   const voiceDefaults = useRef(null)
   const applyMicMode = (r) => {
     if (!r) return
-    const on = musicModeRef.current
+    const m = micModeRef.current
     if (!voiceDefaults.current) voiceDefaults.current = { ...r.options.publishDefaults }
-    r.options.audioCaptureDefaults = { ...r.options.audioCaptureDefaults, echoCancellation: !on, noiseSuppression: !on, autoGainControl: !on }
-    r.options.publishDefaults = on
+    const clean = m !== 'voice'
+    r.options.audioCaptureDefaults = { ...r.options.audioCaptureDefaults, echoCancellation: m !== 'music', noiseSuppression: !clean, autoGainControl: !clean }
+    r.options.publishDefaults = m === 'music'
       ? { ...voiceDefaults.current, audioPreset: { maxBitrate: 96000 }, dtx: false }
-      : { ...voiceDefaults.current }
+      : m === 'balanced' ? { ...voiceDefaults.current, audioPreset: { maxBitrate: 64000 }, dtx: false }
+        : { ...voiceDefaults.current }
   }
   const lastRoom = useRef(roomId)
   if (lastRoom.current !== roomId) { lastRoom.current = roomId; pinRef.current = ''; wantMic.current = false }
@@ -280,26 +288,34 @@ export function useLiveVoice(roomId, me, onSys) {
   }, [roomId, key])
 
   const room = () => roomRef.current
+  const changeMicMode = async (mode) => {
+    if (!MIC_MODES.includes(mode)) return
+    micModeRef.current = mode
+    if (mode !== 'music') lastSpeechMode.current = mode
+    setMicModeState(mode)
+    try { localStorage.setItem('kemet.micMode', mode) } catch { /* مش مهم */ }
+    const r = room()
+    if (!r) return
+    applyMicMode(r)
+    const lp = r.localParticipant
+    const pub = lp.getTrackPublication('microphone')
+    if (!pub?.track) return
+    const wasOn = !pub.isMuted
+    await lp.unpublishTrack(pub.track, true)
+    if (wasOn && wantMic.current && room() === r && lp.permissions?.canPublish) {
+      await lp.setMicrophoneEnabled(true)
+      setSt((s) => ({ ...s, mic: lp.isMicrophoneEnabled }))
+    } else setSt((s) => ({ ...s, mic: false }))
+  }
   const send = (obj) => room()?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(obj)), { reliable: true }).catch(() => {})
   return {
-    st, chat, flies, hits, audioBox, skewRef, roomAudio, musicMode,
+    st, chat, flies, hits, audioBox, skewRef, roomAudio,
     // بيقفل تراك المايك الحالي ويفتحه تاني بالإعدادات الجديدة (لو كان مفتوح)
-    setMusicMode: async (on) => {
-      musicModeRef.current = !!on
-      setMusicModeState(!!on)
-      const r = room()
-      if (!r) return
-      applyMicMode(r)
-      const lp = r.localParticipant
-      const pub = lp.getTrackPublication('microphone')
-      if (!pub?.track) return
-      const wasOn = !pub.isMuted
-      await lp.unpublishTrack(pub.track, true)
-      if (wasOn && wantMic.current && room() === r && lp.permissions?.canPublish) {
-        await lp.setMicrophoneEnabled(true)
-        setSt((s) => ({ ...s, mic: lp.isMicrophoneEnabled }))
-      } else setSt((s) => ({ ...s, mic: false }))
-    },
+    micMode,
+    musicMode: micMode === 'music',
+    // بيقفل تراك المايك الحالي ويفتحه تاني بالإعدادات الجديدة (لو كان مفتوح)
+    setMicMode: (mode) => changeMicMode(mode),
+    setMusicMode: (on) => changeMicMode(on ? 'music' : lastSpeechMode.current),
     coupleInvite: coupleInvite?.roomId === roomId ? coupleInvite : null,
     dismissCoupleInvite: () => setCoupleInvite(null),
     inviteCouple: async (to) => {
