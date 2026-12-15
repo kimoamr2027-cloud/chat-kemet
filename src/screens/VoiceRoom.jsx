@@ -771,7 +771,7 @@ function VoiceRoomInner({ id }) {
   }
   const act = (action, body, ok) => voiceAct(id, action, body).then(() => ok && showToast(ok)).catch((e) => showToast(e?.response?.message || e?.message || 'حصلت مشكلة'))
 
-  const [musicMode, setMusicMode] = useState(false) // معاينة شكل بس — لسه مش متوصل بالمايك
+  const { musicMode, setMusicMode } = lk
   async function toggleMic() {
     if (!mySeat) return showToast('اقعد على كرسي الأول علشان تتكلم 🎤')
     if (iMuted) return showToast('المشرف كاتم صوتك 🔇')
@@ -1138,7 +1138,7 @@ function VoiceRoomInner({ id }) {
           </div>
         </Sheet>
       )}
-      {sheet?.kind === 'phone-music' && <PhoneMusicSheet musicMode={musicMode} setMusicMode={setMusicMode} onClose={() => setSheet({ kind: 'topic' })} />}
+      {sheet?.kind === 'phone-music' && <PhoneMusicSheet musicMode={musicMode} setMusicMode={setMusicMode} audio={lk.roomAudio} ready={!!mySeat && st.canPublish && st.status === 'on'} showToast={showToast} onClose={() => setSheet({ kind: 'topic' })} />}
       {sheet?.kind === 'mic-test' && <RoomMicTest onClose={() => setSheet({ kind: 'audio' })} />}
       {sheet?.kind === 'timed-mute' && (
         <Sheet className="v-set v-settings" onClose={() => setSheet(sheet.back || null)}>
@@ -1299,7 +1299,7 @@ function VoiceRoomInner({ id }) {
                 }} />
                 {royal && <RoomSettingsTile label="تأثير الهدية" description="المؤثرات في الغرفة" icon={<GoldIcon name="gift" size={24} />} pressed={roomGiftEffects} onClick={() => act('look', { key: 'effects', value: roomGiftEffects ? 'off' : 'on' })} />}
                 <RoomSettingsTile label="وضع الموسيقى" description={musicMode ? 'الأغنية وصوتك شغالين' : 'أغاني موبايلك مع صوتك'}
-                  icon={<PhoneMusicIcon />} pressed={musicMode} onClick={() => setMusicMode(!musicMode)} />
+                  icon={<PhoneMusicIcon />} pressed={musicMode} onClick={() => setMusicMode(!musicMode).then(() => showToast(!musicMode ? '🎵 وضع الموسيقى اشتغل' : 'رجعنا لوضع الكلام العادي'), (e) => showToast(e?.message || 'حصلت مشكلة، جرب تاني'))} />
                 <RoomSettingsTile className="v-settings-headphone-tile" label="السماعة"
                   description={roomMuted ? 'مكتومة عندك' : 'صوت الغرفة شغّال'}
                   icon={<RoomHeadphones muted={roomMuted} />} pressed={!roomMuted} onClick={toggleRoomSound} />
