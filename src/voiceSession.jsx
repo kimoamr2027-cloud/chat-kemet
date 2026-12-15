@@ -10,7 +10,7 @@ import { useAvatar } from './dm.js'
 import { logDiag } from './diag.js'
 import { isRoomSound, playRoomSound, prepareRoomSound, ROOM_SOUND_DELAY, setVoiceActive } from './sound.js'
 import { useVoiceRoomAudio } from './voiceRoomAudio.js'
-import { useNativeVoice, nativeCapture, nativeCaptureReady, onNative } from './native.js'
+import { useNativeVoice, nativeCapture, nativeCaptureReady, nativeMediaBusy, onNative } from './native.js'
 
 export const MIC_MODES = ['voice', 'music'] // «متوازن» اتشال: إلغاء الصدى على الموبايل بيشيل الأغنية برضه
 // مستوى الأغنية اللي بيتبعت للغرفة في وضع الموسيقى (بعد الليميتر)
@@ -112,7 +112,7 @@ export function useLiveVoice(roomId, me, onSys) {
     const m = micModeRef.current
     if (!voiceDefaults.current) voiceDefaults.current = { ...r.options.publishDefaults }
     const clean = m !== 'voice'
-    r.options.audioCaptureDefaults = { ...r.options.audioCaptureDefaults, echoCancellation: m !== 'music', noiseSuppression: !clean, autoGainControl: !clean }
+    r.options.audioCaptureDefaults = { ...r.options.audioCaptureDefaults, echoCancellation: true, noiseSuppression: !clean, autoGainControl: !clean }
     r.options.publishDefaults = m === 'music'
       ? { ...voiceDefaults.current, audioPreset: { maxBitrate: 96000 }, dtx: false }
       : m === 'balanced' ? { ...voiceDefaults.current, audioPreset: { maxBitrate: 64000 }, dtx: false }
@@ -289,6 +289,10 @@ export function useLiveVoice(roomId, me, onSys) {
               const d = JSON.parse(new TextDecoder().decode(payload))
               if (d.t === 'room-sound') {
                 if (p?.identity && p.permissions?.canPublish && isRoomSound(d.effect)) hearRoomSound(d.effect, p.identity)
+                return
+              }
+              if (d.t === 'phone-song') {
+                if (p?.permissions?.canPublish) roomAudio.onSongData(p, d)
                 return
               }
               if (d.t === 'couple-mic' && p?.identity && d.to === me) {
@@ -513,13 +517,21 @@ function useNativeRoom(roomId, me, lk, exit) {
   const ra = lk.roomAudio
   const canShare = seated && !!lk.st.canPublish && lk.st.status === 'on'
   const live = useRef({})
-  live.current = { canShare, ra }
+  live.current = { canShare, ra, setMusicMode: lk.setMusicMode }
   const asked = useRef(null)
   useEffect(() => {
     if (!nativeCaptureReady()) return
     if (canShare && asked.current !== roomId && !ra.sharing) { asked.current = roomId; nativeCapture(true) }
-    if (!canShare && ra.fileShare?.device) ra.stopShare()
+    if (!canShare && ra.deviceOn) ra.stopDevice()
   }, [canShare, roomId]) // eslint-disable-line react-hooks/exhaustive-deps
+  // 🎧 تطبيق بيمنع سحب صوته: بنعرض رسالة بس (من غير مانقفل منع الصدى)
+  const autoMusic = useRef(false)
+  const endAutoMusic = () => {
+    if (!autoMusic.current) return
+    autoMusic.current = false
+    live.current.ra.setAutoMusic(false)
+  }
+  useEffect(() => { if (!canShare) endAutoMusic() }, [canShare]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!nativeCaptureReady()) return undefined
     return onNative(({ action, state }) => {
@@ -527,12 +539,18 @@ function useNativeRoom(roomId, me, lk, exit) {
       const c = live.current
       if (state === 'on') {
         if (!c.canShare) { nativeCapture(false); return }
-        c.ra.shareDevice().then((ok) => { if (ok === false && !c.ra.fileShare?.device) nativeCapture(false) })
+        c.ra.shareDevice().then((ok) => { if (ok === false) nativeCapture(false) })
           .catch((e) => { logDiag('native.capture', e); nativeCapture(false) })
-      } else if (state === 'stopped' && c.ra.fileShare?.device) c.ra.stopShare()
+      } else if (state === 'stopped') { endAutoMusic(); c.ra.stopDevice() }
+      else if (state === 'blocked') {
+        if (!c.canShare || autoMusic.current || (c.ra.player && !c.ra.player.paused)) return
+        // 🛡️ مابنقفلش منع الصدى: بنقول بس إن التطبيق ده مابيسمحش بنقل صوته
+        autoMusic.current = true
+        c.ra.setAutoMusic(true)
+      } else if (state === 'clear') endAutoMusic()
       else if (state === 'error') logDiag('native.capture', new Error('capture error'))
     })
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 // 🔇 اتنزّلت من الكرسي أو اتكتمت: المايك يتقفل (وانت جوه الغرفة أو برّاها)
@@ -582,7 +600,14 @@ function useRoomMusic(roomId, lk) {
   royalRef.current = royal
   useEffect(() => {
     let a = audio.current
-    if (!a) { a = new Audio(); a.preload = 'auto'; a.muted = roomMuted; audio.current = a }
+    if (!a) {
+      a = new Audio(); a.preload = 'auto'; a.muted = roomMuted; audio.current = a
+      // التطبيق لازم يعرف إن الصوت ده مننا (مش أغنية من تطبيق تاني)
+      const busy = () => nativeMediaBusy('room-music', !a.paused && !!a.dataset.song)
+      a.addEventListener('playing', busy)
+      a.addEventListener('pause', busy)
+      a.addEventListener('ended', busy)
+    }
     a.volume = vol
     setBlocked(false)
     setMediaError('')

@@ -7,6 +7,8 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ContentUris;
+import android.database.Cursor;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -20,6 +22,9 @@ import android.view.WindowInsets;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
+import android.webkit.ServiceWorkerClient;
+import android.webkit.ServiceWorkerController;
+import android.webkit.WebResourceResponse;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -30,9 +35,13 @@ import android.webkit.WebViewClient;
 
 import androidx.core.content.FileProvider;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -45,6 +54,8 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 21;
     private static final int REQ_CAMERA_FOR_FILE = 13;
     private static final int REQ_CAPTURE = 31;
+    private static final int REQ_SONGS = 14;
+    private static final String SONG_PATH = "/__/kemet-song/";
 
     private static MainActivity current;
 
@@ -112,6 +123,13 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new Bridge(), "KemetAndroid");
         web.setWebViewClient(new Client());
+        // الأغنية بتتقري من الموبايل لما الموقع يطلب /__/kemet-song/<رقمها> (حتى لو الطلب عدّى على الـ Service Worker)
+        if (Build.VERSION.SDK_INT >= 24) {
+            ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
+                @Override
+                public WebResourceResponse shouldInterceptRequest(WebResourceRequest request) { return songResponse(request); }
+            });
+        }
         web.setWebChromeClient(new Chrome());
 
         String url = startUrl(getIntent());
@@ -264,6 +282,9 @@ public class MainActivity extends Activity {
             VoiceService.refresh(this); // لو وافق على المايك/الإشعارات بعد ما الخدمة اشتغلت
         } else if (code == REQ_CAMERA_FOR_FILE) {
             openChooser(has(Manifest.permission.CAMERA));
+        } else if (code == REQ_SONGS) {
+            if (has(songPerm())) loadSongs();
+            else toWeb("songs", "denied");
         }
     }
 
@@ -365,7 +386,58 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ===== 🎵 مشغّل الأغاني: قايمة أغاني الموبايل =====
+    private static String songPerm() {
+        return Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_AUDIO : Manifest.permission.READ_EXTERNAL_STORAGE;
+    }
+
+    private void loadSongs() {
+        new Thread(() -> {
+            JSONArray list = new JSONArray();
+            String[] cols = {MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.DURATION};
+            String where = MediaStore.Audio.Media.IS_MUSIC + " != 0 AND " + MediaStore.Audio.Media.DURATION + " >= 20000";
+            try (Cursor c = getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, cols, where, null, MediaStore.Audio.Media.DATE_ADDED + " DESC")) {
+                while (c != null && c.moveToNext() && list.length() < 3000) {
+                    JSONObject o = new JSONObject();
+                    o.put("id", c.getLong(0));
+                    o.put("title", c.getString(1) == null ? "" : c.getString(1));
+                    String artist = c.getString(2);
+                    o.put("artist", artist == null || artist.startsWith("<") ? "" : artist);
+                    o.put("dur", c.getLong(3) / 1000);
+                    list.put(o);
+                }
+                toWeb("songs", list.toString());
+            } catch (Exception e) {
+                toWeb("songs", "error");
+            }
+        }, "kemet-songs").start();
+    }
+
+    // بنرجّع ملف الأغنية نفسه للموقع (من موبايلك لموبايلك، مابيترفعش على أي سيرفر)
+    WebResourceResponse songResponse(WebResourceRequest request) {
+        Uri u = request.getUrl();
+        if (u == null || !HOST.equals(u.getHost()) || u.getPath() == null || !u.getPath().startsWith(SONG_PATH)) return null;
+        try {
+            long id = Long.parseLong(u.getPath().substring(SONG_PATH.length()));
+            if (!has(songPerm())) return new WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", new HashMap<>(), new java.io.ByteArrayInputStream(new byte[0]));
+            Uri song = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id);
+            String type = getContentResolver().getType(song);
+            InputStream in = getContentResolver().openInputStream(song);
+            Map<String, String> h = new HashMap<>();
+            h.put("Cache-Control", "no-store");
+            return new WebResourceResponse(type == null ? "audio/mpeg" : type, null, 200, "OK", h, in);
+        } catch (Exception e) {
+            return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<>(), new java.io.ByteArrayInputStream(new byte[0]));
+        }
+    }
+
     private class Client extends WebViewClient {
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            WebResourceResponse r = songResponse(request);
+            return r != null ? r : super.shouldInterceptRequest(view, request);
+        }
+
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri u = request.getUrl();
@@ -448,6 +520,49 @@ public class MainActivity extends Activity {
                     toWeb("capture", "error");
                 }
             });
+        }
+
+        // 🎵 قايمة أغاني الموبايل (بيسأل إذن «الموسيقى والمقاطع الصوتية» أول مرة)
+        @JavascriptInterface
+        public void songs() {
+            runOnUiThread(() -> {
+                if (!ourPage(Uri.parse(web.getUrl() == null ? "" : web.getUrl()))) return;
+                if (has(songPerm())) loadSongs();
+                else requestPermissions(new String[]{songPerm()}, REQ_SONGS);
+            });
+        }
+
+        // الموقع نفسه بيشغّل صوت (مشغّل الغرفة أو أغانيك): مانحسبوش «أغنية من تطبيق تاني»
+        @JavascriptInterface
+        public void media(boolean busy) {
+            VoiceService.webMedia = busy;
+        }
+
+        // ⏮ ⏯ ⏭ للتطبيق اللي شغّال الأغنية (زي زراير السماعة بالظبط، من غير أي إذن)
+        @JavascriptInterface
+        public void mediaKey(String key) {
+            int code = "next".equals(key) ? android.view.KeyEvent.KEYCODE_MEDIA_NEXT
+                    : "prev".equals(key) ? android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                    : "toggle".equals(key) ? android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE : 0;
+            if (code == 0) return;
+            runOnUiThread(() -> {
+                if (!ourPage(Uri.parse(web.getUrl() == null ? "" : web.getUrl()))) return;
+                AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code));
+                am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, code));
+            });
+        }
+
+        // 🎧 فيه سماعة متوصلة؟ (سلك أو بلوتوث)
+        @JavascriptInterface
+        public boolean headphones() {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                int t = d.getType();
+                if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
+                        || (Build.VERSION.SDK_INT >= 26 && t == AudioDeviceInfo.TYPE_USB_HEADSET)) return true;
+            }
+            return bluetoothHeadset();
         }
 
         @JavascriptInterface

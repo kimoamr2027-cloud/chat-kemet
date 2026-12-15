@@ -1,9 +1,13 @@
 import { useRef, useState } from 'react'
 import { Track } from 'livekit-client'
-import { nativeCapture } from './native.js'
+import { nativeCapture, nativeMediaBusy } from './native.js'
+import { duckPref, rememberSong, saveDuckPref } from './songPrefs.js'
 
 // 🎚 الكلام أعلى من الأغنية: أول ما حد يتكلم الأغنية توطى للنسبة دي، وترجع لما يسكت
 const DUCK = 0.3
+// 🔊 صوت الأغنية للغرفة: ١٠٠٪ = الصوت العادي، و٢٠٠٪ = أعلى ٤ مرات (للموبايلات اللي صوت الأغنية فيها واطي)
+const BASE_GAIN = 0.6
+export const songGain = (v) => (v <= 1 ? BASE_GAIN * v : BASE_GAIN * v * v)
 
 const sharedSource = 'screen_share_audio'
 export const supportsRoomAudioShare = () => typeof navigator !== 'undefined'
@@ -49,11 +53,22 @@ export function supportsRoomAudioFile() {
 }
 
 export function useVoiceRoomAudio(roomRef) {
-  const capture = useRef(null)
+  const capture = useRef(null) // مشاركة صوت تبويب/جهاز الكمبيوتر
+  const bus = useRef(null) // 🎵 قناة أغاني موبايلك للغرفة: المشغّل + أغاني التطبيقات التانية بيتخلطوا في صوت واحد
+  const busStarting = useRef(null)
+  const dev = useRef(null)
+  const ply = useRef(null)
   const [sharing, setSharing] = useState(false)
-  const [fileShare, setFileShare] = useState(null)
-  const [fileVolume, setFileVolumeState] = useState(0.5)
-  const fileVolumeRef = useRef(0.5)
+  const [deviceOn, setDeviceOn] = useState(false)
+  const [autoMusic, setAutoMusic] = useState(false) // المايك اتحوّل لوضع الموسيقى لوحده (تطبيق بيمنع سحب صوته)
+  const [player, setPlayer] = useState(null)
+  const [roomSongs, setRoomSongs] = useState(() => new Map())
+  const [fileVolume, setFileVolumeState] = useState(1) // من ٠ لـ ٢ (٠٪ → ٢٠٠٪)
+  const fileVolumeRef = useRef(1)
+  const [duckOn, setDuckOnState] = useState(duckPref)
+  const duckOnRef = useRef(duckOn)
+  const [modes, setModes] = useState({ shuffle: false, repeat: 'off' }) // عشوائي/تكرار حتى قبل ما الأغاني تبدأ
+  const modesRef = useRef(modes)
   const ducked = useRef(false)
   const [startingShare, setStartingShare] = useState(false)
   const [remoteSharing, setRemoteSharing] = useState(false)
@@ -65,31 +80,71 @@ export function useVoiceRoomAudio(roomRef) {
   const elementMuteBeforeRoomMute = useRef(new WeakMap())
   const volumes = useRef({ voice: 1, music: 0.6 })
 
-  function stopShare() {
+  const busy = () => !!(capture.current || bus.current || busStarting.current)
+  const syncSharing = () => setSharing(!!(capture.current || bus.current))
+
+  function stopDisplay() {
     const active = capture.current
     if (!active) return
     capture.current = null
-    clearInterval(active.duckTimer)
-    if (active.device) {
-      if (window.__kemetPcm === active.onPcm) window.__kemetPcm = null
-      try { active.node?.disconnect() } catch { /* خلاص */ }
-      active.context?.close().catch(() => {})
-      nativeCapture(false)
-    }
-    if (active.player) {
-      active.player.pause()
-      active.player.removeAttribute('src')
-      active.player.load()
-      URL.revokeObjectURL(active.url)
-      active.context?.close().catch(() => {})
-    }
     active.stream?.getTracks().forEach((track) => track.stop())
     if (active.audio && active.room.localParticipant.audioTrackPublications.size) {
       active.room.localParticipant.unpublishTrack(active.audio).catch(() => {})
     }
-    setSharing(false)
+  }
+
+  function closeBus() {
+    const b = bus.current
+    bus.current = null
+    busStarting.current = null
+    if (!b) return
+    clearInterval(b.duckTimer)
+    clearInterval(b.announceTimer)
+    announce(b, { off: true })
+    if (b.published) b.room.localParticipant.unpublishTrack(b.audio).catch(() => {})
+    b.audio?.stop()
+    b.context?.close().catch(() => {})
+  }
+
+  function stopDevice() {
+    const d = dev.current
+    dev.current = null
+    if (d) {
+      if (window.__kemetPcm === d.onPcm) window.__kemetPcm = null
+      try { d.node?.disconnect() } catch { /* خلاص */ }
+      nativeCapture(false)
+    }
+    setDeviceOn(false)
+    if (!ply.current) closeBus()
+    syncSharing()
+  }
+
+  function stopPlayer() {
+    const p = ply.current
+    ply.current = null
+    if (p) {
+      p.dead = true
+      p.el.pause()
+      p.el.removeAttribute('src')
+      p.el.load()
+      if (p.url) URL.revokeObjectURL(p.url)
+      try { p.source.disconnect() } catch { /* خلاص */ }
+      nativeMediaBusy('phone-player', false)
+    }
+    setPlayer(null)
+    if (!dev.current) closeBus()
+    else announceNow()
+    syncSharing()
+  }
+
+  function stopShare() {
+    stopDisplay()
+    const hadDevice = !!dev.current
+    stopPlayer()
+    if (hadDevice) stopDevice()
+    closeBus()
     setStartingShare(false)
-    setFileShare(null)
+    syncSharing()
   }
 
   async function share() {
@@ -97,7 +152,7 @@ export function useVoiceRoomAudio(roomRef) {
     if (!supportsRoomAudioShare() || !room || room.state !== 'connected' || !room.localParticipant.permissions?.canPublish) {
       throw new Error('لازم تكون على كرسي متاح ومتصل بالروم')
     }
-    if (capture.current) return
+    if (busy()) return
     const active = { room }
     capture.current = active
     setStartingShare(true)
@@ -130,87 +185,117 @@ export function useVoiceRoomAudio(roomRef) {
       setSharing(true)
     } catch (error) {
       if (capture.current === active) stopShare()
-      throw error
-    }
-  }
-
-  async function shareFile(file) {
-    const room = roomRef.current
-    if (!supportsRoomAudioFile() || !room || room.state !== 'connected' || !room.localParticipant.permissions?.canPublish) {
-      throw new Error('لازم تكون على كرسي متاح ومتصل بالروم')
-    }
-    if (!file?.size || (!file.type.startsWith('audio/') && !/\.(mp3|wav|m4a|aac|ogg|opus)$/i.test(file.name))) {
-      throw new Error('اختار ملف صوت صالح')
-    }
-    if (capture.current) return
-    const active = { room, player: new Audio(), url: URL.createObjectURL(file) }
-    capture.current = active
-    setStartingShare(true)
-    const available = () => capture.current === active && roomRef.current === room && room.state === 'connected' && room.localParticipant.permissions?.canPublish
-    try {
-      active.context = new (audioContextType())()
-      const source = active.context.createMediaElementSource(active.player)
-      const destination = active.context.createMediaStreamDestination()
-      active.stream = destination.stream
-      active.audio = active.stream.getAudioTracks()[0]
-      if (!active.audio) throw new Error('المتصفح مش قادر يبث الملف')
-      active.sendGain = active.context.createGain()
-      active.sendGain.gain.value = fileVolume
-      active.monitor = active.context.createGain()
-      active.monitor.gain.value = roomMutedRef.current ? 0 : volumes.current.music
-      source.connect(active.sendGain).connect(destination)
-      source.connect(active.monitor).connect(active.context.destination)
-      duckWhileTalking(active)
-      active.player.addEventListener('ended', () => {
-        if (capture.current === active) stopShare()
-      }, { once: true })
-      active.player.src = active.url
-      await Promise.all([active.context.resume(), active.player.play()])
-      if (!available()) {
-        if (capture.current === active) stopShare()
-        return
-      }
-      await room.localParticipant.publishTrack(active.audio, { source: sharedSource, name: 'kemet-room-music', dtx: false })
-      if (!available() || active.audio.readyState === 'ended') {
-        await room.localParticipant.unpublishTrack(active.audio).catch(() => {})
-        if (capture.current === active) stopShare()
-        return
-      }
-      setFileShare({ title: file.name, paused: false })
       setStartingShare(false)
-      setSharing(true)
-    } catch (error) {
-      if (capture.current !== active) return
-      stopShare()
-      if (error?.name === 'NotSupportedError') throw new Error('المتصفح مش بيدعم تشغيل الملف ده')
       throw error
     }
   }
 
-  // 🎵 أغاني الموبايل من أي تطبيق (تطبيق أندرويد): الصوت جاي من جوه الموبايل، فمفيش صدى
-  async function shareDevice() {
+  // بنفتح قناة الأغاني مرة واحدة (صوت واحد بيتبعت للغرفة) وأي مصدر بيتوصّل بيها
+  async function openBus() {
+    if (bus.current) return bus.current
+    if (busStarting.current) return busStarting.current
     const room = roomRef.current
     if (!room || room.state !== 'connected' || !room.localParticipant.permissions?.canPublish) {
       throw new Error('لازم تكون على كرسي متاح ومتصل بالروم')
     }
-    if (capture.current) return false
-    const active = { room, device: true }
-    capture.current = active
-    setStartingShare(true)
-    const available = () => capture.current === active && roomRef.current === room && room.state === 'connected' && room.localParticipant.permissions?.canPublish
+    if (capture.current) throw new Error('وقّف مشاركة صوت الكمبيوتر الأول')
+    const b = { room }
+    const starting = (async () => {
+      b.context = new (audioContextType())({ sampleRate: 48000 })
+      const destination = b.context.createMediaStreamDestination()
+      b.audio = destination.stream.getAudioTracks()[0]
+      if (!b.audio) throw new Error('المتصفح مش قادر يبث الأغاني')
+      b.sendGain = b.context.createGain()
+      b.sendGain.gain.value = songGain(fileVolumeRef.current)
+      // 🧱 حماية: لما الصوت يتعلّى فوق ١٠٠٪ مايتشوّهش (بيتقفل على السقف بالراحة)
+      b.limiter = b.context.createDynamicsCompressor()
+      b.limiter.threshold.value = -3
+      b.limiter.knee.value = 0
+      b.limiter.ratio.value = 20
+      b.limiter.attack.value = 0.003
+      b.limiter.release.value = 0.15
+      b.meter = b.context.createAnalyser()
+      b.meter.fftSize = 1024
+      b.meterBuf = new Float32Array(b.meter.fftSize)
+      b.sendGain.connect(b.limiter)
+      b.limiter.connect(destination)
+      b.limiter.connect(b.meter)
+      await b.context.resume().catch(() => {})
+      duckWhileTalking(b)
+      // 🎼 جودة أعلى للأغاني (٩٦ كيلوبت) بدل جودة الكلام
+      await room.localParticipant.publishTrack(b.audio, { source: sharedSource, name: 'kemet-room-music', dtx: false, red: false, audioPreset: { maxBitrate: 96000 } })
+      b.published = true
+      if (busStarting.current !== starting || roomRef.current !== room || room.state !== 'connected') {
+        throw new Error('الاتصال اتغيّر')
+      }
+      bus.current = b
+      busStarting.current = null
+      b.announceTimer = setInterval(() => announce(b), 15000)
+      syncSharing()
+      return b
+    })()
+    busStarting.current = starting
+    try { return await starting } catch (error) {
+      if (busStarting.current === starting) busStarting.current = null
+      clearInterval(b.duckTimer)
+      if (b.published) room.localParticipant.unpublishTrack(b.audio).catch(() => {})
+      b.audio?.stop()
+      b.context?.close().catch(() => {})
+      throw error
+    }
+  }
+
+  // 📣 الكل يشوف اسم الأغنية اللي بتتشغّل (شريط الأغنية في الغرفة)
+  function songInfo() {
+    const p = ply.current
+    if (p) {
+      const item = p.queue[p.order[p.pos]]
+      return { title: item?.title || 'أغنية', artist: item?.artist || '', paused: p.el.paused }
+    }
+    return { off: true } // أغاني البرامج التانية: مش عارفين اسمها، والقناة ممكن تبقى ساكتة
+  }
+  function announce(b, info = songInfo()) {
     try {
-      active.context = new (audioContextType())({ sampleRate: 48000 })
+      b.room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: 'phone-song', ...info })), { reliable: true }).catch(() => {})
+    } catch { /* مش مهم */ }
+  }
+  function announceNow() { if (bus.current) announce(bus.current) }
+
+  // حد في الغرفة بعت اسم الأغنية اللي شغّالة عنده
+  function onSongData(participant, d) {
+    if (!participant?.identity) return
+    setRoomSongs((prev) => {
+      const next = new Map(prev)
+      if (d.off) next.delete(participant.identity)
+      else {
+        next.set(participant.identity, {
+          uid: participant.identity,
+          name: String(participant.name || '').slice(0, 40),
+          title: typeof d.title === 'string' ? d.title.slice(0, 120) : '',
+          artist: typeof d.artist === 'string' ? d.artist.slice(0, 80) : '',
+          paused: !!d.paused,
+          device: !!d.device,
+        })
+      }
+      return next
+    })
+  }
+
+  // 🎵 أغاني الموبايل من أي تطبيق (تطبيق أندرويد): الصوت جاي من جوه الموبايل، فمفيش صدى
+  async function shareDevice() {
+    if (dev.current) return true
+    if (capture.current) return false
+    setStartingShare(true)
+    try {
+      const b = await openBus()
+      if (dev.current) return true
       const url = URL.createObjectURL(new Blob([PCM_WORKLET], { type: 'application/javascript' }))
-      try { await active.context.audioWorklet.addModule(url) } finally { URL.revokeObjectURL(url) }
-      active.node = new AudioWorkletNode(active.context, 'kemet-pcm', { numberOfInputs: 0, outputChannelCount: [1] })
-      const destination = active.context.createMediaStreamDestination()
-      active.stream = destination.stream
-      active.audio = active.stream.getAudioTracks()[0]
-      active.sendGain = active.context.createGain()
-      active.sendGain.gain.value = fileVolumeRef.current
-      active.node.connect(active.sendGain).connect(destination)
-      active.onPcm = (b64) => {
-        if (capture.current !== active) return
+      try { await b.context.audioWorklet.addModule(url) } finally { URL.revokeObjectURL(url) }
+      if (bus.current !== b) return false
+      const d = { node: new AudioWorkletNode(b.context, 'kemet-pcm', { numberOfInputs: 0, outputChannelCount: [1] }) }
+      d.node.connect(b.sendGain)
+      d.onPcm = (b64) => {
+        if (dev.current !== d) return
         const bin = atob(b64)
         const n = bin.length >> 1
         const f = new Float32Array(n)
@@ -218,27 +303,245 @@ export function useVoiceRoomAudio(roomRef) {
           const v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8)
           f[i] = (v >= 32768 ? v - 65536 : v) / 32768
         }
-        active.node.port.postMessage(f, [f.buffer])
+        d.node.port.postMessage(f, [f.buffer])
       }
-      window.__kemetPcm = active.onPcm
-      await active.context.resume()
-      duckWhileTalking(active)
-      if (!available()) { if (capture.current === active) stopShare(); return false }
-      await room.localParticipant.publishTrack(active.audio, { source: sharedSource, name: 'kemet-room-music', dtx: false })
-      if (!available()) {
-        await room.localParticipant.unpublishTrack(active.audio).catch(() => {})
-        if (capture.current === active) stopShare()
-        return false
-      }
-      setFileShare({ title: '🎵 أغاني موبايلك شغّالة للغرفة', paused: false, device: true })
-      setStartingShare(false)
-      setSharing(true)
+      window.__kemetPcm = d.onPcm
+      dev.current = d
+      setDeviceOn(true)
       return true
     } catch (error) {
-      if (capture.current === active) stopShare()
+      if (!ply.current && !dev.current) closeBus()
       throw error
+    } finally {
+      setStartingShare(false)
+      syncSharing()
     }
   }
+
+  // ===== 🎶 مشغّل أغاني موبايلك: قايمة تشغيل (التالي، السابق، تكرار، عشوائي) =====
+  const publishPlayer = (p) => {
+    if (ply.current !== p) return
+    const item = p.queue[p.order[p.pos]]
+    setPlayer({
+      queue: p.queue.map(({ id, title, artist, dur }) => ({ id, title, artist, dur })),
+      order: [...p.order],
+      pos: p.pos,
+      index: p.order[p.pos],
+      title: item?.title || 'أغنية',
+      artist: item?.artist || '',
+      paused: p.el.paused,
+      loading: !!p.loading,
+      time: p.el.currentTime || 0,
+      dur: Number.isFinite(p.el.duration) ? p.el.duration : (item?.dur || 0),
+      repeat: p.repeat,
+      shuffle: p.shuffle,
+    })
+  }
+
+  const shuffled = (count, first) => {
+    const rest = [...Array(count).keys()].filter((i) => i !== first)
+    for (let i = rest.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rest[i], rest[j]] = [rest[j], rest[i]]
+    }
+    return first == null ? rest : [first, ...rest]
+  }
+
+  async function loadAt(p, pos) {
+    p.pos = pos
+    const item = p.queue[p.order[pos]]
+    p.loading = true
+    const token = (p.token = (p.token || 0) + 1)
+    publishPlayer(p)
+    let url
+    try {
+      if (item.file) url = URL.createObjectURL(item.file)
+      else {
+        const res = await fetch(item.src)
+        if (!res.ok) throw new Error('song')
+        url = URL.createObjectURL(await res.blob())
+      }
+    } catch {
+      if (p.dead || p.token !== token) return
+      p.loading = false
+      p.failures = (p.failures || 0) + 1
+      if (p.failures >= p.queue.length) { stopPlayer(); throw new Error('مقدرناش نفتح الأغاني دي') }
+      return next(true)
+    }
+    if (p.dead || p.token !== token) { URL.revokeObjectURL(url); return }
+    if (p.url) URL.revokeObjectURL(p.url)
+    p.url = url
+    p.el.src = url
+    try {
+      await Promise.all([bus.current?.context.resume(), p.el.play()])
+      p.failures = 0
+    } catch (error) {
+      if (p.dead || p.token !== token) return
+      if (error?.name === 'NotAllowedError') { p.loading = false; publishPlayer(p); throw error }
+      p.failures = (p.failures || 0) + 1
+      if (p.failures >= p.queue.length) { stopPlayer(); throw new Error('المتصفح مش بيدعم تشغيل الأغاني دي') }
+      p.loading = false
+      return next(true)
+    }
+    p.loading = false
+    rememberSong(item)
+    publishPlayer(p)
+    announceNow()
+  }
+
+  // items: [{title, artist, dur, file}] أو [{title, artist, dur, src}]
+  async function playSongs(items, startAt = 0) {
+    const list = (items || []).filter((x) => x && (x.file || x.src))
+    if (!list.length) throw new Error('اختار أغنية واحدة على الأقل')
+    for (const x of list) {
+      if (x.file && !x.file.type?.startsWith('audio/') && !/\.(mp3|wav|m4a|aac|ogg|opus|flac)$/i.test(x.file.name || '')) {
+        throw new Error('اختار ملفات صوت بس')
+      }
+    }
+    if (!supportsRoomAudioFile()) throw new Error('المتصفح ده مش بيقدر يشغّل أغاني للغرفة')
+    setStartingShare(true)
+    try {
+      const b = await openBus()
+      let p = ply.current
+      if (!p) {
+        const el = new Audio()
+        el.preload = 'auto'
+        p = { el, repeat: modesRef.current.repeat, shuffle: modesRef.current.shuffle }
+        p.source = b.context.createMediaElementSource(el)
+        p.monitor = b.context.createGain()
+        p.monitor.gain.value = roomMutedRef.current ? 0 : volumes.current.music
+        p.source.connect(b.sendGain)
+        p.source.connect(p.monitor).connect(b.context.destination)
+        el.addEventListener('ended', () => { if (ply.current === p) next(true).catch(() => {}) })
+        el.addEventListener('play', () => { if (ply.current === p) { nativeMediaBusy('phone-player', true); publishPlayer(p); announceNow() } })
+        el.addEventListener('pause', () => { if (ply.current === p) { nativeMediaBusy('phone-player', false); publishPlayer(p); announceNow() } })
+        let last = 0
+        el.addEventListener('timeupdate', () => {
+          const now = Date.now()
+          if (ply.current === p && now - last > 900) { last = now; publishPlayer(p) }
+        })
+        el.addEventListener('loadedmetadata', () => publishPlayer(p))
+        ply.current = p
+      }
+      p.queue = list.map(({ id, title, artist, dur, file, src }) => ({
+        id,
+        title: String(title || file?.name?.replace(/\.[^.]+$/, '') || 'أغنية').slice(0, 120),
+        artist: String(artist || '').slice(0, 80),
+        dur: Number(dur) || 0,
+        file,
+        src,
+      }))
+      const first = Math.max(0, Math.min(startAt, p.queue.length - 1))
+      p.order = p.shuffle ? shuffled(p.queue.length, first) : [...p.queue.keys()]
+      p.failures = 0
+      await loadAt(p, p.shuffle ? 0 : first)
+    } finally {
+      setStartingShare(false)
+      syncSharing()
+    }
+  }
+
+  // نضيف أغاني لآخر القايمة من غير مانوقف اللي شغّالة
+  function addSongs(items) {
+    const p = ply.current
+    if (!p) return playSongs(items)
+    const added = (items || []).filter((x) => x && (x.file || x.src)).map(({ id, title, artist, dur, file, src }) => ({
+      id, title: String(title || file?.name?.replace(/\.[^.]+$/, '') || 'أغنية').slice(0, 120), artist: String(artist || '').slice(0, 80), dur: Number(dur) || 0, file, src,
+    }))
+    const base = p.queue.length
+    p.queue = [...p.queue, ...added]
+    p.order = [...p.order, ...added.map((_, i) => base + i)]
+    publishPlayer(p)
+    return Promise.resolve()
+  }
+
+  async function next(auto = false) {
+    const p = ply.current
+    if (!p) return
+    if (auto && p.repeat === 'one' && !p.failures) {
+      p.el.currentTime = 0
+      return p.el.play().catch(() => {})
+    }
+    let pos = p.pos + 1
+    if (pos >= p.order.length) {
+      if (auto && p.repeat === 'off') { stopPlayer(); return }
+      if (p.shuffle) p.order = shuffled(p.queue.length)
+      pos = 0
+    }
+    return loadAt(p, pos)
+  }
+
+  async function prev() {
+    const p = ply.current
+    if (!p) return
+    if (p.el.currentTime > 3 || p.order.length < 2) { p.el.currentTime = 0; return }
+    return loadAt(p, (p.pos - 1 + p.order.length) % p.order.length)
+  }
+
+  async function playAt(index) {
+    const p = ply.current
+    if (!p || !p.queue[index]) return
+    const pos = p.order.indexOf(index)
+    return loadAt(p, pos < 0 ? 0 : pos)
+  }
+
+  async function toggleFilePause() {
+    const p = ply.current
+    if (!p) return
+    if (p.el.paused) await Promise.all([bus.current?.context.resume(), p.el.play()])
+    else p.el.pause()
+    publishPlayer(p)
+  }
+
+  function seek(seconds) {
+    const p = ply.current
+    if (!p || !Number.isFinite(seconds)) return
+    try { p.el.currentTime = Math.max(0, seconds) } catch { /* لسه بيحمّل */ }
+    publishPlayer(p)
+  }
+
+  const saveModes = (next) => { modesRef.current = next; setModes(next) }
+  function cycleRepeat() {
+    const r = modesRef.current.repeat
+    const repeat = r === 'off' ? 'all' : r === 'all' ? 'one' : 'off'
+    saveModes({ ...modesRef.current, repeat })
+    const p = ply.current
+    if (!p) return
+    p.repeat = repeat
+    publishPlayer(p)
+  }
+
+  function toggleShuffle() {
+    const shuffle = !modesRef.current.shuffle
+    saveModes({ ...modesRef.current, shuffle })
+    const p = ply.current
+    if (!p) return
+    p.shuffle = shuffle
+    const current = p.order[p.pos]
+    p.order = p.shuffle ? shuffled(p.queue.length, current) : [...p.queue.keys()]
+    p.pos = p.order.indexOf(current)
+    publishPlayer(p)
+  }
+
+  // 🔇 وطّي الأغنية لما حد يتكلم (بيتحفظ على الموبايل)
+  function setDuckOn(on) {
+    duckOnRef.current = !!on
+    setDuckOnState(!!on)
+    saveDuckPref(on)
+  }
+
+  // 📶 مستوى صوت الأغنية اللي رايحة للغرفة دلوقتي (٠ → ١) — علشان نشوف إن الصوت واصل فعلًا
+  function musicLevel() {
+    const b = bus.current
+    if (!b?.meter) return 0
+    b.meter.getFloatTimeDomainData(b.meterBuf)
+    let sum = 0
+    for (let i = 0; i < b.meterBuf.length; i++) sum += b.meterBuf[i] * b.meterBuf[i]
+    return Math.min(1, Math.sqrt(sum / b.meterBuf.length) * 4)
+  }
+
+  // الأغنية الواحدة القديمة (زرار «شغّل أغنية من موبايلك» في المتصفح)
+  const shareFile = (file) => playSongs([{ file }])
 
   // صاحب الأغنية بيتكلم: نوطّي الأغنية قبل ما تتبعت (بنسمع مستوى المايك بتاعه كل ١٠٠ مللي ثانية)
   function duckWhileTalking(active) {
@@ -268,25 +571,17 @@ export function useVoiceRoomAudio(roomRef) {
       }
       const now = Date.now()
       if (talking) lastTalk = now
-      const down = now - lastTalk < 700
-      const target = fileVolumeRef.current * (down ? DUCK : 1)
+      const down = duckOnRef.current && now - lastTalk < 700
+      const target = songGain(fileVolumeRef.current) * (down ? DUCK : 1)
       active.sendGain.gain.setTargetAtTime(target, active.context.currentTime, down ? 0.05 : 0.25)
     }, 100)
   }
 
-  async function toggleFilePause() {
-    const active = capture.current
-    if (!active?.player || !fileShare) return
-    if (active.player.paused) {
-      await Promise.all([active.context.resume(), active.player.play()])
-    } else active.player.pause()
-    if (capture.current === active) setFileShare({ ...fileShare, paused: active.player.paused })
-  }
-
   function setFileVolume(value) {
-    setFileVolumeState(value)
-    fileVolumeRef.current = value
-    if (capture.current?.sendGain) capture.current.sendGain.gain.value = value
+    const v = Math.max(0, Math.min(2, Number(value) || 0))
+    setFileVolumeState(v)
+    fileVolumeRef.current = v
+    if (bus.current?.sendGain) bus.current.sendGain.gain.value = songGain(v)
   }
 
   function applyVolume(track, publication, uid) {
@@ -318,8 +613,13 @@ export function useVoiceRoomAudio(roomRef) {
   function syncRemote() {
     const room = roomRef.current
     const participants = room ? [...room.remoteParticipants.values()] : []
-    setRemoteSharing(participants.some((participant) => [...participant.audioTrackPublications.values()]
-      .some((publication) => publication.source === sharedSource && !publication.isMuted)))
+    const sharingIds = new Set(participants.filter((participant) => [...participant.audioTrackPublications.values()]
+      .some((publication) => publication.source === sharedSource && !publication.isMuted)).map((participant) => participant.identity))
+    setRemoteSharing(sharingIds.size > 0)
+    setRoomSongs((prev) => {
+      if (![...prev.keys()].some((uid) => !sharingIds.has(uid))) return prev
+      return new Map([...prev].filter(([uid]) => sharingIds.has(uid)))
+    })
   }
 
   function setVolume(kind, value) {
@@ -341,11 +641,16 @@ export function useVoiceRoomAudio(roomRef) {
   }
 
   function refreshVolumes() {
-    if (capture.current?.monitor) capture.current.monitor.gain.value = roomMutedRef.current ? 0 : volumes.current.music
+    if (ply.current?.monitor) ply.current.monitor.gain.value = roomMutedRef.current ? 0 : volumes.current.music
     roomRef.current?.remoteParticipants.forEach((participant) => participant.audioTrackPublications.forEach((publication) => {
       if (publication.audioTrack) applyVolume(publication.audioTrack, publication, participant.identity)
     }))
   }
 
-  return { sharing, startingShare, remoteSharing, fileShare, fileVolume, setFileVolume, shareFile, toggleFilePause, voiceVolume, roomMuted, setRoomMuted, mutedMembers, toggleMemberMute, share, stopShare, applyVolume, setVolume, syncRemote, setDucked, shareDevice }
+  // الاسم القديم: فيه أغنية من موبايلك شغالة للغرفة
+  const fileShare = player || deviceOn ? { title: player?.title || '🎵 أغاني موبايلك شغّالة للغرفة', paused: !!player?.paused, device: deviceOn && !player } : null
+
+  return { sharing, startingShare, remoteSharing, fileShare, fileVolume, setFileVolume, shareFile, toggleFilePause, voiceVolume, roomMuted, setRoomMuted, mutedMembers, toggleMemberMute, share, stopShare, applyVolume, setVolume, syncRemote, setDucked, shareDevice,
+    deviceOn, stopDevice, autoMusic, setAutoMusic, player, playSongs, addSongs, next, prev, playAt, seek, cycleRepeat, toggleShuffle, stopPlayer, roomSongs, onSongData,
+    modes, duckOn, setDuckOn, musicLevel }
 }

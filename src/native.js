@@ -44,6 +44,48 @@ export function nativeCapture(on) {
   if (nativeCaptureReady()) call('capture', !!on)
 }
 
+// 🎵 مشغّل الأغاني: قايمة الأغاني اللي على الموبايل [{id, title, artist, dur}]
+export const nativeSongsReady = () => nativeApp() && typeof window.KemetAndroid.songs === 'function'
+export function nativeSongs() {
+  return new Promise((resolve, reject) => {
+    let off = () => {}
+    const timer = setTimeout(() => { off(); reject(new Error('مقدرناش نجيب أغاني الموبايل')) }, 2 * 60 * 1000)
+    off = onNative(({ action, state }) => {
+      if (action !== 'songs') return
+      clearTimeout(timer); off()
+      if (state === 'denied') return reject(Object.assign(new Error('لازم توافق على إذن «الموسيقى والمقاطع الصوتية» علشان نعرض أغانيك'), { denied: true }))
+      try {
+        const list = JSON.parse(state || '[]')
+        if (!Array.isArray(list)) throw new Error('bad')
+        resolve(list.map((s) => ({ id: String(s.id), title: String(s.title || 'أغنية'), artist: String(s.artist || ''), dur: Number(s.dur) || 0 })))
+      } catch { reject(new Error('مقدرناش نجيب أغاني الموبايل')) }
+    })
+    call('songs')
+  })
+}
+// رابط ملف الأغنية جوه التطبيق (التطبيق بيقراه من الموبايل على طول)
+export const nativeSongUrl = (id) => `${location.origin}/__/kemet-song/${encodeURIComponent(id)}`
+
+// الموقع بيشغّل صوت بنفسه (مشغّل الغرفة أو أغانيك): بنقول للتطبيق علشان مايحسبهاش «أغنية من تطبيق تاني»
+const mediaBusy = new Set()
+export function nativeMediaBusy(key, on) {
+  const before = mediaBusy.size > 0
+  if (on) mediaBusy.add(key)
+  else mediaBusy.delete(key)
+  const after = mediaBusy.size > 0
+  if (before !== after && nativeApp() && typeof window.KemetAndroid.media === 'function') call('media', after)
+}
+
+// ⏮ ⏯ ⏭ للتطبيق التاني اللي شغّال الأغنية
+export const nativeMediaKeyReady = () => nativeApp() && typeof window.KemetAndroid.mediaKey === 'function'
+export function nativeMediaKey(key) { if (nativeMediaKeyReady()) call('mediaKey', key) }
+// 🎧 فيه سماعة متوصلة؟ (null = مش عارفين)
+export function nativeHeadphones() {
+  if (!nativeApp() || typeof window.KemetAndroid.headphones !== 'function') return null
+  const v = call('headphones')
+  return typeof v === 'boolean' ? v : null
+}
+
 export function onNative(handler) {
   const fn = (e) => handler(e.detail || {})
   window.addEventListener('kemet-native', fn)
