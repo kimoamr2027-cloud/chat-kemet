@@ -24,6 +24,7 @@ routerAdd("POST", "/api/kemet/vip/buy", (e) => {
     // نفس المستوى: بيتجدّد ٣٠ يوم زيادة. مستوى أعلى: بيبدأ ٣٠ يوم من النهارده
     const from = curLv === lv ? Math.max(now, r.getInt("until")) : now
     if (!admin) g.addCoins(tx, me.id, -V.VIP_PRICES[lv - 1], "vip", (gto ? "هدية لـ " + to.getString("name") + ": " : "") + "VIP " + V.VIP_NAMES[lv - 1] + " (٣٠ يوم)")
+    if (curLv !== lv) r.set("hiddenPieces", 0)
     r.set("level", lv); r.set("until", from + V.VIP_DAYS * V.DAY); r.set("name", to.getString("name"))
     tx.save(r)
     out = { level: lv, until: r.getInt("until"), to: to.id, toName: to.getString("name") }
@@ -45,9 +46,32 @@ routerAdd("POST", "/api/kemet/vip/grant", (e) => {
   try { name = e.app.findRecordById("users", uid).getString("name") } catch (_) { lib.fail("العضو مش موجود") }
   let r
   try { r = e.app.findRecordById("vips", uid) } catch (_) { r = new Record(e.app.findCollectionByNameOrId("vips")); r.set("id", uid) }
+  if (r.getInt("level") !== lv || r.getInt("until") <= Date.now()) r.set("hiddenPieces", 0)
   r.set("level", lv); r.set("until", lv ? Date.now() + days * V.DAY : 0); r.set("name", name)
   e.app.save(r)
   return e.json(200, { level: lv, until: r.getInt("until") })
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/kemet/vip/pieces", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const body = e.requestInfo().body || {}
+  const bit = ["badge", "seat", "round", "square", "message", "entry", "emblem", "theme"].indexOf(body.piece)
+  if (bit < 0 || typeof body.enabled !== "boolean") lib.fail("اختيار غلط")
+  let hiddenPieces = 0
+  e.app.runInTransaction((tx) => {
+    let record
+    try { record = tx.findRecordById("vips", e.auth.id) } catch (_) { lib.forbid("مفيش VIP فعّال") }
+    const level = record.getInt("level")
+    if (level !== body.level || record.getInt("until") <= Date.now()) lib.forbid("مفيش VIP فعّال")
+    if (level === 6 && body.piece !== "badge" && body.piece !== "entry") lib.fail("القطعة مش ضمن الباقة")
+    if (body.piece === "theme" && level > 4) lib.fail("الثيم مش ضمن الباقة")
+    const mask = 1 << bit
+    const current = record.getInt("hiddenPieces")
+    hiddenPieces = body.enabled ? current & ~mask : current | mask
+    record.set("hiddenPieces", hiddenPieces)
+    tx.save(record)
+  })
+  return e.json(200, { hiddenPieces })
 }, $apis.requireAuth("users"))
 
 // كل ساعة: إشعار قبل ما الـ VIP يخلص بـ ٣ أيام، وإشعار يوم ما يخلص

@@ -17,7 +17,7 @@ import { AGENCIES_ON, useProfileAgency } from '../../agencies.js'
 import { useAuth, blockUser } from '../../auth.jsx'
 import { useUser, reportUser } from '../../dm.js'
 import { SwanFrame } from '../SwanVip.jsx'
-import { useVip, VIP_LEVELS } from '../../vip.js'
+import { useVips, vipLevelOf, vipPieceOn, VIP_LEVELS } from '../../vip.js'
 import { useCouple, relInfo } from '../../perks.js'
 import MyVip from './MyVip.jsx'
 import LevelTracks, { BadgeArtwork, trackLevel, useLevelTracks } from './LevelTracks.jsx'
@@ -111,9 +111,11 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const name = person?.name || '...'
   const iAdmin = isAdminUid(roles, user.uid)
   const admin = isAdminUid(roles, uid)
-  const profileVip = useVip(uid)
-  const pearl = (profileVip === 1 || profileVip === 2) && !embedded && !guest
-  const darkKit = (profileVip === 3 || profileVip === 4) && !embedded && !guest
+  const memberships = useVips()
+  const profileVip = vipLevelOf(memberships, uid)
+  const themeOn = vipPieceOn(memberships, uid, 'theme')
+  const pearl = (profileVip === 1 || profileVip === 2) && !embedded && !guest && themeOn
+  const darkKit = (profileVip === 3 || profileVip === 4) && !embedded && !guest && themeOn
   const darkKitClass = profileVip === 4 ? ' up-dragon-vip' : ' up-wolf-vip'
   const cover = hasCover(person) ? coverUrl(person, { full: true }) : ''
   const coverVideo = coverVideoUrl(person)
@@ -281,12 +283,14 @@ function EditPencil() {
 
 function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pearl, onSignup, onEditCover, showToast }) {
   const name = person?.name || '...'
-  const vip = useVip(uid)
+  const memberships = useVips()
+  const vip = vipLevelOf(memberships, uid)
   const presence = useUserPresence(uid)
   const crown = crownOf(vip, admin)
   const charmLevel = points ? points.charmLevel ?? trackLevel(points.charm) : null
   const wealthLevel = points ? points.wealthLevel ?? trackLevel(points.wealth) : null
-  const vipBadge = VIP_LEVELS[vip - 1]?.badge
+  const vipBadge = vipPieceOn(memberships, uid, 'badge') && VIP_LEVELS[vip - 1]?.badge
+  const frame = hasVipKit(vip) && vipPieceOn(memberships, uid, 'round')
   const agency = useProfileAgency(embedded ? null : uid)
   const copy = () => { try { navigator.clipboard?.writeText(String(person?.num)); showToast?.('📋 اتنسخ الرقم') } catch { /* مش مهم */ } }
   return (
@@ -314,8 +318,8 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
         <span className="up-face-photo">
           {person?.avatar ? <img src={person.avatar} alt="" /> : <i>{name.charAt(0)}</i>}
         </span>
-        {!pearl && hasVipKit(vip) && <SwanFrame level={vip} />}
-        {pearl && <SwanArt level={vip} name="round" className="up-swan-frame" />}
+        {!pearl && frame && <SwanFrame level={vip} />}
+        {pearl && frame && <SwanArt level={vip} name="round" className="up-swan-frame" />}
         {presence.online && <span className="up-online" aria-label="متصل" />}
       </span>
       {crown && !cover && <img className="up-crown" src={A.crown} alt="" aria-hidden="true" />}
@@ -332,7 +336,7 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
             <span className="up-identity-badge up-identity-wealth" title="مستوى الثروة"><BadgeArtwork track="wealth" level={wealthLevel} /> Lv {wealthLevel}</span>
             <span className="up-identity-badge up-identity-charm" title="مستوى السحر"><BadgeArtwork track="charm" level={charmLevel} /> S {charmLevel}</span>
           </div>}
-          {hasVipKit(vip) ? <SwanArt level={vip} name="badge" className="up-identity-vip-art" alt={`VIP ${vip}`} /> : vipBadge && <img className="up-identity-vip-art" src={vipBadge} alt={`VIP ${vip}`} title="رتبة VIP" />}
+          {vipBadge && hasVipKit(vip) ? <SwanArt level={vip} name="badge" className="up-identity-vip-art" alt={`VIP ${vip}`} /> : vipBadge && <img className="up-identity-vip-art" src={vipBadge} alt={`VIP ${vip}`} title="رتبة VIP" />}
         </div>
       )}
       </div>
@@ -349,10 +353,11 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
 // ===== بيانات العضو: الظهور، الرتبة والـ VIP والمستوى، الارتباط =====
 function ProfileInfoRow({ uid }) {
   const seen = useUserPresence(uid)
-  const vip = useVip(uid)
+  const memberships = useVips()
+  const vip = vipLevelOf(memberships, uid)
   return (
     <div className="up-info">
-      {vip > 0 && <div className="up-pill up-pill-m">
+      {vipPieceOn(memberships, uid, 'badge') && <div className="up-pill up-pill-m">
           <span className="up-vip" dir="ltr" title={VIP_LEVELS[vip - 1]?.name}>
             <img src={A.badgeVip} alt="VIP" />
             <b>{vip}</b>

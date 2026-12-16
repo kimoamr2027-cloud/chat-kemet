@@ -34,8 +34,8 @@ function start() {
   let soon = null
   const load = async () => {
     try {
-      const list = await pb.collection('vips').getFullList({ filter: `until > ${Date.now()}`, fields: 'id,level,until', batch: 500 })
-      emit(Object.fromEntries(list.map((x) => [x.id, { level: x.level, until: x.until }])))
+      const list = await pb.collection('vips').getFullList({ filter: `until > ${Date.now()}`, fields: 'id,level,until,hiddenPieces', batch: 500 })
+      emit(Object.fromEntries(list.map((x) => [x.id, { level: x.level, until: x.until, hiddenPieces: x.hiddenPieces }])))
     } catch { started = false }
   }
   load()
@@ -54,6 +54,17 @@ export const vipLevelOf = (all, uid) => { const v = uid && all[uid]; return v &&
 export function useVip(uid) {
   const all = useVips()
   return vipLevelOf(all, uid)
+}
+export const VIP_PIECES = ['badge', 'seat', 'round', 'square', 'message', 'entry', 'emblem', 'theme']
+export function vipPieceOn(all, uid, piece) {
+  const bit = VIP_PIECES.indexOf(piece)
+  return bit >= 0 && vipLevelOf(all, uid) > 0 && !(all[uid].hiddenPieces & (1 << bit))
+}
+export async function setVipPiece(uid, level, piece, enabled) {
+  const result = await pb.send('/api/kemet/vip/pieces', { method: 'POST', body: { level, piece, enabled } })
+  if (vipLevelOf(state, uid) === level) {
+    emit({ ...state, [uid]: { ...state[uid], hiddenPieces: result.hiddenPieces } })
+  }
 }
 export const vipOf = (uid) => (uid && state[uid]) || null
 

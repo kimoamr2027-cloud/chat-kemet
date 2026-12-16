@@ -1,6 +1,7 @@
+import { useState } from 'react'
 import { Sheet } from '../ui.jsx'
 import { hasVipKit, SwanArt, VIP_KITS } from '../SwanVip.jsx'
-import { useVips, vipInfo, vipLevelOf, vipVars } from '../../vip.js'
+import { useVips, vipInfo, vipLevelOf, vipVars, vipPieceOn, setVipPiece } from '../../vip.js'
 import './my-vip.css'
 
 const expiryDate = new Intl.DateTimeFormat('ar-EG', {
@@ -8,19 +9,45 @@ const expiryDate = new Intl.DateTimeFormat('ar-EG', {
   timeStyle: 'short',
 })
 
-function KitPreviews({ level }) {
-  return <ul className="my-vip-previews">
-    <li><SwanArt level={level} name="badge" /><span>الشارة جنب الـID</span></li>
-    <li><SwanArt level={level} name="seat" /><span>كرسي الطقم في الغرف الصوتية</span></li>
-    <li><SwanArt level={level} name="round" /><span>إطار البروفايل والمايك</span></li>
-    <li><SwanArt level={level} name="square" /><span>إطار صورة صاحب الروم</span></li>
-    <li><SwanArt level={level} name="message" /><span>إطار الرسالة بعد الإرسال</span></li>
-    <li><SwanArt level={level} name="entry" /><span>شريط دخول الروم</span></li>
-    <li>
-      <span className="my-vip-composer"><SwanArt level={level} name="emblem" /><span>قول مرحبًا…</span></span>
-      <span>شكل خانة الكتابة</span>
-    </li>
-  </ul>
+const KIT_LABELS = {
+  badge: 'الشارة',
+  seat: 'كرسي المايك',
+  round: 'إطار البروفايل والمايك',
+  square: 'إطار صورة صاحب الروم',
+  message: 'إطار رسالة الروم',
+  entry: 'دخلة الروم',
+  emblem: 'شكل خانة الكتابة',
+  theme: 'ثيم البروفايل',
+}
+
+function KitPreviews({ uid, memberships, level, vip }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const kit = hasVipKit(level)
+  const pieces = kit ? Object.keys(KIT_LABELS).filter((piece) => piece !== 'theme' || level <= 4) : ['badge', 'entry']
+  async function toggle(piece, enabled) {
+    setBusy(true)
+    setError('')
+    try {
+      await setVipPiece(uid, level, piece, enabled)
+    } catch {
+      setError('الحفظ ما تمّش. جرّب تاني.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <>
+    <ul className="my-vip-previews">
+      {pieces.map((piece) => {
+        const enabled = vipPieceOn(memberships, uid, piece)
+        return <li key={piece}>
+          {kit ? <SwanArt level={level} name={piece === 'theme' ? 'emblem' : piece} /> : piece === 'badge' && <img src={vip.badge} alt="" />}
+          <label><input type="checkbox" checked={enabled} disabled={busy} onChange={(event) => toggle(piece, event.target.checked)} /> {KIT_LABELS[piece]}</label>
+        </li>
+      })}
+    </ul>
+    {error && <p role="alert">{error}</p>}
+  </>
 }
 
 export default function MyVip({ uid, onClose }) {

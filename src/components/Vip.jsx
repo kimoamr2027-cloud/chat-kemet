@@ -1,12 +1,18 @@
 // VIP كيمت: صفحة الشراء (جوه المحفظة) وشريط «منوّر» لما VIP يدخل الغرفة الصوتية
 import { useEffect, useRef, useState } from 'react'
-import { VIP_LEVELS, vipVars, buyVip, useVips, vipLevelOf } from '../vip.js'
+import { VIP_LEVELS, vipVars, buyVip, useVips, vipLevelOf, vipPieceOn } from '../vip.js'
 import { ar } from '../utils.js'
 import { hasVipKit, SwanArt, VIP_KITS } from './SwanVip.jsx'
 import { VipBadge } from './ui.jsx'
 import { usePerks, entryOf } from '../perks.js'
 import { EntryVideo } from './Entries.jsx'
 import { GiftPicker } from './Shop2.jsx'
+
+const VIP_ENTRY_NAME_COLORS = ['#ffe0bd', '#7cf5e3', '#e0b1ff', '#80e5ff', '#ffce60', '#ff9eaa']
+
+function VipEntryName({ level, children }) {
+  return <span style={{ color: VIP_ENTRY_NAME_COLORS[level - 1], textShadow: '0 1px 3px #170c20, 0 0 4px #170c20' }}><bdi>{children}</bdi></span>
+}
 
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG')
 const daysLeft = (until) => Math.max(0, Math.ceil((until - Date.now()) / 86400000))
@@ -135,8 +141,8 @@ export function VipEntry({ people, Face }) {
     const ids = people.map((p) => p.uid)
     if (seen.current) {
       // VIP أو عنده دخلة 🎬
-      const fresh = people.filter((p) => !seen.current.has(p.uid) && (vipLevelOf(all, p.uid) > 0 || entryOf(perks, p.uid)))
-      if (fresh.length) setQ((x) => [...x, ...fresh.map((p) => ({ ...p, level: vipLevelOf(all, p.uid), ent: entryOf(perks, p.uid), key: `${p.uid}-${Date.now()}` }))])
+      const fresh = people.filter((p) => !seen.current.has(p.uid) && (vipPieceOn(all, p.uid, 'entry') || entryOf(perks, p.uid)))
+      if (fresh.length) setQ((x) => [...x, ...fresh.map((p) => ({ ...p, level: vipPieceOn(all, p.uid, 'entry') ? vipLevelOf(all, p.uid) : 0, ent: entryOf(perks, p.uid), key: `${p.uid}-${Date.now()}` }))])
     }
     seen.current = new Set(ids)
   }, [people, all, perks])
@@ -162,11 +168,11 @@ export function VipEntry({ people, Face }) {
       {cur.level === 6 && !cur.ent && <video key={cur.key} className="vip-chariot" src={`${import.meta.env.BASE_URL}gifts/chariot.mp4`} autoPlay muted playsInline />}
       {hasVipKit(cur.level) && !cur.ent ? <div key={cur.key} className={`vip-entry swan-vip-entry${cur.level >= 3 ? " vip-entry-dark-art" : ""}`} role="status" dir="rtl">
         <SwanArt level={cur.level} name="entry" />
-        <b>تم دخول {cur.name}</b>
+        <b>تم دخول <VipEntryName level={cur.level}>{cur.name}</VipEntryName></b>
       </div> : l && <div key={cur.key} className="vip-entry" style={vipVars(cur.level)}>
         <span className="vip-entry-av"><Face uid={cur.uid} name={cur.name} size={44} /><i>VIP</i></span>
-        <span className="vip-entry-tx"><b>{cur.name}</b><small>{l.icon} {l.name} منوّر الغرفة ✨</small></span>
-        {l.badge ? <VipBadge className="vip-entry-badge" src={l.badgeL} /> : <span className="vip-entry-crown">{cur.level === 6 ? '👑' : l.icon}</span>}
+        <span className="vip-entry-tx"><b><VipEntryName level={cur.level}>{cur.name}</VipEntryName></b><small>{l.icon} {l.name} منوّر الغرفة ✨</small></span>
+        {vipPieceOn(all, cur.uid, 'badge') && (l.badge ? <VipBadge className="vip-entry-badge" src={l.badgeL} /> : <span className="vip-entry-crown">{cur.level === 6 ? '👑' : l.icon}</span>)}
       </div>}
     </>
   )
@@ -187,7 +193,7 @@ export function RoomEntry({ joins, Face }) {
       if (seen.current.has(k)) continue
       seen.current.add(k)
       // العضو العادي: الجملة الصغيرة اللي جوه الرسايل كفاية — الشريط اللي فوق للـ VIP بس
-      const level = vipLevelOf(all, j.uid)
+      const level = vipPieceOn(all, j.uid, 'entry') ? vipLevelOf(all, j.uid) : 0
       const ent = entryOf(perks, j.uid)
       if (level || ent) fresh.push({ uid: j.uid, name: j.name, level, ent, key: k })
     }
@@ -214,8 +220,8 @@ export function RoomEntry({ joins, Face }) {
       {cur.level === 6 && !cur.ent && <video key={cur.key + 'v'} className="vip-chariot" src={`${import.meta.env.BASE_URL}gifts/chariot.mp4`} autoPlay muted playsInline />}
       {l && <div key={cur.key} className="vip-entry" style={vipVars(cur.level)}>
         <span className="vip-entry-av"><Face uid={cur.uid} name={cur.name} size={44} /><i>VIP</i></span>
-        <span className="vip-entry-tx"><b>{cur.name}</b><small>{l.icon} {l.name} منوّر الغرفة ✨</small></span>
-        {l.badge ? <VipBadge className="vip-entry-badge" src={l.badgeL} /> : <span className="vip-entry-crown">{cur.level === 6 ? '👑' : l.icon}</span>}
+        <span className="vip-entry-tx"><b><VipEntryName level={cur.level}>{cur.name}</VipEntryName></b><small>{l.icon} {l.name} منوّر الغرفة ✨</small></span>
+        {vipPieceOn(all, cur.uid, 'badge') && (l.badge ? <VipBadge className="vip-entry-badge" src={l.badgeL} /> : <span className="vip-entry-crown">{cur.level === 6 ? '👑' : l.icon}</span>)}
       </div>}
     </>
   )
