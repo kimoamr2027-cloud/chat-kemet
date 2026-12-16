@@ -1,5 +1,5 @@
 // Service worker: بيخلي التطبيق يفتح بسرعة ويشتغل لو النت ضعيف
-const CACHE = 'kemet-v30' // v30: الدخلات بقت بصوت (v29: الصور ماتتخزنش لو جات صفحة HTML بدلها (v28: أيقونة جديدة (v27: بنمسح ملفات التصميم اللي اتخزنت غلط)
+const CACHE = 'kemet-v31'
 const FONTS = 'kemet-fonts-v1'
 
 // الصفحة الرئيسية بتتخزن مع ملفاتها (CSS و JS) مع بعض: مانبدّلش النسخة المتخزنة غير لما ملفاتها كلها تكون اتخزنت
@@ -15,6 +15,8 @@ async function storeIndex(res) {
     await c.put(u, r)
   }
   await c.put('./', res)
+  const keys = await caches.keys()
+  await Promise.all(keys.filter((key) => key.startsWith('kemet-v') && key !== CACHE).map((key) => caches.delete(key)))
 }
 
 self.addEventListener('install', (e) => {
@@ -24,11 +26,7 @@ self.addEventListener('install', (e) => {
 })
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE && k !== FONTS).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  )
+  e.waitUntil(self.clients.claim())
 })
 
 // Safari بيرفض صفحة جاية من الـ service worker لو كانت متحوّلة (redirect) — Cloudflare بيحوّل /index.html لـ /
@@ -92,13 +90,19 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(caches.match(req).then((hit) => (hit && okAsset(req, hit) ? hit : fromNetwork(req, CACHE))))
     return
   }
-  // الصفحة نفسها: من الكاش على طول (فتح فوري)، وبنجيب الجديدة في الخلفية
-  // ولو فيه نسخة جديدة، شريط "في تحديث جديد" بيظهر
+  // اطلب النسخة الحالية عند الفتح، واحتفظ بالنسخة السابقة للفتح بدون اتصال.
   if (req.mode === 'navigate') {
-    e.respondWith(caches.match('./').then((hit) => {
-      const net = fromNetwork(req, CACHE)
-      if (hit) { e.waitUntil(net.then((res) => { if (res.ok) return Promise.resolve(clean(res.clone())).then(storeIndex) }).catch(() => {})); return clean(hit) }
-      return net.then(clean)
+    const network = fetch(req, { cache: 'no-store' }).then(async (res) => {
+      if (!res.ok) throw new Error('app navigation failed')
+      return clean(res)
+    })
+    e.waitUntil(network.then((res) => storeIndex(res.clone())).catch(() => {}))
+    e.respondWith(network.catch(async () => {
+      const offline = await caches.match('./')
+      if (offline) return clean(offline)
+      return new Response('افتح شات كيمت بعد الاتصال بالإنترنت.', {
+        status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      })
     }))
     return
   }
