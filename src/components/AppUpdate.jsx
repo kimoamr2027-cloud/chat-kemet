@@ -6,7 +6,7 @@ import { nativeApp } from '../native.js'
 import { Sheet } from './ui.jsx'
 
 // رقم آخر نسخة APK (versionCode) — بنزوّده لما ننزّل نسخة جديدة فيها حاجة مهمة
-export const LATEST_APP = 240
+export const LATEST_APP = 260
 const KEY = 'kemet-update-seen'
 
 function needsUpdate() {
