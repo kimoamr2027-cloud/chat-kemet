@@ -26,7 +26,7 @@ import { PhoneMusicIcon } from '../components/RoomPhoneMusic.jsx'
 import { isAdminUid } from '../roles.js'
 import { pb } from '../pb/client.js'
 import { Sticker, StickerPanel } from '../components/Chat.jsx'
-import { usePerks, coupleOf, itemOn } from '../perks.js'
+import { usePerks, useFrame, coupleOf, itemOn } from '../perks.js'
 import { EnvelopeLayer, EnvIcon } from '../components/Envelope.jsx'
 import { RoomCoupleGifts } from '../components/CoupleGifts.jsx'
 import GiftPanel from '../components/GiftPanel.jsx'
@@ -57,9 +57,9 @@ import { closeParty, renameParty } from '../party.js'
 import { useMyCoins } from '../components/Coins.jsx'
 import { isPlay } from '../browser.js'
 
-function Face({ uid, name, size, fillFrame }) {
+function Face({ uid, name, size }) {
   const u = useUser(uid)
-  return <Avatar text={(name || '؟').charAt(0)} c={colorIndex(uid)} size={size} round src={u?.avatar} uid={uid} fillFrame={fillFrame} />
+  return <Avatar text={(name || '؟').charAt(0)} c={colorIndex(uid)} size={size} round src={u?.avatar} uid={uid} />
 }
 
 
@@ -115,7 +115,8 @@ function CurseFly({ gift }) {
 function SeatFace({ uid, name }) {
   const memberships = useVips()
   const level = vipLevelOf(memberships, uid)
-  const frame = hasVipKit(level) && vipPieceOn(memberships, uid, 'round')
+  const equippedFrame = useFrame(uid)
+  const vipFrame = !equippedFrame && hasVipKit(level) && vipPieceOn(memberships, uid, 'round')
   const ref = useRef(null)
   const [size, setSize] = useState(0)
   useLayoutEffect(() => {
@@ -128,8 +129,8 @@ function SeatFace({ uid, name }) {
   }, [])
 
   return <span ref={ref} className="vs-face">
-    {size > 0 && <Face uid={uid} name={name} size={size} fillFrame />}
-    {frame && <SwanFrame level={level} />}
+    {size > 0 && <Face uid={uid} name={name} size={vipFrame ? Math.round(size * 0.74) : size} />}
+    {vipFrame && <SwanFrame level={level} />}
   </span>
 }
 
