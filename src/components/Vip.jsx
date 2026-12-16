@@ -7,6 +7,7 @@ import { VipBadge } from './ui.jsx'
 import { usePerks, entryOf } from '../perks.js'
 import { EntryVideo } from './Entries.jsx'
 import { GiftPicker } from './Shop2.jsx'
+import Vip6Preview from './Vip6Preview.jsx'
 
 const VIP_ENTRY_NAME_COLORS = ['#ffe0bd', '#7cf5e3', '#e0b1ff', '#80e5ff', '#ffce60', '#ff9eaa']
 
@@ -96,7 +97,7 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
           </button>
         )
         if (l.level === 5) return <PhoenixCard key={l.level} active={same} action={action} />
-        return (
+        const card = (
           <div key={l.level} className={`vip-card ${same ? 'on' : ''}`} style={vipVars(l.level)}>
             {l.badgeL ? <VipBadge className="vip-card-badge" src={l.badgeL} /> : <span className="vip-lv">{l.icon}</span>}
             <span className="vip-body">
@@ -106,6 +107,7 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
             {action}
           </div>
         )
+        return l.level === 6 ? <div key={l.level}>{card}<Vip6Preview /></div> : card
       })}
       <GiftPicker title="اهدي VIP لحد" items={VIP_LEVELS.map((l) => ({ id: l.level, name: `${l.icon || '👑'} ${l.name}`, price: l.price }))}
         send={(lv, to) => buyVip(lv, to)} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} />

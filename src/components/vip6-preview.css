@@ -1,0 +1,23 @@
+.vip6-preview {
+  border: 1px solid #a05a35;
+  border-radius: 13px;
+  margin-block-start: 5px;
+  padding: 8px 10px;
+  background: #251013;
+  color: #ffe3ac;
+}
+.vip6-preview summary { cursor: pointer; font-weight: 700; }
+.vip6-preview ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.vip6-preview li { display: grid; justify-items: center; align-content: end; gap: 4px; min-width: 0; font-size: 12px; }
+.vip6-preview img { width: 100%; height: 74px; object-fit: contain; }
+.vip6-preview .vip6-preview-entry { grid-column: 1 / -1; }
+.vip6-preview .vip6-preview-entry img { height: 55px; }
+.vip6-preview .vip6-preview-seat { grid-column: 1 / -1; }
+.vip6-preview video { width: min(100%, 126px); border-radius: 8px; }
