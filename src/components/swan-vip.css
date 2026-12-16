@@ -105,13 +105,14 @@
   aspect-ratio: auto;
   display: grid;
   justify-items: center;
-  gap: 2px;
   padding: 0;
   background: none;
   pointer-events: none;
 }
+.vip-entry.vip6-live-entry::after { content: none; }
 .vip-entry.vip6-live-entry img {
   position: static;
+  grid-area: 1 / 1;
   width: 100%;
   height: auto;
   aspect-ratio: 560 / 116;
@@ -120,11 +121,11 @@
 }
 .vip-entry.vip6-live-entry b {
   display: block;
-  box-sizing: border-box;
-  padding: 5px 14px;
-  border: 1px solid #b26047;
-  border-radius: 999px;
-  background: #210e18ee;
+  grid-area: 1 / 1;
+  align-self: center;
+  max-width: 57%;
+  font-size: clamp(12px, 4vw, 18px);
+  line-height: 1.2;
   animation: vip6-entry-name 360ms 350ms ease-out both;
 }
 @keyframes vip6-dragon-arrival {
@@ -139,6 +140,6 @@
   .vip-entry.vip6-live-entry img, .vip-entry.vip6-live-entry b { animation: none; }
 }
 
-.v-depth .vs-empty .v-vip-seat-art {
+.v-depth .vs.vs-illustrated-empty .vs-empty .v-vip-seat-art {
   filter: drop-shadow(0 3px 5px #130c22b0);
 }
