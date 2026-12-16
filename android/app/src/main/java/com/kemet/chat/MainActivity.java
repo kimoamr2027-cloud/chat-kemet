@@ -18,6 +18,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
@@ -94,7 +95,14 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(Color.parseColor("#0d0b12"));
         getWindow().setNavigationBarColor(Color.parseColor("#0d0b12"));
 
-        web = new WebView(this);
+        // 🎙️ لو فيه غرفة صوتية أو مكالمة شغالة وخرجت من التطبيق: الصفحة تفضل «ظاهرة» للمتصفح
+        // علشان مايبطّأش العدّادات ويقطع الاتصال بالصوت (الخدمة اللي في الإشعار شغالة أصلاً)
+        web = new WebView(this) {
+            @Override
+            protected void onWindowVisibilityChanged(int visibility) {
+                super.onWindowVisibilityChanged(visibility != View.VISIBLE && VoiceService.isRunning() ? View.VISIBLE : visibility);
+            }
+        };
         web.setBackgroundColor(Color.parseColor("#0d0b12"));
         setContentView(web);
         // أندرويد ١٥+ بيرسم التطبيق تحت شريط الحالة والأزرار: نسيب مسافتهم (والكيبورد) علشان الموقع مايستخباش
@@ -219,6 +227,7 @@ public class MainActivity extends Activity {
         if (current == this) current = null;
         // لو التطبيق اتقفل خالص: الغرفة بتقفل (الصوت كان جوه الـ WebView ده)
         VoiceService.stop(this);
+        proximity(false);
         web.destroy();
         super.onDestroy();
     }
@@ -299,6 +308,64 @@ public class MainActivity extends Activity {
         if (!has(Manifest.permission.READ_PHONE_STATE)) need.add(Manifest.permission.READ_PHONE_STATE);
         if (Build.VERSION.SDK_INT >= 31 && bluetoothHeadset() && !has(Manifest.permission.BLUETOOTH_CONNECT)) need.add(Manifest.permission.BLUETOOTH_CONNECT);
         if (!need.isEmpty()) requestPermissions(need.toArray(new String[0]), REQ_ROOM_PERMS);
+    }
+
+    private android.os.PowerManager.WakeLock nearEar;
+
+    // الشاشة تطفي لما الموبايل يقرّب من ودنك (وانت على سماعة الودن بس)
+    private void proximity(boolean on) {
+        try {
+            if (on) {
+                if (nearEar == null) {
+                    android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+                    if (!pm.isWakeLockLevelSupported(android.os.PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) return;
+                    nearEar = pm.newWakeLock(android.os.PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "kemet:call");
+                    nearEar.setReferenceCounted(false);
+                }
+                if (!nearEar.isHeld()) nearEar.acquire(3 * 60 * 60 * 1000L);
+            } else if (nearEar != null && nearEar.isHeld()) {
+                nearEar.release();
+            }
+        } catch (Exception ignored) { /* الجهاز مافيهوش حساس قرب */ }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void route(String mode) {
+        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        try {
+            if ("reset".equals(mode)) {
+                proximity(false);
+                if (Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice();
+                else am.setSpeakerphoneOn(true);
+                return;
+            }
+            boolean on = "on".equals(mode);
+            boolean headset = !on && hasHeadset(am);
+            am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            if (Build.VERSION.SDK_INT >= 31) {
+                AudioDeviceInfo pick = null;
+                for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+                    int t = d.getType();
+                    if (on && t == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) pick = d;
+                    if (!on && !headset && t == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE) pick = d;
+                }
+                if (pick != null) am.setCommunicationDevice(pick);
+                else am.clearCommunicationDevice();
+            } else {
+                am.setSpeakerphoneOn(on);
+            }
+            proximity(!on && !headset);
+        } catch (Exception ignored) { /* هنسيب الصوت زي ما هو */ }
+    }
+
+    private boolean hasHeadset(AudioManager am) {
+        for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+            int t = d.getType();
+            if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
+                    || t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                    || (Build.VERSION.SDK_INT >= 26 && t == AudioDeviceInfo.TYPE_USB_HEADSET)) return true;
+        }
+        return false;
     }
 
     private boolean bluetoothHeadset() {
@@ -603,6 +670,15 @@ public class MainActivity extends Activity {
                 AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
                 am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code));
                 am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, code));
+            });
+        }
+
+        // 🔊 مكبر الصوت في المكالمات: on = السبيكر، off = سماعة الودن (أو السماعة المتوصلة)، reset = زي ما كان
+        @JavascriptInterface
+        public void speaker(String mode) {
+            runOnUiThread(() -> {
+                if (!ourPage(Uri.parse(web.getUrl() == null ? "" : web.getUrl()))) return;
+                route(mode);
             });
         }
 
