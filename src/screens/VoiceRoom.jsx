@@ -885,6 +885,20 @@ function VoiceRoomInner({ id }) {
     exit()
     navigate('/rooms', { replace: true })
   }
+  // زرار الرجوع بتاع الموبايل/المتصفح جوه الغرفة: بيفتح «خيارات الخروج» بدل ما يخرّجك
+  const inRoomNow = st.status === 'on' && roomId === id
+  useEffect(() => {
+    if (!inRoomNow) return
+    const here = () => location.hash.split('?')[0] === `#/voice/${id}`
+    history.pushState({ ...(history.state || {}), kemetGuard: 1 }, '', location.href)
+    const onPop = () => {
+      if (!here()) return
+      history.pushState({ ...(history.state || {}), kemetGuard: 1 }, '', location.href)
+      setSheet((s) => (s?.kind === 'exit' ? null : { kind: 'exit' }))
+    }
+    addEventListener('popstate', onPop)
+    return () => removeEventListener('popstate', onPop)
+  }, [inRoomNow, id])
   // 😀 قاعد على كرسي: الإيموشن بيظهر على كرسيك — مش قاعد: بيتبعت رسالة في الشات
   function sendReact(e) {
     setSheet(null)
@@ -1157,6 +1171,7 @@ function VoiceRoomInner({ id }) {
             <h2 className="sheet-title" id="v-room-exit-title">خيارات الخروج</h2>
             <button type="button" className="pill-btn pill-gold" onClick={() => navigate('/rooms')}>صغّر الغرفة وكمّل استماع</button>
             <button type="button" className="pill-btn" onClick={leave}>غادر الغرفة</button>
+            <button type="button" className="pill-btn v-exit-cancel" onClick={() => setSheet(null)}>إلغاء</button>
           </div>
         </Sheet>
       )}
