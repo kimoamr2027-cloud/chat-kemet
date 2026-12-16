@@ -127,7 +127,7 @@ export function VipEntry({ people, Face }) {
     <>
       {cur.ent && <EntryVideo key={cur.key + 'e'} id={cur.ent} uid={cur.uid} name={cur.name} onDone={() => setCur(null)} />}
       {cur.level === 6 && !cur.ent && <video key={cur.key} className="vip-chariot" src={`${import.meta.env.BASE_URL}gifts/chariot.mp4`} autoPlay muted playsInline />}
-      {hasVipKit(cur.level) && !cur.ent ? <div key={cur.key} className={`vip-entry swan-vip-entry${cur.level === 3 ? " wolf-vip-entry" : ""}`} role="status" dir="rtl">
+      {hasVipKit(cur.level) && !cur.ent ? <div key={cur.key} className={`vip-entry swan-vip-entry${cur.level >= 3 ? " vip-entry-dark-art" : ""}`} role="status" dir="rtl">
         <SwanArt level={cur.level} name="entry" />
         <b>تم دخول {cur.name}</b>
       </div> : l && <div key={cur.key} className="vip-entry" style={vipVars(cur.level)}>

@@ -1,12 +1,14 @@
 import messageFrame from './swan-message-frame.js'
 import peacockMessageFrame from './peacock-message-frame.js'
 import wolfMessageFrame from './wolf-message-frame.js'
+import dragonMessageFrame from './dragon-message-frame.js'
 import './swan-vip.css'
 
 export const VIP_KITS = {
   1: { name: 'البجعة الملكية', folder: 'swan', messageFrame },
   2: { name: 'الطاووس اللؤلؤي', folder: 'peacock', messageFrame: peacockMessageFrame },
   3: { name: 'الذئب البنفسجي', folder: 'wolf', messageFrame: wolfMessageFrame },
+  4: { name: 'التنين المائي', folder: 'dragon', messageFrame: dragonMessageFrame },
 }
 
 export const hasVipKit = (level) => Object.hasOwn(VIP_KITS, level)

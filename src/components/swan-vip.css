@@ -78,10 +78,10 @@
   transform: translate(-50%, -50%);
 }
 
-.vip-entry.wolf-vip-entry {
+.vip-entry.vip-entry-dark-art {
   color: #fff;
 }
-.vip-entry.wolf-vip-entry b {
+.vip-entry.vip-entry-dark-art b {
   text-shadow: 0 1px 3px #16051f, 0 0 6px #16051f;
 }
 
