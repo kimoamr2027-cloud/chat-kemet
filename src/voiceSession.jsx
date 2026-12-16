@@ -6,7 +6,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from './auth.jsx'
 import { joinVoice, voiceAct, useVoiceRoom, seatOf, REACTS, THROWS, songUrl, musicAct } from './voice.js'
 import { tierOf, SUPPORT_TIERS } from './pk.js'
-import { useAvatar } from './dm.js'
+import FloatBar from './components/FloatBar.jsx'
 import { logDiag } from './diag.js'
 import { isRoomSound, playRoomSound, prepareRoomSound, ROOM_SOUND_DELAY, setVoiceActive } from './sound.js'
 import { useVoiceRoomAudio } from './voiceRoomAudio.js'
@@ -405,6 +405,14 @@ export function useLiveVoice(roomId, me, onSys) {
   const send = (obj) => room()?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(obj)), { reliable: true }).catch(() => {})
   return {
     st, chat, flies, hits, audioBox, skewRef, roomAudio,
+    // 🔊 مستوى صوت اللي بيتكلم دلوقتي (٠ → ١) للحلقات اللي في الشريط العائم
+    speakLevel: () => {
+      const r = roomRef.current
+      if (!r) return 0
+      let m = 0
+      for (const p of r.activeSpeakers || []) m = Math.max(m, p.audioLevel || 0)
+      return Math.min(1, m * 2.2)
+    },
     // بيقفل تراك المايك الحالي ويفتحه تاني بالإعدادات الجديدة (لو كان مفتوح)
     micMode,
     musicMode: micMode === 'music',
@@ -746,57 +754,29 @@ function useRoomMusic(roomId, lk) {
   }
 }
 
-// الشريط اللي تحت: انت لسه في الغرفة الصوتية وانت بتتنقّل
-// 🫧 فقاعة عائمة وانت برّه الغرفة الصوتية: صورة الروم بدايرة بتنبض لما المايك مفتوح، وتتسحب لأي حتة
-const BUBBLE_KEY = 'kemet-vbubble'
+// 🫧 الشريط العائم وانت برّه الغرفة الصوتية: اسم الغرفة + لحد ٣ صور (اللي بيتكلم بينوّر) + المايك + خروج
+// بيتسحب ويبقى فقاعة لو سحبته للحرف، والمكان بيتحفظ (FloatBar)
 function VoiceMiniBar({ roomId, lk, exit, me }) {
   const navigate = useNavigate()
   const v = useVoiceRoom(roomId)
-  const ownerAvatar = useAvatar(v?.owner || null)
   const seated = !!seatOf(v, me)
   const { st } = lk
-  const cover = v?.cover || ownerAvatar || ''
-  const state = st.status === 'error' ? 'err' : st.status !== 'on' ? 'wait' : seated && st.mic ? 'mic' : seated ? 'seat' : 'listen'
-  const label = state === 'err' ? 'الصوت مش متصل — دوس ترجع' : state === 'wait' ? 'بيتصل...' : state === 'mic' ? 'المايك مفتوح — بيسمعوك' : state === 'seat' ? 'المايك مقفول' : 'بتسمع'
-  // المكان: محفوظ (يمين/شمال + الارتفاع)
-  const [pos, setPos] = useState(() => { try { return JSON.parse(localStorage.getItem(BUBBLE_KEY)) || { side: 'left', y: 0.68 } } catch { return { side: 'left', y: 0.68 } } })
-  const [drag, setDrag] = useState(null) // { x, y } أثناء السحب
-  const moved = useRef(false)
-  const start = useRef(null)
-  // الاسم والحالة بيظهروا شوية جنب الفقاعة لما تظهر أو المايك يتغير
-  const [tip, setTip] = useState(true)
-  useEffect(() => { setTip(true); const t = setTimeout(() => setTip(false), 3500); return () => clearTimeout(t) }, [state, roomId])
-  const clampY = (y) => Math.min(window.innerHeight - 170, Math.max(80, y))
-  const onDown = (e) => { start.current = { x: e.clientX, y: e.clientY }; moved.current = false; e.currentTarget.setPointerCapture?.(e.pointerId) }
-  const onMove = (e) => {
-    if (!start.current) return
-    if (!moved.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) < 8) return
-    moved.current = true
-    setDrag({ x: e.clientX, y: clampY(e.clientY) })
-  }
-  const onUp = (e) => {
-    if (!start.current) return
-    start.current = null
-    if (!moved.current) return
-    const np = { side: e.clientX < window.innerWidth / 2 ? 'left' : 'right', y: clampY(e.clientY) / window.innerHeight }
-    setPos(np); setDrag(null)
-    try { localStorage.setItem(BUBBLE_KEY, JSON.stringify(np)) } catch { /* مش مهم */ }
-  }
-  const S = 66
-  const style = drag
-    ? { left: drag.x - S / 2, top: drag.y - S / 2, transition: 'none' }
-    : { [pos.side]: 12, top: clampY(pos.y * window.innerHeight) - S / 2 }
+  const names = new Map()
+  for (const p of st.people) names.set(p.uid, p.name)
+  if (v) for (const s of [...v.seats.center, ...v.seats.ring]) if (s?.uid) names.set(s.uid, s.name)
+  const talkers = [...st.speakers].filter((u) => names.has(u) || u === me)
+  const seatedIds = v ? [...v.seats.center, ...v.seats.ring].filter((s) => s?.uid).map((s) => s.uid) : []
+  const ids = [...new Set([...talkers, ...seatedIds, ...st.people.map((p) => p.uid)])].slice(0, 3)
+  const faces = ids.map((uid) => ({ uid, name: names.get(uid) || '', speaking: st.speakers.has(uid) }))
+  const who = talkers.find((u) => u !== me)
+  const sub = st.status === 'error' ? 'الصوت مش متصل — دوس ترجع' : st.status !== 'on' ? 'بيتصل...'
+    : who ? `${(names.get(who) || 'حد').split(' ')[0]} بيتكلم` : seated && st.mic ? 'المايك مفتوح — بيسمعوك' : seated ? 'المايك مقفول' : 'بتسمع'
+  const level = useRef(lk.speakLevel).current
   return (
-    <div className={`vbub vbub-s-${state} ${drag ? 'drag' : ''} vbub-${pos.side}`} style={style} role="region" aria-label={`الغرفة الصوتية: ${v?.name || ''} — ${label}`}>
-      <button type="button" className="vbub-face" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
-        onClick={() => { if (!moved.current) navigate(`/voice/${roomId}`) }} aria-label="ارجع للغرفة">
-        {cover ? <img src={cover} alt="" draggable="false" /> : <span>{v?.owner ? '🎉' : '👑'}</span>}
-      </button>
-      {seated && st.canPublish && st.status === 'on' && (
-        <button type="button" className={`vbub-mic ${st.mic ? 'on' : ''}`} aria-label={st.mic ? 'اقفل المايك' : 'افتح المايك'} onClick={() => lk.setMic(!st.mic).catch(() => {})}>{st.mic ? '🎤' : '🔇'}</button>
-      )}
-      <button type="button" className="vbub-x" aria-label="خروج من الغرفة الصوتية" onClick={exit}>✕</button>
-      {tip && !drag && <span className="vbub-tip"><b>{v?.name || 'الملوك القدماء'}</b>{label}</span>}
-    </div>
+    <FloatBar kind="room" faces={faces.length ? faces : [{ uid: v?.owner || roomId, name: v?.name || '', speaking: false }]}
+      title={`🎙️ ${v?.name || 'الملوك القدماء'}`} sub={sub}
+      mic={seated && st.canPublish && st.status === 'on' ? { on: st.mic, can: true, set: (on) => lk.setMic(on).catch(() => {}) } : null}
+      end={{ label: 'خروج', run: exit }} open={() => navigate(`/voice/${roomId}`)}
+      net={st.status === 'error' ? 'lost' : st.status !== 'on' ? 'poor' : 'ok'} level={level} />
   )
 }

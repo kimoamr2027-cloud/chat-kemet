@@ -32,3 +32,6 @@
 .call-b:disabled { opacity: .5 }
 .call-audio { display: none }
 @media (prefers-reduced-motion: reduce) { .call-screen, .call-ringing .call-av, .call-grn.call-wiggle svg { animation: none } }
+.call-min { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); inset-inline-end: 16px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255, 255, 255, .1); border: 1px solid rgba(213, 169, 89, .5); color: #f3e6cf; cursor: pointer; padding: 0; }
+.call-min svg { width: 20px; height: 20px; }

@@ -8,6 +8,7 @@ import { ar } from '../utils.js'
 import { useNativeVoice, nativeSpeaker, nativeSpeakerReady } from '../native.js'
 import { useVoiceSession } from '../voiceSession.jsx'
 import { useCall, setCall, getCall, answerCall, endCall } from '../calls.js'
+import FloatBar from './FloatBar.jsx'
 import './call.css'
 
 const OVER = { ended: 'المكالمة خلصت', declined: 'رفض المكالمة', missed: 'مردّش', canceled: 'المكالمة اتلغت', failed: 'المكالمة ماوصلتش', busy: 'مشغول' }
@@ -64,6 +65,10 @@ export default function CallScreen() {
   const [now, setNow] = useState(Date.now())
   const [busyBtn, setBusyBtn] = useState(false)
   const [linked, setLinked] = useState(false)
+  const [talk, setTalk] = useState(false) // التاني بيتكلم دلوقتي
+  const [net, setNet] = useState('ok')
+  const lvl = useRef(0)
+  const getLevel = useRef(() => (typeof lvl.current === 'function' ? lvl.current() : 0)).current
   const [spk, setSpk] = useState(false) // المكالمة بتبدأ على سماعة الودن زي التليفون
   const canSpk = nativeSpeakerReady()
   const over = c && OVER[c.status]
@@ -96,12 +101,15 @@ export default function CallScreen() {
         })
         room.on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((el) => el.remove()))
         room.on(RoomEvent.ConnectionQualityChanged, (quality, p) => { if (p?.isLocal) setQ(quality) })
+        room.on(RoomEvent.ActiveSpeakersChanged, (sp) => setTalk(sp.some((p) => !p.isLocal)))
         room.on(RoomEvent.Reconnecting, () => setQ('lost'))
         room.on(RoomEvent.Reconnected, () => setQ('good'))
         room.on(RoomEvent.ParticipantDisconnected, () => { if (getCall()?.status === 'accepted') finish('ended') })
         room.on(RoomEvent.Disconnected, () => { if (!dead && getCall()?.status === 'accepted') finish('ended') })
         await room.connect(c.url, token)
         if (dead) { room.disconnect(); return }
+        // مستوى صوت التاني (للحلقات اللي في الشريط العائم)
+        lvl.current = () => { let m = 0; room.remoteParticipants.forEach((p) => { m = Math.max(m, p.audioLevel || 0) }); return Math.min(1, m * 2.2) }
         setLinked(true)
         try { await room.localParticipant.setMicrophoneEnabled(true) } catch { setNote('المايك مقفول — اسمح للمايك من إعدادات المتصفح') }
       } catch {
@@ -182,6 +190,19 @@ export default function CallScreen() {
 
   useTone(status === 'ringing' ? c.dir : null)
 
+  // 🫧 تصغير: المكالمة نفسها مابتتقفلش ولا بتتوصل من الأول، الشاشة بس بتبقى شريط صغير
+  const live = status === 'accepted' || (status === 'ringing' && c?.dir === 'out') || status === 'dialing'
+  const min = !!(c?.min && live)
+  const setMin = (m) => setCall((x) => (x && x.id === id ? { ...x, min: m } : x))
+  // رجعت لصفحة تانية (زرار الرجوع أو لينك) وانت في المكالمة: تتصغر لوحدها
+  useEffect(() => {
+    if (!live) return undefined
+    const onNav = () => setCall((x) => (x && x.id === id && !x.min ? { ...x, min: true } : x))
+    window.addEventListener('hashchange', onNav)
+    return () => window.removeEventListener('hashchange', onNav)
+  }, [live, id])
+  useEffect(() => { setNet(q === 'lost' ? 'lost' : q === 'poor' ? 'poor' : 'ok') }, [q])
+
   if (!c) return null
   const name = c.otherName || person?.name || ''
   const incoming = c.dir === 'in' && status === 'ringing'
@@ -190,9 +211,31 @@ export default function CallScreen() {
       : status === 'ringing' ? (c.dir === 'in' ? '📞 مكالمة صوتية من شات كيمت…' : 'بيرن...')
         : ''
   const secs = c.answeredAt ? Math.max(0, Math.floor((now - c.answeredAt) / 1000)) : 0
+  const audio = <div ref={box} className="call-audio" aria-hidden="true" />
+  // عنصر الصوت لازم يفضل هو هو في الشكلين (شريط/شاشة) — لو اتشال الصوت بيقف
+  if (min && !over) {
+    return (
+      <>
+        {audio}
+        <FloatBar kind="call" faces={[{ uid: c.other, name, speaking: talk }]} title={name}
+          sub={status === 'accepted' ? (q === 'lost' ? 'بنحاول نوصّل...' : mmss(secs)) : sub}
+          mic={status === 'accepted' ? { on: !muted, can: true, set: (on) => { if (on === muted) toggleMute() } } : null}
+          end={{ label: status === 'accepted' ? 'إنهاء' : 'إلغاء', run: () => finish(status === 'accepted' ? 'ended' : 'canceled') }}
+          open={() => setMin(false)} net={net} level={getLevel}
+          speaker={canSpk && status === 'accepted' ? { on: spk, set: setSpk } : null} />
+      </>
+    )
+  }
   return (
+    <>
+    {audio}
     <div className={`call-screen ${status === 'ringing' || status === 'dialing' ? 'call-ringing' : ''}`} role="dialog" aria-label={`مكالمة مع ${name}`}
       onClick={() => { if (note === 'دوس على الشاشة علشان تسمع') { box.current?.querySelectorAll('audio').forEach((a) => a.play().catch(() => {})); setNote('') } }}>
+      {live && !over && (
+        <button type="button" className="call-min" aria-label="صغّر المكالمة" onClick={(e) => { e.stopPropagation(); setMin(true) }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" /></svg>
+        </button>
+      )}
       <div className="call-av"><Avatar text={name.charAt(0) || '؟'} c={colorIndex(c.other)} size={132} round src={person?.avatar} uid={c.other} /></div>
       <div className="call-name">{name}</div>
       {status === 'accepted' && !over ? (
@@ -205,7 +248,6 @@ export default function CallScreen() {
       ) : <div className="call-sub">{sub}</div>}
       {note && <div className="call-sub">{note}</div>}
 
-      <div ref={box} className="call-audio" aria-hidden="true" />
       {!over && (incoming ? (
         <div className="call-acts">
           <button type="button" className="call-b" onClick={decline}><span className="call-c call-red"><Phone /></span>رفض</button>
@@ -229,5 +271,6 @@ export default function CallScreen() {
         </div>
       ))}
     </div>
+    </>
   )
 }
