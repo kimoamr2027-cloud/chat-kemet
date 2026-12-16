@@ -112,6 +112,9 @@ function CurseFly({ gift }) {
   )
 }
 
+// Avatar diameter relative to the microphone, matched to each kit frame's opening.
+const VIP_SEAT_PHOTO_SCALE = [0.82, 0.80, 0.78, 0.84, 0.83, 0.86]
+
 function SeatFace({ uid, name }) {
   const memberships = useVips()
   const level = vipLevelOf(memberships, uid)
@@ -128,9 +131,8 @@ function SeatFace({ uid, name }) {
     return () => observer.disconnect()
   }, [])
 
-  const redDragonFrame = vipFrame && level === 6
-  const photoSize = vipFrame ? Math.round(size * (redDragonFrame ? 0.86 : 0.74)) : size
-  return <span ref={ref} className={`vs-face${redDragonFrame ? " vs-face-vip6" : ""}`}>
+  const photoSize = vipFrame ? Math.round(size * VIP_SEAT_PHOTO_SCALE[level - 1]) : size
+  return <span ref={ref} className={`vs-face${vipFrame ? " vs-face-vip" : ""}`}>
     {photoSize > 0 && <Face uid={uid} name={name} size={photoSize} />}
     {vipFrame && <SwanFrame level={level} />}
   </span>
