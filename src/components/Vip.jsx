@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { VIP_LEVELS, vipVars, buyVip, useVips, vipLevelOf } from '../vip.js'
 import { ar } from '../utils.js'
-import { hasVipKit, SwanArt } from './SwanVip.jsx'
+import { hasVipKit, SwanArt, VIP_KITS } from './SwanVip.jsx'
 import { VipBadge } from './ui.jsx'
 import { usePerks, entryOf } from '../perks.js'
 import { EntryVideo } from './Entries.jsx'
@@ -27,7 +27,7 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
   }
   return (
     <div className="vip-shop">
-      {[[1, 'البجعة الملكية'], [2, 'الطاووس اللؤلؤي']].map(([level, name]) => (
+      {Object.entries(VIP_KITS).map(([level, { name }]) => (
       <div key={level} className="vip-swan-package">
         <SwanArt level={level} name="emblem" alt={name} />
         <b>VIP{level} · {name}</b>
@@ -127,7 +127,7 @@ export function VipEntry({ people, Face }) {
     <>
       {cur.ent && <EntryVideo key={cur.key + 'e'} id={cur.ent} uid={cur.uid} name={cur.name} onDone={() => setCur(null)} />}
       {cur.level === 6 && !cur.ent && <video key={cur.key} className="vip-chariot" src={`${import.meta.env.BASE_URL}gifts/chariot.mp4`} autoPlay muted playsInline />}
-      {hasVipKit(cur.level) && !cur.ent ? <div key={cur.key} className="vip-entry swan-vip-entry" role="status" dir="rtl">
+      {hasVipKit(cur.level) && !cur.ent ? <div key={cur.key} className={`vip-entry swan-vip-entry${cur.level === 3 ? " wolf-vip-entry" : ""}`} role="status" dir="rtl">
         <SwanArt level={cur.level} name="entry" />
         <b>تم دخول {cur.name}</b>
       </div> : l && <div key={cur.key} className="vip-entry" style={vipVars(cur.level)}>

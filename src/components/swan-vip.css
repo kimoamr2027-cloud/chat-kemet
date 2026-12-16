@@ -77,3 +77,14 @@
   left: 50%;
   transform: translate(-50%, -50%);
 }
+
+.vip-entry.wolf-vip-entry {
+  color: #fff;
+}
+.vip-entry.wolf-vip-entry b {
+  text-shadow: 0 1px 3px #16051f, 0 0 6px #16051f;
+}
+
+.swan-vip-seat-art[src*="/wolf/"] + .swan-vip-seat-avatar {
+  top: 56%;
+}

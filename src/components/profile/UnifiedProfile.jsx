@@ -111,7 +111,9 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const name = person?.name || '...'
   const iAdmin = isAdminUid(roles, user.uid)
   const admin = isAdminUid(roles, uid)
-  const pearl = hasVipKit(useVip(uid)) && !embedded && !guest
+  const profileVip = useVip(uid)
+  const pearl = (profileVip === 1 || profileVip === 2) && !embedded && !guest
+  const wolf = profileVip === 3 && !embedded && !guest
   const cover = hasCover(person) ? coverUrl(person, { full: true }) : ''
   const coverVideo = coverVideoUrl(person)
   const hasWallpaper = !!(cover || coverVideo)
@@ -159,7 +161,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
 
   return (
     <UnitCtx.Provider value={u}>
-    <div ref={box} className={`up ${embedded ? 'up-embedded' : 'up-full up-split'}${hasWallpaper ? ' up-with-cover' : ''}${pearl ? ' up-swan-pearl' : ''}`}
+    <div ref={box} className={`up ${embedded ? 'up-embedded' : 'up-full up-split'}${hasWallpaper ? ' up-with-cover' : ''}${pearl ? ' up-swan-pearl' : ''}${wolf ? ' up-wolf-vip' : ''}`}
       style={{ '--u': `${u}px`, '--ub': `${u * sb}px`, '--k': k, '--vh': `${vh}px`, ...coverStyle(cover, person) }}>
       {hasWallpaper && <CoverMedia video={coverVideo} />}
       <div className="up-in">

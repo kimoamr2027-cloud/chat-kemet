@@ -549,3 +549,20 @@
   --rank-surface: #f8e5db;
   --rank-text: #71433c;
 }
+
+.up.up-wolf-vip {
+  --bg: #190f29;
+  --card: #2b1a42;
+  --sel: #3b2458;
+  --profile-text: #f5eaff;
+  --gold1: #f5eaff;
+  --gold2: #e6c7ff;
+  --royal-bevel: #a77acd;
+  --royal-bevel-light: #f3dfff;
+  --royal-bevel-dark: #583478;
+  --profile-header: radial-gradient(ellipse at 50% 34%, #4a2b69, #190f29 75%);
+}
+.up-wolf-vip .up-halo { display: none; }
+.up-wolf-vip.up-with-cover .up-in {
+  background: linear-gradient(transparent, #190f29 380px);
+}
