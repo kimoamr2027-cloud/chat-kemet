@@ -1,5 +1,5 @@
 import { Sheet } from '../ui.jsx'
-import { SwanArt } from '../SwanVip.jsx'
+import { hasVipKit, SwanArt } from '../SwanVip.jsx'
 import { useVips, vipInfo, vipLevelOf, vipVars } from '../../vip.js'
 import './my-vip.css'
 
@@ -8,16 +8,16 @@ const expiryDate = new Intl.DateTimeFormat('ar-EG', {
   timeStyle: 'short',
 })
 
-function SwanPreviews() {
+function KitPreviews({ level }) {
   return <ul className="my-vip-previews">
-    <li><SwanArt name="badge" /><span>الشارة جنب الـID</span></li>
-    <li><SwanArt name="seat" /><span>كرسي البجعة في الغرف الصوتية</span></li>
-    <li><SwanArt name="round" /><span>إطار البروفايل والمايك</span></li>
-    <li><SwanArt name="square" /><span>إطار صورة صاحب الروم</span></li>
-    <li><SwanArt name="message" /><span>إطار الرسالة بعد الإرسال</span></li>
-    <li><SwanArt name="entry" /><span>شريط دخول الروم</span></li>
+    <li><SwanArt level={level} name="badge" /><span>الشارة جنب الـID</span></li>
+    <li><SwanArt level={level} name="seat" /><span>كرسي الطقم في الغرف الصوتية</span></li>
+    <li><SwanArt level={level} name="round" /><span>إطار البروفايل والمايك</span></li>
+    <li><SwanArt level={level} name="square" /><span>إطار صورة صاحب الروم</span></li>
+    <li><SwanArt level={level} name="message" /><span>إطار الرسالة بعد الإرسال</span></li>
+    <li><SwanArt level={level} name="entry" /><span>شريط دخول الروم</span></li>
     <li>
-      <span className="my-vip-composer"><SwanArt name="emblem" /><span>قول مرحبًا…</span></span>
+      <span className="my-vip-composer"><SwanArt level={level} name="emblem" /><span>قول مرحبًا…</span></span>
       <span>شكل خانة الكتابة</span>
     </li>
   </ul>
@@ -37,16 +37,16 @@ export default function MyVip({ uid, onClose }) {
       {vip ? (
         <article className="my-vip-card" style={vipVars(level)}>
           <header className="my-vip-summary">
-            {level === 1
-              ? <SwanArt name="emblem" alt="" />
+            {hasVipKit(level)
+              ? <SwanArt level={level} name="emblem" alt="" />
               : vip.badgeL && <img src={vip.badgeL} alt="" />}
             <div>
-              <h3><bdi>VIP {level}</bdi> · {vip.name}</h3>
+              <h3><bdi>VIP {level}</bdi> · {level === 2 ? 'الطاووس اللؤلؤي' : vip.name}</h3>
               <span>الباقة مفعّلة</span>
               <small>تنتهي يوم {expiryDate.format(expiry)}</small>
             </div>
           </header>
-          {level === 1 ? <SwanPreviews /> : <div className="my-vip-benefit">
+          {hasVipKit(level) ? <KitPreviews level={level} /> : <div className="my-vip-benefit">
             {vip.badge && <img src={vip.badge} alt={`شارة VIP ${level}`} />}
             <p>{vip.perk}</p>
           </div>}

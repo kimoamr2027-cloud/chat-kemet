@@ -1,4 +1,4 @@
-import { SwanArt } from '../SwanVip.jsx'
+import { hasVipKit, SwanArt } from '../SwanVip.jsx'
 // 👑 البروفايل الملكي الموحّد (UnifiedProfile) — المصدر الوحيد لشكل البروفايل في التطبيق كله:
 // «صفحتي»، وبروفايل أي عضو (/u/:uid) من أي حتة (الشات، الخاص، المتابعين، البحث، الهدايا، الداعمين...)،
 // وجوه الغرفة الصوتية (شيت فوق الغرفة من غير ما تخرج منها ولا المايك يتقفل).
@@ -111,7 +111,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const name = person?.name || '...'
   const iAdmin = isAdminUid(roles, user.uid)
   const admin = isAdminUid(roles, uid)
-  const pearl = useVip(uid) === 1 && !embedded && !guest
+  const pearl = hasVipKit(useVip(uid)) && !embedded && !guest
   const cover = hasCover(person) ? coverUrl(person, { full: true }) : ''
   const coverVideo = coverVideoUrl(person)
   const hasWallpaper = !!(cover || coverVideo)
@@ -311,8 +311,8 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
         <span className="up-face-photo">
           {person?.avatar ? <img src={person.avatar} alt="" /> : <i>{name.charAt(0)}</i>}
         </span>
-        {vip === 1 && <SwanFrame />}
-        {pearl && <SwanArt name="round" className="up-swan-frame" />}
+        {!pearl && hasVipKit(vip) && <SwanFrame level={vip} />}
+        {pearl && <SwanArt level={vip} name="round" className="up-swan-frame" />}
         {presence.online && <span className="up-online" aria-label="متصل" />}
       </span>
       {crown && !cover && <img className="up-crown" src={A.crown} alt="" aria-hidden="true" />}
@@ -329,7 +329,7 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
             <span className="up-identity-badge up-identity-wealth" title="مستوى الثروة"><BadgeArtwork track="wealth" level={wealthLevel} /> Lv {wealthLevel}</span>
             <span className="up-identity-badge up-identity-charm" title="مستوى السحر"><BadgeArtwork track="charm" level={charmLevel} /> S {charmLevel}</span>
           </div>}
-          {pearl ? <SwanArt name="badge" className="up-identity-vip-art" alt="VIP 1" /> : vipBadge && <img className="up-identity-vip-art" src={vipBadge} alt={`VIP ${vip}`} title="رتبة VIP" />}
+          {hasVipKit(vip) ? <SwanArt level={vip} name="badge" className="up-identity-vip-art" alt={`VIP ${vip}`} /> : vipBadge && <img className="up-identity-vip-art" src={vipBadge} alt={`VIP ${vip}`} title="رتبة VIP" />}
         </div>
       )}
       </div>

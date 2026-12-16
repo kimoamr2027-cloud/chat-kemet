@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { pb } from '../pb/client.js'
+import { vipKitArt } from './SwanVip.jsx'
 import { vipInfo } from '../vip.js'
 import { BadgeArtwork, trackLevel } from './profile/LevelTracks.jsx'
 import './room-chat-ranks.css'
@@ -36,7 +37,7 @@ export function useRoomChatRanks(lines) {
 export default function RoomChatRanks({ points, vip }) {
   const wealth = points && (points.wealthLevel ?? trackLevel(points.wealth))
   const charm = points && (points.charmLevel ?? trackLevel(points.charm))
-  const badge = vipInfo(vip)?.badge
+  const badge = vip === 2 ? vipKitArt('badge', vip) : vipInfo(vip)?.badge
   if (!(wealth > 0 || charm > 0 || badge)) return null
   return <span className="room-chat-ranks" dir="ltr">
     {wealth > 0 && <span className="room-chat-rank rank-wealth" title="الثروة">

@@ -48,7 +48,7 @@ import { GIFTS_ON, giftOf, sendGift, useGiftFeed, useGiftQueue, useCurse, CURSE,
 import GiftFX from '../components/GiftFX.jsx'
 import MicFix, { micErrKind, micPerm, IOS_OTHER, safariHref } from '../components/MicFix.jsx'
 import { useVip, useVips, vipLevelOf } from '../vip.js'
-import { swanArt, SwanArt, SwanFrame } from '../components/SwanVip.jsx'
+import { hasVipKit, vipKitArt, SwanArt, SwanFrame } from '../components/SwanVip.jsx'
 import RoomChatRanks, { useRoomChatRanks } from '../components/RoomChatRanks.jsx'
 import { VipEntry } from '../components/Vip.jsx'
 import { useWish, useWishDone, SeatGot } from '../components/Wish.jsx'
@@ -113,7 +113,8 @@ function CurseFly({ gift }) {
 }
 
 function SeatFace({ uid, name }) {
-  const swan = useVip(uid) === 1
+  const level = useVip(uid)
+  const swan = hasVipKit(level)
   const ref = useRef(null)
   const [size, setSize] = useState(0)
   useLayoutEffect(() => {
@@ -127,11 +128,11 @@ function SeatFace({ uid, name }) {
 
   const avatarSize = swan ? Math.round(size * 0.42) : size
   return <span ref={ref} className={`vs-face${swan ? ' vs-face-swan' : ''}`}>
-    {swan && <SwanArt name="seat" className="swan-vip-seat-art" />}
+    {swan && <SwanArt level={level} name="seat" className="swan-vip-seat-art" />}
     {avatarSize > 0 && (swan
       ? <span className="swan-vip-seat-avatar" style={{ width: avatarSize, height: avatarSize }}>
           <Face uid={uid} name={name} size={avatarSize} fillFrame />
-          <SwanFrame />
+          <SwanFrame level={level} />
         </span>
       : <Face uid={uid} name={name} size={avatarSize} fillFrame />)}
   </span>
@@ -519,9 +520,11 @@ function VoiceRoomInner({ id }) {
   const { user, profile, myBan, roles } = useAuth()
   const me = user.uid
   const vipRanks = useVips()
-  const swanComposer = vipLevelOf(vipRanks, me) === 1
+  const composerVip = vipLevelOf(vipRanks, me)
+  const swanComposer = hasVipKit(composerVip)
   const navigate = useNavigate()
   const v = useVoiceRoom(id)
+  const ownerVip = vipLevelOf(vipRanks, v?.owner)
   const neonPalace = v?.look.room === NEON_PALACE
   const [toast, showToast] = useToast()
   // الصوت شغال من مكان عام (voiceSession) علشان يفضل شغال لو رحت أي شاشة تانية
@@ -966,10 +969,10 @@ function VoiceRoomInner({ id }) {
       className={`screen voice-screen v-depth ${neonPalace ? 'v-neon-palace' : ''} ${theme ? 'has-theme' : ''} v-seat-${v.look.seat || 'classic'}${speedMode ? ' v-seat-still' : ''}`} style={!theme && (v.look.room || v.bg) ? { backgroundImage: `linear-gradient(rgba(15, 11, 34, .35), rgba(15, 11, 34, .5)), url("${neonPalace ? NEON_PALACE_ART : v.look.room ? `${import.meta.env.BASE_URL}skins/${v.look.room}.webp` : v.bg}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
       {theme && <div className={`v-theme v-th-${theme}`} aria-hidden="true" />}
       <header className="v-top v-room-header" dir="rtl">
-        <span className={`v-room-header-photo${vipLevelOf(vipRanks, v.owner) === 1 ? " swan-vip-host" : ""}`} aria-hidden="true">
-          {vipLevelOf(vipRanks, v.owner) === 1 ? <>
+        <span className={`v-room-header-photo${hasVipKit(ownerVip) ? " swan-vip-host" : ""}`} aria-hidden="true">
+          {hasVipKit(ownerVip) ? <>
             <Face uid={v.owner} name={v.ownerName} size={42} />
-            <SwanFrame square />
+            <SwanFrame square level={ownerVip} />
           </> : v.cover || v.bg ? <img src={v.cover || v.bg} alt="" /> : '👑'}
         </span>
         <div className="v-room-header-info">
@@ -1078,7 +1081,7 @@ function VoiceRoomInner({ id }) {
       <div className="v-chat v-room-chat" ref={chatRef} onScroll={trackChatScroll} hidden={activityTab !== 'chat'}>
         {visibleLines.map((line) => {
           const vip = vipLevelOf(vipRanks, line.uid)
-          const swan = !line.sys && vip === 1
+          const swan = !line.sys && hasVipKit(vip)
           const animated = !speedMode && animatedMessage === line.id
           const message = line.s ? <Sticker i={line.s} size={56} /> : line.text
           return <div key={line.id} className={`v-cm${line.sys ? ' v-sys' : ''}${swan ? ' swan-vip-message' : ''}${animated ? ' v-activity-animated' : ''}`}>
@@ -1091,7 +1094,7 @@ function VoiceRoomInner({ id }) {
                 <RoomChatRanks points={chatRanks[line.uid]} vip={vip} />
               </span>
               <span className={swan ? 'swan-vip-message-text' : 'room-chat-message-text'}
-                style={swan ? { borderImageSource: `url(${swanArt('message')})` } : undefined}>
+                style={swan ? { borderImageSource: `url(${vipKitArt('message', vip)})` } : undefined}>
                 <span dir="auto">{message}</span>
               </span>
             </>}
@@ -1112,7 +1115,7 @@ function VoiceRoomInner({ id }) {
           </button>
         )}
         <form className={`v-inp${swanComposer ? " swan-vip-composer" : ""}${draft.trim() ? ' v-inp-has-draft' : ''}`} onSubmit={(e) => { e.preventDefault(); sendText() }}>
-          {swanComposer && <SwanArt name="emblem" className="swan-vip-composer-mark" />}
+          {swanComposer && <SwanArt level={composerVip} name="emblem" className="swan-vip-composer-mark" />}
           <input ref={inpRef} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={200} aria-label="رسالة للغرفة"
             disabled={!canTalk(me)} placeholder={canTalk(me) ? 'قول مرحبًا…' : 'الشات مقفول'} />
           <button type="button" className="v-compose-emoji" aria-label="تفاعل" onClick={() => setSheet({ kind: 'react' })}>😀</button>
