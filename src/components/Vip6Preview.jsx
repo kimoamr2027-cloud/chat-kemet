@@ -16,7 +16,8 @@ export default function Vip6Preview() {
   return (
     <details className="vip6-preview" onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>معاينة طقم التنين الأحمر المتحرك</summary>
-      {open && (
+      {open && <>
+        <video className="vip6-preview-film" src={`${assets}showcase-7d.mp4`} controls playsInline preload="metadata" aria-label="تشغيل معاينة VIP6 بالصوت" />
         <ul>
           {pieces.map(([asset, label]) => (
             <li key={asset} className={`vip6-preview-${asset}`}>
@@ -29,7 +30,7 @@ export default function Vip6Preview() {
             <span>كرسي المايك</span>
           </li>
         </ul>
-      )}
+      </>}
     </details>
   )
 }
