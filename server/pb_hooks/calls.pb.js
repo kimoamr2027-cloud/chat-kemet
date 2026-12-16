@@ -28,7 +28,8 @@ routerAdd("POST", "/api/kemet/call/start", (e) => {
   try {
     require(`${__hooks}/pushlib.js`).send(e.app, to, {
       title: "📞 مكالمة من " + me.getString("name"), body: "اضغط علشان ترد", url: "#/dm/" + me.id, tag: "call",
-    })
+      type: "call", id: rec.id, caller: me.id, callerName: me.getString("name").slice(0, 40), dk: cl.declineKey(rec.id),
+    }, { ttl: 45, urgent: true })
   } catch (_) {}
   return e.json(200, { id: rec.id, url: vl.publicUrl(), token: vl.token(me.id, me.getString("name"), cl.room(rec.id), true), ringMs: cl.RING_MS })
 }, $apis.requireAuth("users"))
@@ -70,5 +71,35 @@ routerAdd("POST", "/api/kemet/call/end", (e) => {
   try { rec = e.app.findRecordById("calls", id) } catch (_) { return e.json(200, { ok: true }) }
   if (rec.getString("caller") !== e.auth.id && rec.getString("callee") !== e.auth.id) return e.json(403, { message: "" })
   cl.finish(e.app, rec, e.auth.id)
+  return e.json(200, { ok: true })
+}, $apis.requireAuth("users"))
+
+// «رفض» من إشعار الموبايل (التطبيق مقفول): بمفتاح المكالمة دي بس
+routerAdd("POST", "/api/kemet/call/decline", (e) => {
+  const cl = require(`${__hooks}/callslib.js`)
+  const b = e.requestInfo().body || {}
+  const id = String(b.id || "")
+  const dk = String(b.dk || "")
+  const want = cl.declineKey(id)
+  if (!id || !want || dk.length !== want.length || !$security.equal(dk, want)) return e.json(403, { message: "" })
+  let rec
+  try { rec = e.app.findRecordById("calls", id) } catch (_) { return e.json(200, { ok: true }) }
+  if (rec.getString("status") === "ringing") cl.finish(e.app, rec, rec.getString("callee"))
+  return e.json(200, { ok: true })
+})
+
+// 🔔 تطبيق أندرويد: رقم الجهاز في FCM (بيتحفظ مع اشتراكات الإشعارات العادية)
+routerAdd("POST", "/api/kemet/push/fcm", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const t = String((e.requestInfo().body || {}).token || "")
+  if (!/^[A-Za-z0-9_:\-]{20,300}$/.test(t)) lib.fail("رقم الجهاز غلط")
+  const ep = "fcm:" + t
+  let rec = null
+  try { rec = e.app.findFirstRecordByData("pushsubs", "endpoint", ep) } catch (_) {}
+  if (rec && rec.getString("owner") === e.auth.id) return e.json(200, { ok: true })
+  if (rec) e.app.delete(rec) // نفس الموبايل بقى لعضو تاني
+  rec = new Record(e.app.findCollectionByNameOrId("pushsubs"))
+  rec.set("owner", e.auth.id); rec.set("endpoint", ep); rec.set("keys", {}); rec.set("ua", "android-app")
+  e.app.save(rec)
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))

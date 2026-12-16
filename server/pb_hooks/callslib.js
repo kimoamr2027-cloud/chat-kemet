@@ -6,6 +6,12 @@ const now = () => new Date().toISOString().replace("T", " ")
 const ms = (s) => { const t = new Date(String(s || "").replace(" ", "T")).getTime(); return isNaN(t) ? 0 : t }
 const age = (rec) => Date.now() - ms(rec.getString("created"))
 
+// مفتاح «رفض» لمكالمة واحدة (زرار الرفض في إشعار الموبايل بيبعته من غير تسجيل دخول)
+function declineKey(id) {
+  const s = require(`${__hooks}/voicelib.js`).secret()
+  return s ? $security.hs256("call-decline:" + id, s) : ""
+}
+
 // «مين يقدر يتصل بيك»: الكل / اللي أنا متابعهم (الافتراضي) / محدش
 function canCall(app, me, to) {
   const lib = require(`${__hooks}/lib.js`)
@@ -57,13 +63,14 @@ function finish(app, rec, by) {
   rec.set("endedAt", now())
   app.save(rec)
   if (s === "accepted") require(`${__hooks}/voicelib.js`).call("DeleteRoom", { room: room(rec.id) })
-  if (missed) {
+  // الموبايل اللي بيرن يقف (ولو فاتتك: إشعار «مكالمة فايتة»)
+  if (s === "ringing") {
     try {
-      require(`${__hooks}/pushlib.js`).send(app, rec.getString("callee"), {
-        title: "📞 مكالمة فايتة", body: "من " + rec.getString("callerName"), url: "#/dm/" + rec.getString("caller"), tag: "call",
-      })
+      require(`${__hooks}/pushlib.js`).send(app, rec.getString("callee"), missed
+        ? { type: "callend", id: rec.id, title: "📞 مكالمة فايتة", body: "من " + rec.getString("callerName"), url: "#/dm/" + rec.getString("caller"), tag: "call" }
+        : { type: "callend", id: rec.id }, missed ? { ttl: 86400 } : { ttl: 120, fcmOnly: true })
     } catch (_) {}
   }
 }
 
-module.exports = { RING_MS, room, now, age, canCall, busy, endAll, finish }
+module.exports = { RING_MS, room, now, age, canCall, busy, endAll, finish, declineKey }

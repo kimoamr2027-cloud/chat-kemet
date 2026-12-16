@@ -4,6 +4,7 @@ import { pb, live } from './pb/client.js'
 
 export const startCall = (to) => pb.send('/api/kemet/call/start', { method: 'POST', body: { to } })
 export const answerCall = (id, ok) => pb.send('/api/kemet/call/answer', { method: 'POST', body: { id, ok: !!ok } })
+export const registerFcm = (token) => pb.send('/api/kemet/push/fcm', { method: 'POST', body: { token } }).catch(() => {})
 export const endCall = (id) => pb.send('/api/kemet/call/end', { method: 'POST', body: { id } }).catch(() => {})
 
 // المكالمة الحالية (واحدة بس في المرة): { id, dir: 'out'|'in', other, otherName, status, url?, token?, answeredAt? }

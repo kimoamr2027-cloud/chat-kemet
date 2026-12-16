@@ -3,6 +3,7 @@
 // نسختين من نفس الكود: STORE=play (لجوجل بلاي — من غير شحن فودافون كاش) و STORE=apk (الملف اللي على الموقع)
 plugins {
     id 'com.android.application'
+    id 'com.google.gms.google-services'
 }
 
 def buildNumber = (System.getenv("VERSION_CODE") ?: "1").toInteger()
@@ -23,6 +24,8 @@ android {
         resValue "string", "launch_url", "https://" + site + "/?source=" + store
         buildConfigField "String", "STORE", "\"" + store + "\""
         buildConfigField "String", "SITE", "\"" + site + "\""
+        // سيرفر شات كيمت (للرفض من إشعار المكالمة)
+        buildConfigField "String", "API", "\"" + (System.getenv("API") ?: "https://158-101-231-239.sslip.io") + "\""
     }
 
     buildFeatures {
@@ -53,4 +56,7 @@ android {
 
 dependencies {
     implementation 'androidx.core:core:1.13.1'
+    // 📞 الرنّة والتطبيق مقفول
+    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+    implementation 'com.google.firebase:firebase-messaging'
 }

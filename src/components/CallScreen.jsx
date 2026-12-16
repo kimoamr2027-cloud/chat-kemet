@@ -139,6 +139,9 @@ export default function CallScreen() {
     } catch { setCall((x) => (x && x.id === id ? { ...x, status: 'missed' } : x)) }
     setBusyBtn(false)
   }
+  // «رد» من إشعار الموبايل
+  const auto = !!(c?.autoAnswer && c.dir === 'in' && status === 'ringing')
+  useEffect(() => { if (auto) accept() }, [auto]) // eslint-disable-line react-hooks/exhaustive-deps
   const decline = () => { answerCall(id, false).catch(() => {}); setCall(null) }
   const toggleMute = () => {
     const r = roomRef.current
