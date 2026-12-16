@@ -143,3 +143,41 @@
 .v-depth .vs.vs-illustrated-empty .vs-empty .v-vip-seat-art {
   filter: drop-shadow(0 3px 5px #130c22b0);
 }
+
+.v-depth .v-chat .v-cm.vip6-chat-message:not(.v-sys) {
+  max-width: min(100%, 340px);
+}
+.v-depth .v-chat .v-cm.vip6-chat-message.swan-vip-message:not(.v-sys) {
+  background: transparent;
+  border-color: transparent;
+  padding: 4px 5px 5px;
+}
+.vip6-chat-message .room-chat-sender { gap: 4px; }
+.vip6-chat-face {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border: 1px solid #b6543b;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.vip6-chat-message .room-chat-vip {
+  height: 22px;
+  max-width: 62px;
+}
+.vip6-chat-message .swan-vip-message-text {
+  margin-top: 4px;
+  border-width: 11px 13px 9px;
+  border-image-slice: 44 30 34 30;
+  padding: 2px 5px;
+  background: #171019e8;
+  background-clip: padding-box;
+}
+.v-room-toolbar .vip6-chat-composer input {
+  border-color: #b27356;
+  padding-inline-start: 32px;
+}
+.vip6-chat-composer .swan-vip-composer-mark { width: 20px; height: 20px; }
+.vip-entry.swan-vip-entry.vip6-live-entry { width: min(86vw, 420px); }
