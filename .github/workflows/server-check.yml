@@ -21,6 +21,9 @@ jobs:
           echo "== push/fcm بدون تسجيل"; curl -sS -o /dev/null -w "%{http_code}\n" --max-time 20 -X POST $S/api/kemet/push/fcm
           echo "== calls collection (200 = موجود، 404 = مش موجود)"; curl -sS -w " %{http_code}\n" --max-time 20 "$S/api/collections/calls/records?perPage=1"
           echo "== voice/token بدون تسجيل للمقارنة"; curl -sS -o /dev/null -w "%{http_code}\n" --max-time 20 -X POST $S/api/kemet/voice/token
+          echo "== vip/pieces (2060033 امبارح الضهر)"; curl -sS -o /dev/null -w "%{http_code}\n" --max-time 20 -X POST $S/api/kemet/vip/pieces
+          echo "== my-level-tracks (624c08d امبارح)"; curl -sS -o /dev/null -w "%{http_code}\n" --max-time 20 $S/api/kemet/my-level-tracks
+          echo "== voice/song (قديم)"; curl -sS -o /dev/null -w "%{http_code}\n" --max-time 20 -X POST $S/api/kemet/voice/song
           echo "== health";  curl -sS --max-time 20 $S/api/health; echo
           echo "== status";  curl -sS --max-time 20 $S/api/kemet/status; echo
           echo "== rooms (should be 401/empty for anonymous)"; curl -sS --max-time 20 "$S/api/collections/rooms/records?perPage=1" | head -c 300; echo
