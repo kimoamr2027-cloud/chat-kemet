@@ -35,3 +35,20 @@ export async function ringingFor(me) {
     return r.items[0] || null
   } catch { return null }
 }
+
+// 📞 سجل مكالماتي (آخر ٥٠) — القاعدة بتسمح بس للي اتصل أو اللي اتصلوا بيه
+export async function myCalls(me) {
+  const r = await pb.collection('calls').getList(1, 50, { filter: pb.filter('caller = {:me} || callee = {:me}', { me }), sort: '-created', requestKey: null })
+  return r.items
+}
+// المكالمات الفايتة اللي لسه ماشفتهاش (علشان العلامة الحمرا)
+const SEEN = 'kemet-calls-seen'
+export const callsSeenAt = () => { try { return Number(localStorage.getItem(SEEN)) || 0 } catch { return 0 } }
+export const markCallsSeen = () => { try { localStorage.setItem(SEEN, String(Date.now())) } catch { /* مش مهم */ } }
+export async function newMissed(me) {
+  try {
+    const since = new Date(callsSeenAt() || Date.now() - 7 * 864e5).toISOString().replace('T', ' ')
+    const r = await pb.collection('calls').getList(1, 1, { filter: pb.filter('callee = {:me} && status = "missed" && created > {:since}', { me, since }), requestKey: null })
+    return r.totalItems
+  } catch { return 0 }
+}

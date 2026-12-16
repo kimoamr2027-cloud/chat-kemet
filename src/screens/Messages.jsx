@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import BottomNav from '../components/BottomNav.jsx'
 import { Avatar, SearchBox, Tabs, UserName, Loading } from '../components/ui.jsx'
@@ -9,6 +9,9 @@ import { OnlinePanel, useFriendReqs } from './Online.jsx'
 import { useChats, useUser, otherOf } from '../dm.js'
 import { fmtWhen, colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
+import { PhoneCall } from '../components/Icons.jsx'
+import { newMissed } from '../calls.js'
+import './calls-log.css'
 
 function ChatRow({ chat, me, q, roles }) {
   const other = otherOf(chat, me)
@@ -49,11 +52,15 @@ export default function Messages() {
   const setTab = (t) => { setQ(''); setSp(t === 'chats' ? {} : { t }, { replace: true }) }
   const online = useOnlineCount()
   const reqs = useFriendReqs(user.uid)
+  // 📞 علامة حمرا بعدد المكالمات الفايتة الجديدة
+  const [missed, setMissed] = useState(0)
+  useEffect(() => { let on = true; newMissed(user.uid).then((n) => { if (on) setMissed(n) }); return () => { on = false } }, [user.uid])
 
   return (
     <main className="screen">
       <header className="head head-col">
         <h1 className="h-big">الرسائل</h1>
+        <Link to="/calls" className="calls-link"><PhoneCall />المكالمات{missed > 0 && <span className="calls-dot" aria-label={`${ar(missed)} مكالمة فايتة`}>{ar(missed)}</span>}</Link>
         <Tabs tabs={[['chats', 'محادثاتي'], ['online', online > 0 ? `المتصلين (${ar(online)})` : 'المتصلين'], ['friends', reqs ? `أصحابي (${ar(reqs)})` : 'أصحابي']]} value={tab} onChange={setTab} />
         {tab !== 'friends' && <SearchBox value={q} onChange={setQ} placeholder={tab === 'online' ? 'ابحث عن عضو بالاسم أو بالـ ID' : 'ابحث عن عضو'} />}
       </header>

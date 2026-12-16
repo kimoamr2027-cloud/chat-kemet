@@ -10,7 +10,7 @@ import FloatBar from './components/FloatBar.jsx'
 import { logDiag } from './diag.js'
 import { isRoomSound, playRoomSound, prepareRoomSound, ROOM_SOUND_DELAY, setVoiceActive } from './sound.js'
 import { useVoiceRoomAudio } from './voiceRoomAudio.js'
-import { useNativeVoice, nativeApp, nativeCapture, nativeCaptureReady, nativeMediaBusy, onNative } from './native.js'
+import { useNativeVoice, nativeApp, nativeCapture, nativeCaptureReady, nativeMediaBusy, onNative, nativeFloatInfo } from './native.js'
 
 export const MIC_MODES = ['voice', 'music'] // «متوازن» اتشال: إلغاء الصدى على الموبايل بيشيل الأغنية برضه
 // مستوى الأغنية اللي بيتبعت للغرفة في وضع الموسيقى (بعد الليميتر)
@@ -545,6 +545,15 @@ function useNativeRoom(roomId, me, lk, exit) {
     setMic: lk.setMic,
     exit,
   })
+  // 🫧 الشريط فوق التطبيقات التانية: اسم الغرفة + من إمتى انت فيها
+  const joined = useRef({ id: '', at: 0 })
+  const roomName = ready ? (v.name || v.title || '') : ''
+  const onAir = lk.st.status === 'on'
+  useEffect(() => {
+    if (!roomId || !onAir) return
+    if (joined.current.id !== roomId) joined.current = { id: roomId, at: Date.now() }
+    nativeFloatInfo({ kind: 'room', name: roomName || 'غرفة صوتية', avatar: '', since: joined.current.at })
+  }, [roomId, onAir, roomName])
   // 🎵 تطبيق أندرويد: لما تشغّل «انقل صوت موبايلك» أندرويد بيسألك مرة واحدة لحد ما تخرج من الغرفة
   const ra = lk.roomAudio
   const canShare = seated && !!lk.st.canPublish && lk.st.status === 'on'

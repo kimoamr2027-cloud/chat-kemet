@@ -1,0 +1,15 @@
+/* 📞 سجل المكالمات */
+.clog-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: rgba(255, 255, 255, .92); border-bottom: 1px solid #f0e6cf; }
+.clog-who { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; color: inherit; text-decoration: none; }
+.clog-txt { display: flex; flex-direction: column; min-width: 0; }
+.clog-txt b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.clog-txt small { font-size: 12.5px; font-weight: 700; color: #2e7d32; }
+.clog-miss .clog-txt small, .clog-miss .clog-txt b { color: #c62828; }
+.clog-out .clog-txt small { color: #6b5a35; }
+.clog-when { font-size: 12px; color: #8a7a55; flex: none; }
+.clog-call { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #2e9d4f; color: #fff; display: grid; place-items: center; cursor: pointer; }
+.clog-call svg { width: 20px; height: 20px; }
+.clog-call:active { transform: scale(.92); }
+.calls-link { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 6px 14px; border-radius: 18px; border: 1.5px solid #D5A959; background: #fffaf0; color: #6b4f12; font-weight: 800; font-size: 13.5px; text-decoration: none; position: relative; }
+.calls-link svg { width: 17px; height: 17px; }
+.calls-link .calls-dot { background: #d32f2f; color: #fff; border-radius: 10px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; line-height: 18px; text-align: center; }

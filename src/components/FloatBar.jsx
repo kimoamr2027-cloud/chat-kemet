@@ -8,6 +8,8 @@ import { colorIndex } from '../rooms.js'
 import './float.css'
 
 const KEY = 'kemet-float'
+const OUT_IC = { earpiece: '📱', speaker: '🔊', bt: '🎧', wired: '🎧', usb: '🎧' }
+const OUT_NAME = { earpiece: 'سماعة الموبايل', speaker: 'السبيكر', bt: 'سماعة بلوتوث', wired: 'سماعة بسلك', usb: 'سماعة USB' }
 const read = () => { try { return { mode: 'bar', side: 'right', y: 0.72, ...JSON.parse(localStorage.getItem(KEY) || '{}') } } catch { return { mode: 'bar', side: 'right', y: 0.72 } } }
 const save = (p) => { try { localStorage.setItem(KEY, JSON.stringify(p)) } catch { /* مش مهم */ } }
 const buzz = (ms = 12) => { try { navigator.vibrate?.(ms) } catch { /* مفيش هزّاز */ } }
@@ -42,7 +44,8 @@ const SpkIc = ({ on }) => (
  * speaker: { on, set } (تطبيق أندرويد بس) · net: 'ok' | 'poor' | 'lost'
  * level(): مستوى صوت اللي بيتكلم دلوقتي (٠ → ١) علشان الحلقات تتحرك معاه
  */
-export default function FloatBar({ kind, faces, title, sub, mic, end, open, speaker, net = 'ok', level }) {
+export default function FloatBar({ kind, faces, title, sub, mic, end, open, speaker, outputs, net = 'ok', level }) {
+  const [outs, setOuts] = useState(null) // قايمة «الصوت يطلع منين» مفتوحة
   const [pos, setPos] = useState(read)
   const [drag, setDrag] = useState(null)
   const [enter, setEnter] = useState(true)
@@ -116,6 +119,8 @@ export default function FloatBar({ kind, faces, title, sub, mic, end, open, spea
       : { top: clampY(pos.y * window.innerHeight), left: '50%', transform: 'translate(-50%, -50%)' }
   const muted = mic?.can && !mic.on
   const name = kind === 'call' ? 'المكالمة' : 'الغرفة'
+  // الفقاعة صغيرة: الوقت بس (أو 📶 لو النت مش تمام)
+  const mini = (net !== 'ok' && '📶') || String(sub || '').match(/[٠-٩0-9]+:[٠-٩0-9]+/)?.[0] || (kind === 'call' ? sub : '🎙')
 
   return (
     <div ref={root} className={`fb fb-${pos.mode} fb-net-${net} ${speaking ? 'fb-talk' : ''} ${drag ? 'fb-drag' : ''} ${enter ? 'fb-enter' : ''}`}
@@ -125,7 +130,7 @@ export default function FloatBar({ kind, faces, title, sub, mic, end, open, spea
         {faces.slice(0, bubble ? 1 : 3).map((f) => <Face key={f.uid} {...f} size={bubble ? 54 : 36} />)}
         {muted && <span className="fb-muted" aria-label="المايك مقفول">🔇</span>}
       </button>
-      {bubble ? <span className="fb-mini">{sub}</span> : (
+      {bubble ? <span className="fb-mini">{mini}</span> : (
         <>
           <button type="button" className="fb-txt" onClick={() => { if (!moved.current) open() }} aria-label={`ارجع ل${name}`}>
             <b>{title}</b><small>{sub}</small>
@@ -144,12 +149,24 @@ export default function FloatBar({ kind, faces, title, sub, mic, end, open, spea
           {mic?.can && (
             <button type="button" className={`fb-btn fb-act ${mic.on ? '' : 'pressed'}`} onClick={() => { buzz(); mic.set(!mic.on) }}><MicIc off={!mic.on} /><span>{mic.on ? 'كتم' : 'مكتوم'}</span></button>
           )}
-          {speaker && (
+          {outputs ? (
+            <button type="button" className={`fb-btn fb-act ${outs ? 'pressed' : ''}`} aria-expanded={!!outs} onClick={() => { buzz(); setOuts(outs ? null : outputs.list()) }}><span className="fb-emo">🎧</span><span>الصوت</span></button>
+          ) : speaker && (
             <button type="button" className={`fb-btn fb-act ${speaker.on ? 'pressed' : ''}`} aria-pressed={speaker.on} onClick={() => { buzz(); speaker.set(!speaker.on) }}><SpkIc on={speaker.on} /><span>السبيكر</span></button>
           )}
           <button type="button" className="fb-btn fb-act" onClick={open}><span className="fb-emo">↩</span><span>رجوع</span></button>
           <button type="button" className="fb-btn fb-act" onClick={() => update({ ...pos, mode: 'bubble' })}><span className="fb-emo">⚪</span><span>فقاعة</span></button>
           <button type="button" className="fb-btn fb-act fb-act-end" onClick={() => { buzz(25); end.run() }}><EndIc /><span>{end.label}</span></button>
+        </div>
+      )}
+      {expanded && outs && (
+        <div className="fb-outs" role="list" aria-label="الصوت يطلع منين">
+          {outs.map((o) => (
+            <button type="button" role="listitem" key={o.id} className={`fb-btn fb-out ${o.on ? 'on' : ''}`} aria-pressed={!!o.on}
+              onClick={() => { buzz(); outputs.pick(o); setOuts(null) }}>
+              <span>{OUT_IC[o.kind] || '🔈'} {o.name || OUT_NAME[o.kind] || 'سماعة'}</span>{o.on && <span>✓</span>}
+            </button>
+          ))}
         </div>
       )}
     </div>

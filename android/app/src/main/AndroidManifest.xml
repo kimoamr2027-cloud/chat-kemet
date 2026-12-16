@@ -26,6 +26,8 @@
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <!-- 📞 مكالمات شات كيمت: الرنّة تظهر بشاشة كاملة حتى والشاشة مقفولة -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- 🫧 شريط المكالمة/الغرفة فوق التطبيقات التانية (بيتطلب مرة واحدة، ولو رفضت الإشعار بيكفي) -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
