@@ -23,6 +23,14 @@ android {
         resValue "string", "launch_url", "https://" + site + "/?source=" + store
         buildConfigField "String", "STORE", "\"" + store + "\""
         buildConfigField "String", "SITE", "\"" + site + "\""
+        // سيرفر PocketBase (زرار «رفض» في إشعار المكالمة بيكلّمه مباشرة)
+        buildConfigField "String", "API", "\"" + (System.getenv("KEMET_API") ?: "https://158-101-231-239.sslip.io") + "\""
+        // 📞 Firebase Cloud Messaging (رنة المكالمات والتطبيق مقفول): من GitHub Secrets وقت البناء، ومش في الريبو
+        // لو مش موجودين التطبيق بيشتغل عادي من غير الرنة والتطبيق مقفول
+        buildConfigField "String", "FCM_APP_ID", "\"" + (System.getenv("FCM_APP_ID") ?: "") + "\""
+        buildConfigField "String", "FCM_PROJECT_ID", "\"" + (System.getenv("FCM_PROJECT_ID") ?: "") + "\""
+        buildConfigField "String", "FCM_API_KEY", "\"" + (System.getenv("FCM_API_KEY") ?: "") + "\""
+        buildConfigField "String", "FCM_SENDER_ID", "\"" + (System.getenv("FCM_SENDER_ID") ?: "") + "\""
     }
 
     buildFeatures {
@@ -53,4 +61,6 @@ android {
 
 dependencies {
     implementation 'androidx.core:core:1.13.1'
+    // 📞 رنة المكالمات والتطبيق مقفول (مجاني)
+    implementation 'com.google.firebase:firebase-messaging:24.1.0'
 }

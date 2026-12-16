@@ -1,7 +1,8 @@
 // 📞 بيسمع المكالمات الجاية في أي شاشة (اشتراك واحد خفيف)، وشاشة المكالمة نفسها بتتحمّل بس لما يبقى فيه مكالمة
 import { Suspense, lazy, useEffect } from 'react'
 import { useAuth } from '../auth.jsx'
-import { useCall, setCall, getCall, watchCalls, ringingFor } from '../calls.js'
+import { useCall, setCall, getCall, watchCalls, ringingFor, registerFcm, takeNativeCall, setAutoAnswer, nativeCallDone, nativeCallShown } from '../calls.js'
+import { onNative } from '../native.js'
 
 const CallScreen = lazy(() => import('./CallScreen.jsx'))
 const RING_MS = 45000
@@ -37,6 +38,38 @@ export default function CallKeeper() {
     return () => { alive = false; off() }
   }, [me])
   useEffect(() => { if (!me && getCall()) setCall(null) }, [me])
+
+  // 📞 تطبيق أندرويد: نسجّل الموبايل علشان يرن والتطبيق مقفول، وناخد المكالمة اللي اتفتحت من الإشعار
+  useEffect(() => {
+    if (!me) return undefined
+    registerFcm(me)
+    const fromNotification = () => {
+      const n = takeNativeCall()
+      if (!n || !n.id) return
+      if (n.act === 'answer') setAutoAnswer(n.id)
+      const cur = getCall()
+      if (cur && cur.id === n.id) { if (n.act === 'answer') setCall({ ...cur }); return }
+      // الصفحة لسه فاتحة أو الاتصال اللحظي كان واقف: نجيب المكالمة من السيرفر
+      ringingFor(me).then((r) => { if (r && r.id === n.id) incoming(r) })
+    }
+    fromNotification()
+    const off = onNative((d) => {
+      if (d.action === 'fcm') registerFcm(me, d.state)
+      else if (d.action === 'call') fromNotification()
+    })
+    return off
+  }, [me])
+  // المكالمة خلصت: شاشة القفل ترجع زي ما كانت
+  useEffect(() => { if (!c) nativeCallDone() }, [c])
+  // شاشة المكالمة الجاية ظهرت والتطبيق قدامك: الموقع هو اللي يرن، ورنة الإشعار تقف
+  const ringingIn = c && c.dir === 'in' && c.status === 'ringing' ? c.id : ''
+  useEffect(() => {
+    if (!ringingIn) return undefined
+    const stop = () => { if (!document.hidden) nativeCallShown(ringingIn) }
+    stop()
+    document.addEventListener('visibilitychange', stop)
+    return () => document.removeEventListener('visibilitychange', stop)
+  }, [ringingIn])
   if (!c) return null
   return <Suspense fallback={null}><CallScreen /></Suspense>
 }

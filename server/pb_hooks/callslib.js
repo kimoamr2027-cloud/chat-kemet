@@ -57,6 +57,7 @@ function finish(app, rec, by) {
   rec.set("endedAt", now())
   app.save(rec)
   if (s === "accepted") require(`${__hooks}/voicelib.js`).call("DeleteRoom", { room: room(rec.id) })
+  if (s === "ringing") stopRing(app, rec, missed)
   if (missed) {
     try {
       require(`${__hooks}/pushlib.js`).send(app, rec.getString("callee"), {
@@ -66,4 +67,27 @@ function finish(app, rec, by) {
   }
 }
 
-module.exports = { RING_MS, room, now, age, canCall, busy, endAll, finish }
+// 📞 تطبيق أندرويد (FCM): الرنة والتطبيق مقفول
+// مفتاح الرفض من الإشعار: الموبايل بيرفض من غير ما يفتح التطبيق، والمفتاح بيثبت إن الإشعار جاله من السيرفر
+function ringKey(id) {
+  const s = $os.getenv("KEMET_CALL_SECRET") || require(`${__hooks}/voicelib.js`).secret()
+  return s ? $security.hs256("ring:" + id, s) : ""
+}
+function ring(app, rec) {
+  try {
+    require(`${__hooks}/pushlib.js`).sendFcm(app, rec.getString("callee"), {
+      type: "call", id: rec.id, from: rec.getString("caller"), name: rec.getString("callerName"),
+      key: ringKey(rec.id), ring: String(RING_MS),
+    }, Math.round(RING_MS / 1000))
+  } catch (_) {}
+}
+// الرنة وقفت (رد، رفض، المتصل قفل، الوقت خلص): الإشعار يختفي من كل موبايلات المتصل بيه
+function stopRing(app, rec, missed) {
+  try {
+    require(`${__hooks}/pushlib.js`).sendFcm(app, rec.getString("callee"), {
+      type: "call_end", id: rec.id, missed: missed ? "1" : "", from: rec.getString("caller"), name: rec.getString("callerName"),
+    }, 3600)
+  } catch (_) {}
+}
+
+module.exports = { RING_MS, room, now, age, canCall, busy, endAll, finish, ringKey, ring, stopRing }

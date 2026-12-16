@@ -58,6 +58,8 @@ public class MainActivity extends Activity {
     private static final String SONG_PATH = "/__/kemet-song/";
 
     private static MainActivity current;
+    private static boolean front; // التطبيق قدام المستخدم دلوقتي (مش في الخلفية)
+    private String pendingCall;   // 📞 «رد»/فتح من إشعار المكالمة: الموقع بياخده بـ takeCall()
 
     private WebView web;
     private PermissionRequest pendingWebPerm;
@@ -134,6 +136,9 @@ public class MainActivity extends Activity {
 
         String url = startUrl(getIntent());
         googleBack(getIntent());
+        String callUrl = callIntent(getIntent());
+        if (callUrl != null) url = callUrl;
+        fcmToken();
         askAllOnce();
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(url);
@@ -153,7 +158,73 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if (googleBack(intent)) return;
+        if (callIntent(intent) != null) {
+            // الصفحة شغالة: الموقع ياخد المكالمة على طول، غير كده تتفتح من الأول
+            if (web.getUrl() != null && ourPage(Uri.parse(web.getUrl()))) toWeb("call", pendingCall);
+            else web.loadUrl(getString(R.string.launch_url));
+            return;
+        }
         if (intent.getData() != null && HOST.equals(intent.getData().getHost())) web.loadUrl(startUrl(intent));
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        front = true;
+        // التطبيق اتفتح والمكالمة لسه بترن: الموقع ياخدها (والرنة بتقف أول ما شاشة المكالمة تظهر: callShown)
+        String id = CallNotify.ringingId;
+        if (id != null && pendingCall == null) {
+            try { pendingCall = new JSONObject().put("id", id).put("act", "show").toString(); } catch (Exception ignored) { }
+            toWeb("call", pendingCall);
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        front = false;
+        super.onPause();
+    }
+
+    static boolean inFront() { return front && current != null; }
+
+    // ===== 📞 المكالمات والتطبيق مقفول (FCM) =====
+    // إشعار المكالمة اتضغط («رد» أو فتح): الرنة تقف، والموقع بياخد المكالمة، ويظهر فوق قفل الشاشة
+    private String callIntent(Intent intent) {
+        if (intent == null) return null;
+        String act = intent.getAction();
+        boolean answer = CallNotify.ACT_ANSWER.equals(act);
+        if (!answer && !CallNotify.ACT_OPEN.equals(act)) return null;
+        String id = intent.getStringExtra("callId");
+        if (id == null) return null;
+        if (answer) CallNotify.cancel(this, id); // «فتح» بس: بيفضل يرن لحد ما شاشة المكالمة في الموقع تظهر
+        try {
+            JSONObject o = new JSONObject();
+            o.put("id", id);
+            o.put("act", answer ? "answer" : "show");
+            pendingCall = o.toString();
+        } catch (Exception ignored) {
+            return null;
+        }
+        if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
+        // نفس الـ intent مايتنفذش تاني لو الشاشة لفّت
+        intent.setAction(Intent.ACTION_MAIN);
+        String from = intent.getStringExtra("callFrom");
+        String base = getString(R.string.launch_url);
+        return from == null || from.isEmpty() ? base : base + "#/dm/" + Uri.encode(from);
+    }
+
+    // توكن FCM للموبايل ده: بيتحفظ، والموقع بيسجّله للعضو اللي داخل (fcmToken())
+    private void fcmToken() {
+        if (!KemetApp.fcmReady) return;
+        try {
+            com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnSuccessListener(t -> {
+                if (t == null || t.equals(CallMessaging.saved(this))) return;
+                CallMessaging.save(this, t);
+                toWeb("fcm", t);
+            });
+        } catch (Exception ignored) {
+            // Firebase مش متجهّز
+        }
     }
 
     @Override
@@ -570,6 +641,32 @@ public class MainActivity extends Activity {
                         || (Build.VERSION.SDK_INT >= 26 && t == AudioDeviceInfo.TYPE_USB_HEADSET)) return true;
             }
             return bluetoothHeadset();
+        }
+
+        // 📞 توكن FCM للموبايل ده ("" لو المكالمات والتطبيق مقفول مش متاحة)
+        @JavascriptInterface
+        public String fcmToken() {
+            return KemetApp.fcmReady ? CallMessaging.saved(MainActivity.this) : "";
+        }
+
+        // 📞 المكالمة اللي اتفتحت من الإشعار: {id, act: answer|show} مرة واحدة بس، أو ""
+        @JavascriptInterface
+        public String takeCall() {
+            String c = pendingCall;
+            pendingCall = null;
+            return c == null ? "" : c;
+        }
+
+        // 📞 شاشة المكالمة ظهرت في الموقع (وبترن هي): رنة الإشعار تقف
+        @JavascriptInterface
+        public void callShown(String id) {
+            CallNotify.cancel(MainActivity.this, id);
+        }
+
+        // 📞 المكالمة خلصت: شاشة القفل ترجع زي ما كانت
+        @JavascriptInterface
+        public void callDone() {
+            runOnUiThread(() -> { if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(false); setTurnScreenOn(false); } });
         }
 
         @JavascriptInterface

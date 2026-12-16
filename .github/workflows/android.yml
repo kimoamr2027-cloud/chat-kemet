@@ -82,6 +82,11 @@ jobs:
         env:
           VERSION_CODE: ${{ env.VCODE }}
           KEYSTORE_PATH: release.jks
+          # 📞 Firebase Cloud Messaging (اختياري): لو مش موجودين في Secrets التطبيق بيتبني من غير رنة والتطبيق مقفول
+          FCM_APP_ID: ${{ secrets.FCM_APP_ID }}
+          FCM_PROJECT_ID: ${{ secrets.FCM_PROJECT_ID }}
+          FCM_API_KEY: ${{ secrets.FCM_API_KEY }}
+          FCM_SENDER_ID: ${{ secrets.FCM_SENDER_ID }}
           # النسخ التجريبية بتفتح لينك التجربة (test.chatkemet.pages.dev) مش الموقع الرسمي
           SITE: ${{ github.ref == 'refs/heads/main' && 'chatkemet.pages.dev' || 'test.chatkemet.pages.dev' }}
         run: STORE=apk gradle assembleRelease --no-daemon --stacktrace
@@ -93,6 +98,11 @@ jobs:
         env:
           VERSION_CODE: ${{ env.VCODE }}
           KEYSTORE_PATH: release.jks
+          # 📞 Firebase Cloud Messaging (اختياري): لو مش موجودين في Secrets التطبيق بيتبني من غير رنة والتطبيق مقفول
+          FCM_APP_ID: ${{ secrets.FCM_APP_ID }}
+          FCM_PROJECT_ID: ${{ secrets.FCM_PROJECT_ID }}
+          FCM_API_KEY: ${{ secrets.FCM_API_KEY }}
+          FCM_SENDER_ID: ${{ secrets.FCM_SENDER_ID }}
         run: STORE=play gradle bundleRelease --no-daemon --stacktrace
 
       - name: تجهيز الملفات

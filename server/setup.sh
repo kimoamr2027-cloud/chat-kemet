@@ -54,6 +54,12 @@ if [ ! -x $PUSH/venv/bin/python ] || ! $PUSH/venv/bin/python -c "import pywebpus
   ) || log "تحذير: برنامج الإشعارات ماتثبتش"
 fi
 [ -x $PUSH/venv/bin/python ] && $PUSH/venv/bin/python $REPO/server/push/keys.py $PUSH >/dev/null 2>&1 || true
+# 📞 رنة المكالمات في تطبيق أندرويد (FCM): مكتبة جوجل للدخول بملف الـ service account
+# الملف نفسه ($PUSH/fcm.json) بيتحط على السيرفر بإيد صاحب المشروع، ومش في الريبو
+if [ -x $PUSH/venv/bin/python ] && ! $PUSH/venv/bin/python -c "import google.oauth2, requests" 2>/dev/null; then
+  $PUSH/venv/bin/pip install -q google-auth requests || log "تحذير: مكتبة FCM ماتثبتتش"
+fi
+[ -f $PUSH/fcm.json ] && chmod 600 $PUSH/fcm.json || true
 
 # ===== ٥) PocketBase (النسخة المكتوبة في server/PB_VERSION) =====
 PB_VERSION=$(tr -d ' \n' < $REPO/server/PB_VERSION)

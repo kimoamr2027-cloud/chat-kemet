@@ -10,6 +10,7 @@ import { useRolesDoc, useMyBan } from './roles.js'
 import { pb, pbLogin, pbRefresh, live } from './pb/client.js'
 import { logDiag } from './diag.js'
 import { nativeGoogleReady, nativeGoogle, nativeGoogleWaiting, onNative, nativeApp } from './native.js'
+import { unregisterFcm } from './calls.js'
 
 // تطبيق أندرويد: جوجل بيمنع الدخول من جوه التطبيق، فبندخل من المتصفح ونرجع بالتذكرة
 // أندرويد ساعات بيقفل التطبيق وإنت في المتصفح: لما ترجع بالتذكرة والصفحة اتفتحت من جديد، ندخّلك على طول
@@ -254,6 +255,7 @@ export async function signInWithGoogle() {
 }
 
 export const signOutUser = () => {
+  unregisterFcm() // 📞 الموبايل ده مايرنّش للحساب ده تاني
   pb.authStore.clear()
   // نمسح الذاكرة اللي على الموبايل (الغرف والرسايل) علشان اللي يدخل بعدك مايشوفهاش
   try { for (const k of Object.keys(localStorage)) if (k.startsWith('kemet-c1-')) localStorage.removeItem(k) } catch {}

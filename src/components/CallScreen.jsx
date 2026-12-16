@@ -7,7 +7,7 @@ import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
 import { useNativeVoice } from '../native.js'
 import { useVoiceSession } from '../voiceSession.jsx'
-import { useCall, setCall, getCall, answerCall, endCall } from '../calls.js'
+import { useCall, setCall, getCall, answerCall, endCall, takeAutoAnswer, nativeFcmToken } from '../calls.js'
 import './call.css'
 
 const OVER = { ended: 'المكالمة خلصت', declined: 'رفض المكالمة', missed: 'مردّش', canceled: 'المكالمة اتلغت', failed: 'المكالمة ماوصلتش', busy: 'مشغول' }
@@ -26,6 +26,8 @@ const Mic = ({ off }) => (
 function useTone(kind) {
   useEffect(() => {
     if (!kind) return undefined
+    // تطبيق أندرويد في الخلفية: الموبايل نفسه بيرن (إشعار المكالمة)، فمانرنّش مرتين
+    if (kind === 'in' && document.hidden && nativeFcmToken()) return undefined
     let ctx
     try { ctx = new (window.AudioContext || window.webkitAudioContext)() } catch { return undefined }
     const beep = (f, at, len, vol) => {
@@ -139,6 +141,10 @@ export default function CallScreen() {
     } catch { setCall((x) => (x && x.id === id ? { ...x, status: 'missed' } : x)) }
     setBusyBtn(false)
   }
+  // «رد» من إشعار التطبيق: نرد لوحدنا أول ما الشاشة تفتح
+  useEffect(() => {
+    if (c?.dir === 'in' && status === 'ringing' && takeAutoAnswer(id)) accept()
+  }, [c, status, id]) // eslint-disable-line react-hooks/exhaustive-deps
   const decline = () => { answerCall(id, false).catch(() => {}); setCall(null) }
   const toggleMute = () => {
     const r = roomRef.current

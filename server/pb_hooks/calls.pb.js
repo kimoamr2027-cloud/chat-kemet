@@ -25,6 +25,7 @@ routerAdd("POST", "/api/kemet/call/start", (e) => {
   rec.set("callee", to); rec.set("calleeName", other.getString("name").slice(0, 40))
   rec.set("status", "ringing")
   e.app.save(rec)
+  cl.ring(e.app, rec) // تطبيق أندرويد: يرن حتى لو مقفول
   try {
     require(`${__hooks}/pushlib.js`).send(e.app, to, {
       title: "📞 مكالمة من " + me.getString("name"), body: "اضغط علشان ترد", url: "#/dm/" + me.id, tag: "call",
@@ -59,6 +60,8 @@ routerAdd("POST", "/api/kemet/call/answer", (e) => {
     out = b.ok ? { url: vl.publicUrl(), token: vl.token(e.auth.id, e.auth.getString("name"), cl.room(rec.id), true) } : { ok: true }
   })
   if (out.gone) lib.fail("المكالمة خلصت")
+  // الرنة تقف على باقي موبايلاته
+  try { cl.stopRing(e.app, e.app.findRecordById("calls", String(b.id)), false) } catch (_) {}
   return e.json(200, out)
 }, $apis.requireAuth("users"))
 
@@ -72,3 +75,17 @@ routerAdd("POST", "/api/kemet/call/end", (e) => {
   cl.finish(e.app, rec, e.auth.id)
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))
+
+// 📞 الرفض من إشعار تطبيق أندرويد (من غير ما التطبيق يفتح): {id, key}
+// المفتاح جه مع الرنة من السيرفر (ringKey)، فمحدش يقدر يرفض مكالمة مش بتاعته
+routerAdd("POST", "/api/kemet/call/decline", (e) => {
+  const cl = require(`${__hooks}/callslib.js`)
+  const b = e.requestInfo().body || {}
+  const id = String(b.id || "")
+  const want = cl.ringKey(id)
+  if (!id || !want || !$security.equal(want, String(b.key || ""))) return e.json(403, { message: "" })
+  let rec
+  try { rec = e.app.findRecordById("calls", id) } catch (_) { return e.json(200, { ok: true }) }
+  if (rec.getString("status") === "ringing") cl.finish(e.app, rec, rec.getString("callee"))
+  return e.json(200, { ok: true })
+})

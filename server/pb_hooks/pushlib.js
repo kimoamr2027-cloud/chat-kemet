@@ -35,4 +35,25 @@ function sendSubs(app, subs, payload) {
   try { $os.remove(f) } catch (_) {}
   return out
 }
-module.exports = { publicKey, send, sendSubs }
+// 📞 تطبيق أندرويد (FCM): رسالة بيانات بأولوية عالية لكل أجهزة العضو — بيبعتها server/push/fcm.py
+// data: قيم نصية بس، ttl بالثواني. لو مفيش fcm.json على السيرفر بيكمّل عادي من غير ما يبعت
+function sendFcm(app, uid, data, ttl) {
+  const d = dir()
+  const py = d + "/venv/bin/python"
+  try { $os.stat(py); $os.stat(d + "/fcm.json") } catch (_) { return { sent: 0, skipped: "no fcm" } }
+  const rows = app.findRecordsByFilter("fcmtokens", "owner = {:u}", "-updated", 5, 0, { u: uid })
+  if (!rows.length) return { sent: 0 }
+  const f = d + "/fcm-" + $security.randomString(12) + ".json"
+  $os.writeFile(f, JSON.stringify({ tokens: rows.map((r) => ({ id: r.id, token: r.getString("token") })), data, ttl: ttl || 60 }), 0o600)
+  let out = { sent: 0 }
+  try {
+    const script = ($os.getenv("KEMET_REPO") || "/opt/kemet/repo") + "/server/push/fcm.py"
+    out = JSON.parse(toString($os.cmd(py, script, f).output()))
+    for (const id of out.gone || []) { try { app.delete(app.findRecordById("fcmtokens", id)) } catch (_) {} }
+  } catch (err) {
+    out = { sent: 0, error: String(err).slice(0, 200) }
+  }
+  try { $os.remove(f) } catch (_) {}
+  return out
+}
+module.exports = { publicKey, send, sendSubs, sendFcm }

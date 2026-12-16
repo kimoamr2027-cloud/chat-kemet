@@ -24,6 +24,9 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <!-- 📞 الهاتف: المايك يتقفل وقت المكالمات ويرجع بعدها -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- 📞 المكالمات الخاصة: شاشة المكالمة الجاية تظهر حتى والموبايل مقفول -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
@@ -41,6 +44,7 @@
     </queries>
 
     <application
+        android:name=".KemetApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -84,6 +88,20 @@
             android:name=".VoiceService"
             android:exported="false"
             android:foregroundServiceType="microphone|mediaPlayback|mediaProjection" />
+
+        <!-- 📞 رسايل المكالمات من السيرفر (Firebase Cloud Messaging): بترن حتى والتطبيق مقفول -->
+        <service
+            android:name=".CallMessaging"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- 📞 زرار «رفض» في إشعار المكالمة -->
+        <receiver
+            android:name=".CallReceiver"
+            android:exported="false" />
 
         <!-- صور الكاميرا قبل ما تترفع -->
         <provider

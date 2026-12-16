@@ -34,3 +34,36 @@ export async function ringingFor(me) {
     return r.items[0] || null
   } catch { return null }
 }
+
+// ===== 📞 تطبيق أندرويد: الرنة والتطبيق مقفول (Firebase Cloud Messaging) =====
+const native = (name, ...args) => { try { return window.KemetAndroid?.[name]?.(...args) } catch { return undefined } }
+// توكن FCM للموبايل ده ("" لو التطبيق قديم أو Firebase مش متجهّز)
+export const nativeFcmToken = () => (typeof window !== 'undefined' && native('fcmToken')) || ''
+// بنسجّل التوكن للعضو اللي داخل (مرة لكل عضو/توكن)
+let sentFcm = ''
+export function registerFcm(me, token) {
+  const t = token || nativeFcmToken()
+  if (!me || !t || sentFcm === me + t) return
+  sentFcm = me + t
+  pb.send('/api/kemet/push/fcm', { method: 'POST', body: { token: t } }).catch(() => { sentFcm = '' })
+}
+// خروج من الحساب: الموبايل ده مايرنّش للحساب ده تاني
+export function unregisterFcm() {
+  const t = nativeFcmToken()
+  const auth = pb.authStore.token
+  sentFcm = ''
+  if (!t || !auth) return
+  pb.send('/api/kemet/push/fcm/off', { method: 'POST', body: { token: t }, headers: { Authorization: auth } }).catch(() => {})
+}
+// المكالمة اللي اتفتحت من إشعار التطبيق: { id, act: 'answer' | 'show' } أو null
+export function takeNativeCall() {
+  try { return JSON.parse(native('takeCall') || 'null') } catch { return null }
+}
+// شاشة المكالمة الجاية ظهرت (وبترن): رنة إشعار التطبيق تقف
+export const nativeCallShown = (id) => native('callShown', id)
+// المكالمة خلصت: التطبيق يرجّع شاشة القفل زي ما كانت
+export const nativeCallDone = () => native('callDone')
+// «رد» من الإشعار: شاشة المكالمة بترد لوحدها أول ما تفتح
+let autoAnswer = ''
+export const setAutoAnswer = (id) => { autoAnswer = id || '' }
+export const takeAutoAnswer = (id) => { if (!id || autoAnswer !== id) return false; autoAnswer = ''; return true }
