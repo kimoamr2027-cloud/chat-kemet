@@ -130,6 +130,22 @@ export default function Settings() {
               ))}
             </div>
           </div>
+          <div className="set-card set-card-pad">
+            <span id="call-who" className="set-q">📞 مين يقدر يتصل بيك؟</span>
+            <div role="radiogroup" aria-labelledby="call-who" className="radio-list">
+              {[
+                ['all', 'الكل', 'أي حد بتكلمه في الخاص'],
+                ['follow', 'اللي أنا متابعهم بس', 'الناس اللي انت عامل لهم متابعة'],
+                ['none', 'محدش', 'محدش يقدر يتصل بيك'],
+              ].map(([id, label, hint]) => (
+                <button key={id} type="button" role="radio" aria-checked={(privacy.callWho || 'follow') === id}
+                  className={`choice choice-start choice-tall ${(privacy.callWho || 'follow') === id ? 'choice-on' : ''}`} onClick={() => savePrivacy({ callWho: id })}>
+                  <Radio on={(privacy.callWho || 'follow') === id} />
+                  <span className="choice-text"><b>{label}</b><small>{hint}</small></span>
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="set-card">
             <div className="set-row">
               <span className="set-label">إظهار إني متصل<small>الناس تشوف النقطة الخضرا و«متصل» جنب اسمك</small></span>

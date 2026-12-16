@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { HOST_ID, HOST_QUICK } from '../bots.js'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { Back, Dots, Lock, Block, Flag } from '../components/Icons.jsx'
+import { Back, Dots, Lock, Block, Flag, PhoneCall } from '../components/Icons.jsx'
+import { dial } from '../calls.js'
 import { Avatar, Radio, Sheet, UserName, useToast } from '../components/ui.jsx'
 import { MessageList, Composer } from '../components/Chat.jsx'
 import { useAuth, blockUser, unblockUser } from '../auth.jsx'
@@ -207,6 +208,9 @@ export default function DM() {
     sendSticker: (i) => send({ kind: 'sticker', sticker: i }),
   }
 
+  // 📞 الاتصال: بس لو الخاص مفتوح بينكم (مش محظور، ومش طلب رسايل لسه مستني، ومش حساب الشات)
+  const canCall = !myBan && !blocked && other !== 'kemetbot' && other !== me && !profile?.guest
+    && !(chat?.req && chat.req.status !== 'ok') && !!chat
   const details = [person?.city, person?.age ? `${ar(person.age)} سنة` : '', person?.gender === 'female' ? 'أنثى' : person?.gender === 'male' ? 'ذكر' : '']
     .filter(Boolean).join(' · ')
 
@@ -225,6 +229,10 @@ export default function DM() {
             : <span className="head-status muted">{details}</span>}
         </div>
         </button>
+        {canCall && (
+          <button type="button" className="icon-btn" aria-label={`اتصال بـ ${name}`}
+            onClick={() => dial(other, name).catch((e) => showToast(e?.response?.message || e?.message || 'المكالمة ماوصلتش، جرب تاني'))}><PhoneCall /></button>
+        )}
         <button type="button" className="icon-btn" aria-label="خيارات" onClick={() => { setSheet('menu'); setSel(null) }}><Dots /></button>
       </header>
 
