@@ -8,7 +8,7 @@ export const VIP_LEVELS = [
   { level: 2, name: 'الكاهن', icon: '🪬', price: 2000, c: '#9AA6B8', c2: '#E8EEF6', c3: '#5E6F88', d1: '#161B24', d2: '#2A3240', perk: 'اسمك ملوّن في الشات' },
   { level: 3, name: 'القائد', icon: '⚔️', price: 3500, c: '#D4A23C', c2: '#FFE08A', c3: '#B07A12', d1: '#2A1A04', d2: '#4A3009', perk: 'برواز دهب حوالين صورتك' },
   { level: 4, name: 'الوزير', icon: '🏺', price: 5000, c: '#2FA88A', c2: '#9BF0D6', c3: '#147A60', d1: '#06231C', d2: '#0E3F33', perk: 'صوت مميز لما تدخل الغرفة' },
-  { level: 5, name: 'الأمير', icon: '💎', price: 8000, c: '#3D6BFF', c2: '#B9CCFF', c3: '#2447C8', d1: '#0A1440', d2: '#182A78', perk: 'شارة الأمير 💎 وكل مميزات المستويات اللي قبله' },
+  { level: 5, name: 'العنقاء الذهبية', icon: '💎', price: 8000, c: '#3D6BFF', c2: '#B9CCFF', c3: '#2447C8', d1: '#0A1440', d2: '#182A78', perk: 'طقم العنقاء للبروفايل والروم والدردشة، وكرسي مايك وشريط دخول' },
   { level: 6, name: 'الفرعون', icon: '👑', price: 12000, c: '#E5392F', c2: '#FFD27A', c3: '#B0201A', d1: '#2A0606', d2: '#5A1010', perk: 'دخول ملكي بعربة الفرعون، وتاج 👑 جنب اسمك في كل حتة' },
 ]
 // صور الشارات (اللي اختارها الأدمن) — المستوى اللي مالوش صورة بيفضل بالشارة المرسومة
@@ -16,6 +16,7 @@ const BASE = import.meta.env.BASE_URL
 const BADGES = [1, 2, 3, 4, 5, 6] // أرقام المستويات اللي ليها صورة في public/vip
 for (const l of VIP_LEVELS) if (BADGES.includes(l.level)) { l.badge = `${BASE}vip/vip${l.level}S.webp`; l.badgeL = `${BASE}vip/vip${l.level}L.webp` }
 VIP_LEVELS[0].badge = VIP_LEVELS[0].badgeL = `${BASE}vip/swan/badge.webp`
+VIP_LEVELS[4].badge = VIP_LEVELS[4].badgeL = `${BASE}vip/phoenix/badge.webp`
 export const vipInfo = (lv) => VIP_LEVELS[lv - 1] || null
 // ستايل الألوان بتاعة المستوى (CSS variables)
 export const vipVars = (lv) => { const v = vipInfo(lv); return v ? { '--vc': v.c, '--vc2': v.c2, '--vc3': v.c3, '--vd1': v.d1, '--vd2': v.d2 } : undefined }

@@ -88,3 +88,37 @@
 .swan-vip-seat-art[src*="/wolf/"] + .swan-vip-seat-avatar {
   top: 56%;
 }
+
+.vip-phoenix-card {
+  margin-block: 6px;
+  padding: 14px;
+  border: 1px solid #d9a64c;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 50% 0%, #661b25, #260c15 65%, #17080c);
+  color: #ffe9b5;
+  box-shadow: inset 0 0 20px #dca55322;
+  text-align: center;
+}
+.vip-phoenix-card header > img { display: block; width: min(55%, 170px); margin: auto; }
+.vip-phoenix-card h3 { margin: 4px 0 0; font-size: 22px; color: #ffdc84; }
+.vip-phoenix-card header small { color: #eed3ac; }
+.vip-phoenix-card section { margin-block: 12px; border: 1px solid #ac7038; border-radius: 14px; padding: 8px; }
+.vip-phoenix-card h4 { margin: 0 0 6px; color: #ffdc84; }
+.vip-phoenix-card ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding: 0; margin: 0; list-style: none; }
+.vip-phoenix-card li { display: grid; align-content: center; justify-items: center; min-width: 0; font-size: 11px; }
+.vip-phoenix-card li img { width: 100%; height: 62px; object-fit: contain; }
+.vip-phoenix-card li.vip-phoenix-piece-seat { grid-row: span 2; }
+.vip-phoenix-card li.vip-phoenix-piece-seat img { height: 116px; }
+.vip-phoenix-card li.vip-phoenix-piece-entry { grid-column: 1 / -1; }
+.vip-phoenix-card li.vip-phoenix-piece-entry img { height: 54px; }
+.vip-phoenix-card .vip-buy {
+  display: flex;
+  width: 100%;
+  flex-direction: row;
+  justify-content: center;
+  gap: 10px;
+  padding-block: 9px;
+  background: linear-gradient(105deg, #ffe8a2, #c8842e);
+  color: #3e140b;
+}
+.swan-vip-seat-art[src*="/phoenix/"] + .swan-vip-seat-avatar { top: 56%; }

@@ -11,6 +11,35 @@ import { GiftPicker } from './Shop2.jsx'
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG')
 const daysLeft = (until) => Math.max(0, Math.ceil((until - Date.now()) / 86400000))
 
+const PHOENIX_PREVIEW = [
+  ['seat', 'كرسي غرفة الصوت'],
+  ['round', 'إطار الصورة الشخصية'],
+  ['square', 'إطار مالك الغرفة'],
+  ['badge', 'شارة العضوية'],
+  ['message', 'إطار الدردشة'],
+  ['entry', 'شريط دخول الغرفة'],
+]
+
+function PhoenixCard({ active, action }) {
+  return <article className="vip-phoenix-card" dir="rtl" aria-labelledby="vip-phoenix-title">
+    <header>
+      <SwanArt level={5} name="emblem" alt="VIP5" />
+      <h3 id="vip-phoenix-title">العنقاء الذهبية</h3>
+      <small>{active ? 'باقتك الحالية' : 'اشتراك لمدة ٣٠ يوم'}</small>
+    </header>
+    <section aria-labelledby="vip-phoenix-preview">
+      <h4 id="vip-phoenix-preview">معاينة الطقم</h4>
+      <ul>{PHOENIX_PREVIEW.map(([art, title]) => (
+        <li key={art} className={`vip-phoenix-piece-${art}`}>
+          <SwanArt level={5} name={art} />
+          <span>{title}</span>
+        </li>
+      ))}</ul>
+    </section>
+    <footer>{action}</footer>
+  </article>
+}
+
 export function VipShop({ uid, wallet, admin, showToast, Coin }) {
   const all = useVips()
   const cur = vipLevelOf(all, uid)
@@ -27,7 +56,7 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
   }
   return (
     <div className="vip-shop">
-      {Object.entries(VIP_KITS).map(([level, { name }]) => (
+      {Object.entries(VIP_KITS).filter(([level]) => level !== '5').map(([level, { name }]) => (
       <div key={level} className="vip-swan-package">
         <SwanArt level={level} name="emblem" alt={name} />
         <b>VIP{level} · {name}</b>
@@ -55,6 +84,12 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
         const lower = cur > l.level
         const same = cur === l.level
         const poor = !admin && coins < l.price
+        const action = (
+          <button type="button" className="vip-buy" disabled={busy || lower || poor} onClick={() => buy(l.level)}>
+            {busy === l.level ? 'لحظة...' : lower ? 'عندك أعلى' : <>{same ? 'جدّد' : 'اشترك'}<span><Coin size="sm" /> {admin ? 'ببلاش' : fmt(l.price)}</span></>}
+          </button>
+        )
+        if (l.level === 5) return <PhoenixCard key={l.level} active={same} action={action} />
         return (
           <div key={l.level} className={`vip-card ${same ? 'on' : ''}`} style={vipVars(l.level)}>
             {l.badgeL ? <VipBadge className="vip-card-badge" src={l.badgeL} /> : <span className="vip-lv">{l.icon}</span>}
@@ -62,9 +97,7 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
               <b>{ar(l.level)} · {l.name}</b>
               <small>{l.perk}</small>
             </span>
-            <button type="button" className="vip-buy" disabled={busy || lower || poor} onClick={() => buy(l.level)}>
-              {busy === l.level ? 'لحظة...' : lower ? 'عندك أعلى' : <>{same ? 'جدّد' : 'اشترك'}<span><Coin size="sm" /> {admin ? 'ببلاش' : fmt(l.price)}</span></>}
-            </button>
+            {action}
           </div>
         )
       })}
