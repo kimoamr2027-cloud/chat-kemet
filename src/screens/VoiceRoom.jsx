@@ -128,8 +128,10 @@ function SeatFace({ uid, name }) {
     return () => observer.disconnect()
   }, [])
 
-  return <span ref={ref} className="vs-face">
-    {size > 0 && <Face uid={uid} name={name} size={vipFrame ? Math.round(size * 0.74) : size} />}
+  const redDragonFrame = vipFrame && level === 6
+  const photoSize = vipFrame ? Math.round(size * (redDragonFrame ? 0.86 : 0.74)) : size
+  return <span ref={ref} className={`vs-face${redDragonFrame ? " vs-face-vip6" : ""}`}>
+    {photoSize > 0 && <Face uid={uid} name={name} size={photoSize} />}
     {vipFrame && <SwanFrame level={level} />}
   </span>
 }
