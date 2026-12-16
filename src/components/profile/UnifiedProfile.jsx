@@ -24,7 +24,6 @@ import LevelTracks, { BadgeArtwork, trackLevel, useLevelTracks } from './LevelTr
 import { useFollowStats, followUser } from '../../follow.js'
 import { useFriends, useNewVisits, recordVisit, friendState, friendAct } from '../../social.js'
 import { useUserPresence } from '../../presence.js'
-import { ago } from '../../notifs.js'
 import { isAdminUid } from '../../roles.js'
 import { isBot } from '../../bots.js'
 import { useMyCoins, WalletSheet, GiftButton } from '../Coins.jsx'
@@ -154,7 +153,6 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const bio = person?.bio && (
     <div className="up-bio"><img src={A.heartSmall} alt="" /><p>{person.bio}</p><img src={A.heartSmall} alt="" /></div>
   )
-  const profileInfo = <ProfileInfoRow uid={uid} />
   const activity = (
     <>
       <StatsPanel uid={uid} mine={mine} own={own} onList={setSheet} />
@@ -173,13 +171,12 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
             onSignup={guest ? () => setSheet('signup') : undefined}
             onEditCover={supportsProfileCover && mine && !embedded ? () => setSheet(guest ? 'signup' : 'cover') : undefined}
             showToast={showToast} />
-          {embedded ? profileInfo : activity}
+          {!embedded && activity}
           {bio}
           <i className="up-gap" aria-hidden="true" />
           <CoupleCard uid={uid} person={person} mine={mine} />
           <i className="up-gap" aria-hidden="true" />
-          {embedded ? activity : profileInfo}
-          <i className="up-gap" aria-hidden="true" />
+          {embedded && activity}
 
           {mine && guest && <button type="button" className="up-wide" onClick={() => setSheet('signup')}><span>🔓 سجّل حسابك ببلاش</span></button>}
           {roomTag && <p className="up-roomtag">{roomTag}</p>}
@@ -195,7 +192,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
                 <b>Level</b>
               </button>
               <button type="button" className="profile-rank-card profile-rank-vip" onClick={() => setSheet('my-vip')}>
-                <img src={A.badgeVip} alt="" />
+                {vipPieceOn(memberships, uid, 'badge') && <SwanArt level={profileVip} name="badge" alt={`VIP ${profileVip}`} />}
                 <b>VIP</b>
               </button>
             </div>
@@ -347,26 +344,6 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
       </Link>}
       {AGENCIES_ON && mine && !embedded && !agency && <Link className="up-agency-discover" to="/agencies">الوكالات</Link>}
     </header>
-  )
-}
-
-// ===== بيانات العضو: الظهور، الرتبة والـ VIP والمستوى، الارتباط =====
-function ProfileInfoRow({ uid }) {
-  const seen = useUserPresence(uid)
-  const memberships = useVips()
-  const vip = vipLevelOf(memberships, uid)
-  return (
-    <div className="up-info">
-      {vipPieceOn(memberships, uid, 'badge') && <div className="up-pill up-pill-m">
-          <span className="up-vip" dir="ltr" title={VIP_LEVELS[vip - 1]?.name}>
-            <img src={A.badgeVip} alt="VIP" />
-            <b>{vip}</b>
-          </span>
-      </div>}
-      <span className="up-pill up-pill-l">
-        {seen.online ? <><i className="up-dot" />متصل الآن</> : seen.at ? <>آخر ظهور {ago(new Date(seen.at))}</> : 'مش متصل دلوقتي'}
-      </span>
-    </div>
   )
 }
 

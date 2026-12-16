@@ -5,7 +5,7 @@ import { Avatar } from './ui.jsx'
 import { useUser } from '../dm.js'
 import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
-import { useNativeVoice } from '../native.js'
+import { useNativeVoice, nativeSpeaker, nativeSpeakerReady } from '../native.js'
 import { useVoiceSession } from '../voiceSession.jsx'
 import { useCall, setCall, getCall, answerCall, endCall } from '../calls.js'
 import './call.css'
@@ -15,6 +15,11 @@ const mmss = (s) => ar(`${String(Math.floor(s / 60)).padStart(2, '0')}:${String(
 
 const Phone = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" /></svg>
+)
+const Speaker = ({ on }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 9h4l5-4v14l-5-4H4z" />{on ? <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /> : <path d="M16.5 10l4 4M20.5 10l-4 4" />}
+  </svg>
 )
 const Mic = ({ off }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -59,6 +64,8 @@ export default function CallScreen() {
   const [now, setNow] = useState(Date.now())
   const [busyBtn, setBusyBtn] = useState(false)
   const [linked, setLinked] = useState(false)
+  const [spk, setSpk] = useState(false) // المكالمة بتبدأ على سماعة الودن زي التليفون
+  const canSpk = nativeSpeakerReady()
   const over = c && OVER[c.status]
   const id = c?.id
 
@@ -109,6 +116,19 @@ export default function CallScreen() {
       setLinked(false)
     }
   }, [token]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 🔊 السبيكر/سماعة الودن (تطبيق أندرويد): بنعيدها بعد ثانية لأن المتصفح ممكن يغيّرها أول ما المايك يشتغل
+  const talking = linked && c?.status === 'accepted' && canSpk
+  useEffect(() => {
+    if (!talking) return undefined
+    nativeSpeaker(spk ? 'on' : 'off')
+    const t = setTimeout(() => nativeSpeaker(spk ? 'on' : 'off'), 1200)
+    return () => clearTimeout(t)
+  }, [talking, spk])
+  useEffect(() => {
+    if (!talking) return undefined
+    return () => nativeSpeaker('reset') // المكالمة خلصت: الصوت يرجع زي ما كان (للغرف)
+  }, [talking])
 
   // الوقت + المهلة: بترن ٤٥ ثانية بالكتير
   const status = c?.status
@@ -192,17 +212,20 @@ export default function CallScreen() {
           <button type="button" className="call-b" disabled={busyBtn} onClick={accept}><span className="call-c call-grn call-wiggle"><Phone /></span>رد</button>
         </div>
       ) : (
-        <div className="call-acts" style={{ flexDirection: 'column', alignItems: 'center' }}>
+        <div className="call-acts">
           {status === 'accepted' && (
-            <div className="call-row">
-              <button type="button" className="call-b" aria-pressed={muted} onClick={toggleMute}>
-                <span className={`call-c ${muted ? 'call-on' : 'call-dk'}`}><Mic off={muted} /></span>{muted ? 'مكتوم' : 'كتم'}
-              </button>
-            </div>
+            <button type="button" className="call-b" aria-pressed={muted} onClick={toggleMute}>
+              <span className={`call-c ${muted ? 'call-on' : 'call-dk'}`}><Mic off={muted} /></span>{muted ? 'مكتوم' : 'كتم'}
+            </button>
           )}
           <button type="button" className="call-b" onClick={() => finish(status === 'accepted' ? 'ended' : 'canceled')}>
             <span className="call-c call-red"><Phone /></span>إنهاء
           </button>
+          {status === 'accepted' && canSpk && (
+            <button type="button" className="call-b" aria-pressed={spk} onClick={() => setSpk((v) => !v)}>
+              <span className={`call-c ${spk ? 'call-on' : 'call-dk'}`}><Speaker on={spk} /></span>{spk ? 'السبيكر شغال' : 'السبيكر'}
+            </button>
+          )}
         </div>
       ))}
     </div>

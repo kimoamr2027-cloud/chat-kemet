@@ -87,6 +87,10 @@ export function nativeHeadphones() {
 }
 
 // 🔔 رقم الجهاز في FCM (الرنّة والتطبيق مقفول) — فاضي لو التطبيق قديم أو لسه ماوصلش
+// 🔊 مكبر الصوت في المكالمات (تطبيق أندرويد بس): 'on' | 'off' | 'reset'
+export const nativeSpeakerReady = () => nativeApp() && typeof window.KemetAndroid.speaker === 'function'
+export function nativeSpeaker(mode) { if (nativeSpeakerReady()) call('speaker', mode) }
+
 export function nativeFcmToken() {
   if (!nativeApp() || typeof window.KemetAndroid.fcmToken !== 'function') return ''
   try { return String(window.KemetAndroid.fcmToken() || '') } catch { return '' }

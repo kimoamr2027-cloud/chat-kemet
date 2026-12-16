@@ -41,7 +41,7 @@
     --profile-surface: linear-gradient(152deg, color-mix(in srgb, var(--sel) 60%, transparent), color-mix(in srgb, var(--card) 56%, transparent) 70%);
   }
 }
-.up-with-cover :is(.up-info, .up-couple, .up-bio, .up-stats, .up-pair, .up-act) {
+.up-with-cover :is(.up-couple, .up-bio, .up-stats, .up-pair, .up-act) {
   text-shadow: var(--up-cover-text-shadow);
 }
 .up-in { position: relative; display: flex; flex-direction: column; align-items: stretch; padding-bottom: 16px; }
@@ -67,7 +67,7 @@
   padding-bottom: 12px;
 }
 .up-split .up-profile-bottom > .up-extras { flex-shrink: 0; }
-.up-info, .up-stats, .up-pair { align-self: center; flex: none; }
+.up-stats, .up-pair { align-self: center; flex: none; }
 .up-gap-end {
   position: relative;
   flex: 1 0 28px;
@@ -205,20 +205,6 @@
 }
 .up-agency-discover { position: absolute; z-index: 5; left: 4%; bottom: 5px; text-decoration: none; padding: 6px 8px; }
 /* ===== البيانات: ٣ لوحات ===== */
-.up-info {
-  position: relative;
-  z-index: 2;
-  width: 95%;
-  margin-top: 4px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0;
-  padding: 3px;
-  border: 1px solid var(--profile-edge);
-  border-radius: 18px;
-  background: var(--profile-surface);
-  box-shadow: var(--royal-depth);
-}
 .up-pill {
   display: flex;
   min-width: 0;
@@ -235,11 +221,6 @@
 }
 .up-pill b { font-weight: 800; min-width: 0; overflow-wrap: anywhere; }
 .up-pill small { font-size: 11px; font-weight: 700; }
-.up-pill-l { border-inline-start: 1px solid var(--profile-edge); }
-.up-dot { width: calc(26 * var(--u)); height: calc(26 * var(--u)); border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 35%, #B8FFB0, #2FBF4A 60%, #137A2A); box-shadow: 0 0 calc(8 * var(--u)) #34D35A; }
-.up-vip { display: inline-flex; flex: none; align-items: center; gap: 3px; color: var(--gold2); }
-.up-vip img { width: calc(76 * var(--u)); height: calc(40 * var(--u)); }
-.up-vip b { font-size: 11px; font-variant-numeric: tabular-nums; }
 
 .up-bio { position: relative; z-index: 2; margin: 9px auto 0; width: 95%; min-height: 31px; display: flex; align-items: center; gap: calc(12 * var(--u)); padding: 0 calc(26 * var(--u));
   border: 1px solid var(--profile-edge); border-radius: 999px; background: var(--profile-surface); }
