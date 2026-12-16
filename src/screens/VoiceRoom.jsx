@@ -1084,15 +1084,17 @@ function VoiceRoomInner({ id }) {
       <div className="v-chat v-room-chat" ref={chatRef} onScroll={trackChatScroll} hidden={activityTab !== 'chat'}>
         {visibleLines.map((line) => {
           const vip = vipLevelOf(vipRanks, line.uid)
+          const redDragon = !line.sys && vip === 6
           const swan = !line.sys && hasVipKit(vip) && vipPieceOn(vipRanks, line.uid, 'message')
           const animated = !speedMode && animatedMessage === line.id
           const message = line.s ? <Sticker i={line.s} size={56} /> : line.text
-          return <div key={line.id} className={`v-cm${line.sys ? ' v-sys' : ''}${swan ? ' swan-vip-message' : ''}${animated ? ' v-activity-animated' : ''}`}>
+          return <div key={line.id} className={`v-cm${line.sys ? ' v-sys' : ''}${swan ? ' swan-vip-message' : ''}${redDragon ? ' vip6-chat-message' : ''}${animated ? ' v-activity-animated' : ''}`}>
             {line.sys ? <>
               {ar(line.text ?? '')}
               {line.join && line.uid !== me && <button type="button" className="v-welcome" onClick={() => { mention(line.join); setDraft((text) => text.includes('نورت') ? text : text + 'نورت 🌹') }}>👋 رحّب بيه</button>}
             </> : <>
               <span className="room-chat-sender">
+                {redDragon && <span className="vip6-chat-face"><Face uid={line.uid} name={line.name} size={20} /></span>}
                 {line.mine ? <b>{line.name}</b> : <button type="button" className="v-cm-name" onClick={() => mention(line.name)} aria-label={`منشن ${line.name}`}>{line.name}</button>}
                 <RoomChatRanks points={chatRanks[line.uid]} vip={vipPieceOn(vipRanks, line.uid, 'badge') ? vip : 0} />
               </span>
@@ -1117,7 +1119,7 @@ function VoiceRoomInner({ id }) {
             <MicIcon off={!st.mic || iMuted} />
           </button>
         )}
-        <form className={`v-inp${swanComposer ? " swan-vip-composer" : ""}${draft.trim() ? ' v-inp-has-draft' : ''}`} onSubmit={(e) => { e.preventDefault(); sendText() }}>
+        <form className={`v-inp${swanComposer ? " swan-vip-composer" : ""}${swanComposer && composerVip === 6 ? " vip6-chat-composer" : ""}${draft.trim() ? ' v-inp-has-draft' : ''}`} onSubmit={(e) => { e.preventDefault(); sendText() }}>
           {swanComposer && <SwanArt level={composerVip} name="emblem" className="swan-vip-composer-mark" />}
           <input ref={inpRef} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={200} aria-label="رسالة للغرفة"
             disabled={!canTalk(me)} placeholder={canTalk(me) ? 'قول مرحبًا…' : 'الشات مقفول'} />
