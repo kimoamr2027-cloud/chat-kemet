@@ -42,7 +42,7 @@ import { CoverMedia } from './CoverMedia.jsx'
 import './unified-profile.css'
 
 // 👑 التاج: للفرعون (VIP ٦ — «تاج جنب اسمك في كل حتة») والأدمن بس
-const crownOf = (vip, admin) => admin || vip >= 6
+const crownOf = (admin) => admin
 // وحدة المقاس (بكسل لكل بكسل في المرجع) — من عرض البروفايل الحقيقي (الصفحة أو الشيت)
 const UnitCtx = createContext(390 / 1092)
 function useUnit(ref) {
@@ -286,7 +286,7 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
   const memberships = useVips()
   const vip = vipLevelOf(memberships, uid)
   const presence = useUserPresence(uid)
-  const crown = crownOf(vip, admin)
+  const crown = crownOf(admin)
   const charmLevel = points ? points.charmLevel ?? trackLevel(points.charm) : null
   const wealthLevel = points ? points.wealthLevel ?? trackLevel(points.wealth) : null
   const vipBadge = vipPieceOn(memberships, uid, 'badge') && VIP_LEVELS[vip - 1]?.badge

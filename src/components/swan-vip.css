@@ -92,15 +92,16 @@
 .vip-phoenix-card {
   margin-block: 6px;
   padding: 14px;
-  border: 1px solid #d9a64c;
+  border: 1px solid var(--vc, #d9a64c);
   border-radius: 20px;
-  background: radial-gradient(ellipse at 50% 0%, #661b25, #260c15 65%, #17080c);
+  background: radial-gradient(ellipse at 50% 0%, var(--vd2, #661b25), var(--vd1, #260c15) 65%, #17080c);
   color: #ffe9b5;
   box-shadow: inset 0 0 20px #dca55322;
   text-align: center;
 }
 .vip-phoenix-card header > img { display: block; width: min(55%, 170px); margin: auto; }
 .vip-phoenix-card h3 { margin: 4px 0 0; font-size: 22px; color: #ffdc84; }
+.my-vip-previews video { width: 100%; height: 72px; object-fit: contain; }
 .vip-phoenix-card header small { color: #eed3ac; }
 .vip-phoenix-card section { margin-block: 12px; border: 1px solid #ac7038; border-radius: 14px; padding: 8px; }
 .vip-phoenix-card h4 { margin: 0 0 6px; color: #ffdc84; }
@@ -122,3 +123,55 @@
   color: #3e140b;
 }
 .swan-vip-seat-art[src*="/phoenix/"] + .swan-vip-seat-avatar { top: 56%; }
+
+.v-depth .swan-vip-seat-art[src*="/seat-clear.webp"] {
+  inset: -5%;
+  width: 110%;
+  height: 110%;
+  animation: vip6-throne-glow 3s ease-in-out infinite;
+}
+.swan-vip-seat-art[src*="/seat-clear.webp"] + .swan-vip-seat-avatar { top: 55%; }
+.vip-entry.swan-vip-entry.vip6-live-entry {
+  box-sizing: border-box;
+  width: min(88vw, 420px);
+  aspect-ratio: auto;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 0;
+  background: none;
+  pointer-events: none;
+}
+.vip-entry.vip6-live-entry img {
+  position: static;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 560 / 116;
+  object-fit: contain;
+  animation: vip6-dragon-arrival 650ms ease-out both;
+}
+.vip-entry.vip6-live-entry b {
+  display: block;
+  box-sizing: border-box;
+  padding: 5px 14px;
+  border: 1px solid #b26047;
+  border-radius: 999px;
+  background: #210e18ee;
+  animation: vip6-entry-name 360ms 350ms ease-out both;
+}
+@keyframes vip6-throne-glow {
+  0%, 100% { filter: drop-shadow(0 0 2px #db381470); }
+  55% { filter: drop-shadow(0 0 6px #fa4c1fc0) brightness(1.14); }
+}
+@keyframes vip6-dragon-arrival {
+  from { opacity: 0; transform: scale(.84); filter: brightness(1.45); }
+  to { opacity: 1; transform: scale(1); filter: brightness(1); }
+}
+@keyframes vip6-entry-name {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-depth .swan-vip-seat-art[src*="/seat-clear.webp"],
+  .vip-entry.vip6-live-entry img, .vip-entry.vip6-live-entry b { animation: none; }
+}

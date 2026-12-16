@@ -21,3 +21,11 @@
 .vip6-preview .vip6-preview-entry img { height: 55px; }
 .vip6-preview .vip6-preview-seat { grid-column: 1 / -1; }
 .vip6-preview video { width: min(100%, 126px); border-radius: 8px; }
+
+.vip6-preview video.vip6-preview-film {
+  display: block;
+  width: min(100%, 290px);
+  aspect-ratio: 2 / 3;
+  margin: 10px auto;
+  background: #180e17;
+}

@@ -63,7 +63,6 @@ routerAdd("POST", "/api/kemet/vip/pieces", (e) => {
     try { record = tx.findRecordById("vips", e.auth.id) } catch (_) { lib.forbid("مفيش VIP فعّال") }
     const level = record.getInt("level")
     if (level !== body.level || record.getInt("until") <= Date.now()) lib.forbid("مفيش VIP فعّال")
-    if (level === 6 && body.piece !== "badge" && body.piece !== "entry") lib.fail("القطعة مش ضمن الباقة")
     if (body.piece === "theme" && level > 4) lib.fail("الثيم مش ضمن الباقة")
     const mask = 1 << bit
     const current = record.getInt("hiddenPieces")
