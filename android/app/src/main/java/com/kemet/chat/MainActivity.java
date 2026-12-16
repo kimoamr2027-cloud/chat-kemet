@@ -92,6 +92,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         current = this;
+        watchOutputs();
         getWindow().setStatusBarColor(Color.parseColor("#0d0b12"));
         getWindow().setNavigationBarColor(Color.parseColor("#0d0b12"));
 
@@ -195,6 +196,19 @@ public class MainActivity extends Activity {
         KemetPush.stopRing(this, null); // فتحت التطبيق: الرنّة تقف والموقع بيكمّل
     }
 
+    // 🫧 خرجت من التطبيق وانت في مكالمة/غرفة: الشريط يظهر فوق التطبيقات التانية، ورجعت: يستخبى
+    @Override
+    protected void onStart() {
+        super.onStart();
+        FloatWindow.hide();
+    }
+
+    @Override
+    protected void onStop() {
+        if (!isFinishing() && !isChangingConfigurations()) FloatWindow.show(this);
+        super.onStop();
+    }
+
     @Override
     protected void onPause() {
         visible = false;
@@ -225,6 +239,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (current == this) current = null;
+        FloatWindow.hide();
+        try { ((AudioManager) getSystemService(AUDIO_SERVICE)).unregisterAudioDeviceCallback(outputsCb); } catch (Exception ignored) { /* خلاص */ }
         // لو التطبيق اتقفل خالص: الغرفة بتقفل (الصوت كان جوه الـ WebView ده)
         VoiceService.stop(this);
         proximity(false);
@@ -330,18 +346,34 @@ public class MainActivity extends Activity {
     }
 
     @SuppressWarnings("deprecation")
+    private String callRoute; // null = مفيش مكالمة · on/off = السبيكر/الودن
+    private int pickedOut = -1; // سماعة اختارها العضو بإيده من قايمة «الصوت»
+
     private void route(String mode) {
         AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
         try {
             if ("reset".equals(mode)) {
+                callRoute = null;
+                pickedOut = -1;
                 proximity(false);
                 if (Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice();
                 else am.setSpeakerphoneOn(true);
                 return;
             }
             boolean on = "on".equals(mode);
+            callRoute = on ? "on" : "off";
+            if (on) pickedOut = -1;
             boolean headset = !on && hasHeadset(am);
             am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            if (Build.VERSION.SDK_INT >= 31 && !on && pickedOut >= 0) {
+                for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+                    if (d.getId() != pickedOut) continue;
+                    am.setCommunicationDevice(d);
+                    proximity(d.getType() == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE);
+                    return;
+                }
+                pickedOut = -1; // السماعة اللي اختارها اتفصلت
+            }
             if (Build.VERSION.SDK_INT >= 31) {
                 AudioDeviceInfo pick = null;
                 for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
@@ -366,6 +398,125 @@ public class MainActivity extends Activity {
                     || (Build.VERSION.SDK_INT >= 26 && t == AudioDeviceInfo.TYPE_USB_HEADSET)) return true;
         }
         return false;
+    }
+
+    // ===== 🎧 الصوت يطلع منين (أندرويد ١٢+) =====
+    private static String outKind(int t) {
+        if (t == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE) return "earpiece";
+        if (t == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) return "speaker";
+        if (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == AudioDeviceInfo.TYPE_HEARING_AID
+                || (Build.VERSION.SDK_INT >= 31 && (t == AudioDeviceInfo.TYPE_BLE_HEADSET || t == AudioDeviceInfo.TYPE_BLE_SPEAKER))) return "bt";
+        if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES) return "wired";
+        if (Build.VERSION.SDK_INT >= 26 && t == AudioDeviceInfo.TYPE_USB_HEADSET) return "usb";
+        return null;
+    }
+
+    private String outputsJson() {
+        JSONArray a = new JSONArray();
+        if (Build.VERSION.SDK_INT < 31) return a.toString();
+        try {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            AudioDeviceInfo now = am.getCommunicationDevice();
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+                String k = outKind(d.getType());
+                if (k == null) continue;
+                String nm = "bt".equals(k) && d.getProductName() != null ? d.getProductName().toString() : "";
+                if (!seen.add(k + nm)) continue; // نفس السماعة متكررة
+                JSONObject o = new JSONObject();
+                o.put("id", d.getId());
+                o.put("kind", k);
+                o.put("name", nm);
+                o.put("on", now != null && now.getId() == d.getId());
+                a.put(o);
+            }
+        } catch (Exception ignored) { /* هنرجّع اللي لقيناه */ }
+        return a.toString();
+    }
+
+    private void pickOutput(int id) {
+        if (Build.VERSION.SDK_INT < 31) return;
+        try {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+                if (d.getId() != id) continue;
+                am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                am.setCommunicationDevice(d);
+                pickedOut = d.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER ? -1 : id;
+                proximity(d.getType() == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE);
+                return;
+            }
+        } catch (Exception ignored) { /* هنسيب الصوت زي ما هو */ }
+    }
+
+    // وصّلت سماعة (بلوتوث/سلك) وانت في مكالمة: الصوت يتنقل لها لوحده — وفصلتها: يرجع زي ما كان
+    private final android.media.AudioDeviceCallback outputsCb = new android.media.AudioDeviceCallback() {
+        @Override
+        public void onAudioDevicesAdded(AudioDeviceInfo[] added) {
+            if (callRoute != null && Build.VERSION.SDK_INT >= 31) {
+                for (AudioDeviceInfo d : added) {
+                    String k = outKind(d.getType());
+                    if (k == null || "earpiece".equals(k) || "speaker".equals(k) || !d.isSink()) continue;
+                    AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                    for (AudioDeviceInfo c : am.getAvailableCommunicationDevices()) {
+                        if (outKind(c.getType()) != null && outKind(c.getType()).equals(k)) { pickOutput(c.getId()); break; }
+                    }
+                    break;
+                }
+            }
+            toWeb("outputs", "changed");
+        }
+
+        @Override
+        public void onAudioDevicesRemoved(AudioDeviceInfo[] removed) {
+            if (callRoute != null) route(callRoute);
+            toWeb("outputs", "changed");
+        }
+    };
+
+    private void watchOutputs() {
+        try { ((AudioManager) getSystemService(AUDIO_SERVICE)).registerAudioDeviceCallback(outputsCb, new android.os.Handler(android.os.Looper.getMainLooper())); }
+        catch (Exception ignored) { /* مش مهم */ }
+    }
+
+    // ===== 🫧 إذن «الظهور فوق التطبيقات» + 📞 «الشاشة الكاملة للمكالمات» — بنسأل مرة واحدة بس =====
+    private void askFloatPerms() {
+        android.content.SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+        web.postDelayed(() -> {
+            if (isFinishing() || !visible) return;
+            if (!FloatWindow.allowed(this) && !sp.getBoolean("overlayAsked", false)) {
+                sp.edit().putBoolean("overlayAsked", true).apply();
+                new android.app.AlertDialog.Builder(this)
+                        .setTitle("🫧 خلّي المكالمة قدامك")
+                        .setMessage("علشان الشريط يفضل ظاهر فوق أي تطبيق وانت في مكالمة أو غرفة (تكتم أو تقفل من غير ما تفتح شات كيمت)، اسمح لشات كيمت بالظهور فوق التطبيقات التانية.\n\nلو مش عاوز، المكالمة هتفضل شغالة عادي من الإشعار.")
+                        .setPositiveButton("اسمح", (d, w) -> {
+                            try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
+                            catch (Exception ignored) { /* الموبايل مافيهوش الصفحة دي */ }
+                        })
+                        .setNegativeButton("مش دلوقتي", null)
+                        .setOnDismissListener(d -> askFullScreen(sp))
+                        .show();
+            } else {
+                askFullScreen(sp);
+            }
+        }, 2500);
+    }
+
+    // أندرويد ١٤+: رنّة المكالمة بشاشة كاملة والموبايل مقفول محتاجة إذن منفصل
+    private void askFullScreen(android.content.SharedPreferences sp) {
+        if (Build.VERSION.SDK_INT < 34 || sp.getBoolean("fullScreenAsked", false)) return;
+        android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (nm.canUseFullScreenIntent()) return;
+        sp.edit().putBoolean("fullScreenAsked", true).apply();
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("📞 المكالمات والموبايل مقفول")
+                .setMessage("علشان لما حد يتصل بيك والشاشة مقفولة تنور وتشوف مين بيتصل وترد على طول، فعّل «إشعارات بشاشة كاملة» لشات كيمت.")
+                .setPositiveButton("فعّلها", (d, w) -> {
+                    try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getPackageName()))); }
+                    catch (Exception ignored) { /* الموبايل مافيهوش الصفحة دي */ }
+                })
+                .setNegativeButton("مش دلوقتي", null)
+                .show();
     }
 
     private boolean bluetoothHeadset() {
@@ -599,6 +750,7 @@ public class MainActivity extends Activity {
                     JSONObject o = new JSONObject(json);
                     if (o.optBoolean("on")) {
                         askRoomPerms();
+                        askFloatPerms();
                         VoiceService.show(MainActivity.this, o.optString("title", "غرفة صوتية"), o.optBoolean("mic"), o.optBoolean("canTalk"));
                     } else {
                         VoiceService.stop(MainActivity.this);
@@ -670,6 +822,29 @@ public class MainActivity extends Activity {
                 AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
                 am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code));
                 am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, code));
+            });
+        }
+
+        // 🫧 بيانات الشريط والإشعار: {kind, name, avatar, since}
+        @JavascriptInterface
+        public void floatInfo(String json) {
+            runOnUiThread(() -> {
+                if (!ourPage(Uri.parse(web.getUrl() == null ? "" : web.getUrl()))) return;
+                try { VoiceService.info(MainActivity.this, new JSONObject(json)); } catch (Exception ignored) { /* JSON بايظ */ }
+            });
+        }
+
+        // 🎧 السماعات المتاحة للمكالمة: [{id, kind, name, on}]
+        @JavascriptInterface
+        public String outputs() {
+            return outputsJson();
+        }
+
+        @JavascriptInterface
+        public void output(String id) {
+            runOnUiThread(() -> {
+                if (!ourPage(Uri.parse(web.getUrl() == null ? "" : web.getUrl()))) return;
+                try { pickOutput(Integer.parseInt(id)); } catch (NumberFormatException ignored) { /* رقم بايظ */ }
             });
         }
 

@@ -5,7 +5,7 @@ import { Avatar } from './ui.jsx'
 import { useUser } from '../dm.js'
 import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
-import { useNativeVoice, nativeSpeaker, nativeSpeakerReady } from '../native.js'
+import { useNativeVoice, nativeSpeaker, nativeSpeakerReady, nativeOutputsReady, nativeOutputs, nativeOutput, nativeFloatInfo, onNative } from '../native.js'
 import { useVoiceSession } from '../voiceSession.jsx'
 import { useCall, setCall, getCall, answerCall, endCall } from '../calls.js'
 import FloatBar from './FloatBar.jsx'
@@ -202,6 +202,21 @@ export default function CallScreen() {
     return () => window.removeEventListener('hashchange', onNav)
   }, [live, id])
   useEffect(() => { setNet(q === 'lost' ? 'lost' : q === 'poor' ? 'poor' : 'ok') }, [q])
+  // 🎧 فيه أكتر من سماعة (بلوتوث/سلك)؟ ساعتها زرار «الصوت» بدل السبيكر
+  const [outsN, setOutsN] = useState(0)
+  useEffect(() => {
+    if (status !== 'accepted' || !nativeOutputsReady()) return undefined
+    const count = () => setOutsN(nativeOutputs().filter((o) => o.kind !== 'earpiece' && o.kind !== 'speaker').length)
+    count()
+    return onNative(({ action }) => { if (action === 'outputs') count() })
+  }, [status])
+  // 🫧 الشريط فوق التطبيقات التانية (تطبيق أندرويد): الاسم والصورة ووقت بداية المكالمة
+  const fName = c?.otherName || person?.name || ''
+  const fAv = person?.avatar || ''
+  useEffect(() => {
+    if (status !== 'accepted' || !c?.answeredAt) return
+    nativeFloatInfo({ kind: 'call', name: fName, avatar: fAv, since: c.answeredAt })
+  }, [status, c?.answeredAt, fName, fAv])
 
   if (!c) return null
   const name = c.otherName || person?.name || ''
@@ -218,11 +233,12 @@ export default function CallScreen() {
       <>
         {audio}
         <FloatBar kind="call" faces={[{ uid: c.other, name, speaking: talk }]} title={name}
-          sub={status === 'accepted' ? (q === 'lost' ? 'بنحاول نوصّل...' : mmss(secs)) : sub}
+          sub={status === 'accepted' ? (q === 'lost' ? '📶 النت قطع — بنحاول نوصّل...' : q === 'poor' ? `📶 النت ضعيف · ${mmss(secs)}` : mmss(secs)) : sub}
           mic={status === 'accepted' ? { on: !muted, can: true, set: (on) => { if (on === muted) toggleMute() } } : null}
           end={{ label: status === 'accepted' ? 'إنهاء' : 'إلغاء', run: () => finish(status === 'accepted' ? 'ended' : 'canceled') }}
           open={() => setMin(false)} net={net} level={getLevel}
-          speaker={canSpk && status === 'accepted' ? { on: spk, set: setSpk } : null} />
+          speaker={canSpk && status === 'accepted' ? { on: spk, set: setSpk } : null}
+          outputs={status === 'accepted' && outsN > 0 ? { list: nativeOutputs, pick: (o) => { nativeOutput(o.id); setSpk(o.kind === 'speaker') } } : null} />
       </>
     )
   }

@@ -91,6 +91,19 @@ export function nativeHeadphones() {
 export const nativeSpeakerReady = () => nativeApp() && typeof window.KemetAndroid.speaker === 'function'
 export function nativeSpeaker(mode) { if (nativeSpeakerReady()) call('speaker', mode) }
 
+// 🎧 الصوت يطلع منين في المكالمة (أندرويد ١٢+): [{id, kind: earpiece|speaker|bt|wired|usb, name, on}]
+export const nativeOutputsReady = () => nativeApp() && typeof window.KemetAndroid.outputs === 'function'
+export function nativeOutputs() {
+  if (!nativeOutputsReady()) return []
+  try { const l = JSON.parse(call('outputs') || '[]'); return Array.isArray(l) ? l : [] } catch { return [] }
+}
+export function nativeOutput(id) { if (nativeOutputsReady()) call('output', String(id)) }
+
+// 🫧 بيانات الشريط العائم فوق التطبيقات التانية (الصورة + الوقت)
+export function nativeFloatInfo(info) {
+  if (nativeApp() && typeof window.KemetAndroid.floatInfo === 'function') call('floatInfo', JSON.stringify(info || {}))
+}
+
 export function nativeFcmToken() {
   if (!nativeApp() || typeof window.KemetAndroid.fcmToken !== 'function') return ''
   try { return String(window.KemetAndroid.fcmToken() || '') } catch { return '' }

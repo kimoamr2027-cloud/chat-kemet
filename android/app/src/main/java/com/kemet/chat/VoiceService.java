@@ -39,7 +39,8 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
 
 public class VoiceService extends Service {
-    private static final String CHANNEL = "voice-room";
+    private static final String CHANNEL = "voice-live"; // جديدة: بتظهر على شاشة القفل (القديمة كانت «مخفية»)
+    private static final String OLD_CHANNEL = "voice-room";
     private static final int NOTE_ID = 7;
     private static final String ACT_MIC = "com.kemet.chat.MIC";
     private static final String ACT_LEAVE = "com.kemet.chat.LEAVE";
@@ -49,6 +50,62 @@ public class VoiceService extends Service {
     private static String title = "غرفة صوتية";
     private static boolean mic;
     private static boolean canTalk;
+    // 🫧 بيانات الشريط والإشعار: مكالمة ولا غرفة، الاسم، الصورة، ومن إمتى
+    private static String kind = "room";
+    private static String fname = "";
+    private static long since;
+    private static String avatarUrl = "";
+    private static android.graphics.Bitmap avatarBmp;
+
+    static String floatName() { return fname == null || fname.isEmpty() ? title : fname; }
+    static long since() { return since; }
+    static boolean isCall() { return "call".equals(kind); }
+    static boolean micOn() { return mic; }
+    static boolean canTalkNow() { return canTalk; }
+    static android.graphics.Bitmap avatar() { return avatarBmp; }
+
+    // من الموقع: {kind, name, avatar, since}
+    static void info(Context c, org.json.JSONObject o) {
+        kind = o.optString("kind", "room");
+        fname = o.optString("name", "");
+        long s = o.optLong("since", 0);
+        if (s > 0) since = s;
+        String url = o.optString("avatar", "");
+        if (!url.equals(avatarUrl)) {
+            avatarUrl = url;
+            avatarBmp = null;
+            if (url.startsWith("https://") || url.startsWith("data:image/")) loadAvatar(url);
+        }
+        if (running != null) running.update();
+        FloatWindow.refresh();
+    }
+
+    private static void loadAvatar(String url) {
+        new Thread(() -> {
+            android.graphics.Bitmap b = null;
+            try {
+                if (url.startsWith("data:")) {
+                    byte[] raw = Base64.decode(url.substring(url.indexOf(',') + 1), Base64.DEFAULT);
+                    b = android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length);
+                } else {
+                    java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                    h.setConnectTimeout(8000);
+                    h.setReadTimeout(8000);
+                    try (java.io.InputStream in = h.getInputStream()) { b = android.graphics.BitmapFactory.decodeStream(in); }
+                    h.disconnect();
+                }
+            } catch (Exception ignored) {
+                // مفيش صورة: هنعرض أول حرف
+            }
+            final android.graphics.Bitmap got = b;
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (!url.equals(avatarUrl)) return;
+                avatarBmp = got;
+                if (running != null) running.update();
+                FloatWindow.refresh();
+            });
+        }, "kemet-avatar").start();
+    }
 
     private PowerManager.WakeLock wake;
     private WifiManager.WifiLock wifi;
@@ -235,7 +292,12 @@ public class VoiceService extends Service {
         title = t == null || t.isEmpty() ? "غرفة صوتية" : t;
         mic = micOn;
         canTalk = talk;
-        if (running != null) { running.update(); return; }
+        if (running != null) { running.update(); FloatWindow.refresh(); return; }
+        kind = t != null && t.startsWith("📞") ? "call" : "room";
+        fname = "";
+        since = System.currentTimeMillis();
+        avatarUrl = "";
+        avatarBmp = null;
         Intent i = new Intent(c, VoiceService.class).setAction(ACT_SHOW);
         try {
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i);
@@ -269,10 +331,14 @@ public class VoiceService extends Service {
     private void channel() {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm.getNotificationChannel(OLD_CHANNEL) != null) nm.deleteNotificationChannel(OLD_CHANNEL);
         if (nm.getNotificationChannel(CHANNEL) != null) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "الغرفة الصوتية", NotificationManager.IMPORTANCE_LOW);
-        ch.setDescription("إشعار ثابت وانت في غرفة صوتية علشان الصوت يفضل شغال");
+        NotificationChannel ch = new NotificationChannel(CHANNEL, "المكالمات والغرف الشغالة", NotificationManager.IMPORTANCE_DEFAULT);
+        ch.setDescription("إشعار ثابت وانت في مكالمة أو غرفة: الوقت والمايك وأزرار التحكم (حتى على شاشة القفل)");
         ch.setShowBadge(false);
+        ch.setSound(null, null);
+        ch.enableVibration(false);
+        ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(ch);
     }
 
@@ -285,19 +351,26 @@ public class VoiceService extends Service {
         channel();
         Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         PendingIntent openPi = PendingIntent.getActivity(this, 1, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        boolean call = isCall();
+        String state = canTalk ? (mic ? "🎙 المايك مفتوح" : "🔇 المايك مقفول") : "🎧 بتسمع";
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL)
-                .setSmallIcon(R.drawable.ic_voice)
-                .setContentTitle("🎙️ إنت في غرفة صوتية")
-                .setContentText(title + (canTalk ? (mic ? " · المايك مفتوح" : " · المايك مقفول") : " · بتسمع"))
+                .setSmallIcon(call ? R.drawable.ic_call : R.drawable.ic_voice)
+                .setContentTitle(call ? "📞 " + floatName() : "🎙️ " + floatName())
+                .setContentText((call ? "مكالمة شغالة · " : "غرفة صوتية · ") + state)
+                .setSubText("شات كيمت")
+                .setColor(0xFFD5A959)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setSilent(true)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC) // 🔒 الأزرار تبان على شاشة القفل
                 .setContentIntent(openPi);
-        if (canTalk) b.addAction(0, mic ? "اكتم المايك" : "افتح المايك", self(ACT_MIC, 2));
-        b.addAction(0, "ارجع للغرفة", openPi);
-        b.addAction(0, "خروج", self(ACT_LEAVE, 3));
+        if (since > 0) b.setWhen(since).setShowWhen(true).setUsesChronometer(true); // ⏱ الوقت بيعد لوحده
+        if (avatarBmp != null || call) b.setLargeIcon(FloatWindow.circle(avatarBmp, floatName(), 128));
+        if (canTalk) b.addAction(0, mic ? "🔇 اكتم" : "🎙 افتح المايك", self(ACT_MIC, 2));
+        b.addAction(0, "↩ رجوع", openPi);
+        b.addAction(0, call ? "إنهاء" : "خروج", self(ACT_LEAVE, 3));
         Notification n = b.build();
 
         int type = 0;
@@ -366,6 +439,8 @@ public class VoiceService extends Service {
 
     @SuppressWarnings("deprecation")
     private void stopAll() {
+        FloatWindow.hide();
+        since = 0;
         endCapture(true);
         if (phone != null && callWatcher != null) {
             try {
