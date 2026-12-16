@@ -26,14 +26,28 @@
 }
 .swan-vip-entry img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; z-index: -1; }
 .swan-vip-entry b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 0 5px #fff; }
-.v-cm.swan-vip-message { background: #31162cbb; padding: 6px 12px 10px; position: relative; isolation: isolate; min-width: min(150px, 72%); }
-.swan-vip-message .swan-vip-message-frame { position: absolute; inset: -5% -2%; width: 104%; height: 110%; z-index: -1; object-fit: fill; pointer-events: none; }
-.swan-vip-message-name { display: flex; align-items: center; gap: 5px; }
-.swan-vip-message-name img { width: 34px; height: 16px; object-fit: contain; }
-.swan-vip-message-text { display: block; padding: 2px 1px 3px; color: #fff2de; white-space: pre-wrap; overflow-wrap: anywhere; }
+.v-depth .v-chat .v-cm.swan-vip-message:not(.v-sys) {
+  background: #211427;
+  border-color: #dca89865;
+  padding: 4px 7px 7px;
+}
+.swan-vip-message-text {
+  display: block;
+  margin-top: 3px;
+  border: solid transparent;
+  border-width: 22px 18px 12px;
+  border-image-slice: 77 31 31 31;
+  border-image-repeat: stretch;
+  padding: 1px 3px 2px;
+  color: #fff2de;
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .v-inp.swan-vip-composer { position: relative; }
-.v-inp.swan-vip-composer input { border: 1px solid #dca898; padding-right: 32px; }
-.swan-vip-composer-mark { position: absolute; right: 7px; top: 50%; width: 20px; height: 20px; transform: translateY(-50%); object-fit: contain; pointer-events: none; }
+.v-room-toolbar .v-inp.swan-vip-composer input { border: 1px solid #dca898; padding-right: 30px; }
+.swan-vip-composer-mark { position: absolute; right: 7px; top: 50%; width: 17px; height: 17px; transform: translateY(-50%); object-fit: contain; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
   .vip-entry.swan-vip-entry { animation: none; }
 }

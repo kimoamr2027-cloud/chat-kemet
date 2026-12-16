@@ -1,15 +1,22 @@
-.room-chat-ranks { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; }
-.room-chat-rank { position: relative; display: grid; align-items: center; width: clamp(65px, 22vw, 96px); aspect-ratio: 2.1; }
-.room-chat-rank img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
-.room-chat-rank b {
-  position: relative;
-  padding-inline: 40% 9%;
-  text-align: center;
-  font-size: clamp(10px, 2.85vw, 13px);
-  font-weight: 900;
-  line-height: 1;
-  white-space: nowrap;
+.room-chat-ranks { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+.room-chat-rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+  padding: 0 4px 0 2px;
+  border: 1px solid var(--rank-edge);
+  border-radius: 999px;
+  background: linear-gradient(145deg, var(--rank-color), #200e22);
   color: #fff1d4;
-  text-shadow: 0 1px 3px #2a0713;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
 }
-.room-chat-sender { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.room-chat-rank.rank-wealth { --rank-edge: #e8a16a; --rank-color: #873328; }
+.room-chat-rank.rank-charm { --rank-edge: #cca1fa; --rank-color: #5a3279; }
+.room-chat-rank .level-artwork.level-artwork-compact { width: 12px; }
+.room-chat-vip { display: block; width: auto; height: 19px; object-fit: contain; }
+.room-chat-sender { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.room-chat-sender > :is(b, button) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.room-chat-message-text { display: block; color: #fff2de; white-space: pre-wrap; overflow-wrap: anywhere; }

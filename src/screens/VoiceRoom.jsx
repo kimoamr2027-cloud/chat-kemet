@@ -48,7 +48,7 @@ import { GIFTS_ON, giftOf, sendGift, useGiftFeed, useGiftQueue, useCurse, CURSE,
 import GiftFX from '../components/GiftFX.jsx'
 import MicFix, { micErrKind, micPerm, IOS_OTHER, safariHref } from '../components/MicFix.jsx'
 import { useVip, useVips, vipLevelOf } from '../vip.js'
-import { SwanArt, SwanFrame } from '../components/SwanVip.jsx'
+import { swanArt, SwanArt, SwanFrame } from '../components/SwanVip.jsx'
 import RoomChatRanks, { useRoomChatRanks } from '../components/RoomChatRanks.jsx'
 import { VipEntry } from '../components/Vip.jsx'
 import { useWish, useWishDone, SeatGot } from '../components/Wish.jsx'
@@ -1077,12 +1077,14 @@ function VoiceRoomInner({ id }) {
               {ar(line.text ?? '')}
               {line.join && line.uid !== me && <button type="button" className="v-welcome" onClick={() => { mention(line.join); setDraft((text) => text.includes('نورت') ? text : text + 'نورت 🌹') }}>👋 رحّب بيه</button>}
             </> : <>
-              {swan && <SwanArt name="message" className="swan-vip-message-frame" />}
               <span className="room-chat-sender">
                 {line.mine ? <b>{line.name}</b> : <button type="button" className="v-cm-name" onClick={() => mention(line.name)} aria-label={`منشن ${line.name}`}>{line.name}</button>}
                 <RoomChatRanks points={chatRanks[line.uid]} vip={vip} />
               </span>
-              {swan ? <span className="swan-vip-message-text">{message}</span> : message}
+              <span className={swan ? 'swan-vip-message-text' : 'room-chat-message-text'}
+                style={swan ? { borderImageSource: `url(${swanArt('message')})` } : undefined}>
+                <span dir="auto">{message}</span>
+              </span>
             </>}
           </div>
         })}

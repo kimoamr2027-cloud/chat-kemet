@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { pb } from '../pb/client.js'
-import { trackLevel } from './profile/LevelTracks.jsx'
+import { vipInfo } from '../vip.js'
+import { BadgeArtwork, trackLevel } from './profile/LevelTracks.jsx'
 import './room-chat-ranks.css'
 
 export function useRoomChatRanks(lines) {
@@ -35,18 +36,15 @@ export function useRoomChatRanks(lines) {
 export default function RoomChatRanks({ points, vip }) {
   const wealth = points && (points.wealthLevel ?? trackLevel(points.wealth))
   const charm = points && (points.charmLevel ?? trackLevel(points.charm))
-  const badges = [
-    { kind: 'wealth', value: wealth, label: 'Lv', name: 'الثروة' },
-    { kind: 'charm', value: charm, label: 'S', name: 'السحر' },
-    { kind: 'vip', value: vip, label: 'VIP', name: 'VIP' },
-  ].filter(({ value }) => value > 0)
-  if (!badges.length) return null
+  const badge = vipInfo(vip)?.badge
+  if (!(wealth > 0 || charm > 0 || badge)) return null
   return <span className="room-chat-ranks" dir="ltr">
-    {badges.map(({ kind, value, label, name }) => (
-      <span key={kind} className={'room-chat-rank rank-' + kind} aria-label={name + ' ' + value}>
-        <img src={import.meta.env.BASE_URL + 'vip/chat-ranks/' + kind + '.webp'} alt="" />
-        <b>{label} {value}</b>
-      </span>
-    ))}
+    {wealth > 0 && <span className="room-chat-rank rank-wealth" title="الثروة">
+      <BadgeArtwork track="wealth" level={wealth} /> Lv {wealth}
+    </span>}
+    {charm > 0 && <span className="room-chat-rank rank-charm" title="السحر">
+      <BadgeArtwork track="charm" level={charm} /> S {charm}
+    </span>}
+    {badge && <img className="room-chat-vip" src={badge} alt={`VIP ${vip}`} />}
   </span>
 }
