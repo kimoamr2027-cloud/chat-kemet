@@ -63,7 +63,7 @@
 .profile-rank-card b { margin-left: auto; font-size: clamp(16px, 5vw, 23px); text-shadow: 0 0 10px var(--rank-border); }
 .profile-rank-level { --rank-border: #a361d2; --rank-surface: #a361d224; --rank-text: #efd8ff; }
 .profile-rank-vip { --rank-border: #b18a47; --rank-surface: #b18a4724; --rank-text: #ffe0a0; }
-.profile-rank-vip img { width: 30px; height: 30px; object-fit: contain; }
+.profile-rank-vip img { width: clamp(42px, 15vw, 68px); height: 30px; object-fit: contain; }
 .profile-rank-values { display: grid; gap: 2px; white-space: nowrap; font-size: 11px; line-height: 1.2; }
 
 .sheet.level-tracks-sheet {

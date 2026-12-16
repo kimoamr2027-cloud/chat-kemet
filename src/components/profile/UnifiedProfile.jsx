@@ -195,7 +195,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
                 <b>Level</b>
               </button>
               <button type="button" className="profile-rank-card profile-rank-vip" onClick={() => setSheet('my-vip')}>
-                <img src={A.badgeVip} alt="" />
+                {vipPieceOn(memberships, uid, 'badge') && <SwanArt level={profileVip} name="badge" alt={`VIP ${profileVip}`} />}
                 <b>VIP</b>
               </button>
             </div>
@@ -359,8 +359,7 @@ function ProfileInfoRow({ uid }) {
     <div className="up-info">
       {vipPieceOn(memberships, uid, 'badge') && <div className="up-pill up-pill-m">
           <span className="up-vip" dir="ltr" title={VIP_LEVELS[vip - 1]?.name}>
-            <img src={A.badgeVip} alt="VIP" />
-            <b>{vip}</b>
+            <SwanArt level={vip} name="badge" alt={`VIP ${vip}`} />
           </span>
       </div>}
       <span className="up-pill up-pill-l">
