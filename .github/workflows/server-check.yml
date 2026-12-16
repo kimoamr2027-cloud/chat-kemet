@@ -17,6 +17,10 @@ jobs:
       - name: Status
         run: |
           S=https://158-101-231-239.sslip.io
+          echo "== call/start بدون تسجيل (401 = الـ route موجود، 404 = مش موجود)"; curl -sS -o /dev/null -w "%{http_code}\n" --max-time 20 -X POST $S/api/kemet/call/start
+          echo "== push/fcm بدون تسجيل"; curl -sS -o /dev/null -w "%{http_code}\n" --max-time 20 -X POST $S/api/kemet/push/fcm
+          echo "== calls collection (200 = موجود، 404 = مش موجود)"; curl -sS -w " %{http_code}\n" --max-time 20 "$S/api/collections/calls/records?perPage=1"
+          echo "== voice/token بدون تسجيل للمقارنة"; curl -sS -o /dev/null -w "%{http_code}\n" --max-time 20 -X POST $S/api/kemet/voice/token
           echo "== health";  curl -sS --max-time 20 $S/api/health; echo
           echo "== status";  curl -sS --max-time 20 $S/api/kemet/status; echo
           echo "== rooms (should be 401/empty for anonymous)"; curl -sS --max-time 20 "$S/api/collections/rooms/records?perPage=1" | head -c 300; echo
