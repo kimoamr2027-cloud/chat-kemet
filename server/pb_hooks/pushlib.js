@@ -4,16 +4,18 @@ function dir() { return $os.getenv("KEMET_PUSH_DIR") || "/opt/kemet/push" }
 function publicKey() {
   try { return toString($os.readFile(dir() + "/vapid.pub")).trim() } catch (_) { return "" }
 }
-// payload: { title, body, url, tag }
-function send(app, uid, payload) {
+// payload: { title, body, url, tag } (+ type/id... للمكالمات)
+// opts: { ttl: ثواني, urgent, fcmOnly: لتطبيق أندرويد بس (زي «وقّف الرنّة») }
+function send(app, uid, payload, opts) {
   const d = dir()
   let py = d + "/venv/bin/python"
   try { $os.stat(py) } catch (_) { return { sent: 0, skipped: "no sender" } }
-  const subs = app.findRecordsByFilter("pushsubs", "owner = {:u}", "-created", 10, 0, { u: uid })
-  return sendSubs(app, subs, payload)
+  let subs = app.findRecordsByFilter("pushsubs", "owner = {:u}", "-created", 10, 0, { u: uid })
+  if (opts && opts.fcmOnly) subs = subs.filter((s) => s.getString("endpoint").indexOf("fcm:") === 0)
+  return sendSubs(app, subs, payload, opts)
 }
 // نفس البعت بس لقايمة أجهزة (لكذا عضو مرة واحدة)
-function sendSubs(app, subs, payload) {
+function sendSubs(app, subs, payload, opts) {
   const d = dir()
   let py = d + "/venv/bin/python"
   try { $os.stat(py) } catch (_) { return { sent: 0, skipped: "no sender" } }
@@ -21,6 +23,8 @@ function sendSubs(app, subs, payload) {
   const job = {
     subs: subs.map((s) => ({ id: s.id, endpoint: s.getString("endpoint"), keys: JSON.parse(s.getString("keys") || "{}") })),
     payload,
+    ttl: (opts && opts.ttl) || 86400,
+    urgent: !!(opts && opts.urgent),
   }
   const f = d + "/job-" + $security.randomString(12) + ".json"
   $os.writeFile(f, JSON.stringify(job), 0o600)

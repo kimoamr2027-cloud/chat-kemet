@@ -43,6 +43,7 @@ export const Mic = (p) => <S size={22} sw={2.2} {...p}><rect x="9" y="3" width="
 export const Trash = (p) => <S size={22} {...p}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></S>
 export const Close = (p) => <S size={18} sw={2.4} {...p}><path d="M6 6l12 12M18 6L6 18" /></S>
 export const Dots = (p) => <S size={22} sw={2.4} {...p}><path d="M12 5h.01M12 12h.01M12 19h.01" /></S>
+export const PhoneCall = (p) => <S size={22} {...p}><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" /></S>
 export const Lock = (p) => <S size={14} {...p}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></S>
 export const Block = (p) => <S size={22} {...p}><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></S>
 export const Flag = (p) => <S size={22} {...p}><path d="M5 21V4h11l-1.5 4L16 12H5" /></S>

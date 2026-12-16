@@ -1,0 +1,210 @@
+// 📞 شاشة المكالمة: جاية (رد/رفض) — بترن — شغالة (كتم/إنهاء + الوقت + جودة الصوت)
+// LiveKit بيتحمّل هنا بس ساعة المكالمة، فمابيأثرش على سرعة فتح التطبيق
+import { useEffect, useRef, useState } from 'react'
+import { Avatar } from './ui.jsx'
+import { useUser } from '../dm.js'
+import { colorIndex } from '../rooms.js'
+import { ar } from '../utils.js'
+import { useNativeVoice } from '../native.js'
+import { useVoiceSession } from '../voiceSession.jsx'
+import { useCall, setCall, getCall, answerCall, endCall } from '../calls.js'
+import './call.css'
+
+const OVER = { ended: 'المكالمة خلصت', declined: 'رفض المكالمة', missed: 'مردّش', canceled: 'المكالمة اتلغت', failed: 'المكالمة ماوصلتش', busy: 'مشغول' }
+const mmss = (s) => ar(`${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`)
+
+const Phone = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" /></svg>
+)
+const Mic = ({ off }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" />{off && <path d="M4 4l16 16" />}
+  </svg>
+)
+
+// نغمة بالكود (من غير ملفات): جاية = رنّة + هزّاز، طالعة = «توت» هادية
+function useTone(kind) {
+  useEffect(() => {
+    if (!kind) return undefined
+    let ctx
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)() } catch { return undefined }
+    const beep = (f, at, len, vol) => {
+      const o = ctx.createOscillator(); const g = ctx.createGain()
+      o.frequency.value = f; o.connect(g); g.connect(ctx.destination)
+      const t = ctx.currentTime + at
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.02)
+      g.gain.setValueAtTime(vol, t + len - 0.05); g.gain.linearRampToValueAtTime(0, t + len)
+      o.start(t); o.stop(t + len + 0.02)
+    }
+    const once = () => {
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+      if (kind === 'in') { beep(784, 0, 0.35, 0.16); beep(988, 0.4, 0.35, 0.16); beep(784, 0.9, 0.35, 0.16); beep(988, 1.3, 0.35, 0.16); navigator.vibrate?.([400, 200, 400]) }
+      else beep(425, 0, 1, 0.07)
+    }
+    once()
+    const t = setInterval(once, kind === 'in' ? 3000 : 4000)
+    return () => { clearInterval(t); navigator.vibrate?.(0); ctx.close().catch(() => {}) }
+  }, [kind])
+}
+
+export default function CallScreen() {
+  const c = useCall()
+  const person = useUser(c?.other)
+  const voice = useVoiceSession()
+  const roomRef = useRef(null)
+  const box = useRef(null)
+  const [muted, setMuted] = useState(false)
+  const [q, setQ] = useState('')
+  const [note, setNote] = useState('')
+  const [now, setNow] = useState(Date.now())
+  const [busyBtn, setBusyBtn] = useState(false)
+  const [linked, setLinked] = useState(false)
+  const over = c && OVER[c.status]
+  const id = c?.id
+
+  // خلصت: رسالة صغيرة وبعدين الشاشة تقفل
+  useEffect(() => {
+    if (!over) return undefined
+    const t = setTimeout(() => { if (getCall()?.id === id) setCall(null) }, 1600)
+    return () => clearTimeout(t)
+  }, [over, id])
+
+  // الصوت: أول ما يبقى معانا تصريح (المتصل على طول، والمتصل بيه بعد ما يرد)
+  const token = c?.token
+  useEffect(() => {
+    if (!token || !c?.url) return undefined
+    let dead = false
+    let room
+    if (voice?.roomId) voice.exit() // مايبقاش في غرفة صوتية ومكالمة في نفس الوقت
+    ;(async () => {
+      try {
+        const { Room, RoomEvent, Track } = await import('livekit-client')
+        if (dead) return
+        room = new Room({ adaptiveStream: false, dynacast: false, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+        roomRef.current = room
+        room.on(RoomEvent.TrackSubscribed, (track) => {
+          if (track.kind !== Track.Kind.Audio || !box.current) return
+          const el = track.attach(); el.autoplay = true; box.current.appendChild(el)
+          el.play?.().catch(() => setNote('دوس على الشاشة علشان تسمع'))
+        })
+        room.on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((el) => el.remove()))
+        room.on(RoomEvent.ConnectionQualityChanged, (quality, p) => { if (p?.isLocal) setQ(quality) })
+        room.on(RoomEvent.Reconnecting, () => setQ('lost'))
+        room.on(RoomEvent.Reconnected, () => setQ('good'))
+        room.on(RoomEvent.ParticipantDisconnected, () => { if (getCall()?.status === 'accepted') finish('ended') })
+        room.on(RoomEvent.Disconnected, () => { if (!dead && getCall()?.status === 'accepted') finish('ended') })
+        await room.connect(c.url, token)
+        if (dead) { room.disconnect(); return }
+        setLinked(true)
+        try { await room.localParticipant.setMicrophoneEnabled(true) } catch { setNote('المايك مقفول — اسمح للمايك من إعدادات المتصفح') }
+      } catch {
+        if (!dead) finish('failed')
+      }
+    })()
+    return () => {
+      dead = true
+      if (room) Promise.resolve(room.disconnect()).catch(() => {})
+      if (box.current) box.current.innerHTML = ''
+      roomRef.current = null
+      setLinked(false)
+    }
+  }, [token]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // الوقت + المهلة: بترن ٤٥ ثانية بالكتير
+  const status = c?.status
+  useEffect(() => {
+    if (status === 'accepted') { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }
+    if (status !== 'ringing') return undefined
+    const left = (c.ringMs || 45000) - (Date.now() - (c.created || Date.now()))
+    const t = setTimeout(() => {
+      if (getCall()?.id !== id || getCall()?.status !== 'ringing') return
+      if (c.dir === 'out') finish('missed')
+      else setCall(null)
+    }, Math.max(1000, left))
+    return () => clearTimeout(t)
+  }, [status, id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  function finish(st) {
+    const cur = getCall()
+    if (!cur || OVER[cur.status]) return
+    if (cur.id) endCall(cur.id)
+    setCall({ ...cur, status: st })
+  }
+
+  const accept = async () => {
+    setBusyBtn(true)
+    try {
+      const r = await answerCall(id, true)
+      setCall((x) => (x && x.id === id ? { ...x, status: 'accepted', url: r.url, token: r.token, answeredAt: Date.now() } : x))
+    } catch { setCall((x) => (x && x.id === id ? { ...x, status: 'missed' } : x)) }
+    setBusyBtn(false)
+  }
+  // «رد» من إشعار الموبايل
+  const auto = !!(c?.autoAnswer && c.dir === 'in' && status === 'ringing')
+  useEffect(() => { if (auto) accept() }, [auto]) // eslint-disable-line react-hooks/exhaustive-deps
+  const decline = () => { answerCall(id, false).catch(() => {}); setCall(null) }
+  const toggleMute = () => {
+    const r = roomRef.current
+    const next = !muted
+    setMuted(next)
+    r?.localParticipant.setMicrophoneEnabled(!next).catch(() => {})
+  }
+
+  // تطبيق أندرويد: الصوت يفضل شغال لو قفلت الشاشة أو خرجت من التطبيق، وأزرار في الإشعار
+  useNativeVoice({
+    roomId: status === 'accepted' || (status === 'ringing' && c?.dir === 'out') ? `call-${id}` : null,
+    title: `📞 مكالمة مع ${c?.otherName || ''}`,
+    connected: linked,
+    mic: !muted, canTalk: true,
+    setMic: (on) => { if (on === muted) toggleMute(); return Promise.resolve() },
+    exit: () => finish('ended'),
+  })
+
+  useTone(status === 'ringing' ? c.dir : null)
+
+  if (!c) return null
+  const name = c.otherName || person?.name || ''
+  const incoming = c.dir === 'in' && status === 'ringing'
+  const sub = over ? OVER[status]
+    : status === 'dialing' ? 'بنتصل...'
+      : status === 'ringing' ? (c.dir === 'in' ? '📞 مكالمة صوتية من شات كيمت…' : 'بيرن...')
+        : ''
+  const secs = c.answeredAt ? Math.max(0, Math.floor((now - c.answeredAt) / 1000)) : 0
+  return (
+    <div className={`call-screen ${status === 'ringing' || status === 'dialing' ? 'call-ringing' : ''}`} role="dialog" aria-label={`مكالمة مع ${name}`}
+      onClick={() => { if (note === 'دوس على الشاشة علشان تسمع') { box.current?.querySelectorAll('audio').forEach((a) => a.play().catch(() => {})); setNote('') } }}>
+      <div className="call-av"><Avatar text={name.charAt(0) || '؟'} c={colorIndex(c.other)} size={132} round src={person?.avatar} uid={c.other} /></div>
+      <div className="call-name">{name}</div>
+      {status === 'accepted' && !over ? (
+        <>
+          <div className="call-time">{mmss(secs)}</div>
+          <div className={`call-q ${q === 'poor' || q === 'lost' ? 'bad' : ''}`}>
+            {q === 'lost' ? '● بنحاول نوصّل الصوت...' : q === 'poor' ? '● النت ضعيف' : '● الصوت واضح'}
+          </div>
+        </>
+      ) : <div className="call-sub">{sub}</div>}
+      {note && <div className="call-sub">{note}</div>}
+
+      <div ref={box} className="call-audio" aria-hidden="true" />
+      {!over && (incoming ? (
+        <div className="call-acts">
+          <button type="button" className="call-b" onClick={decline}><span className="call-c call-red"><Phone /></span>رفض</button>
+          <button type="button" className="call-b" disabled={busyBtn} onClick={accept}><span className="call-c call-grn call-wiggle"><Phone /></span>رد</button>
+        </div>
+      ) : (
+        <div className="call-acts" style={{ flexDirection: 'column', alignItems: 'center' }}>
+          {status === 'accepted' && (
+            <div className="call-row">
+              <button type="button" className="call-b" aria-pressed={muted} onClick={toggleMute}>
+                <span className={`call-c ${muted ? 'call-on' : 'call-dk'}`}><Mic off={muted} /></span>{muted ? 'مكتوم' : 'كتم'}
+              </button>
+            </div>
+          )}
+          <button type="button" className="call-b" onClick={() => finish(status === 'accepted' ? 'ended' : 'canceled')}>
+            <span className="call-c call-red"><Phone /></span>إنهاء
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+}

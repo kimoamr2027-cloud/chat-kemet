@@ -58,6 +58,8 @@ public class MainActivity extends Activity {
     private static final String SONG_PATH = "/__/kemet-song/";
 
     private static MainActivity current;
+    // التطبيق قدامك دلوقتي؟ (الإشعارات والرنّة بتتعرض من الموقع نفسه)
+    static volatile boolean visible;
 
     private WebView web;
     private PermissionRequest pendingWebPerm;
@@ -134,6 +136,8 @@ public class MainActivity extends Activity {
 
         String url = startUrl(getIntent());
         googleBack(getIntent());
+        callScreen(getIntent());
+        fcmInit();
         askAllOnce();
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(url);
@@ -153,6 +157,14 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if (googleBack(intent)) return;
+        callScreen(intent);
+        // 📞 مكالمة والصفحة شغالة: بنغيّر الصفحة بس من غير ما نحمّل من الأول
+        Uri cd = intent.getData();
+        if (intent.getBooleanExtra("kemetCall", false) && cd != null && cd.getFragment() != null
+                && web.getUrl() != null && ourPage(Uri.parse(web.getUrl()))) {
+            web.evaluateJavascript("location.hash=" + JSONObject.quote("#" + cd.getFragment()), null);
+            return;
+        }
         if (intent.getData() != null && HOST.equals(intent.getData().getHost())) web.loadUrl(startUrl(intent));
     }
 
@@ -166,6 +178,40 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (web.canGoBack()) web.goBack();
         else moveTaskToBack(true); // مانقفلش التطبيق: لو فيه غرفة صوتية تفضل شغالة
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        visible = true;
+        KemetPush.stopRing(this, null); // فتحت التطبيق: الرنّة تقف والموقع بيكمّل
+    }
+
+    @Override
+    protected void onPause() {
+        visible = false;
+        if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(false); setTurnScreenOn(false); }
+        super.onPause();
+    }
+
+    // 📞 المكالمة فتحت التطبيق: يظهر فوق قفل الشاشة وينوّرها
+    private void callScreen(Intent intent) {
+        if (intent == null || !intent.getBooleanExtra("kemetCall", false)) return;
+        if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
+        else getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+    }
+
+    // 🔔 رقم الجهاز في FCM (بيتبعت للموقع، والموقع بيسجّله في السيرفر)
+    private void fcmInit() {
+        try {
+            com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnSuccessListener(t -> {
+                if (t == null) return;
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("fcm", t).apply();
+                toWeb("fcm", t);
+            });
+        } catch (Exception ignored) {
+            // Firebase مش متاح على الجهاز ده
+        }
     }
 
     @Override
@@ -570,6 +616,20 @@ public class MainActivity extends Activity {
                         || (Build.VERSION.SDK_INT >= 26 && t == AudioDeviceInfo.TYPE_USB_HEADSET)) return true;
             }
             return bluetoothHeadset();
+        }
+
+        // 🔔 رقم الجهاز في FCM (فاضي لو لسه ماوصلش — وبيوصل بعدها بحدث «fcm»)
+        // ولو الإشعارات مقفولة على أندرويد ١٣+ بنسأل مرة واحدة (علشان الرنّة)
+        @JavascriptInterface
+        public String fcmToken() {
+            runOnUiThread(() -> {
+                android.content.SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+                if (Build.VERSION.SDK_INT >= 33 && !has(Manifest.permission.POST_NOTIFICATIONS) && !sp.getBoolean("notifAsked2", false)) {
+                    sp.edit().putBoolean("notifAsked2", true).apply();
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_ROOM_PERMS);
+                }
+            });
+            return getSharedPreferences(PREFS, MODE_PRIVATE).getString("fcm", "");
         }
 
         @JavascriptInterface

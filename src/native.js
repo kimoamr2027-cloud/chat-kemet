@@ -86,6 +86,12 @@ export function nativeHeadphones() {
   return typeof v === 'boolean' ? v : null
 }
 
+// 🔔 رقم الجهاز في FCM (الرنّة والتطبيق مقفول) — فاضي لو التطبيق قديم أو لسه ماوصلش
+export function nativeFcmToken() {
+  if (!nativeApp() || typeof window.KemetAndroid.fcmToken !== 'function') return ''
+  try { return String(window.KemetAndroid.fcmToken() || '') } catch { return '' }
+}
+
 export function onNative(handler) {
   const fn = (e) => handler(e.detail || {})
   window.addEventListener('kemet-native', fn)
