@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Sheet } from '../ui.jsx'
-import { hasVipKit, SwanArt, VIP_KITS } from '../SwanVip.jsx'
+import { hasVipKit, SwanArt } from '../SwanVip.jsx'
 import { useVips, vipInfo, vipLevelOf, vipVars, vipPieceOn, setVipPiece } from '../../vip.js'
 import './my-vip.css'
 
@@ -68,7 +68,7 @@ export default function MyVip({ uid, onClose }) {
               ? <SwanArt level={level} name="emblem" alt="" />
               : vip.badgeL && <img src={vip.badgeL} alt="" />}
             <div>
-              <h3><bdi>VIP {level}</bdi> · {VIP_KITS[level]?.name ?? vip.name}</h3>
+              <h3><bdi>VIP {level}</bdi> · {vip.name}</h3>
               <span>الباقة مفعّلة</span>
               <small>تنتهي يوم {expiryDate.format(expiry)}</small>
             </div>

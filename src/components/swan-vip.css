@@ -92,15 +92,16 @@
 .vip-phoenix-card {
   margin-block: 6px;
   padding: 14px;
-  border: 1px solid #d9a64c;
+  border: 1px solid var(--vc, #d9a64c);
   border-radius: 20px;
-  background: radial-gradient(ellipse at 50% 0%, #661b25, #260c15 65%, #17080c);
+  background: radial-gradient(ellipse at 50% 0%, var(--vd2, #661b25), var(--vd1, #260c15) 65%, #17080c);
   color: #ffe9b5;
   box-shadow: inset 0 0 20px #dca55322;
   text-align: center;
 }
 .vip-phoenix-card header > img { display: block; width: min(55%, 170px); margin: auto; }
 .vip-phoenix-card h3 { margin: 4px 0 0; font-size: 22px; color: #ffdc84; }
+.my-vip-previews video { width: 100%; height: 72px; object-fit: contain; }
 .vip-phoenix-card header small { color: #eed3ac; }
 .vip-phoenix-card section { margin-block: 12px; border: 1px solid #ac7038; border-radius: 14px; padding: 8px; }
 .vip-phoenix-card h4 { margin: 0 0 6px; color: #ffdc84; }
