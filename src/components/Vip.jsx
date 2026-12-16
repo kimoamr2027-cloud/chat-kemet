@@ -135,7 +135,7 @@ export function VipEntry({ people }) {
   }, [cur])
   if (!cur) return null
   if (cur.ent) return <EntryVideo key={cur.key} id={cur.ent} uid={cur.uid} name={cur.name} onDone={() => setCur(null)} />
-  return <div key={cur.key} className={`vip-entry swan-vip-entry${cur.level >= 3 ? " vip-entry-dark-art" : ""}`} role="status" dir="rtl">
+  return <div key={cur.key} className={`vip-entry swan-vip-entry${cur.level >= 3 ? " vip-entry-dark-art" : ""}${cur.level === 6 ? " vip6-live-entry" : ""}`} role="status" dir="rtl">
     <SwanArt level={cur.level} name="entry" />
     <b>تم دخول <VipEntryName level={cur.level}>{cur.name}</VipEntryName></b>
   </div>
@@ -176,7 +176,7 @@ export function RoomEntry({ joins }) {
   }, [cur])
   if (!cur) return null
   if (cur.ent) return <EntryVideo key={cur.key} id={cur.ent} uid={cur.uid} name={cur.name} onDone={() => setCur(null)} />
-  return <div key={cur.key} className={`vip-entry swan-vip-entry${cur.level >= 3 ? " vip-entry-dark-art" : ""}`} role="status" dir="rtl">
+  return <div key={cur.key} className={`vip-entry swan-vip-entry${cur.level >= 3 ? " vip-entry-dark-art" : ""}${cur.level === 6 ? " vip6-live-entry" : ""}`} role="status" dir="rtl">
     <SwanArt level={cur.level} name="entry" />
     <b>تم دخول <VipEntryName level={cur.level}>{cur.name}</VipEntryName></b>
   </div>
