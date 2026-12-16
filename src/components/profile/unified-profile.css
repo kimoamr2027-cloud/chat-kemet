@@ -512,14 +512,20 @@
 .up-swan-pearl:not(.up-with-cover) .up-name span {
   text-shadow: none;
 }
-.up-swan-pearl .up-swan-frame {
+.up-face-vip .up-face-photo {
+  grid-area: 1 / 1;
+  width: 77%;
+  height: 77%;
+}
+.up-face-vip .up-swan-frame {
   position: absolute;
-  inset: -18%;
-  width: 136%;
-  height: 136%;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
   object-fit: contain;
   pointer-events: none;
 }
+.up-face-vip .up-online { z-index: 4; }
 .up-swan-pearl .profile-rank-level {
   --rank-border: #b48bc4;
   --rank-surface: #f1e2f4;

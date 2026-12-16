@@ -16,7 +16,6 @@ import { pb } from '../../pb/client.js'
 import { AGENCIES_ON, useProfileAgency } from '../../agencies.js'
 import { useAuth, blockUser } from '../../auth.jsx'
 import { useUser, reportUser } from '../../dm.js'
-import { SwanFrame } from '../SwanVip.jsx'
 import { useVips, vipLevelOf, vipPieceOn, VIP_LEVELS } from '../../vip.js'
 import { useCouple, relInfo } from '../../perks.js'
 import MyVip from './MyVip.jsx'
@@ -311,12 +310,11 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
       {/* قلب الرأس: بيكبر كله مع بعض (--k) في الشاشات الطويلة */}
       <div className="up-core">
       {!pearl && <span className="up-halo" aria-hidden="true" />}
-      <span className="up-face">
+      <span className={`up-face${frame ? " up-face-vip" : ""}`}>
         <span className="up-face-photo">
           {person?.avatar ? <img src={person.avatar} alt="" /> : <i>{name.charAt(0)}</i>}
         </span>
-        {!pearl && frame && <SwanFrame level={vip} />}
-        {pearl && frame && <SwanArt level={vip} name="round" className="up-swan-frame" />}
+        {frame && <SwanArt level={vip} name="round" className="up-swan-frame" />}
         {presence.online && <span className="up-online" aria-label="متصل" />}
       </span>
       {crown && !cover && <img className="up-crown" src={A.crown} alt="" aria-hidden="true" />}
