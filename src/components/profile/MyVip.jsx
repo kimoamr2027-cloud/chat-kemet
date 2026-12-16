@@ -11,6 +11,7 @@ const expiryDate = new Intl.DateTimeFormat('ar-EG', {
 function SwanPreviews() {
   return <ul className="my-vip-previews">
     <li><SwanArt name="badge" /><span>الشارة جنب الـID</span></li>
+    <li><SwanArt name="seat" /><span>كرسي البجعة في الغرف الصوتية</span></li>
     <li><SwanArt name="round" /><span>إطار البروفايل والمايك</span></li>
     <li><SwanArt name="square" /><span>إطار صورة صاحب الروم</span></li>
     <li><SwanArt name="message" /><span>إطار الرسالة بعد الإرسال</span></li>

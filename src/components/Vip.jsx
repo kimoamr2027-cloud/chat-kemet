@@ -38,6 +38,7 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
             <SwanArt name="round" alt="إطار صورة العضو" />
             <SwanArt name="square" alt="إطار صورة صاحب الروم" />
             <SwanArt name="message" alt="إطار رسالة الروم" />
+            <SwanArt name="seat" alt="كرسي البجعة في الغرف الصوتية" />
             <SwanArt name="entry" alt="شريط دخول الروم" />
           </div>
         </details>

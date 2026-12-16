@@ -125,7 +125,16 @@ function SeatFace({ uid, name }) {
     return () => observer.disconnect()
   }, [])
 
-  return <span ref={ref} className="vs-face">{size > 0 && <Face uid={uid} name={name} size={size} fillFrame />}{swan && <SwanFrame />}</span>
+  const avatarSize = swan ? Math.round(size * 0.42) : size
+  return <span ref={ref} className={`vs-face${swan ? ' vs-face-swan' : ''}`}>
+    {swan && <SwanArt name="seat" className="swan-vip-seat-art" />}
+    {avatarSize > 0 && (swan
+      ? <span className="swan-vip-seat-avatar" style={{ width: avatarSize, height: avatarSize }}>
+          <Face uid={uid} name={name} size={avatarSize} fillFrame />
+          <SwanFrame />
+        </span>
+      : <Face uid={uid} name={name} size={avatarSize} fillFrame />)}
+  </span>
 }
 
 const ILLUSTRATED_SEATS = {
