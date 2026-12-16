@@ -510,3 +510,42 @@
 .up-identity-wealth { --identity-edge: #e8a16a; --identity-glass: #873328; }
 .up-identity-charm { --identity-edge: #cca1fa; --identity-glass: #5a3279; }
 .up-identity-vip-art { display: block; width: auto; height: clamp(19px, 5.4vw, 23px); object-fit: contain; }
+
+.up.up-swan-pearl {
+  --bg: #fff8f5;
+  --card: #fffbf8;
+  --sel: #f4e4ee;
+  --profile-text: #39263d;
+  --gold1: #53344c;
+  --gold2: #744a50;
+  --royal-bevel: #bc8d83;
+  --royal-bevel-light: #fff4e3;
+  --royal-bevel-dark: #9a6a65;
+  --royal-depth: 0 2px 6px #754c6526, inset 0 1px 1px #fff;
+  --profile-surface: linear-gradient(145deg, #fffcfa, #f1e4ee);
+  --profile-header: radial-gradient(ellipse at 50% 34%, #fffdf9 12%, #f4e3ed 54%, #fff8f5 80%);
+}
+.up-swan-pearl.up-with-cover .up-in {
+  background: linear-gradient(transparent, #fff8f5 380px);
+}
+.up-swan-pearl:not(.up-with-cover) .up-name span {
+  text-shadow: none;
+}
+.up-swan-pearl .up-swan-frame {
+  position: absolute;
+  inset: -18%;
+  width: 136%;
+  height: 136%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.up-swan-pearl .profile-rank-level {
+  --rank-border: #b48bc4;
+  --rank-surface: #f1e2f4;
+  --rank-text: #573367;
+}
+.up-swan-pearl .profile-rank-vip {
+  --rank-border: #ba8a70;
+  --rank-surface: #f8e5db;
+  --rank-text: #71433c;
+}

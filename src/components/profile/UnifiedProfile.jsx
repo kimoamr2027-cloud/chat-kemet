@@ -1,3 +1,4 @@
+import { SwanArt } from '../SwanVip.jsx'
 // 👑 البروفايل الملكي الموحّد (UnifiedProfile) — المصدر الوحيد لشكل البروفايل في التطبيق كله:
 // «صفحتي»، وبروفايل أي عضو (/u/:uid) من أي حتة (الشات، الخاص، المتابعين، البحث، الهدايا، الداعمين...)،
 // وجوه الغرفة الصوتية (شيت فوق الغرفة من غير ما تخرج منها ولا المايك يتقفل).
@@ -110,6 +111,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const name = person?.name || '...'
   const iAdmin = isAdminUid(roles, user.uid)
   const admin = isAdminUid(roles, uid)
+  const pearl = useVip(uid) === 1 && !embedded && !guest
   const cover = hasCover(person) ? coverUrl(person, { full: true }) : ''
   const coverVideo = coverVideoUrl(person)
   const hasWallpaper = !!(cover || coverVideo)
@@ -157,12 +159,12 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
 
   return (
     <UnitCtx.Provider value={u}>
-    <div ref={box} className={`up ${embedded ? 'up-embedded' : 'up-full up-split'}${hasWallpaper ? ' up-with-cover' : ''}`}
+    <div ref={box} className={`up ${embedded ? 'up-embedded' : 'up-full up-split'}${hasWallpaper ? ' up-with-cover' : ''}${pearl ? ' up-swan-pearl' : ''}`}
       style={{ '--u': `${u}px`, '--ub': `${u * sb}px`, '--k': k, '--vh': `${vh}px`, ...coverStyle(cover, person) }}>
       {hasWallpaper && <CoverMedia video={coverVideo} />}
       <div className="up-in">
         <div className="up-profile-top" ref={profileTop} style={embedded ? undefined : { zoom: topScale }}>
-          <ProfileHeader uid={uid} points={levelTracks.points} person={person} mine={mine} embedded={embedded} admin={admin} cover={hasWallpaper}
+          <ProfileHeader uid={uid} points={levelTracks.points} person={person} mine={mine} embedded={embedded} admin={admin} cover={hasWallpaper} pearl={pearl}
             onSignup={guest ? () => setSheet('signup') : undefined}
             onEditCover={supportsProfileCover && mine && !embedded ? () => setSheet(guest ? 'signup' : 'cover') : undefined}
             showToast={showToast} />
@@ -274,7 +276,7 @@ function EditPencil() {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L20 7l-4-4L4 15z" /></svg>
 }
 
-function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, onSignup, onEditCover, showToast }) {
+function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pearl, onSignup, onEditCover, showToast }) {
   const name = person?.name || '...'
   const vip = useVip(uid)
   const presence = useUserPresence(uid)
@@ -304,12 +306,13 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, onSi
 
       {/* قلب الرأس: بيكبر كله مع بعض (--k) في الشاشات الطويلة */}
       <div className="up-core">
-      <span className="up-halo" aria-hidden="true" />
+      {!pearl && <span className="up-halo" aria-hidden="true" />}
       <span className="up-face">
         <span className="up-face-photo">
           {person?.avatar ? <img src={person.avatar} alt="" /> : <i>{name.charAt(0)}</i>}
         </span>
         {vip === 1 && <SwanFrame />}
+        {pearl && <SwanArt name="round" className="up-swan-frame" />}
         {presence.online && <span className="up-online" aria-label="متصل" />}
       </span>
       {crown && !cover && <img className="up-crown" src={A.crown} alt="" aria-hidden="true" />}
@@ -326,7 +329,7 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, onSi
             <span className="up-identity-badge up-identity-wealth" title="مستوى الثروة"><BadgeArtwork track="wealth" level={wealthLevel} /> Lv {wealthLevel}</span>
             <span className="up-identity-badge up-identity-charm" title="مستوى السحر"><BadgeArtwork track="charm" level={charmLevel} /> S {charmLevel}</span>
           </div>}
-          {vipBadge && <img className="up-identity-vip-art" src={vipBadge} alt={`VIP ${vip}`} title="رتبة VIP" />}
+          {pearl ? <SwanArt name="badge" className="up-identity-vip-art" alt="VIP 1" /> : vipBadge && <img className="up-identity-vip-art" src={vipBadge} alt={`VIP ${vip}`} title="رتبة VIP" />}
         </div>
       )}
       </div>
