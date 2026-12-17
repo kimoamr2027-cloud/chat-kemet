@@ -102,17 +102,17 @@
   pointer-events: none;
   background: var(--profile-header);
 }
-.up-head { position: relative; height: calc(690 * var(--u) * var(--k)); z-index: 2; flex: none; }
-.up-core { position: absolute; left: 0; top: 0; width: 100%; height: calc(690 * var(--u)); transform: scale(var(--k)); transform-origin: 50% 0; z-index: 2; }
-.up-head-cover { --cover-head: 785; height: calc(var(--cover-head) * var(--u) * var(--k)); }
+.up-head { position: relative; height: calc(732 * var(--u) * var(--k)); z-index: 2; flex: none; }
+.up-core { position: absolute; left: 0; top: 0; width: 100%; height: calc(732 * var(--u)); transform: scale(var(--k)); transform-origin: 50% 0; z-index: 2; }
+.up-head-cover { --cover-head: 864; height: calc(var(--cover-head) * var(--u) * var(--k)); }
 .up-head-cover::before { content: none; }
 .up-head-cover .up-core { height: calc(var(--cover-head) * var(--u)); }
 .up-head-cover .up-halo { display: none; }
-.up-head-cover .up-face { top: calc(326 * var(--u)); width: calc(250 * var(--u)); height: calc(250 * var(--u)); }
+.up-head-cover .up-face { top: calc(305 * var(--u)); width: calc(290 * var(--u)); height: calc(290 * var(--u)); }
 .up-head-cover .up-face-photo { box-shadow: 0 3px 10px #180c205c; }
 .up-head-cover .up-face-photo i { font-size: calc(96 * var(--u)); }
 .up-head-cover .up-online { right: 3%; bottom: 3%; }
-.up-head-cover .up-name { top: calc(586 * var(--u)); }
+.up-head-cover .up-name { top: calc(637 * var(--u)); }
 .up-head-cover .up-name span { color: #fff1d4; text-shadow: 0 1px 2px #140c16, 0 2px 7px #140c16; }
 .up-head-cover .up-id { top: calc(677 * var(--u)); }
 .up-halo { position: absolute; left: calc(331 * var(--u)); top: calc(12 * var(--u)); width: calc(420 * var(--u)); height: calc(420 * var(--u)); border-radius: 50%; z-index: 1; pointer-events: none;
@@ -122,7 +122,7 @@
 .up-gear img { width: 100%; height: 100%; display: block; }
 .up-gear:active { transform: scale(.94); }
 
-.up-face { position: absolute; left: 50%; top: calc(52 * var(--u)); transform: translateX(-50%); width: calc(342 * var(--u)); height: calc(342 * var(--u)); z-index: 2; display: grid; place-items: center; }
+.up-face { position: absolute; left: 50%; top: calc(43 * var(--u)); transform: translateX(-50%); width: calc(390 * var(--u)); height: calc(390 * var(--u)); z-index: 2; display: grid; place-items: center; }
 .up-face-photo { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: var(--card); display: grid; place-items: center; box-shadow: inset 0 0 calc(20 * var(--u)) rgba(0, 0, 0, .6); }
 .up-face-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .up-face-photo i { font-style: normal; font-weight: 900; font-size: calc(120 * var(--u)); color: var(--gold2); }
@@ -465,37 +465,37 @@
   width: max-content;
   max-width: calc(96vw / var(--k));
 }
-.up-head-cover .up-identity { top: calc(677 * var(--u)); }
+.up-head-cover .up-identity { top: calc(729 * var(--u)); }
 .up-identity .up-id {
   position: static;
   transform: none;
   min-width: 0;
-  min-height: 25px;
+  min-height: 29px;
   padding-inline: 7px;
-  font-size: clamp(11px, calc(34 * var(--u)), 14px);
+  font-size: clamp(12px, calc(39 * var(--u)), 16px);
   white-space: nowrap;
 }
-.up-identity .up-id i { font-size: clamp(11px, calc(34 * var(--u)), 14px); }
+.up-identity .up-id i { font-size: clamp(12px, calc(39 * var(--u)), 16px); }
 .up-identity-ranks { display: flex; gap: inherit; }
 .up-identity-badge {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  min-height: 23px;
+  min-height: 27px;
   padding: 2px 6px 2px 4px;
   border: 1px solid var(--identity-edge);
   border-radius: 999px;
   background: linear-gradient(145deg, var(--identity-glass), #200e22);
   box-shadow: inset 0 1px 2px #ffffff50, 0 1px 4px #000a;
   color: #fff1d3;
-  font-size: clamp(11px, calc(34 * var(--u)), 14px);
+  font-size: clamp(12px, calc(39 * var(--u)), 16px);
   font-weight: 800;
   white-space: nowrap;
 }
-.up-identity-badge .level-artwork { width: clamp(13px, 3.6vw, 16px); }
+.up-identity-badge .level-artwork { width: clamp(15px, 4vw, 18px); }
 .up-identity-wealth { --identity-edge: #e8a16a; --identity-glass: #873328; }
 .up-identity-charm { --identity-edge: #cca1fa; --identity-glass: #5a3279; }
-.up-identity-vip-art { display: block; width: auto; height: clamp(31px, 8.65vw, 38px); max-width: 25vw; object-fit: contain; }
+.up-identity-vip-art { display: block; width: auto; height: clamp(35px, 9.6vw, 42px); max-width: 26vw; object-fit: contain; }
 
 .up.up-swan-pearl {
   --bg: #fff8f5;
