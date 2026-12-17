@@ -186,7 +186,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
 
       {(sheet === 'followers' || sheet === 'following') && <FollowListSheet uid={uid} kind={sheet} name={name} onClose={() => setSheet(null)} />}
       {sheet === 'level' && mine && !guest && <LevelTracks person={person} {...levelTracks} onClose={() => setSheet(null)} />}
-      {sheet === 'my-vip' && mine && !guest && <MyVip uid={uid} onClose={() => setSheet(null)} />}
+      {sheet === 'my-vip' && mine && !guest && <MyVip uid={uid} person={person} onClose={() => setSheet(null)} onRenew={() => { setSheet(null); openWallet('vip') }} />}
       {sheet === 'cover' && mine && !embedded && !guest && (
         <Sheet onClose={() => setSheet(null)}>
           <span className="grabber" aria-hidden="true" />
