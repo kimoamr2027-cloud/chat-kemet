@@ -117,11 +117,15 @@ jobs:
       - name: التحقق من توقيع الـ APK
         run: |
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
-          test -x "$signer"
+          if [ ! -x "$signer" ]; then echo '::error::Android apksigner was not found'; exit 1; fi
           "$signer" verify --print-certs chat-kemet.apk > apk-signature.txt
-          actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' apk-signature.txt)
-          expected=$(printf '%s' "$FINGERPRINT" | tr -d ':' | tr '[:upper:]' '[:lower:]')
-          test -n "$expected" && test "$actual" = "$expected"
+          actual=$(sed -nE 's/^[[:space:]]*Signer #1 certificate SHA-256 digest:[[:space:]]*//p' apk-signature.txt | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+          expected=$(printf '%s' "$FINGERPRINT" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+          if [[ ! "$actual" =~ ^[0-9a-f]{64}$ ]] || [ "$actual" != "$expected" ]; then
+            cat apk-signature.txt
+            echo "::error::APK signing fingerprint mismatch (actual: ${actual:-unreadable}; expected: ${expected:-unreadable})"
+            exit 1
+          fi
 
       - name: نشر نسخة أندرويد الموقّعة
         if: github.ref == 'refs/heads/main'
