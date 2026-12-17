@@ -47,8 +47,31 @@ export function RoyalBanner({ level, children, motion = true, className = '' }) 
   const [x, y, w, h] = kit.banner.t
   return <span className={`royal-banner ${className}`} style={{ aspectRatio: `${kit.banner.w} / ${kit.banner.h}` }}>
     <img src={royalArt(level, 'name_banner', motion)} alt="" aria-hidden="true" draggable={false} />
-    <b style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`, '--len': Math.max(6, String(children ?? '').length) }}><bdi>{children}</bdi></b>
+    <FitName text={children} style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`, '--len': Math.max(6, String(children ?? '').length) }} />
   </span>
+}
+
+// الاسم بيصغر لحد ما يدخل كله في مساحة البانر (من غير «...»)، ومايقلش عن 8px
+function FitName({ text, style, className }) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const b = ref.current
+    if (!b) return
+    let raf = 0
+    const fit = () => {
+      const t = b.firstChild
+      b.style.fontSize = ''
+      if (!t || !b.clientWidth) return
+      let fs = parseFloat(getComputedStyle(b).fontSize) || 14
+      for (let i = 0; i < 30 && t.scrollWidth > b.clientWidth && fs > 8; i++) { fs -= 0.5; b.style.fontSize = `${fs}px` }
+    }
+    const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit) }
+    fit(); later()
+    window.addEventListener('resize', later)
+    document.fonts?.ready?.then(later).catch(() => {})
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', later) }
+  }, [text])
+  return <b ref={ref} className={className} style={style}><bdi>{text}</bdi></b>
 }
 
 // موجة المايك: بتظهر بس والعضو بيتكلم فعلاً (حالة الكلام جاية من LiveKit)
@@ -83,27 +106,42 @@ export function RoyalBubble({ level, children }) {
 }
 
 // 🎬 الدخلة: فيديو شفاف ٦ ثواني فوق الغرفة، الاسم بيتكتب برمجياً من ٢٫٥٥ لـ ٥ ثواني، ومن غير ما يقفل أي زرار
+const NO_POSTER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+
 export function RoyalEntrance({ level, name, onDone }) {
   const kit = royalKit(level)
-  const video = alphaVideoOk() && !reduced()
+  // لو الفيديو ماشتغلش في ثانية ونص (نت بطيء أو الموبايل مش قادر) بنقلب على الأنيميشن الخفيف بدل ما الشاشة تعلق
+  const [video, setVideo] = useState(() => alphaVideoOk() && !reduced())
+  const [playing, setPlaying] = useState(false)
   const [t, setT] = useState(0)
   const audio = useRef(null)
+  const end = useRef(0)
+  const done = useRef(onDone)
+  done.current = onDone
+  const finish = (ms) => { clearTimeout(end.current); end.current = setTimeout(() => done.current?.(), ms) }
   useEffect(() => {
     if (!kit) { onDone?.(); return }
-    const end = setTimeout(() => onDone?.(), 6500)
+    finish(6500)
     if (vipFx.sound()) {
       try { const a = new Audio(file(level, 'entrance.ogg')); a.volume = 0.6; audio.current = a; a.play().catch(() => {}) } catch { /* مفيش صوت */ }
     }
-    return () => { clearTimeout(end); try { audio.current?.pause() } catch { /* ignore */ } audio.current = null }
+    return () => { clearTimeout(end.current); try { audio.current?.pause() } catch { /* ignore */ } audio.current = null }
   }, [])
+  useEffect(() => {
+    if (!video || playing) return
+    const slow = setTimeout(() => { setVideo(false); finish(6200) }, 1500)
+    return () => clearTimeout(slow)
+  }, [video, playing])
   if (!kit) return null
   const e = kit.entrance
-  const showName = video ? t >= e.start && t < e.end : true
+  const showName = video ? playing && t >= e.start && t < e.end : true
   const [x, y, w, h] = e.rect
   return <div className={`royal-entrance${video ? '' : ' royal-entrance-lite'}`} role="status" aria-label={`دخول ${name}`} dir="rtl" style={{ '--royal-accent': kit.accent }}>
-    {video ? <div className="royal-entrance-stage">
-      <video src={file(level, 'entrance.webm')} autoPlay muted playsInline onTimeUpdate={(ev) => setT(ev.currentTarget.currentTime)} onEnded={() => onDone?.()} onError={() => onDone?.()} />
-      <b className={`royal-entrance-name${showName ? ' on' : ''}`} style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }}><bdi>{name}</bdi></b>
+    {video ? <div className={`royal-entrance-stage${playing ? ' on' : ''}`}>
+      <video src={file(level, 'entrance.webm')} poster={NO_POSTER} preload="auto" autoPlay muted playsInline disablePictureInPicture
+        onPlaying={() => setPlaying(true)} onTimeUpdate={(ev) => setT(ev.currentTarget.currentTime)}
+        onEnded={() => done.current?.()} onError={() => { setVideo(false); finish(6200) }} />
+      <FitName text={name} className={`royal-entrance-name${showName ? ' on' : ''}`} style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }} />
     </div> : <div className="royal-entrance-fallback">
       <span className="royal-entrance-ring" />
       <img className="royal-entrance-emblem" src={royalArt(level, 'entrance')} alt="" />
@@ -119,7 +157,7 @@ export function RoyalUpgrade({ level, onDone }) {
   useEffect(() => { const t = setTimeout(() => onDone?.(), 6500); return () => clearTimeout(t) }, [])
   if (!kit) return null
   return <div className={`royal-entrance royal-upgrade${video ? '' : ' royal-entrance-lite'}`} role="status" aria-label={`مبروك! وصلت VIP ${level} ${kit.name}`} dir="rtl" style={{ '--royal-accent': kit.accent }}>
-    {video ? <div className="royal-entrance-stage"><video src={file(level, 'upgrade.webm')} autoPlay muted playsInline onEnded={() => onDone?.()} onError={() => onDone?.()} /></div>
+    {video ? <div className="royal-entrance-stage"><video src={file(level, 'upgrade.webm')} poster={NO_POSTER} preload="auto" autoPlay muted playsInline disablePictureInPicture onPlaying={(ev) => ev.currentTarget.parentElement?.classList.add('on')} onEnded={() => onDone?.()} onError={() => onDone?.()} /></div>
       : <div className="royal-entrance-fallback"><span className="royal-entrance-ring" /><img className="royal-entrance-emblem" src={royalArt(level, 'upgrade')} alt="" /></div>}
     <p className="royal-upgrade-text">مبروك! بقيت VIP{level} — {kit.name}</p>
   </div>
