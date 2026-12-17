@@ -24,7 +24,7 @@ export default function PostCard({ p, ch, onPatch, onGone, showToast, full }) {
   const [zoom, setZoom] = useState(false)
   const mine = p.uid === user.uid
   const admin = isAdminUid(roles, user.uid)
-  const guestMsg = () => showToast('سجّل حسابك الأول علشان تتفاعل في الميدان ❤️')
+  const guestMsg = () => showToast('سجّل حسابك الأول علشان تتفاعل في حالاتي ❤️')
   const like = () => {
     if (isGuest(user, profile)) return guestMsg()
     const on = !p.liked
@@ -35,7 +35,7 @@ export default function PostCard({ p, ch, onPatch, onGone, showToast, full }) {
   }
   const share = () => {
     const url = shareUrl(p.id)
-    if (navigator.share) navigator.share({ title: 'شات كيمت — الميدان', text: `${p.name} في ميدان كيمت`, url }).catch(() => {})
+    if (navigator.share) navigator.share({ title: 'شات كيمت — حالاتي', text: `${p.name} في حالات كيمت`, url }).catch(() => {})
     else navigator.clipboard?.writeText(url).then(() => showToast('اتنسخ اللينك 🔗')).catch(() => showToast(url))
   }
   const img = postImg(p)

@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useBanners, saveBanners, BANNER_COLORS } from '../party.js'
 
-const LINKS = [['', 'من غير لينك'], ['/honor', '🏆 لوحة الشرف'], ['/square', '🏛 الميدان'], ['/live', '🔴 اللايف'], ['/voice/kings', '👑 الغرفة الصوتية'], ['/games', '🎲 الألعاب والمحفظة'], ['/tribes', '🏺 القبائل']]
+const LINKS = [['', 'من غير لينك'], ['/honor', '🏆 لوحة الشرف'], ['/square', '🏛 حالاتي'], ['/live', '🔴 اللايف'], ['/voice/kings', '👑 الغرفة الصوتية'], ['/games', '🎲 الألعاب والمحفظة'], ['/tribes', '🏺 القبائل']]
 const EMPTY = { title: '', sub: '', e: '🎉', color: 'gold', link: '', days: 7 }
 
 export default function BannersAdmin({ showToast }) {
@@ -36,7 +36,7 @@ export default function BannersAdmin({ showToast }) {
         <button type="button" className="btn-primary" disabled={busy} onClick={add}>نزّل البانر</button>
       </div>
       {list === null && <p className="empty">بيحمّل...</p>}
-      {list?.length === 0 && <p className="empty">مفيش بانرات منك لسه (لوحة الشرف وتحدي الميدان بيظهروا لوحدهم)</p>}
+      {list?.length === 0 && <p className="empty">مفيش بانرات منك لسه (لوحة الشرف وتحدي حالاتي بيظهروا لوحدهم)</p>}
       {list?.map((b) => (
         <div key={b.id} className="card admin-card">
           <div className={`bnr bnr-${b.color}`}><span className="bnr-e">{b.e || '🎉'}</span><span className="bnr-t"><b>{b.title}</b>{b.sub && <small>{b.sub}</small>}</span></div>

@@ -49,7 +49,7 @@ function step(app) {
   if (q.push !== "end") {
     const subs = app.findRecordsByFilter("pushsubs", "id > {:c} && owner != {:f}", "id", PUSH_BATCH, 0, { c: q.push || "", f: q.from })
     const P = require(`${__hooks}/pushlib.js`)
-    const r = P.sendSubs(app, subs, { title: "🏛 " + q.fromName + " نزّل بوست جديد", body: q.body || "شوف البوست الجديد في الميدان", url: "#/p/" + q.post, tag: "pnew" })
+    const r = P.sendSubs(app, subs, { title: "🏛 " + q.fromName + " نزّل بوست جديد", body: q.body || "شوف البوست الجديد في حالاتي", url: "#/p/" + q.post, tag: "pnew" })
     sent = r.sent || 0
     q.push = subs.length < PUSH_BATCH ? "end" : subs[subs.length - 1].id
   }

@@ -18,9 +18,9 @@ export function notifAction(n) {
   if (n.type === 'invite') return `بيدعوك تدخل ${n.roomName} 🙌`
   if (n.type === 'welcome') return 'بيرحّب بيك في كيمت 👋 — دوس ورد عليه'
   if (n.type === 'friend') return n.text === 'ok' ? 'قبل طلب الصداقة 🎉 بقيتوا أصحاب' : 'بعتلك طلب صداقة 🤝 — دوس علشان تقبله'
-  if (n.type === 'plike') return `عمل ❤️ لايك على بوستك في الميدان${n.text ? ` (${n.text})` : ''}`
-  if (n.type === 'pcomment') return 'علّق على بوستك في الميدان 💬'
-  if (n.type === 'pnew') return 'نزّل بوست جديد في الميدان 🏛'
+  if (n.type === 'plike') return `عمل ❤️ لايك على بوستك في حالاتي${n.text ? ` (${n.text})` : ''}`
+  if (n.type === 'pcomment') return 'علّق على بوستك في حالاتي 💬'
+  if (n.type === 'pnew') return 'نزّل بوست جديد في حالاتي 🏛'
   if (n.type === 'follow') return 'بدأ يتابعك 👥'
   if (n.type === 'fparty') return 'فتح حفلة 🎙'
   if (n.type === 'flive') return 'بدأ لايف 🔴'
