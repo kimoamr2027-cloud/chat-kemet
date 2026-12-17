@@ -100,7 +100,7 @@
   pointer-events: none;
   background: var(--profile-header);
 }
-.up-head { position: relative; height: calc(732 * var(--u) * var(--k)); z-index: 2; flex: none; }
+.up-head { --up-header-controls-top: 17px; position: relative; height: calc(732 * var(--u) * var(--k)); z-index: 2; flex: none; }
 .up-core { position: absolute; left: 0; top: 0; width: 100%; height: calc(732 * var(--u)); transform: scale(var(--k)); transform-origin: 50% 0; z-index: 2; }
 .up-head-cover { --cover-head: 864; height: calc(var(--cover-head) * var(--u) * var(--k)); }
 .up-head-cover::before { content: none; }
@@ -115,7 +115,7 @@
 .up-head-cover .up-id { top: calc(677 * var(--u)); }
 .up-halo { position: absolute; left: calc(331 * var(--u)); top: calc(12 * var(--u)); width: calc(420 * var(--u)); height: calc(420 * var(--u)); border-radius: 50%; z-index: 1; pointer-events: none;
   background: radial-gradient(circle, var(--gold-tint), transparent 72%); }
-.up-header-actions { position: absolute; left: calc(38 * var(--u)); top: 5px; z-index: 6; display: flex; align-items: center; gap: 6px; direction: ltr; }
+.up-header-actions { position: absolute; left: calc(38 * var(--u)); top: var(--up-header-controls-top); z-index: 6; display: flex; align-items: center; gap: 6px; direction: ltr; }
 .up-gear { width: max(34px, calc(102 * var(--u))); aspect-ratio: 1; border-radius: 50%; }
 .up-gear img { width: 100%; height: 100%; display: block; }
 .up-gear:active { transform: scale(.94); }
@@ -141,7 +141,7 @@
   outline: 2px solid var(--gold2);
   outline-offset: 2px;
 }
-.up-cover-edit { position: absolute; right: calc(38 * var(--u)); top: 5px; z-index: 6; }
+.up-cover-edit { position: absolute; right: calc(38 * var(--u)); top: var(--up-header-controls-top); z-index: 6; }
 .up-crown { position: absolute; left: calc(452 * var(--u)); top: 0; width: calc(170 * var(--u)); height: calc(96 * var(--u)); z-index: 4; pointer-events: none; filter: drop-shadow(0 calc(4 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, .4)); }
 
 .up-name { position: absolute; left: calc(546 * var(--u) - 486 * var(--u) / var(--k)); right: calc(546 * var(--u) - 486 * var(--u) / var(--k)); top: calc(486 * var(--u)); height: calc(84 * var(--u)); margin: 0; z-index: 5; display: flex; align-items: center; justify-content: center; gap: calc(10 * var(--u)); }
