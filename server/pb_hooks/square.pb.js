@@ -19,9 +19,9 @@ onRecordCreateRequest((e) => {
   if (text.length > 600) lib.fail("الكلام طويل أوي")
   if (text && !lib.clean(e.app, text)) lib.fail("الكلام فيه كلمة ممنوعة")
   const t = text.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/(\d)[\s\-.()]+(?=\d)/g, "$1")
-  if (/(?:\+?20|0)1[0125]\d{8}/.test(t) || /\d{9,}/.test(t)) lib.fail("🛡 أرقام التليفونات ممنوعة في الميدان")
+  if (/(?:\+?20|0)1[0125]\d{8}/.test(t) || /\d{9,}/.test(t)) lib.fail("🛡 أرقام التليفونات ممنوعة في حالاتي")
   const admin = lib.isAdmin(e.app, me.id)
-  if (!admin && /(https?:\/\/|www\.|wa\.me|t\.me|bit\.ly)/i.test(text.toLowerCase().replace(/chatkemet\.pages\.dev/g, ""))) lib.fail("🛡 اللينكات ممنوعة في الميدان")
+  if (!admin && /(https?:\/\/|www\.|wa\.me|t\.me|bit\.ly)/i.test(text.toLowerCase().replace(/chatkemet\.pages\.dev/g, ""))) lib.fail("🛡 اللينكات ممنوعة في حالاتي")
   if (!admin && e.app.countRecords("posts", $dbx.exp("uid = {:u} AND created >= {:t}", { u: me.id, t: Q.iso(Date.now() - Q.DAY) })) >= Q.POSTS_DAY) lib.fail("نزّلت " + Q.POSTS_DAY + " بوستات النهارده، كمّل بكرة 🙏")
   // التحدي: لازم صورة، ومرة واحدة في الأسبوع
   const c = Q.current()
@@ -78,7 +78,7 @@ routerAdd("POST", "/api/kemet/square/like", (e) => {
   if (liked && owner !== me.id) {
     const milestone = [1, 5, 10, 25, 50, 100, 250, 500].indexOf(likes) >= 0
     Q.notify(e.app, owner, "plike", me.id, me.getString("name"), p.id, likes > 1 ? "و" + (likes - 1) + " تانيين" : "", "plike_" + p.id,
-      milestone ? { title: "❤️ " + me.getString("name"), body: likes > 1 ? "وصل بوستك لـ " + likes + " لايك 🎉" : "عمل لايك على بوستك في الميدان" } : null)
+      milestone ? { title: "❤️ " + me.getString("name"), body: likes > 1 ? "وصل بوستك لـ " + likes + " لايك 🎉" : "عمل لايك على بوستك في حالاتي" } : null)
   }
   return e.json(200, { liked, likes })
 }, $apis.requireAuth("users"))
@@ -162,7 +162,7 @@ routerAdd("POST", "/api/kemet/square/report", (e) => {
   if (e.app.countRecords("reports", $dbx.exp("reporter = {:u} AND chatId = {:k}", { u: me.id, k: key })) > 0) return e.json(200, { ok: true })
   const r = new Record(e.app.findCollectionByNameOrId("reports"))
   r.set("reporter", me.id); r.set("reported", p.getString("uid")); r.set("reportedName", p.getString("name"))
-  r.set("reason", "بوست في الميدان مش لائق"); r.set("chatId", key)
+  r.set("reason", "بوست في حالاتي مش لائق"); r.set("chatId", key)
   e.app.save(r)
   if (!me.getBool("guest") && e.app.countRecords("reports", $dbx.exp("chatId = {:k}", { k: key })) >= 3) { p.set("hidden", true); e.app.save(p) }
   return e.json(200, { ok: true })

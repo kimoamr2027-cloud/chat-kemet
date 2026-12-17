@@ -67,7 +67,7 @@ function Composer({ ch, startCh, onClose, onDone, showToast, admin }) {
   return (
     <Sheet onClose={onClose}>
       <span className="grabber" aria-hidden="true" />
-      <h2 className="sheet-title">{inCh ? `🏆 ${ch?.tag || 'تحدي الأسبوع'}` : '🏛 بوست جديد في الميدان'}</h2>
+      <h2 className="sheet-title">{inCh ? `🏆 ${ch?.tag || 'تحدي الأسبوع'}` : '🏛 بوست جديد في حالاتي'}</h2>
       <textarea className="sq-text" dir="auto" rows={3} maxLength={600} placeholder={inCh ? 'اكتب كلمة على صورتك (اختياري)' : 'بتفكر في إيه؟'} value={text} onChange={(e) => setText(e.target.value)} />
       {prev ? (
         <div className="sq-prev"><img src={prev} alt="" /><button type="button" aria-label="شيل الصورة" onClick={() => { setFile(null); setPrev('') }}>✕</button></div>
@@ -97,7 +97,7 @@ export default function Square() {
   return (
     <main className="screen">
       <header className="head head-col">
-        <h1 className="h-big">🏛 الميدان</h1>
+        <h1 className="h-big">🏛 حالاتي</h1>
         <Tabs tabs={[['new', 'الجديد'], ['challenge', '🏆 تحدي الأسبوع']]} value={tab} onChange={setTab} />
       </header>
       <div className="kemet-bg list sq-list" onScroll={(e) => { const el = e.currentTarget; if (feed.more && el.scrollTop + el.clientHeight > el.scrollHeight - 600) feed.loadMore() }}>

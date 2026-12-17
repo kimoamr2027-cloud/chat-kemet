@@ -40,14 +40,14 @@ export default function Post() {
     <main className="screen">
       <header className="head head-row">
         <button type="button" aria-label="رجوع" className="icon-btn" onClick={back}><Back /></button>
-        <h1 className="h-mid">🏛 الميدان</h1>
+        <h1 className="h-mid">🏛 حالاتي</h1>
       </header>
       <div className="kemet-bg list sq-list">
         {p === undefined && <p className="empty">بيحمّل...</p>}
-        {p === null && <p className="empty">البوست ده اتمسح 🙈<br /><Link to="/square">ارجع للميدان</Link></p>}
+        {p === null && <p className="empty">البوست ده اتمسح 🙈<br /><Link to="/square">ارجع لحالاتي</Link></p>}
         {p?.hidden && admin && (
           <div className="sq-hidden">🚩 البوست ده مستخبي بسبب البلاغات.
-            <button type="button" className="pill-btn pill-gold" onClick={() => restorePost(id).then(() => { setP({ ...p, hidden: false }); showToast('رجع البوست للميدان') }).catch(() => showToast('حصلت مشكلة'))}>رجّعه</button>
+            <button type="button" className="pill-btn pill-gold" onClick={() => restorePost(id).then(() => { setP({ ...p, hidden: false }); showToast('رجع البوست لحالاتي') }).catch(() => showToast('حصلت مشكلة'))}>رجّعه</button>
           </div>
         )}
         {p && <PostCard p={p} ch={c} full onPatch={(_, ch) => setP((x) => ({ ...x, ...ch }))} onGone={() => navigate('/square')} showToast={showToast} />}
