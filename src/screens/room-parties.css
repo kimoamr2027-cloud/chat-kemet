@@ -63,3 +63,10 @@
 :root .screen.rooms-screen .rooms-header .sec-bar { background: linear-gradient(rgba(20, 14, 8, .45), rgba(20, 14, 8, .45)) padding-box, var(--gold-grad) border-box !important; border: 1.6px solid transparent !important; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .rooms-screen .rooms-header .sec-btn:not(.on) { color: #f3e3c0 !important; }
 .rooms-screen .kemet-bg.list .party-head h3, .rooms-screen .kemet-bg.list .party-none, .rooms-screen .kemet-bg.list h3 { color: #f7dc8c; text-shadow: 0 1px 3px #000c; }
+/* 🪟 كروت صفحة الحفلات زجاج: الخلفية الدهبي باينة من وراها */
+:root .screen.rooms-screen .voice-card { background: linear-gradient(135deg, rgba(255,255,255,.14), rgba(255,255,255,.04)) !important; border: 1px solid rgba(230,190,110,.55) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 6px 18px rgba(0,0,0,.3) !important; -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); }
+:root .screen.rooms-screen .party-tile { background: rgba(255,255,255,.06); border-color: rgba(230,190,110,.6); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 6px 16px rgba(0,0,0,.3); -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); }
+:root .screen.rooms-screen .party-tile-fallback { background: linear-gradient(135deg, rgba(255,255,255,.12), rgba(255,255,255,.03)); }
+:root .screen.rooms-screen .party-tile::after { background: linear-gradient(180deg, transparent 50%, rgba(8,6,4,.55) 100%); }
+:root .screen.rooms-screen .party-filters button { background: rgba(255,255,255,.1) !important; border-color: rgba(230,190,110,.55) !important; color: #f6e7c8 !important; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+:root .screen.rooms-screen .party-filters button[aria-pressed="true"] { background: linear-gradient(135deg, rgba(247,220,140,.42), rgba(200,150,60,.22)) !important; border-color: #e9c57a !important; color: #fff3d0 !important; }
