@@ -47,7 +47,7 @@ export default function StoriesBar({ showToast }) {
       {open !== null && list[open] && (
         <Viewer groups={list} start={open} onClose={() => { setOpen(null); reload() }} onSeen={markSeen} showToast={showToast} />
       )}
-      {compose && <Composer onClose={() => setCompose(false)} showToast={showToast} onDone={() => { setCompose(false); showToast('📸 الحالة نزلت، هتفضل ٢٤ ساعة'); reload() }} />}
+      {compose && <Composer onClose={() => setCompose(false)} showToast={showToast} onDone={() => { setCompose(false); showToast('📸 الحالة نزلت، هتفضل 24 ساعة'); reload() }} />}
     </>
   )
 }
@@ -236,7 +236,7 @@ function Composer({ onClose, onDone, showToast }) {
       <div className="st-top">
         <div className="st-head">
           <button type="button" className="st-ic" aria-label="إغلاق" onClick={onClose}>✕</button>
-          <b className="st-title">حالة جديدة · ٢٤ ساعة</b>
+          <b className="st-title">حالة جديدة · 24 ساعة</b>
         </div>
       </div>
       <div className="st-foot st-tools">

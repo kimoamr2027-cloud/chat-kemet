@@ -35,7 +35,7 @@ export function BadgeArtwork({ track, index, level }) {
   </span>
 }
 
-const number = new Intl.NumberFormat('ar-EG')
+const number = new Intl.NumberFormat('ar-EG-u-nu-latn')
 
 export function useLevelTracks(enabled, memberUid) {
   const [result, setResult] = useState(null)

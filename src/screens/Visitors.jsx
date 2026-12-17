@@ -37,7 +37,7 @@ export default function Visitors() {
         {list === null && <p className="empty">بيحمّل...</p>}
         {list?.length === 0 && <p className="empty">محدش زار بروفايلك لسه 🙈<br />حط صورة حلوة واكتب نبذة، وادخل الغرف واتكلم مع الناس.</p>}
         {list?.map((v) => <Row key={v.uid} v={v} />)}
-        {list?.length > 0 && <p className="online-foot">الزيارات في آخر ٣٠ يوم. اللي قافل «يظهر إني متصل» زياراته مابتظهرش.</p>}
+        {list?.length > 0 && <p className="online-foot">الزيارات في آخر 30 يوم. اللي قافل «يظهر إني متصل» زياراته مابتظهرش.</p>}
       </div>
     </main>
   )

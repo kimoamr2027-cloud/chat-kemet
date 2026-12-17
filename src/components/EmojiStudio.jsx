@@ -96,7 +96,7 @@ function Upload({ onClose, showToast }) {
     <Sheet onClose={onClose}>
       <span className="grabber" aria-hidden="true" />
       <h2 className="sheet-title">📥 رفع إيموشنات</h2>
-      <p className="sheet-sub">صورة واحدة أو مجموعة (حتى ١٢٠). الخلفية بتتشال والقص بيحصل هنا على الجهاز — من غير أي خدمة برّه.</p>
+      <p className="sheet-sub">صورة واحدة أو مجموعة (حتى 120). الخلفية بتتشال والقص بيحصل هنا على الجهاز — من غير أي خدمة برّه.</p>
       <label className="gs-anon"><input type="checkbox" checked={sheet} onChange={(e) => setSheet(e.target.checked)} /> 🧩 الصورة شيت فيه كذا إيموشن (قسّمها)</label>
       <label className="psong-start"><span>حساسية شيل الخلفية: {ar(tol)}</span><input type="range" min="12" max="70" value={tol} onChange={(e) => setTol(Number(e.target.value))} onPointerUp={() => files.current.length && run(files.current)} /></label>
       <label className="photo-add psong-add">{busy || '＋ اختار الصور'}<input type="file" accept="image/*" multiple className="file-hidden" disabled={!!busy} onChange={(e) => { const f = [...(e.target.files || [])].slice(0, 120); e.target.value = ''; if (f.length) run(f) }} /></label>

@@ -38,7 +38,7 @@ export default function AppUpdate() {
     <Sheet onClose={later}>
       <span className="grabber" aria-hidden="true" />
       <h2 className="sheet-title">🎉 فيه تحديث جديد للتطبيق</h2>
-      <p className="sheet-sub">الإصدار المتاح <bdi>v{release.version}</bdi>{release.publishedAt && <> · {new Date(release.publishedAt).toLocaleDateString('ar-EG')}</>}</p>
+      <p className="sheet-sub">الإصدار المتاح <bdi>v{release.version}</bdi>{release.publishedAt && <> · {new Date(release.publishedAt).toLocaleDateString('ar-EG-u-nu-latn')}</>}</p>
       <a className="btn-primary" href={APK_URL} onClick={later}>حدّث دلوقتي</a>
       <p className="sheet-sub">بعد التحميل افتح الملف ودوس «تحديث» — حسابك وكوينزك زي ما هم</p>
       <button type="button" className="pill-btn" onClick={later}>بعدين</button>

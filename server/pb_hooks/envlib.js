@@ -2,7 +2,7 @@
 const SR = require(`${__hooks}/securerand.js`) // عشوائية آمنة (crypto) بدل Math.random
 const TOTALS = [1000, 2000, 5000, 10000, 20000]
 const COUNTS = [5, 10, 20]
-const LIFE = 5 * 60000 // الظرف بيفضل مفتوح ٥ دقايق
+const LIFE = 5 * 60000 // الظرف بيفضل مفتوح 5 دقايق
 const MAX_OPEN = 3
 
 // تقسيم عشوائي: كل واحد ليه على الأقل ٣٠٪ من المتوسط، والباقي عشوائي — والمجموع بالظبط = المبلغ

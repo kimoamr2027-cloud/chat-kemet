@@ -67,7 +67,7 @@ export function useVoiceRoomAudio(roomRef) {
   const autoBlocked = () => autoBlockedRef.current
   const [player, setPlayer] = useState(null)
   const [roomSongs, setRoomSongs] = useState(() => new Map())
-  const [fileVolume, setFileVolumeState] = useState(1) // من ٠ لـ ٢ (٠٪ → ٢٠٠٪)
+  const [fileVolume, setFileVolumeState] = useState(1) // من 0 لـ 2 (0٪ → 200٪)
   const fileVolumeRef = useRef(1)
   const [duckOn, setDuckOnState] = useState(duckPref)
   const duckOnRef = useRef(duckOn)

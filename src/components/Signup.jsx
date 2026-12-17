@@ -11,7 +11,7 @@ export function useIsGuest() {
   return isGuest(user, profile)
 }
 
-export function SignupSheet({ onClose, title = 'سجّل حسابك ببلاش', why = 'وخد ٢٠٠ كوين كمان، وتدخل الغرفة الصوتية، ومحدش ياخد اسمك', icon = '👑', showToast }) {
+export function SignupSheet({ onClose, title = 'سجّل حسابك ببلاش', why = 'وخد 200 كوين كمان، وتدخل الغرفة الصوتية، ومحدش ياخد اسمك', icon = '👑', showToast }) {
   const [mode, setMode] = useState(null)
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
@@ -26,8 +26,8 @@ export function SignupSheet({ onClose, title = 'سجّل حسابك ببلاش',
   async function byUser(e) {
     e.preventDefault(); setErr('')
     const u = normalizeUsername(email)
-    if (!USERNAME_RE.test(u)) return setErr('اسم المستخدم: من ٣ لـ ٢٠ حرف إنجليزي صغير أو رقم (ممكن . أو _)')
-    if (pw.length < 6) return setErr('الباسورد لازم ٦ حروف أو أرقام على الأقل')
+    if (!USERNAME_RE.test(u)) return setErr('اسم المستخدم: من 3 لـ 20 حرف إنجليزي صغير أو رقم (ممكن . أو _)')
+    if (pw.length < 6) return setErr('الباسورد لازم 6 حروف أو أرقام على الأقل')
     setBusy(true)
     try { await guestToUsername(u, pw); done() } catch (e2) { logDiag('signup.user', e2); setErr(passwordErrorText(e2)) }
     setBusy(false)
@@ -35,7 +35,7 @@ export function SignupSheet({ onClose, title = 'سجّل حسابك ببلاش',
   async function byEmail(e) {
     e.preventDefault(); setErr('')
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setErr('اكتب الإيميل صح')
-    if (pw.length < 6) return setErr('الباسورد لازم ٦ حروف أو أرقام على الأقل')
+    if (pw.length < 6) return setErr('الباسورد لازم 6 حروف أو أرقام على الأقل')
     setBusy(true)
     try { await guestToEmail(email, pw); done() } catch (e2) { logDiag('signup.email', e2); setErr(signupErrorText(e2)) }
     setBusy(false)
@@ -50,7 +50,7 @@ export function SignupSheet({ onClose, title = 'سجّل حسابك ببلاش',
         {mode === 'user' ? (
           <form className="su-form" onSubmit={byUser}>
             <input className="input" type="text" dir="ltr" placeholder="اسم المستخدم (مثلًا kimo2026)" maxLength={20} autoCapitalize="none" autoCorrect="off" spellCheck="false" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value.toLowerCase().replace(/\s/g, ''))} />
-            <input className="input" type="password" dir="ltr" placeholder="الباسورد (٦ على الأقل)" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+            <input className="input" type="password" dir="ltr" placeholder="الباسورد (6 على الأقل)" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
             {err && <p className="error">{err}</p>}
             <button type="submit" className="btn-primary su-main" disabled={busy}>{busy ? 'لحظة...' : 'سجّل'}</button>
             <small className="su-note">📌 احفظهم — هتدخل بيهم من أي موبايل</small>
@@ -59,7 +59,7 @@ export function SignupSheet({ onClose, title = 'سجّل حسابك ببلاش',
         ) : mode === 'email' ? (
           <form className="su-form" onSubmit={byEmail}>
             <input className="input" type="email" dir="ltr" placeholder="الإيميل" autoCapitalize="none" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <input className="input" type="password" dir="ltr" placeholder="الباسورد (٦ على الأقل)" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+            <input className="input" type="password" dir="ltr" placeholder="الباسورد (6 على الأقل)" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
             {err && <p className="error">{err}</p>}
             <button type="submit" className="btn-primary su-main" disabled={busy}>{busy ? 'لحظة...' : 'سجّل'}</button>
             <button type="button" className="su-back" onClick={() => { setMode(null); setErr('') }}>رجوع</button>

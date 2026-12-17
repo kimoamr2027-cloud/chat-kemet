@@ -24,10 +24,10 @@ routerAdd("POST", "/api/kemet/luck/play", (e) => {
     if (!Object.keys(lionBets).length) lib.fail("حط رهانك على أكلة")
   }
   const bet = lionBets ? Object.keys(lionBets).reduce((a, k) => a + lionBets[k], 0) : parseInt(b.bet, 10)
-  if (!(bet > 0 && bet <= M.MAX_BET)) lib.fail(lionBets ? "مجموع الرهان في اللفة لحد ٥٠٠ كوين" : "الرهان من ١٠ لـ ٥٠٠ كوين")
+  if (!(bet > 0 && bet <= M.MAX_BET)) lib.fail(lionBets ? "مجموع الرهان في اللفة لحد 500 كوين" : "الرهان من 10 لـ 500 كوين")
   if (L.playsToday(e.app, me.id) >= L.DAY_PLAYS) lib.fail("لعبت كتير النهارده 😅 تعالى بكرة")
   const d = M.today(e.app, me.id)
-  if (-d.net + bet > M.DAY_LOSS) lib.fail("وصلت لأقصى خسارة النهارده (١٠٠٬٠٠٠ كوين) — ارتاح وتعالى بكرة 🌙")
+  if (-d.net + bet > M.DAY_LOSS) lib.fail("وصلت لأقصى خسارة النهارده (100,000 كوين) — ارتاح وتعالى بكرة 🌙")
   let res
   try { res = L.play(game, lionBets ? "0" : String(b.pick == null ? "" : b.pick)) } catch (err) { lib.fail(String(err.message || err)) }
   let x = game === "fish" ? (res.r.caught ? res.fx : 0) : res.x

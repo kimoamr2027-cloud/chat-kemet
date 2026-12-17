@@ -9,7 +9,7 @@ import { pb, live } from './pb/client.js'
 const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
 
 export const MAX_VOICE_SEC = 60
-const MAX_CHARS = 900000 // أقل من حد المستند في Firestore (١ ميجا)
+const MAX_CHARS = 900000 // أقل من حد المستند في Firestore (1 ميجا)
 
 function loadImage(file) {
   return new Promise((resolve, reject) => {

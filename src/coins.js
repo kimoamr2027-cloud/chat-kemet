@@ -40,7 +40,7 @@ export function claimDaily(uid) {
     const st = dailyState(w)
     if (!st || st.claimed) throw new Error('claimed')
     tx.update(wRef(uid), { coins: w.coins + st.reward, day: dayNum(), streak: st.streak, op: 'daily', at: serverTimestamp() })
-    tx.set(logRef(uid), logEntry(st.reward, 'daily', `مكافأة اليوم (يوم ${'١٢٣٤٥٦٧'[st.streak - 1]})`))
+    tx.set(logRef(uid), logEntry(st.reward, 'daily', `مكافأة اليوم (يوم ${'1234567'[st.streak - 1]})`))
     return st.reward
   })
 }

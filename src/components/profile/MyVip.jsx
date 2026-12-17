@@ -5,7 +5,7 @@ import { useVips, vipInfo, vipLevelOf, vipVars, vipPieceOn, setVipPiece } from '
 import { royalKit, royalArt, RoyalFrame, RoyalBanner, RoyalBubble, RoyalEntrance, vipFx } from '../VipRoyal.jsx'
 import './my-vip.css'
 
-const expiryDate = new Intl.DateTimeFormat('ar-EG', {
+const expiryDate = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
   dateStyle: 'long',
   timeStyle: 'short',
 })

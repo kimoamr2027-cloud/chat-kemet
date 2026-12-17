@@ -189,7 +189,7 @@ export default function DM() {
         setEditing(null); setDraftRaw('')
         if (t && t !== e.text) {
           editDM(chatId, e.id, t, isLastMine(e.id), chat?.last?.at)
-            .catch(() => showToast('مقدرناش نعدّل الرسالة (التعديل خلال ١٥ دقيقة بس)'))
+            .catch(() => showToast('مقدرناش نعدّل الرسالة (التعديل خلال 15 دقيقة بس)'))
         }
         return
       }

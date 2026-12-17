@@ -1,5 +1,5 @@
 // 📞 أدوات المكالمات الخاصة (بيتحمّل بـ require)
-const RING_MS = 45000 // المكالمة بترن ٤٥ ثانية وبعدها «فايتة»
+const RING_MS = 45000 // المكالمة بترن 45 ثانية وبعدها «فايتة»
 
 const room = (id) => "call-" + id
 const now = () => new Date().toISOString().replace("T", " ")

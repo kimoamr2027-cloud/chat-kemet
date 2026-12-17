@@ -31,7 +31,7 @@ export default function Tribes() {
       </header>
       <div className="scroll kemet-bg tribes-page">
         <p className="tribes-how">
-          انضم لقبيلتك وكسّبها نقط: كل رسالة في الغرف بنقطة، وكل لعبة بتخلص بـ ٥، وكل صاحب تدعيه بـ ٢٠.
+          انضم لقبيلتك وكسّبها نقط: كل رسالة في الغرف بنقطة، وكل لعبة بتخلص بـ 5، وكل صاحب تدعيه بـ 20.
           كل اتنين القبيلة الأولى كل عضو نشيط فيها (كتب {ar(data?.activeMsgs || 10)} رسايل في الأسبوع) ياخد <b>{ar(data?.prize || 100)} كوين</b>.
         </p>
         <LiveMap tribes={data?.tribes} />
@@ -55,7 +55,7 @@ export default function Tribes() {
             </div>
           )
         })}
-        {data?.mine && !data.canChange && <p className="tribes-how">تقدر تغيّر قبيلتك مرة كل ١٤ يوم.</p>}
+        {data?.mine && !data.canChange && <p className="tribes-how">تقدر تغيّر قبيلتك مرة كل 14 يوم.</p>}
       </div>
       {toast}
     </main>

@@ -5,7 +5,7 @@ import { compressImage } from '../media.js'
 import { ar } from '../utils.js'
 import { fmtWhen } from '../rooms.js'
 
-const fmt = (n) => Number(n || 0).toLocaleString('ar-EG')
+const fmt = (n) => Number(n || 0).toLocaleString('ar-EG-u-nu-latn')
 const STATUS = { pending: ['⏳', 'مستني الأدمن'], approved: ['✅', 'الكوينز نزلت'], rejected: ['❌', 'اترفض'] }
 const when = (s) => { try { return fmtWhen(new Date(String(s).replace(' ', 'T'))) } catch { return '' } }
 
@@ -29,7 +29,7 @@ export function TopupPanel({ uid, Coin, showToast }) {
     try { setProof((await compressImage(f, 1100, 440000)).dataUrl) } catch { showToast('الصورة دي مش نافعة، جرب صورة تانية') }
   }
   async function submit() {
-    if (!/^01[0125]\d{8}$/.test(sender.replace(/\D/g, ''))) return showToast('اكتب الرقم اللي حوّلت منه صح (١١ رقم)')
+    if (!/^01[0125]\d{8}$/.test(sender.replace(/\D/g, ''))) return showToast('اكتب الرقم اللي حوّلت منه صح (11 رقم)')
     if (!proof) return showToast('ارفع صورة رسالة التحويل')
     setBusy(true)
     try {
@@ -48,7 +48,7 @@ export function TopupPanel({ uid, Coin, showToast }) {
     <div className="tp">
       {step === 'pick' && (
         <>
-          <p className="tp-sub">٥٠ كوين بجنيه — والباقات الكبيرة عليها هدية زيادة 🎁</p>
+          <p className="tp-sub">50 كوين بجنيه — والباقات الكبيرة عليها هدية زيادة 🎁</p>
           <div className="tp-packs">
             {PACKS.map((p, i) => (
               <button key={i} type="button" className={`tp-pk ${pick === i ? 'on' : ''} ${i === 4 ? 'wide' : ''}`} onClick={() => setPick(i)}>
@@ -66,11 +66,11 @@ export function TopupPanel({ uid, Coin, showToast }) {
       {step === 'pay' && (
         <>
           <div className="tp-sum"><span>الباقة: <Coin size="sm" /> {fmt(coins)}</span><span>المبلغ: {ar(egp)} جنيه</span></div>
-          <div className="tp-step"><span className="tp-n">١</span><div><b>حوّل {ar(egp)} جنيه بفودافون كاش على الرقم ده</b>
+          <div className="tp-step"><span className="tp-n">1</span><div><b>حوّل {ar(egp)} جنيه بفودافون كاش على الرقم ده</b>
             <button type="button" className="tp-vf" onClick={copy}><span>{pay.vodafone}</span><i>نسخ</i></button></div></div>
-          <div className="tp-step"><span className="tp-n">٢</span><div><b>اكتب الرقم اللي حوّلت منه</b>
+          <div className="tp-step"><span className="tp-n">2</span><div><b>اكتب الرقم اللي حوّلت منه</b>
             <input className="input tp-inp" inputMode="numeric" dir="ltr" maxLength={14} placeholder="01xxxxxxxxx" value={sender} onChange={(e) => setSender(e.target.value)} /></div></div>
-          <div className="tp-step"><span className="tp-n">٣</span><div><b>ارفع صورة رسالة التحويل</b>
+          <div className="tp-step"><span className="tp-n">3</span><div><b>ارفع صورة رسالة التحويل</b>
             <input ref={fileRef} type="file" accept="image/*" className="file-hidden" onChange={onFile} />
             <button type="button" className={`tp-up ${proof ? 'ok' : ''}`} onClick={() => fileRef.current?.click()}>
               {proof ? <><img src={proof} alt="" /> اتختارت ✔ (دوس تغيّرها)</> : '📷 اختار صورة من الموبايل'}
@@ -180,7 +180,7 @@ export function Earnings() {
   if (!d) return null
   const max = Math.max(1, ...d.days.map((x) => x.egp))
   const spentTotal = SPENT.reduce((a, [k]) => a + (d.spent[k] || 0), 0)
-  const dayName = (at, i) => (i === 6 ? 'النهارده' : i === 5 ? 'أمس' : new Date(at + 12 * 3600000).toLocaleDateString('ar-EG', { weekday: 'short', timeZone: 'Africa/Cairo' }))
+  const dayName = (at, i) => (i === 6 ? 'النهارده' : i === 5 ? 'أمس' : new Date(at + 12 * 3600000).toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'short', timeZone: 'Africa/Cairo' }))
   return (
     <div className="card earn">
       <span className="row-title">💰 المكسب (من الشحن)</span>
@@ -192,7 +192,7 @@ export function Earnings() {
       </div>
       {d.pending.n > 0 && <p className="earn-pend">⏳ فيه {ar(d.pending.n)} طلب شحن مستني موافقتك ({fmt(d.pending.egp)} جنيه) — من تبويب «💳 الشحن»</p>}
       <span className="chart-readout">{dayName(d.days[pick].at, pick)}: <b>{fmt(d.days[pick].egp)}</b> جنيه</span>
-      <div className="bars" role="img" aria-label="المكسب آخر ٧ أيام">
+      <div className="bars" role="img" aria-label="المكسب آخر 7 أيام">
         {d.days.map((x, i) => (
           <button key={i} type="button" className={`bar-col ${pick === i ? 'bar-on' : ''}`} onClick={() => setPick(i)} onMouseEnter={() => setPick(i)}>
             <span className="bar-track"><span className="bar earn-bar" style={{ height: `${Math.max(x.egp ? 4 : 0, (x.egp / max) * 100)}%` }} /></span>
@@ -208,7 +208,7 @@ export function Earnings() {
           <span className="hbar-val">{fmt(d.spent[k] || 0)}</span>
         </div>
       ))}
-      <p className="earn-note">الفلوس بتدخل من الشحن بس (٥٠ كوين بجنيه). الـ VIP والهدايا هما اللي بيخلّوا الناس تشحن.</p>
+      <p className="earn-note">الفلوس بتدخل من الشحن بس (50 كوين بجنيه). الـ VIP والهدايا هما اللي بيخلّوا الناس تشحن.</p>
     </div>
   )
 }

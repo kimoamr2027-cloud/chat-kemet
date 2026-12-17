@@ -107,8 +107,8 @@ export default function Login() {
   // 📝 حساب جديد: اسم مستخدم + باسورد + اسمك + النوع
   async function signUp() {
     const u = normalizeUsername(username)
-    if (!USERNAME_RE.test(u)) return setError('اسم المستخدم: من ٣ لـ ٢٠ حرف إنجليزي صغير أو رقم (ممكن . أو _)')
-    if (password.length < 6) return setError('الباسورد لازم ٦ حروف أو أرقام على الأقل')
+    if (!USERNAME_RE.test(u)) return setError('اسم المستخدم: من 3 لـ 20 حرف إنجليزي صغير أو رقم (ممكن . أو _)')
+    if (password.length < 6) return setError('الباسورد لازم 6 حروف أو أرقام على الأقل')
     if (!suName.trim()) return setError('اكتب اسمك اللي هيظهر في الشات')
     if (!gender) return setError('اختار ذكر ولا أنثى')
     setError(''); setBusy(true)
@@ -219,7 +219,7 @@ export default function Login() {
             <input id="su-user" className="ln-in" type="text" dir="ltr" placeholder="مثلًا: kimo2026" maxLength={20}
               autoCapitalize="none" autoCorrect="off" autoComplete="username" spellCheck="false"
               value={username} onChange={(e) => { setUsername(e.target.value.toLowerCase().replace(/\s/g, '')); setError('') }} />
-            <label htmlFor="su-pw" className="ln-lbl">الباسورد (٦ على الأقل)</label>
+            <label htmlFor="su-pw" className="ln-lbl">الباسورد (6 على الأقل)</label>
             <div className="pw-wrap">
               <input id="su-pw" className="ln-in" type={showPw ? 'text' : 'password'} dir="ltr" autoComplete="new-password"
                 value={password} onChange={(e) => { setPassword(e.target.value); setError('') }} />
@@ -253,7 +253,7 @@ export default function Login() {
             <WhatsAppLink className="wa-login ln-wa" />
             <a className="ln-link ln-about" href={`${import.meta.env.BASE_URL}about/`}>إيه هو شات كيمت؟</a>
             {/* جوجل بلاي بيطلب إن الأعضاء يوافقوا على القواعد قبل ما يكتبوا أو ينشروا حاجة */}
-            <p className="ln-foot ln-terms">بالدخول انت موافق على <a href={`${import.meta.env.BASE_URL}terms/`}>شروط الاستخدام</a> و<a href={`${import.meta.env.BASE_URL}privacy/`}>سياسة الخصوصية</a> — الشات لـ ١٨ سنة وفوق</p>
+            <p className="ln-foot ln-terms">بالدخول انت موافق على <a href={`${import.meta.env.BASE_URL}terms/`}>شروط الاستخدام</a> و<a href={`${import.meta.env.BASE_URL}privacy/`}>سياسة الخصوصية</a> — الشات لـ 18 سنة وفوق</p>
           </div>
         </>
       )}

@@ -4,7 +4,7 @@ const SR = require(`${__hooks}/securerand.js`) // عشوائية آمنة (crypt
 const lib = require(`${__hooks}/lib.js`)
 
 const WELCOME = 300
-const GUEST_WELCOME = 100 // الزائر: ١٠٠ علشان يجرّب الألعاب، ولما يسجّل ياخد الباقي (٢٠٠)
+const GUEST_WELCOME = 100 // الزائر: 100 علشان يجرّب الألعاب، ولما يسجّل ياخد الباقي (200)
 const FEES = [0, 20, 50, 100]
 const DAILY = [50, 50, 75, 75, 100, 100, 250]
 const FREE_WIN = 30 // مكافأة الفوز (ومع الدخولية بتتزوّد عليها الحصالة)
@@ -53,7 +53,7 @@ function wallet(tx, uid) {
 }
 // الزائر سجّل: ياخد باقي هدية الترحيب (مرة واحدة بس)
 function memberBonus(tx, uid) {
-  try { tx.findRecordById("wallets", uid) } catch (_) { return 0 } // مالوش محفظة: هياخد الـ٥٠٠ كاملة أول ما يفتح الألعاب
+  try { tx.findRecordById("wallets", uid) } catch (_) { return 0 } // مالوش محفظة: هياخد الـ500 كاملة أول ما يفتح الألعاب
   try { tx.findFirstRecordByFilter("coinlog", "owner = {:u} && kind = 'guest-gift'", { u: uid }) } catch (_) { return 0 }
   try { tx.findFirstRecordByFilter("coinlog", "owner = {:u} && kind = 'welcome'", { u: uid }); return 0 } catch (_) {}
   const rest = WELCOME - GUEST_WELCOME

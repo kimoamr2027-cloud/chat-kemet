@@ -11,10 +11,10 @@ const WHEEL = [
   { x: 0, w: 30, label: "حظ أوفر" },
   { x: 0.5, w: 22, label: "نص" },
   { x: 1, w: 20, label: "رجّعت" },
-  { x: 1.5, w: 14, label: "×١٫٥" },
-  { x: 2, w: 9, label: "×٢" },
-  { x: 3, w: 4, label: "×٣" },
-  { x: 10, w: 1, label: "كنز الفرعون ×١٠" },
+  { x: 1.5, w: 14, label: "×1.5" },
+  { x: 2, w: 9, label: "×2" },
+  { x: 3, w: 4, label: "×3" },
+  { x: 10, w: 1, label: "كنز الفرعون ×10" },
 ]
 
 function dayStart() { return require(`${__hooks}/partylib.js`).dayStart() }
@@ -28,10 +28,10 @@ function today(app, uid) {
 }
 function check(app, uid, bet) {
   const lib = require(`${__hooks}/lib.js`)
-  if (!(bet > 0 && bet <= MAX_BET)) lib.fail("الرهان من ١٠ لـ ٥٠٠ كوين")
+  if (!(bet > 0 && bet <= MAX_BET)) lib.fail("الرهان من 10 لـ 500 كوين")
   const d = today(app, uid)
   if (d.n >= DAY_PLAYS) lib.fail("لعبت كتير النهارده 😅 تعالى بكرة")
-  if (-d.net + bet > DAY_LOSS) lib.fail("وصلت لأقصى خسارة النهارده (١٠٠٬٠٠٠ كوين) — ارتاح وتعالى بكرة 🌙")
+  if (-d.net + bet > DAY_LOSS) lib.fail("وصلت لأقصى خسارة النهارده (100,000 كوين) — ارتاح وتعالى بكرة 🌙")
 }
 function log(tx, uid, name, room, game, bet, win, detail) {
   const r = new Record(tx.findCollectionByNameOrId("miniplays"))

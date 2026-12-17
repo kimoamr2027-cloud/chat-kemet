@@ -18,7 +18,7 @@ import { simulate, spotFree, groupOf, W, H, R, POCKETS, HEAD_X } from '../poolSi
 const KIND = 'pool'
 const BALL = ['#FFFDF5', '#F2C230', '#1F5FBF', '#D0342C', '#6A2E9A', '#F07A1A', '#1E8A4C', '#7A1F1F', '#121212']
 const ballColor = (n) => BALL[n > 8 ? n - 8 : n]
-const GROUP_AR = { s: 'السادة ١–٧', t: 'المقلّمة ٩–١٥' }
+const GROUP_AR = { s: 'السادة 1–7', t: 'المقلّمة 9–15' }
 
 function drawTable(ctx, w, k) {
   const h = w * 2
@@ -229,7 +229,7 @@ export default function PoolTable() {
     )
   }
   const L = t.last
-  const NOTE = { scratch: '❌ البيضا دخلت — البيضا في إيد الخصم', miss: '❌ مالمستش ولا كورة — البيضا في إيد الخصم', wrong: '❌ لمست كورة مش بتاعتك الأول — البيضا في إيد الخصم', groups: '✅ اتحددت المجموعات', '8-win': '🎱 الـ٨ دخلت!', '8-lose': '🎱 الـ٨ دخلت بدري — خسارة' }
+  const NOTE = { scratch: '❌ البيضا دخلت — البيضا في إيد الخصم', miss: '❌ مالمستش ولا كورة — البيضا في إيد الخصم', wrong: '❌ لمست كورة مش بتاعتك الأول — البيضا في إيد الخصم', groups: '✅ اتحددت المجموعات', '8-win': '🎱 الـ8 دخلت!', '8-lose': '🎱 الـ8 دخلت بدري — خسارة' }
   const lastMsg = L ? NOTE[L.note] || (L.potted?.length ? `دخّل ${ar(L.potted.length)}` : '') : ''
   const status = t.status === 'waiting' ? '⏳ مستنيين لاعب تاني'
     : t.status === 'done' ? `🏆 ${t.winnerName} كسب`
@@ -273,7 +273,7 @@ export default function PoolTable() {
             <h2>👑 {t.winner === me ? 'انت كسبت!' : `${t.winnerName} كسب!`}</h2>
             {t.winner === me && <ShareWinButton game="بلياردو" detail={t.fee ? `ترابيزة بـ ${t.fee} كوين` : ''} />}
             <PotLine t={t} />
-            <p>{t.last?.note === '8-win' ? 'خلّص كوره ودخّل الـ٨' : t.last?.note === '8-lose' ? 'الخصم دخّل الـ٨ بدري' : 'التاني خرج من اللعبة'}</p>
+            <p>{t.last?.note === '8-win' ? 'خلّص كوره ودخّل الـ8' : t.last?.note === '8-lose' ? 'الخصم دخّل الـ8 بدري' : 'التاني خرج من اللعبة'}</p>
             <button type="button" className="lbtn lbtn-green l-again" onClick={again}>نلعب تاني؟</button>
             <button type="button" className="l-link" onClick={() => { if (t.host === me) closeTable(id, KIND).catch(() => {}); navigate('/games') }}>رجوع للألعاب</button>
           </div>

@@ -60,7 +60,7 @@ export function useRoomKing(roomId) {
 }
 
 // ===== الهرم اللي بنبنيه سوا =====
-const ROWS = 6 // ٢١ حجر في الرسمة
+const ROWS = 6 // 21 حجر في الرسمة
 export function PyramidCard() {
   const [p, setP] = useState(null)
   useEffect(() => {
@@ -91,7 +91,7 @@ export function PyramidCard() {
         <b>🔺 نبني الهرم سوا</b>
         {p.done
           ? <small>الهرم كمل الأسبوع ده! 🎉 اللي ساعدوا خدوا {ar(p.coins)} كوين. هرم جديد الاتنين الجاي.</small>
-          : <small>كل رسالة في الغرف حجر، وكل لعبة ٥، وكل دعوة ٢٠. لو كمل قبل آخر الأسبوع، كل اللي كتب {ar(p.min)} رسايل ياخد {ar(p.coins)} كوين.</small>}
+          : <small>كل رسالة في الغرف حجر، وكل لعبة 5، وكل دعوة 20. لو كمل قبل آخر الأسبوع، كل اللي كتب {ar(p.min)} رسايل ياخد {ar(p.coins)} كوين.</small>}
         <span className="tribe-bar"><span style={{ width: `${pct * 100}%` }} /></span>
         <small className="pyr-count">{ar(Math.min(p.stones, p.goal))} / {ar(p.goal)} حجر</small>
       </div>

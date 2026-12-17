@@ -74,16 +74,16 @@ export default function InstallRow({ showToast }) {
           {ios && iosNotSafari && <p className="install-note">افتح اللينك ده في <b>Safari</b> الأول، وبعدين اتبع الخطوات.</p>}
           {ios && (
             <ol className="install-steps">
-              <li><span className="step-n">١</span>دوس على زرار المشاركة <span className="step-ic"><ShareIcon /></span> تحت</li>
-              <li><span className="step-n">٢</span>اختار <b>«إضافة إلى الشاشة الرئيسية»</b> <span className="step-ic"><AddIcon /></span></li>
-              <li><span className="step-n">٣</span>دوس <b>«إضافة»</b> فوق</li>
+              <li><span className="step-n">1</span>دوس على زرار المشاركة <span className="step-ic"><ShareIcon /></span> تحت</li>
+              <li><span className="step-n">2</span>اختار <b>«إضافة إلى الشاشة الرئيسية»</b> <span className="step-ic"><AddIcon /></span></li>
+              <li><span className="step-n">3</span>دوس <b>«إضافة»</b> فوق</li>
             </ol>
           )}
           {android && (
             <>
               <ol className="install-steps">
-                <li><span className="step-n">١</span>دوس على <span className="step-ic"><DotsIcon /></span> قايمة المتصفح</li>
-                <li><span className="step-n">٢</span>اختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b></li>
+                <li><span className="step-n">1</span>دوس على <span className="step-ic"><DotsIcon /></span> قايمة المتصفح</li>
+                <li><span className="step-n">2</span>اختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b></li>
               </ol>
               <a href={APK_URL} className="btn-outline install-apk-btn"><DownloadIcon />أو حمّل ملف APK</a>
             </>
@@ -136,17 +136,17 @@ export function IosGuide({ onClose }) {
         ) : (
           <ol className="ios-steps">
             <li>
-              <span className="step-n">١</span>
+              <span className="step-n">1</span>
               <span className="ios-step-tx">دوس زرار <b>المشاركة</b> اللي تحت</span>
               <span className="ios-mock ios-mock-bar"><i>‹</i><i>›</i><b className="ios-hi"><ShareIcon /></b><i>▢</i><i>⧉</i></span>
             </li>
             <li>
-              <span className="step-n">٢</span>
+              <span className="step-n">2</span>
               <span className="ios-step-tx">انزل في القايمة واختار <b>«إضافة إلى الشاشة الرئيسية»</b></span>
               <span className="ios-mock ios-mock-row"><span>إضافة إلى الشاشة الرئيسية</span><AddIcon /></span>
             </li>
             <li>
-              <span className="step-n">٣</span>
+              <span className="step-n">3</span>
               <span className="ios-step-tx">دوس <b>«إضافة»</b> فوق، وافتح الشات من الأيقونة الجديدة</span>
               <span className="ios-mock ios-mock-top"><span>إلغاء</span><b>إضافة</b></span>
             </li>

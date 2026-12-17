@@ -28,7 +28,7 @@ function TableRow({ t, me, onSit, mine }) {
       <Pin uid={t.host} name={t.hostName} off={0} tail={false} />
       <div className="lrow-b">
         <b>{mine ? (t.status === 'playing' ? `${ic} لعبتك شغالة` : '⏳ مستني لاعبين') : `${ic} ترابيزة ${t.hostName}`}</b>
-        <small>{t.fee ? <><Coin size="sm" /> {ar(t.fee)} · </> : ''}{t.mode && t.mode !== 'classic' ? `${MODES[t.mode].icon} ${MODES[t.mode].name} · ` : ''}{t.roomName ? `${t.roomName} · ` : ''}{t.size === 2 ? '١ ضد ١' : `${ar(t.size)} لاعبين`}{t.status === 'waiting' ? ` · فاضل ${free === 1 ? 'كرسي' : `${ar(free)} كراسي`}` : ''}</small>
+        <small>{t.fee ? <><Coin size="sm" /> {ar(t.fee)} · </> : ''}{t.mode && t.mode !== 'classic' ? `${MODES[t.mode].icon} ${MODES[t.mode].name} · ` : ''}{t.roomName ? `${t.roomName} · ` : ''}{t.size === 2 ? '1 ضد 1' : `${ar(t.size)} لاعبين`}{t.status === 'waiting' ? ` · فاضل ${free === 1 ? 'كرسي' : `${ar(free)} كراسي`}` : ''}</small>
       </div>
       <button type="button" className="lbtn lbtn-orange lbtn-sm" onClick={() => onSit(t)}>{mine || t.seats.includes(me) ? 'ادخل' : 'اقعد'}</button>
     </div>
@@ -76,7 +76,7 @@ export default function Games() {
   const [size, setSize] = useState(4)
   // الكيرم ١ ضد ١ بس
   const DUEL = game === 'carrom' || game === 'pool'
-  const SIZES = DUEL ? [[2, '١ ضد ١']] : game === 'cards' ? [[2, '١ ضد ١'], [3, '٣ لاعبين'], [4, '٤ لاعبين']] : [[2, '١ ضد ١'], [4, '٤ لاعبين']]
+  const SIZES = DUEL ? [[2, '1 ضد 1']] : game === 'cards' ? [[2, '1 ضد 1'], [3, '3 لاعبين'], [4, '4 لاعبين']] : [[2, '1 ضد 1'], [4, '4 لاعبين']]
   const n = DUEL ? 2 : size
   const [room, setRoom] = useState('')
   const [mode, setMode] = useState('classic')
@@ -185,7 +185,7 @@ export default function Games() {
         <div className="g-cards">
           <button type="button" className="g-card g-c1" onClick={() => setSheet('new')}>
             <img className="g-3d" src={UI + 'dice.webp'} alt="" />
-            <b>{DUEL ? '١ ضد ١' : game === 'cards' ? 'من ٢ لـ ٤ لاعبين' : '٢ و ٤ لاعبين'}</b>
+            <b>{DUEL ? '1 ضد 1' : game === 'cards' ? 'من 2 لـ 4 لاعبين' : '2 و 4 لاعبين'}</b>
           </button>
           <button type="button" className="g-card g-c2" onClick={() => setSheet('friend')}>
             <img className="g-3d" src={UI + 'vs.webp'} alt="" />
@@ -263,7 +263,7 @@ export default function Games() {
               </div>
             </>
           )}
-          <p className="game-label">الدخولية <small className="coin-hint">(الكسبان بياخد الحصالة + ١٠٠ مكافأة الفوز، واللي يكمّل ويخسر ياخد ٢٠)</small></p>
+          <p className="game-label">الدخولية <small className="coin-hint">(الكسبان بياخد الحصالة + 100 مكافأة الفوز، واللي يكمّل ويخسر ياخد 20)</small></p>
           <div className="coin-fees" role="radiogroup" aria-label="الدخولية">
             {FEES.map((f) => {
               const poor = f > 0 && !admin && (wallet?.coins ?? 0) < f
@@ -305,7 +305,7 @@ export default function Games() {
             <>
               <p className="game-label">عدد اللاعبين</p>
               <div className="game-counts" role="radiogroup" aria-label="عدد اللاعبين">
-                {[[2, '١ ضد ١'], [4, '٤ لاعبين']].map(([n, l]) => (
+                {[[2, '1 ضد 1'], [4, '4 لاعبين']].map(([n, l]) => (
                   <button key={n} type="button" role="radio" aria-checked={size === n} className={`game-opt game-count ${size === n ? 'on' : ''}`} onClick={() => setSize(n)}>{l}</button>
                 ))}
               </div>
@@ -314,7 +314,7 @@ export default function Games() {
             <>
               <p className="game-label">عدد اللاعبين</p>
               <div className="game-counts" role="radiogroup" aria-label="عدد اللاعبين">
-                {[[1, 'انت + كمبيوتر'], [3, 'انت + ٣ كمبيوتر']].map(([n, l]) => (
+                {[[1, 'انت + كمبيوتر'], [3, 'انت + 3 كمبيوتر']].map(([n, l]) => (
                   <button key={n} type="button" role="radio" aria-checked={opps === n} className={`game-opt game-count ${opps === n ? 'on' : ''}`} onClick={() => setOpps(n)}>{l}</button>
                 ))}
               </div>
@@ -362,7 +362,7 @@ export default function Games() {
         <Sheet onClose={() => setSheet(null)}>
           <span className="grabber" aria-hidden="true" />
           <h2 className="sheet-title">⚔️ تحدّي صاحبك</h2>
-          <p className="sheet-sub">هنفتح ترابيزة ١ ضد ١ ونبعتله الدعوة في الخاص. وتقدر كمان تتحدّى أي حد من بروفايله.</p>
+          <p className="sheet-sub">هنفتح ترابيزة 1 ضد 1 ونبعتله الدعوة في الخاص. وتقدر كمان تتحدّى أي حد من بروفايله.</p>
           {friends.length === 0 ? <p className="game-hint">لسه مكلمتش حد في الخاص. افتح بروفايل أي عضو ودوس «العب لودو معاه».</p>
             : <div className="lfriends">{friends.map((uid) => <FriendRow key={uid} uid={uid} onPick={(u, n) => !busy && challenge(u, n)} />)}</div>}
         </Sheet>
@@ -376,26 +376,26 @@ export default function Games() {
           <span className="grabber" aria-hidden="true" />
           <h2 className="sheet-title">📜 قواعد السلم والتعبان</h2>
           <ul className="g-rules">
-            <li>🎲 كل لاعب بيرمي النرد وقطعته بتمشي بعدد النقط، وأول واحد يوصل لخانة <b>١٠٠</b> يكسب.</li>
+            <li>🎲 كل لاعب بيرمي النرد وقطعته بتمشي بعدد النقط، وأول واحد يوصل لخانة <b>100</b> يكسب.</li>
             <li>🪜 لو وقفت على أول <b>السلم</b> بتطلع لآخره.</li>
             <li>🐍 لو وقفت على راس <b>التعبان</b> بتنزل لديله.</li>
-            <li>6️⃣ الـ٦ بتديك دور كمان.</li>
-            <li>🎯 لازم توصل ١٠٠ بالظبط، لو الرقم أكبر بتفضل مكانك.</li>
-            <li>⏱ لكل دور ٤٥ ثانية، ولو اتأخرت دورك بيعدّي.</li>
+            <li>6️⃣ الـ6 بتديك دور كمان.</li>
+            <li>🎯 لازم توصل 100 بالظبط، لو الرقم أكبر بتفضل مكانك.</li>
+            <li>⏱ لكل دور 45 ثانية، ولو اتأخرت دورك بيعدّي.</li>
           </ul>
         </Sheet>
       )}
       {sheet === 'rules' && game === 'pool' && (
         <Sheet onClose={() => setSheet(null)}>
           <span className="grabber" aria-hidden="true" />
-          <h2 className="sheet-title">📜 قواعد البلياردو (٨ كور)</h2>
+          <h2 className="sheet-title">📜 قواعد البلياردو (8 كور)</h2>
           <ul className="g-rules">
-            <li>🎱 ١٥ كورة: <b>سادة ١–٧</b>، <b>مقلّمة ٩–١٥</b>، والـ<b>٨</b> السودا.</li>
+            <li>🎱 15 كورة: <b>سادة 1–7</b>، <b>مقلّمة 9–15</b>، والـ<b>8</b> السودا.</li>
             <li>⚪ أول ضربة: حط البيضا قبل الخط واكسر. <b>اسحب لورا من البيضا واسيب</b> — الخط بيوريك هتخبط فين.</li>
             <li>✅ أول كورة تدخل بعد الكسر بتحدد مجموعتك. لو دخّلت من مجموعتك بتلعب تاني.</li>
             <li>❌ <b>فاول</b>: البيضا دخلت، أو مالمستش ولا كورة، أو أول كورة لمستها مش من مجموعتك → الخصم ياخد البيضا في إيده ويحطها مكان ما يحب.</li>
-            <li>🏆 خلّص مجموعتك وبعدين دخّل الـ٨ = كسبت. لو الـ٨ دخلت قبل كده أو مع فاول = خسرت.</li>
-            <li>⏱ لكل دور ٤٥ ثانية. السيرفر هو اللي بيحسب كل ضربة.</li>
+            <li>🏆 خلّص مجموعتك وبعدين دخّل الـ8 = كسبت. لو الـ8 دخلت قبل كده أو مع فاول = خسرت.</li>
+            <li>⏱ لكل دور 45 ثانية. السيرفر هو اللي بيحسب كل ضربة.</li>
           </ul>
         </Sheet>
       )}
@@ -404,13 +404,13 @@ export default function Games() {
           <span className="grabber" aria-hidden="true" />
           <h2 className="sheet-title">📜 قواعد ورق كيمت</h2>
           <ul className="g-rules">
-            <li>🃏 كل لاعب بياخد <b>٧ ورقات</b>، ومحدش بيشوف ورق التاني. ٤ ألوان: نيل، شمس، بردي، نار.</li>
+            <li>🃏 كل لاعب بياخد <b>7 ورقات</b>، ومحدش بيشوف ورق التاني. 4 ألوان: نيل، شمس، بردي، نار.</li>
             <li>✅ نزّل ورقة <b>بنفس اللون أو نفس الرقم</b> اللي على الأرض. لو مفيش، اسحب ورقة — ولو راكبة تقدر تنزّلها.</li>
             <li>👁 <b>عين حورس</b>: اللي بعدك دوره بيعدّي. 🪲 <b>الجعران</b>: الدور بيلف في الاتجاه التاني.</li>
-            <li>🐍 <b>الكوبرا</b>: اللي بعدك يسحب ٢ ودوره يعدّي.</li>
-            <li>☥ <b>العنخ</b>: تختار اللون. 👑 <b>الفرعون</b>: تختار اللون واللي بعدك يسحب ٤ ودوره يعدّي.</li>
+            <li>🐍 <b>الكوبرا</b>: اللي بعدك يسحب 2 ودوره يعدّي.</li>
+            <li>☥ <b>العنخ</b>: تختار اللون. 👑 <b>الفرعون</b>: تختار اللون واللي بعدك يسحب 4 ودوره يعدّي.</li>
             <li>🏆 أول واحد يخلّص ورقه يكسب الحصالة.</li>
-            <li>⏱ لكل دور ٣٠ ثانية — اللي يتأخر بيسحب ورقة والدور بيعدّي.</li>
+            <li>⏱ لكل دور 30 ثانية — اللي يتأخر بيسحب ورقة والدور بيعدّي.</li>
           </ul>
         </Sheet>
       )}
@@ -419,13 +419,13 @@ export default function Games() {
           <span className="grabber" aria-hidden="true" />
           <h2 className="sheet-title">📜 قواعد الكيرم</h2>
           <ul className="g-rules">
-            <li>🎯 لاعبين: الأول بحجارة <b>العاج</b> (الفاتحة) والتاني بحجارة <b>الأبنوس</b> (الغامقة)، ٩ لكل واحد.</li>
+            <li>🎯 لاعبين: الأول بحجارة <b>العاج</b> (الفاتحة) والتاني بحجارة <b>الأبنوس</b> (الغامقة)، 9 لكل واحد.</li>
             <li>☥ حرّك الحجر الدهب على خطك، و<b>اسحب لورا منه واسيب</b> زي النبلة: كل ما تسحب أكتر الضربة تبقى أقوى.</li>
             <li>✅ لو دخّلت حجر من بتاعك بتلعب تاني.</li>
             <li>👑 الملكة الحمرا: لو دخّلتها لازم <b>تغطّيها</b> بحجر من بتاعك في نفس الضربة أو اللي بعدها، وإلا ترجع النص.</li>
             <li>❌ لو الحجر الدهب دخل الجيب: دورك بيعدّي، وحجر من اللي دخّلتهم بيرجع النص.</li>
             <li>🏆 أول واحد يدخّل حجارته التسعة يكسب الحصالة.</li>
-            <li>⏱ لكل دور ٣٠ ثانية. السيرفر هو اللي بيحسب كل ضربة، فمحدش يقدر يغش.</li>
+            <li>⏱ لكل دور 30 ثانية. السيرفر هو اللي بيحسب كل ضربة، فمحدش يقدر يغش.</li>
           </ul>
         </Sheet>
       )}
@@ -434,12 +434,12 @@ export default function Games() {
           <span className="grabber" aria-hidden="true" />
           <h2 className="sheet-title">📜 قواعد الدومينو</h2>
           <ul className="g-rules">
-            <li>🁫 كل لاعب بياخد <b>٧ حتت</b>، ومحدش بيشوف ورق التاني.</li>
+            <li>🁫 كل لاعب بياخد <b>7 حتت</b>، ومحدش بيشوف ورق التاني.</li>
             <li>👑 اللي معاه أكبر دبل بيبدأ.</li>
             <li>🔗 بتحط حتة رقمها زي أي طرف من الطرفين. لو الحتة تنفع على الناحيتين بنسألك تحطها فين.</li>
-            <li>🁢 في الـ١ ضد ١: لو مفيش حتة راكبة <b>بتسحب</b> لحد ما تلاقي، ولو السحب خلص الدور بيعدّي.</li>
+            <li>🁢 في الـ1 ضد 1: لو مفيش حتة راكبة <b>بتسحب</b> لحد ما تلاقي، ولو السحب خلص الدور بيعدّي.</li>
             <li>🏆 أول واحد يخلّص ورقه يكسب. ولو اللعبة اتقفلت ومحدش عارف يلعب، <b>أقل مجموع نقط</b> يكسب.</li>
-            <li>⏱ لكل دور ٤٥ ثانية.</li>
+            <li>⏱ لكل دور 45 ثانية.</li>
           </ul>
         </Sheet>
       )}
@@ -448,12 +448,12 @@ export default function Games() {
           <span className="grabber" aria-hidden="true" />
           <h2 className="sheet-title">📜 قواعد لودو كيمت</h2>
           <ul className="g-rules">
-            <li>🎲 كل لاعب معاه ٤ قطع، وأول واحد يوصّل الأربعة لنص اللوحة يكسب.</li>
-            <li>6️⃣ لازم تجيب <b>٦</b> علشان تطلّع قطعة من البيت، والـ٦ بتديك دور كمان.</li>
+            <li>🎲 كل لاعب معاه 4 قطع، وأول واحد يوصّل الأربعة لنص اللوحة يكسب.</li>
+            <li>6️⃣ لازم تجيب <b>6</b> علشان تطلّع قطعة من البيت، والـ6 بتديك دور كمان.</li>
             <li>💥 لو وقفت على قطعة خصم بتضربها وترجعها البيت، وتلعب تاني.</li>
             <li>⭐ المربعات اللي عليها نجمة وخانات الخروج <b>أمان</b>، محدش يتضرب فيها.</li>
             <li>👆 لو عندك أكتر من قطعة تتحرك، القطع اللي ينفع تمشي بتنوّر، دوس على واحدة.</li>
-            <li>⏱ لكل دور ٤٥ ثانية، ولو اتأخرت دورك بيعدّي.</li>
+            <li>⏱ لكل دور 45 ثانية، ولو اتأخرت دورك بيعدّي.</li>
             <li>🏆 كل مكسب بيتحسب في ترتيب الأسبوع.</li>
           </ul>
         </Sheet>

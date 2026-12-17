@@ -10,7 +10,7 @@ onRecordCreateRequest((e) => {
   if (e.hasSuperuserAuth()) return e.next()
   const r = e.record
   const ep = r.getString("endpoint")
-  if (!/^https:\/\/[^\s]+$/.test(ep) && !/^http:\/\/127\.0\.0\.1:\d+\//.test(ep)) lib.fail("اشتراك غلط") // ١٢٧ للاختبارات بس
+  if (!/^https:\/\/[^\s]+$/.test(ep) && !/^http:\/\/127\.0\.0\.1:\d+\//.test(ep)) lib.fail("اشتراك غلط") // 127 للاختبارات بس
   const k = lib.readJSON(r, "keys") || {}
   if (!lib.str(k.p256dh, 10, 200) || !lib.str(k.auth, 4, 100)) lib.fail("اشتراك غلط")
   r.set("keys", { p256dh: k.p256dh, auth: k.auth })

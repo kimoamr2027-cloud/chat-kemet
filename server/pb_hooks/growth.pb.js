@@ -31,7 +31,7 @@ routerAdd("POST", "/api/kemet/invite", (e) => {
     u.set("invitedBy", ref); u.set("invitePaid", false)
     tx.saveNoValidate(u)
   })
-  try { require(`${__hooks}/pushlib.js`).send(e.app, ref, { title: "🎉 صاحبك سجّل بلينكك!", body: me.getString("name") + " دخل كيمت — أول ما يكتب ١٠ رسايل هتاخدوا " + REWARD + " كوين انتو الاتنين", url: "#/settings", tag: "invite" }) } catch (_) {}
+  try { require(`${__hooks}/pushlib.js`).send(e.app, ref, { title: "🎉 صاحبك سجّل بلينكك!", body: me.getString("name") + " دخل كيمت — أول ما يكتب 10 رسايل هتاخدوا " + REWARD + " كوين انتو الاتنين", url: "#/settings", tag: "invite" }) } catch (_) {}
   return e.json(200, { reward: REWARD, pending: true, need: 10 })
 }, $apis.requireAuth("users"))
 
@@ -161,7 +161,7 @@ routerAdd("POST", "/api/kemet/tasks/claim", (e) => {
   let coins = 0
   e.app.runInTransaction((tx) => {
     const u = tx.findRecordById("users", e.auth.id)
-    if (Date.now() - new Date(u.getString("created").replace(" ", "T")).getTime() > 7 * 86400000) lib.fail("المهام خلصت (أول ٧ أيام بس)")
+    if (Date.now() - new Date(u.getString("created").replace(" ", "T")).getTime() > 7 * 86400000) lib.fail("المهام خلصت (أول 7 أيام بس)")
     if (t.members && u.getBool("guest")) lib.forbid("سجّل حسابك الأول")
     let claimed = {}
     try { claimed = JSON.parse(u.getString("tasks") || "{}") || {} } catch (_) {}

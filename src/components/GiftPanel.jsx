@@ -249,9 +249,9 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
             </div>
             <div className="gp-acts">
               {anon && <button type="button" className={`gp-chip ${isAnon ? 'on' : ''}`} aria-pressed={isAnon} title="ابعتها سرية" onClick={() => setAnon((x) => !x)}>🎭</button>}
-              {lucky && !admin && <button type="button" className={`gp-chip ${isLucky ? 'on' : ''}`} aria-pressed={isLucky} title="هدية محظوظة" onClick={() => { setLucky((x) => !x); if (!isLucky) showToast('🍀 هدية محظوظة: ممكن ترجعلك لحد ×١٠ كوينز حظ') }}>🍀</button>}
+              {lucky && !admin && <button type="button" className={`gp-chip ${isLucky ? 'on' : ''}`} aria-pressed={isLucky} title="هدية محظوظة" onClick={() => { setLucky((x) => !x); if (!isLucky) showToast('🍀 هدية محظوظة: ممكن ترجعلك لحد ×10 كوينز حظ') }}>🍀</button>}
               {typing ? (
-                <form className="gp-n gp-n-in" onSubmit={(e) => { e.preventDefault(); const v = parseInt(nDraft, 10); if (v >= 1 && v <= 999) { setN(v); setTyping(false) } else showToast('اكتب عدد من ١ لـ ٩٩٩') }}>
+                <form className="gp-n gp-n-in" onSubmit={(e) => { e.preventDefault(); const v = parseInt(nDraft, 10); if (v >= 1 && v <= 999) { setN(v); setTyping(false) } else showToast('اكتب عدد من 1 لـ 999') }}>
                   <input type="number" inputMode="numeric" min="1" max="999" autoFocus placeholder="العدد" value={nDraft} onChange={(e) => setNDraft(e.target.value.replace(/\D/g, '').slice(0, 3))} />
                   <button type="submit" className="on">تم</button>
                 </form>

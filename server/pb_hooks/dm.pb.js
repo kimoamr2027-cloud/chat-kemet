@@ -141,7 +141,7 @@ routerAdd("POST", "/api/kemet/dm/edit", (e) => {
   if (!lib.str(text, 1, 1000) || !lib.clean(e.app, text)) lib.fail("الرسالة غلط أو فيها كلمة ممنوعة")
   const r = e.app.findRecordById("dms", String(b.id || ""))
   if (r.getString("uid") !== e.auth.id || r.getString("kind") !== "text") lib.forbid()
-  if (Date.now() - new Date(r.getString("created").replace(" ", "T")).getTime() > 15 * 60 * 1000) lib.forbid("التعديل خلال ١٥ دقيقة بس")
+  if (Date.now() - new Date(r.getString("created").replace(" ", "T")).getTime() > 15 * 60 * 1000) lib.forbid("التعديل خلال 15 دقيقة بس")
   r.set("text", text)
   r.set("edited", true)
   e.app.save(r)

@@ -100,7 +100,7 @@ export function SongEditor({ uid, showToast }) {
   useEffect(() => () => prev.current?.pause(), [])
   const upload = async (f) => {
     if (!f) return
-    if (f.size > 4 * 1024 * 1024) return showToast('الأغنية كبيرة — أقصى حاجة ٤ ميجا')
+    if (f.size > 4 * 1024 * 1024) return showToast('الأغنية كبيرة — أقصى حاجة 4 ميجا')
     setBusy(true)
     const fd = new FormData(); fd.append('file', f); fd.append('title', f.name); fd.append('start', '0')
     try { await pb.send('/api/kemet/profile/song', { method: 'POST', body: fd }); showToast('🎵 أغنية البروفايل اتحفظت'); reload() } catch (e) { showToast(e?.response?.message || 'مقدرناش نرفع الأغنية') }
@@ -140,7 +140,7 @@ export function SongEditor({ uid, showToast }) {
           <label className="pill-btn psong-change">{busy ? 'بتترفع...' : '🔁 غيّر الأغنية'}<input type="file" accept="audio/*" className="file-hidden" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; upload(f) }} /></label>
         </>
       ) : (
-        <label className="photo-add psong-add">{busy ? 'بتترفع...' : '＋ اختار أغنية (أقصى حاجة ٤ ميجا)'}<input type="file" accept="audio/*" className="file-hidden" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; upload(f) }} /></label>
+        <label className="photo-add psong-add">{busy ? 'بتترفع...' : '＋ اختار أغنية (أقصى حاجة 4 ميجا)'}<input type="file" accept="audio/*" className="file-hidden" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; upload(f) }} /></label>
       )}
     </div>
   )

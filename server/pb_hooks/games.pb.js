@@ -26,7 +26,7 @@ routerAdd("POST", "/api/kemet/daily", (e) => {
     reward = g.DAILY[n - 1]
     w.set("day", today); w.set("streak", n)
     tx.save(w)
-    g.addCoins(tx, e.auth.id, reward, "daily", "هدية التسجيل (يوم " + "١٢٣٤٥٦٧"[n - 1] + " من ٧)")
+    g.addCoins(tx, e.auth.id, reward, "daily", "هدية التسجيل (يوم " + "1234567"[n - 1] + " من 7)")
   })
   return e.json(200, { reward })
 }, $apis.requireAuth("users"))

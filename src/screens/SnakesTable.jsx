@@ -285,7 +285,7 @@ export default function SnakesTable() {
           </button>
           <button type="button" className="l-roll" disabled={!(myTurn && t.phase === 'roll') || rolling} onClick={roll}>
             {myTurn && t.phase === 'roll' ? 'ارمي النرد 🎲' : status}
-            <small>{t.status === 'playing' && myTurn && t.phase === 'roll' ? 'الـ٦ بتديك دور كمان' : t.status === 'playing' && !myTurn && seated ? 'استنى دورك' : !seated ? 'انت بتتفرّج' : ''}</small>
+            <small>{t.status === 'playing' && myTurn && t.phase === 'roll' ? 'الـ6 بتديك دور كمان' : t.status === 'playing' && !myTurn && seated ? 'استنى دورك' : !seated ? 'انت بتتفرّج' : ''}</small>
           </button>
         </div>
         {seated && !t.local && (typing ? (
@@ -310,14 +310,14 @@ export default function SnakesTable() {
             <h2>👑 {t.winner === me ? 'انت كسبت!' : `${t.winnerName} كسب!`}</h2>
             {t.winner === me && <ShareWinButton game="السلم والتعبان" detail={t.fee ? `ترابيزة بـ ${t.fee} كوين` : ''} />}
             <PotLine t={t} />
-            <p>{t[`p${t.seats.indexOf(t.winner)}`] === 100 ? 'وصل لخانة ١٠٠ الأول' : 'الباقيين خرجوا من اللعبة'}</p>
+            <p>{t[`p${t.seats.indexOf(t.winner)}`] === 100 ? 'وصل لخانة 100 الأول' : 'الباقيين خرجوا من اللعبة'}</p>
             <div className="l-pods">
               {ranking.map((r, k) => (
                 <div key={r.uid} className="l-pod">
-                  <span>{['🥇', '🥈', '🥉', '٤'][k]}</span>
+                  <span>{['🥇', '🥈', '🥉', '4'][k]}</span>
                   <Pin uid={r.uid} name={t.names[r.uid]} off={t.colors[r.seat]} tail={false} />
                   {t.names[r.uid]}
-                  <span className="l-pts">{k === 0 ? (t.local ? '🏆' : '+١ مكسب') : t.left?.[r.uid] ? 'خرج' : `خانة ${ar(t[`p${r.seat}`] || 0)}`}</span>
+                  <span className="l-pts">{k === 0 ? (t.local ? '🏆' : '+1 مكسب') : t.left?.[r.uid] ? 'خرج' : `خانة ${ar(t[`p${r.seat}`] || 0)}`}</span>
                 </div>
               ))}
             </div>

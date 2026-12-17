@@ -29,7 +29,7 @@ routerAdd("POST", "/api/kemet/tribe/join", (e) => {
   const u = e.app.findRecordById("users", e.auth.id)
   if (u.getBool("guest")) lib.forbid("سجّل حسابك الأول علشان تنضم لقبيلة")
   if (u.getString("tribe") === id) return e.json(200, { ok: true })
-  if (u.getString("tribe") && u.getInt("tribeAt") && Date.now() - u.getInt("tribeAt") < 14 * 86400000) lib.fail("تقدر تغيّر قبيلتك مرة كل ١٤ يوم")
+  if (u.getString("tribe") && u.getInt("tribeAt") && Date.now() - u.getInt("tribeAt") < 14 * 86400000) lib.fail("تقدر تغيّر قبيلتك مرة كل 14 يوم")
   u.set("tribe", id); u.set("tribeAt", Date.now())
   e.app.saveNoValidate(u)
   return e.json(200, { ok: true })

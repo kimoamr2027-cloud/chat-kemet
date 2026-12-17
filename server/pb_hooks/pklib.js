@@ -1,7 +1,7 @@
 // التحدي (PK) والدعم
 const lib = require(`${__hooks}/lib.js`)
 const INVITE_MS = 30000
-const ROSE_MAX = 20 // ورد ببلاش: ٢٠ وردة بالكتير لكل داعم في التحدي، وحدة كل ثانيتين
+const ROSE_MAX = 20 // ورد ببلاش: 20 وردة بالكتير لكل داعم في التحدي، وحدة كل ثانيتين
 const iso = (ms) => new Date(ms).toISOString().replace("T", " ")
 const TIERS = [[50000, 4], [20000, 3], [5000, 2], [1000, 1]] // ماسي، دهب، فضة، برونز (في الشهر)
 
@@ -25,7 +25,7 @@ function activeLive(app, liveId) {
   }
   return null
 }
-const DOUBLE_MS = 60000 // آخر دقيقة: كل النقط ×٢
+const DOUBLE_MS = 60000 // آخر دقيقة: كل النقط ×2
 // نقط لواحد من الاتنين (هدية أو وردة) في الغرفة الصوتية
 function addPoints(app, room, to, from, fromName, pts) {
   try { return addToPk(app, active(app, room), to, from, fromName, pts) } catch (_) { return false }

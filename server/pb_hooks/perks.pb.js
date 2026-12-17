@@ -24,7 +24,7 @@ routerAdd("POST", "/api/kemet/bubble/buy", (e) => {
     // نفس الشكل: بيتجدّد ٣٠ يوم زيادة. شكل تاني: بيبدأ ٣٠ يوم من النهارده
     const same = r.getString("bubble") === style && r.getInt("bubbleUntil") > now
     const from = same ? r.getInt("bubbleUntil") : now
-    if (!admin) g.addCoins(tx, me.id, -price, "bubble", (gto ? "هدية لـ " + to.getString("name") + ": " : "") + "فقاعة " + P.BUBBLE_NAMES[style] + " (٣٠ يوم)")
+    if (!admin) g.addCoins(tx, me.id, -price, "bubble", (gto ? "هدية لـ " + to.getString("name") + ": " : "") + "فقاعة " + P.BUBBLE_NAMES[style] + " (30 يوم)")
     r.set("bubble", style); r.set("bubbleUntil", from + P.BUBBLE_DAYS * P.DAY)
     tx.save(r)
     out = { bubble: style, until: r.getInt("bubbleUntil"), to: to.id, toName: to.getString("name") }

@@ -21,7 +21,7 @@ routerAdd("POST", "/api/kemet/voice/join", (e) => {
     if (!pin) return e.json(423, { message: "الغرفة مقفولة برقم سري 🔒", code: "locked" })
     const tries = lib.readJSON(v.rec, "tries") || {}
     const t = tries[me.id] && Date.now() - tries[me.id].at < 10 * 60000 ? tries[me.id] : { n: 0, at: Date.now() }
-    if (t.n >= 5) return e.json(423, { message: "جربت كتير — استنى ١٠ دقايق وجرب تاني", code: "locked" })
+    if (t.n >= 5) return e.json(423, { message: "جربت كتير — استنى 10 دقايق وجرب تاني", code: "locked" })
     if (vl.pinHash(v.rec, pin) !== v.rec.getString("pinHash")) {
       tries[me.id] = { n: t.n + 1, at: t.at }
       v.rec.set("tries", tries)
@@ -130,7 +130,7 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
         if (!target || target === owner) lib.fail("حركة غلط")
         let mods = vl.roomMods(v.rec).filter((m) => m.uid !== target)
         if (b.on) {
-          if (mods.length >= 10) lib.fail("أقصى حاجة ١٠ مشرفين")
+          if (mods.length >= 10) lib.fail("أقصى حاجة 10 مشرفين")
           let tu
           try { tu = e.app.findRecordById("users", target) } catch (_) { lib.fail("العضو مش موجود") }
           if (tu.getBool("guest")) lib.fail("الزائر مايبقاش مشرف — لازم يسجّل حسابه الأول")
@@ -145,7 +145,7 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
       } else if (action === "mute") {
         if (protectedTarget) lib.forbid("مش هتقدر تكتم مشرف")
         const minutes = Number(b.minutes || 0)
-        if (b.on && minutes !== 0 && ![5, 15].includes(minutes)) lib.fail("اختار ٥ أو ١٥ دقيقة")
+        if (b.on && minutes !== 0 && ![5, 15].includes(minutes)) lib.fail("اختار 5 أو 15 دقيقة")
         if (b.on) v.muted[target] = minutes ? Date.now() + minutes * 60000 : true
         else delete v.muted[target]
         after.push([target, !b.on && !!vl.seatOf(v.seats, target)])
@@ -175,7 +175,7 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
         // 🪑 عدد كراسي الأعضاء (من ٥ لـ ٢٠): لو قلّلت، اللي قاعدين على الكراسي اللي اتشالت بينزلوا
         if (!v.rec.getString("owner")) lib.forbid("عدد كراسي الغرفة الرسمية ثابت")
         const n = parseInt(b.n, 10)
-        if (!(n >= 5 && n <= 20)) lib.fail("عدد الكراسي من ٥ لـ ٢٠")
+        if (!(n >= 5 && n <= 20)) lib.fail("عدد الكراسي من 5 لـ 20")
         while (v.seats.ring.length < n) v.seats.ring.push(null)
         while (v.seats.ring.length > n) { const s = v.seats.ring.pop(); if (s) after.push([s.uid, false]) }
         v.seats.locked = v.seats.locked.filter((x) => x < n)
@@ -186,8 +186,8 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
         const key = String(b.key || "")
         if (action === "savepreset") {
           const name = String(b.name || "").trim()
-          if (!name || name.length > 24 || !lib.clean(e.app, name)) lib.fail("اكتب اسم مناسب من ١ لـ٢٤ حرف")
-          if (presets.length >= 4) lib.fail("أقصى عدد ٤ أشكال محفوظة")
+          if (!name || name.length > 24 || !lib.clean(e.app, name)) lib.fail("اكتب اسم مناسب من 1 لـ24 حرف")
+          if (presets.length >= 4) lib.fail("أقصى عدد 4 أشكال محفوظة")
           presets.push({ key: $security.randomString(12), name, room: look.room || "", seat: look.seat || "classic", count: v.seats.ring.length })
         } else {
           const index = presets.findIndex((p) => p.key === key)
@@ -232,7 +232,7 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
         if (lib.isAdmin(e.app, target)) lib.forbid("مش هتقدر تمنع الأدمن")
         let list = (lib.readJSON(v.rec, "banned") || []).filter((x) => x.uid !== target)
         if (b.on) {
-          if (list.length >= 200) lib.fail("القايمة مليانة (٢٠٠)")
+          if (list.length >= 200) lib.fail("القايمة مليانة (200)")
           let tname = ""
           try { tname = e.app.findRecordById("users", target).getString("name") } catch (_) { lib.fail("العضو مش موجود") }
           list.push({ uid: target, name: tname, at: Date.now() })
@@ -485,7 +485,7 @@ routerAdd("POST", "/api/kemet/voice/lock", (e) => {
     v.rec.set("locked", false); v.rec.set("pinHash", ""); v.rec.set("passed", {}); v.rec.set("tries", {})
   } else {
     const pin = String(b.pin || "").trim()
-    if (!/^[0-9]{4,6}$/.test(pin)) lib.fail("الرقم السري من ٤ لـ ٦ أرقام")
+    if (!/^[0-9]{4,6}$/.test(pin)) lib.fail("الرقم السري من 4 لـ 6 أرقام")
     // اللي قاعدين على الكراسي دلوقتي يفضلوا جوه
     const passed = {}
     for (const side of ["center", "ring"]) for (const s of v.seats[side]) if (s) passed[s.uid] = Date.now()

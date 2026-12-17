@@ -11,8 +11,7 @@ const mmss = (s) => {
   const t = Math.max(0, Math.floor(Number(s) || 0))
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`
 }
-const AR = '٠١٢٣٤٥٦٧٨٩'
-const ar = (n) => String(n).replace(/\d/g, (d) => AR[d])
+const ar = (n) => String(n)
 const AUDIO_ACCEPT = 'audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac'
 const fromFiles = (files) => Array.from(files || []).map((file) => ({ file, title: file.name.replace(/\.[^.]+$/, '') }))
 const fromNative = (songs) => songs.map((s) => ({ id: s.id, src: nativeSongUrl(s.id), title: s.title, artist: s.artist, dur: s.dur }))
@@ -159,7 +158,7 @@ export function PhonePlayerPanel({ audio, canManage, ready, showToast, openLibra
   useEffect(() => onNative(({ action, state }) => {
     if (action !== 'capture') return
     if (state === 'error') toast.current('مقدرناش ننقل صوت الموبايل · جرّب تاني')
-    else if (state === 'unsupported') toast.current('نقل صوت الموبايل محتاج أندرويد ١٠ أو أحدث')
+    else if (state === 'unsupported') toast.current('نقل صوت الموبايل محتاج أندرويد 10 أو أحدث')
   }), [])
 
   if (!canManage) return audio.remoteSharing ? <div className="pm-box"><div className="pm-row"><span>🎵 فيه أغاني شغّالة في الغرفة</span><Eq level={0.5} /></div></div> : null

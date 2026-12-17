@@ -27,7 +27,7 @@ routerAdd("POST", "/api/kemet/auth", (e) => {
       // الزائر سجّل: ياخد باقي هدية الترحيب
       if (upgraded) {
         try { const g = require(`${__hooks}/gamelib.js`); $app.runInTransaction((tx) => { g.memberBonus(tx, rec.id) }) } catch (err) { console.log("member bonus failed", err) }
-        try { require(`${__hooks}/hostlib.js`).send($app, rec.id, "🎉 مبروك يا " + rec.getString("name") + "! حسابك اتسجّل، وخدت باقي هدية الترحيب.\nدلوقتي تقدر تدخل الغرفة الصوتية 🎙، وتحط صورة 📷، وتنضم لقبيلة 🏺، وتعمل غرفتك 🏠.\nولينك الدعوة بتاعك في الإعدادات — كل صاحب يسجّل بيه ويتكلم = ٢٠٠ كوين ليك وليه 🤝") } catch (_) {}
+        try { require(`${__hooks}/hostlib.js`).send($app, rec.id, "🎉 مبروك يا " + rec.getString("name") + "! حسابك اتسجّل، وخدت باقي هدية الترحيب.\nدلوقتي تقدر تدخل الغرفة الصوتية 🎙، وتحط صورة 📷، وتنضم لقبيلة 🏺، وتعمل غرفتك 🏠.\nولينك الدعوة بتاعك في الإعدادات — كل صاحب يسجّل بيه ويتكلم = 200 كوين ليك وليه 🤝") } catch (_) {}
       }
     }
   } catch (_) {
@@ -60,7 +60,7 @@ onRecordUpdateRequest((e) => {
   const name = r.getString("name").trim()
   r.set("name", name)
   if (name !== old.getString("name")) {
-    if (!lib.str(name, 1, 30)) lib.fail("الاسم لازم من ١ لـ ٣٠ حرف")
+    if (!lib.str(name, 1, 30)) lib.fail("الاسم لازم من 1 لـ 30 حرف")
     if (!lib.clean(e.app, name)) lib.fail("الاسم فيه كلمة ممنوعة")
     // محدش يسمّي نفسه أدمن أو مشرف أو باسم الشات (علشان مايضحكش على الناس)
     const flat = name.toLowerCase().replace(/[أإآ]/g, "ا").replace(/[\s\u0640._-]+/g, "")
