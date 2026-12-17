@@ -1,8 +1,9 @@
 // 📞 بيسمع المكالمات الجاية في أي شاشة (اشتراك واحد خفيف)، وشاشة المكالمة نفسها بتتحمّل بس لما يبقى فيه مكالمة
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { useAuth } from '../auth.jsx'
-import { useCall, setCall, getCall, watchCalls, ringingFor, registerFcm } from '../calls.js'
+import { useCall, setCall, getCall, watchCalls, ringingFor, registerFcm, reminders, dropReminder, dial } from '../calls.js'
 import { nativeFcmToken, onNative } from '../native.js'
+import './call-remind.css'
 
 const CallScreen = lazy(() => import('./CallScreen.jsx'))
 const RING_MS = 45000
@@ -14,6 +15,26 @@ const wantsAnswer = (id) => typeof location !== 'undefined' && location.hash.inc
 function incoming(r) {
   if (getCall() || Date.now() - createdAt(r) > RING_MS) return
   setCall({ id: r.id, dir: 'in', other: r.caller, otherName: r.callerName, status: 'ringing', created: createdAt(r), ringMs: RING_MS, autoAnswer: wantsAnswer(r.id) })
+}
+
+// ⏰ التذكير اللي اتطلب من شاشة المكالمة: شريط صغير فوق فيه «اتصل»
+function Reminder({ busy }) {
+  const [due, setDue] = useState(null)
+  useEffect(() => {
+    const check = () => setDue(reminders().find((r) => r.at <= Date.now()) || null)
+    check()
+    const t = setInterval(check, 15000)
+    return () => clearInterval(t)
+  }, [])
+  if (!due || busy) return null
+  const close = () => { dropReminder(due.uid); setDue(null) }
+  return (
+    <div className="cs-remind" role="status">
+      <span>⏰ فكّرتك: كلّم {due.name || 'العضو'}</span>
+      <button type="button" className="cs-remind-call" onClick={() => { close(); dial(due.uid, due.name).catch(() => {}) }}>اتصل</button>
+      <button type="button" className="cs-remind-x" aria-label="إخفاء" onClick={close}>✕</button>
+    </div>
+  )
 }
 
 export default function CallKeeper() {
@@ -54,6 +75,10 @@ export default function CallKeeper() {
     if (t) registerFcm(t)
     return onNative(({ action, state }) => { if (action === 'fcm' && state) registerFcm(state) })
   }, [me])
-  if (!c) return null
-  return <Suspense fallback={null}><CallScreen /></Suspense>
+  return (
+    <>
+      {me && <Reminder busy={!!c} />}
+      {c && <Suspense fallback={null}><CallScreen /></Suspense>}
+    </>
+  )
 }

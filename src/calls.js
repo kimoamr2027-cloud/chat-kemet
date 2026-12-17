@@ -52,3 +52,10 @@ export async function newMissed(me) {
     return r.totalItems
   } catch { return 0 }
 }
+
+// ⏰ «تذكير» من شاشة المكالمة: بنفكّرك تكلّمه بعد ١٠ دقايق (جوه التطبيق)
+const REMIND = 'kemet-call-remind'
+export const reminders = () => { try { return JSON.parse(localStorage.getItem(REMIND) || '[]') } catch { return [] } }
+const saveReminders = (l) => { try { localStorage.setItem(REMIND, JSON.stringify(l.slice(-10))) } catch { /* مش مهم */ } }
+export function remindLater(uid, name, ms = 10 * 60000) { saveReminders([...reminders().filter((r) => r.uid !== uid), { uid, name, at: Date.now() + ms }]) }
+export const dropReminder = (uid) => saveReminders(reminders().filter((r) => r.uid !== uid))

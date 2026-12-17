@@ -7,7 +7,7 @@ import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
 import { useNativeVoice, nativeSpeaker, nativeSpeakerReady, nativeOutputsReady, nativeOutputs, nativeOutput, nativeFloatInfo, onNative } from '../native.js'
 import { useVoiceSession } from '../voiceSession.jsx'
-import { useCall, setCall, getCall, answerCall, endCall } from '../calls.js'
+import { useCall, setCall, getCall, answerCall, endCall, remindLater } from '../calls.js'
 import FloatBar from './FloatBar.jsx'
 import './call.css'
 
@@ -22,6 +22,46 @@ const Speaker = ({ on }) => (
     <path d="M4 9h4l5-4v14l-5-4H4z" />{on ? <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /> : <path d="M16.5 10l4 4M20.5 10l-4 4" />}
   </svg>
 )
+const Chat = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 7 0 1 1 4 6l-4 2 1-4a7 7 0 0 1-1-4z" /></svg>
+)
+const Bell = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0" /></svg>
+)
+
+// 👉 اسحب للرد: الأخضر بيتسحب لحد آخر الشريط (يمنع الرد بالغلط وهو في الجيب)، والأحمر دوسة = رفض
+function Slide({ onAnswer, onDecline, busy }) {
+  const track = useRef(null)
+  const [x, setX] = useState(0)
+  const drag = useRef(null)
+  const max = () => Math.max(40, (track.current?.clientWidth || 300) - 76)
+  const down = (e) => {
+    if (busy) return
+    drag.current = { sx: e.clientX }
+    const move = (ev) => { if (drag.current) setX(Math.min(max(), Math.max(0, drag.current.sx - ev.clientX))) }
+    const up = (ev) => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up)
+      const d = drag.current ? drag.current.sx - ev.clientX : 0
+      drag.current = null
+      if (d >= max() * 0.7) { setX(max()); onAnswer() } else setX(0)
+    }
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up)
+  }
+  const p = x / max()
+  return (
+    <div className="cs-slide-wrap">
+      <div className="cs-slide" ref={track}>
+        <button type="button" className="cs-knob cs-knob-grn" aria-label="رد (اسحب لليسار)" disabled={busy}
+          style={{ transform: `translateX(${-x}px)`, transition: drag.current ? 'none' : undefined }}
+          onPointerDown={down} onClick={(e) => { if (e.detail === 0) onAnswer() }}><Phone /></button>
+        <div className="cs-hint" style={{ opacity: 1 - p }}>اسحب للرد<span className="cs-chev" aria-hidden="true">{[0, 1, 2, 3, 4].map((i) => <svg key={i} viewBox="0 0 10 16" style={{ animationDelay: `${(4 - i) * 0.12}s` }}><path d="M8 2 2 8l6 6" /></svg>)}</span></div>
+        <button type="button" className="cs-knob cs-knob-red" aria-label="رفض" onClick={onDecline}><Phone /></button>
+      </div>
+      <div className="cs-slide-lb"><span>رد</span><span>رفض</span></div>
+    </div>
+  )
+}
+
 const Mic = ({ off }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
     <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" />{off && <path d="M4 4l16 16" />}
@@ -180,6 +220,9 @@ export default function CallScreen() {
   const auto = !!(c?.autoAnswer && c.dir === 'in' && status === 'ringing')
   useEffect(() => { if (auto) accept() }, [auto]) // eslint-disable-line react-hooks/exhaustive-deps
   const decline = () => { answerCall(id, false).catch(() => {}); setCall(null) }
+  // 💬 رسالة: نرفض ونفتح الشات معاه — ⏰ تذكير: نرفض ونفكّرك بعد ١٠ دقايق
+  const sendMsg = () => { const o = c.other; decline(); window.location.hash = `#/dm/${o}` }
+  const remind = () => { remindLater(c.other, c.otherName || person?.name || ''); decline() }
   const toggleMute = () => {
     const r = roomRef.current
     const next = !muted
@@ -261,23 +304,30 @@ export default function CallScreen() {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" /></svg>
         </button>
       )}
-      <div className="call-av"><Avatar text={name.charAt(0) || '؟'} c={colorIndex(c.other)} size={132} round src={person?.avatar} uid={c.other} /></div>
-      <div className="call-name">{name}</div>
-      {status === 'accepted' && !over ? (
-        <>
-          <div className="call-time">{mmss(secs)}</div>
-          <div className={`call-q ${q === 'poor' || q === 'lost' ? 'bad' : ''}`}>
-            {q === 'lost' ? '● بنحاول نوصّل الصوت...' : q === 'poor' ? '● النت ضعيف' : '● الصوت واضح'}
+      <div className="cs-card">
+        <div className="cs-top"><Phone />{incoming ? 'مكالمة واردة...' : status === 'accepted' && !over ? 'مكالمة صوتية' : over ? 'المكالمة' : 'مكالمة صادرة...'}</div>
+        <div className="call-av"><Avatar text={name.charAt(0) || '؟'} c={colorIndex(c.other)} size={132} round src={person?.avatar} uid={c.other} /></div>
+        <div className="call-name">{name}</div>
+        {status === 'accepted' && !over ? (
+          <>
+            <div className="call-time">{mmss(secs)}</div>
+            <div className={`call-q ${q === 'poor' || q === 'lost' ? 'bad' : ''}`}>
+              {q === 'lost' ? '● بنحاول نوصّل الصوت...' : q === 'poor' ? '● النت ضعيف' : '● الصوت واضح'}
+            </div>
+          </>
+        ) : <div className="call-sub">{incoming ? 'مكالمة صوتية • شات كيمت' : sub}</div>}
+        {note && <div className="call-sub">{note}</div>}
+        {incoming && !over && (
+          <div className="cs-pills">
+            <button type="button" className="cs-pill" onClick={sendMsg}><Chat />رسالة</button>
+            <button type="button" className="cs-pill" onClick={remind}><Bell />تذكير</button>
           </div>
-        </>
-      ) : <div className="call-sub">{sub}</div>}
-      {note && <div className="call-sub">{note}</div>}
+        )}
+        <svg className="cs-wave" viewBox="0 0 240 16" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8 C30 8 40 8 60 8 S90 2 100 8 S115 14 125 8 S140 1 150 8 S170 8 240 8" /></svg>
+      </div>
 
       {!over && (incoming ? (
-        <div className="call-acts">
-          <button type="button" className="call-b" onClick={decline}><span className="call-c call-red"><Phone /></span>رفض</button>
-          <button type="button" className="call-b" disabled={busyBtn} onClick={accept}><span className="call-c call-grn call-wiggle"><Phone /></span>رد</button>
-        </div>
+        <Slide onAnswer={accept} onDecline={decline} busy={busyBtn} />
       ) : (
         <div className="call-acts">
           {status === 'accepted' && (
