@@ -82,3 +82,15 @@
 .up-head.up-head-royal .up-identity { top: calc(837 * var(--u)); }
 .up-head.up-head-royal .up-id { top: calc(785 * var(--u)); }
 .v-room-header-photo.swan-vip-host:has(> .royal-frame) { border-color: transparent; background: transparent; margin-inline: 6px; }
+
+.royal-entrance-avatar,
+.royal-entrance-fallback-avatar {
+  position: absolute;
+  width: clamp(28px, 8vw, 52px);
+  aspect-ratio: 1;
+  border: 1px solid var(--royal-accent);
+  border-radius: 50%;
+  object-fit: cover;
+  transform: translate(-50%, -120%);
+}
+.royal-entrance-fallback-avatar { left: 50%; top: 58%; }

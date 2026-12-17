@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { VIP_LEVELS, vipVars, buyVip, useVips, vipLevelOf, vipPieceOn } from '../vip.js'
 import { ar } from '../utils.js'
-import { SwanArt } from './SwanVip.jsx'
+import { SwanArt, vipKitArt } from './SwanVip.jsx'
 import { VipBadge } from './ui.jsx'
 import { usePerks, entryOf } from '../perks.js'
 import { EntryVideo } from './Entries.jsx'
@@ -38,12 +38,15 @@ const ROYAL_PREVIEW = [
   ['info_frame', 'إطار بطاقة العضو'],
   ['profile_cover', 'غلاف البروفايل'],
   ['entry', 'الدخلة الملكية'],
+  ['emblem', 'الشعار الرئيسي'],
+  ['upgrade', 'مؤثر الترقية'],
 ]
 
 function RoyalKitCard({ tier, active, action }) {
+  const [preview, setPreview] = useState(null)
   return <article className="vip-phoenix-card vip-royal-card" dir="rtl" style={vipVars(tier.level)} aria-labelledby={`vip-kit-title-${tier.level}`}>
     <header>
-      <img className="vip-royal-card-art" src={royalArt(tier.level, 'membership_card', true)} alt={`بطاقة VIP ${tier.level}`} />
+      <img className="vip-royal-card-art" src={royalArt(tier.level, 'membership_card')} loading="lazy" alt={`بطاقة VIP ${tier.level}`} />
       <h3 id={`vip-kit-title-${tier.level}`}>{tier.name}</h3>
       <small>{active ? 'باقتك الحالية' : 'اشتراك لمدة ٣٠ يوم'}</small>
     </header>
@@ -51,14 +54,16 @@ function RoyalKitCard({ tier, active, action }) {
       <h4 id={`vip-kit-preview-${tier.level}`}>معاينة الطقم</h4>
       <ul>{ROYAL_PREVIEW.map(([art, title]) => (
         <li key={art}>
-          {['mic_wave', 'name_banner', 'info_frame', 'profile_cover'].includes(art)
-            ? <img src={royalArt(tier.level, art, art !== 'info_frame')} alt="" />
-            : <SwanArt level={tier.level} name={art} motion />}
+          <img src={vipKitArt(art, tier.level)} alt="" loading="lazy" />
           <span>{title}</span>
         </li>
       ))}</ul>
     </section>
     <footer>{action}</footer>
+    <button type="button" onClick={() => setPreview('entry')} disabled={Boolean(preview)}>جرّب الدخلة</button>
+    <button type="button" onClick={() => setPreview('upgrade')} disabled={Boolean(preview)}>جرّب الترقية</button>
+    {preview === 'entry' && <RoyalEntrance level={tier.level} name={tier.name} onDone={() => setPreview(null)} />}
+    {preview === 'upgrade' && <RoyalUpgrade level={tier.level} onDone={() => setPreview(null)} />}
   </article>
 }
 
@@ -187,7 +192,7 @@ export function VipEntry({ people }) {
   }, [cur])
   if (!cur) return null
   if (cur.ent) return <EntryVideo key={cur.key} id={cur.ent} uid={cur.uid} name={cur.name} onDone={() => setCur(null)} />
-  if (royalKit(cur.level)) return <RoyalEntrance key={cur.key} level={cur.level} name={cur.name} onDone={() => setCur(null)} />
+  if (royalKit(cur.level)) return <RoyalEntrance key={cur.key} level={cur.level} uid={cur.uid} name={cur.name} onDone={() => setCur(null)} />
   return <div key={cur.key} className={`vip-entry swan-vip-entry${cur.level >= 3 ? " vip-entry-dark-art" : ""}${cur.level === 6 ? " vip6-live-entry" : ""}`} role="status" dir="rtl">
     <SwanArt level={cur.level} name="entry" />
     <b>تم دخول <VipEntryName level={cur.level}>{cur.name}</VipEntryName></b>
@@ -229,7 +234,7 @@ export function RoomEntry({ joins }) {
   }, [cur])
   if (!cur) return null
   if (cur.ent) return <EntryVideo key={cur.key} id={cur.ent} uid={cur.uid} name={cur.name} onDone={() => setCur(null)} />
-  if (royalKit(cur.level)) return <RoyalEntrance key={cur.key} level={cur.level} name={cur.name} onDone={() => setCur(null)} />
+  if (royalKit(cur.level)) return <RoyalEntrance key={cur.key} level={cur.level} uid={cur.uid} name={cur.name} onDone={() => setCur(null)} />
   return <div key={cur.key} className={`vip-entry swan-vip-entry${cur.level >= 3 ? " vip-entry-dark-art" : ""}${cur.level === 6 ? " vip6-live-entry" : ""}`} role="status" dir="rtl">
     <SwanArt level={cur.level} name="entry" />
     <b>تم دخول <VipEntryName level={cur.level}>{cur.name}</VipEntryName></b>

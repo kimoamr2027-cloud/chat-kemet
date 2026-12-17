@@ -1,11 +1,12 @@
+import { lazyScreen } from '../lazyScreen.js'
 // 📞 بيسمع المكالمات الجاية في أي شاشة (اشتراك واحد خفيف)، وشاشة المكالمة نفسها بتتحمّل بس لما يبقى فيه مكالمة
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useAuth } from '../auth.jsx'
 import { useCall, setCall, getCall, watchCalls, ringingFor, registerFcm, reminders, dropReminder, dial } from '../calls.js'
 import { nativeFcmToken, onNative } from '../native.js'
 import './call-remind.css'
 
-const CallScreen = lazy(() => import('./CallScreen.jsx'))
+const CallScreen = lazyScreen(() => import('./CallScreen.jsx'))
 const RING_MS = 45000
 const createdAt = (r) => { const t = new Date(String(r.created || '').replace(' ', 'T')).getTime(); return isNaN(t) ? Date.now() : t }
 

@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import { Suspense, lazy as lazyReact, useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
+import { lazyScreen as lazy } from './lazyScreen.js'
 import Login from './screens/Login.jsx'
 import Rooms from './screens/Rooms.jsx'
 import Room from './screens/Room.jsx'
@@ -8,14 +9,6 @@ import { AGENCIES_ON } from './agencies.js'
 
 // الصفحات دي بتتحمّل لما تفتحها بس (علشان التطبيق يفتح أسرع)
 // لو اتنشرت نسخة جديدة والملف القديم مبقاش موجود: نعمل تحديث للصفحة مرة واحدة
-const lazy = (f) => lazyReact(() => f().catch((e) => {
-  if (!sessionStorage.getItem('kemet-chunk-reload')) {
-    sessionStorage.setItem('kemet-chunk-reload', '1')
-    window.location.reload()
-    return new Promise(() => {})
-  }
-  throw e
-}))
 const Messages = lazy(() => import('./screens/Messages.jsx'))
 const Calls = lazy(() => import('./screens/Calls.jsx'))
 const AppLogin = lazy(() => import('./screens/AppLogin.jsx'))

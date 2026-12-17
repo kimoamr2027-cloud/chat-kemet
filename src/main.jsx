@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { HashRouter } from 'react-router-dom'
+import { recoverScreenUpdate } from './lazyScreen.js'
 import App from './App.jsx'
 import './styles.css'
 import { isApk } from './browser.js'
@@ -11,22 +12,7 @@ isApk() // بنسجّل لو التطبيق اتفتح من الـ APK
 rememberInvite() // لينك دعوة (?ref=...)
 
 if (import.meta.env.PROD) {
-  window.addEventListener('vite:preloadError', () => {
-    if (!navigator.onLine) return
-    const entry = document.querySelector('script[type="module"][src*="assets/index-"]')?.src
-    if (!entry) return
-    const guard = 'kemet-chunk-reload'
-    fetch(import.meta.env.BASE_URL, { cache: 'no-store' })
-      .then(async (response) => {
-        if (!response.ok) return
-        const html = await response.text()
-        const next = html.match(/<script[^>]+src=["']([^"']*\/assets\/index-[^"']+\.js)["']/)?.[1]
-        if (!next || new URL(next, response.url || location.href).href === entry) return
-        if (sessionStorage.getItem(guard) === entry) return
-        sessionStorage.setItem(guard, entry)
-        location.reload()
-      }).catch(() => {})
-  })
+  window.addEventListener('vite:preloadError', () => { void recoverScreenUpdate() })
 }
 
 

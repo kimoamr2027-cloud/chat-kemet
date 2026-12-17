@@ -2,6 +2,7 @@
 // المفتاح: ROYAL_VIP. علشان نرجع للأطقم القديمة من غير نشر: localStorage['kemet-vip-legacy'] = '1'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { royalKit, royalArt } from '../vipRoyalKits.js'
+import { useUser } from '../dm.js'
 import { isIOS } from '../browser.js'
 import './vip-royal.css'
 
@@ -108,7 +109,8 @@ export function RoyalBubble({ level, children }) {
 // 🎬 الدخلة: فيديو شفاف ٦ ثواني فوق الغرفة، الاسم بيتكتب برمجياً من ٢٫٥٥ لـ ٥ ثواني، ومن غير ما يقفل أي زرار
 const NO_POSTER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 
-export function RoyalEntrance({ level, name, onDone }) {
+export function RoyalEntrance({ level, uid, name, onDone }) {
+  const avatar = useUser(uid)?.avatar
   const kit = royalKit(level)
   // لو الفيديو ماشتغلش في ثانية ونص (نت بطيء أو الموبايل مش قادر) بنقلب على الأنيميشن الخفيف بدل ما الشاشة تعلق
   const [video, setVideo] = useState(() => alphaVideoOk() && !reduced())
@@ -141,10 +143,12 @@ export function RoyalEntrance({ level, name, onDone }) {
       <video src={file(level, 'entrance.webm')} poster={NO_POSTER} preload="auto" autoPlay muted playsInline disablePictureInPicture
         onPlaying={() => setPlaying(true)} onTimeUpdate={(ev) => setT(ev.currentTarget.currentTime)}
         onEnded={() => done.current?.()} onError={() => { setVideo(false); finish(6200) }} />
+      {avatar && showName && <img className="royal-entrance-avatar" src={avatar} alt="" style={{ left: `${(x + w / 2) * 100}%`, top: `${y * 100}%` }} />}
       <FitName text={name} className={`royal-entrance-name${showName ? ' on' : ''}`} style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }} />
     </div> : <div className="royal-entrance-fallback">
       <span className="royal-entrance-ring" />
       <img className="royal-entrance-emblem" src={royalArt(level, 'entrance')} alt="" />
+      {avatar && <img className="royal-entrance-fallback-avatar" src={avatar} alt="" />}
       <RoyalBanner level={level} motion={false} className="royal-entrance-banner">{name}</RoyalBanner>
     </div>}
   </div>
