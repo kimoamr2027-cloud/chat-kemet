@@ -8,6 +8,10 @@ on:
       - '.github/workflows/android.yml'
   workflow_dispatch:
 
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
   actions: write
@@ -34,8 +38,8 @@ jobs:
           SIGN_PASS: ${{ secrets.ANDROID_SIGN_PASS }}
         run: |
           if [ -z "$SIGN_PASS" ]; then
-            echo "::warning::مفيش ANDROID_SIGN_PASS في Secrets — حطه وشغّل تاني"
-            echo "SKIP=1" >> "$GITHUB_ENV"; exit 0
+            echo "::error::ANDROID_SIGN_PASS is required for a signed Android build"
+            exit 1
           fi
           printf '%s' "$SIGN_PASS" > /tmp/kp
           if [ -f android/sign.jks.enc ]; then
@@ -110,21 +114,44 @@ jobs:
             chat-kemet.apk
             chat-kemet-play.aab
 
-      - name: نشر الـ APK
-        if: env.SKIP != '1' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: android-v${{ github.run_number }}
-          name: شات كيمت للأندرويد — نسخة ${{ github.run_number }}
-          make_latest: true
-          files: |
-            chat-kemet.apk
-            chat-kemet-play.aab
-          body: |
-            حمّل **chat-kemet.apk** لتثبيت الإصدار الرسمي من شات كيمت على أندرويد. التطبيق يفتح النسخة الحالية من موقع شات كيمت.
-            **chat-kemet-play.aab** ده لجوجل بلاي بس (بيترفع على Play Console، مش بيتسطّب على الموبايل).
-            التوقيع: ${{ env.SIGNING }}
-            SHA-256: `${{ env.FINGERPRINT }}`
+      - name: التحقق من توقيع الـ APK
+        run: |
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          if [ ! -x "$signer" ]; then echo '::error::Android apksigner was not found'; exit 1; fi
+          "$signer" verify --print-certs chat-kemet.apk > apk-signature.txt
+          actual=$(sed -nE 's/^[[:space:]]*(Signer #[0-9]+ |V[0-9.]+ Signer: )certificate SHA-256 digest:[[:space:]]*//p' apk-signature.txt | sort -u | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+          expected=$(printf '%s' "$FINGERPRINT" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+          if [[ ! "$actual" =~ ^[0-9a-f]{64}$ ]] || [ "$actual" != "$expected" ]; then
+            cat apk-signature.txt
+            echo "::error::APK signing fingerprint mismatch (actual: ${actual:-unreadable}; expected: ${expected:-unreadable})"
+            exit 1
+          fi
+
+      - name: نشر نسخة أندرويد الموقّعة
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_NUMBER: ${{ github.run_number }}
+        run: |
+          tag="android-v${RELEASE_NUMBER}"
+          latest=$(gh release view --json tagName --jq '.tagName')
+          if [[ "$latest" =~ ^android-v([0-9]+)$ ]] && (( BASH_REMATCH[1] >= RELEASE_NUMBER )); then
+            echo "A same or newer official APK is already published."
+            exit 0
+          fi
+          if gh release view "$tag" --json isDraft --jq '.isDraft' > draft-status; then
+            test "$(cat draft-status)" = true
+          else
+            gh release create "$tag" --draft --target "$GITHUB_SHA" \
+              --title "شات كيمت للأندرويد — نسخة $RELEASE_NUMBER" \
+              --notes "ملف chat-kemet.apk هو الإصدار الرسمي الموقّع. ملف chat-kemet-play.aab مخصص لجوجل بلاي."
+          fi
+          gh release upload "$tag" chat-kemet.apk chat-kemet-play.aab --clobber
+          gh release view "$tag" --json assets --jq '.assets[] | select(.size > 0) | .name' > release-assets
+          grep -Fxq chat-kemet.apk release-assets
+          grep -Fxq chat-kemet-play.aab release-assets
+          gh release edit "$tag" --draft=false --latest
+          test "$(gh release view --json tagName --jq '.tagName')" = "$tag"
 
       # 🧪 نسخة تجريبية من فرع غير main: لينك منفصل (Pre-release) ومابتغيّرش الـ APK الرسمي
       - name: نشر نسخة تجريبية

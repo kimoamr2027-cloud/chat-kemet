@@ -326,6 +326,7 @@
 .up-pair-btn { min-height: max(calc(108 * var(--u)), 48px); }
 .up-profile-download-row .up-btn { gap: 4px; padding-inline: 4px; }
 .up-btn-apk { text-decoration: none; text-align: center; }
+.up-btn-apk small { display: block; font-size: 10px; font-weight: 500; line-height: 1.15; }
 .up-profile-download-row .up-btn-apk span { font-size: max(calc(32 * var(--u)), 12px); }
 .up-profile-download-row .up-btn-apk::before { content: none; }
 .up-tile, .up-btn {
@@ -490,7 +491,7 @@
 }
 .up-identity-wealth { --identity-edge: #e8a16a; --identity-glass: #873328; }
 .up-identity-charm { --identity-edge: #cca1fa; --identity-glass: #5a3279; }
-.up-identity-vip-art { display: block; width: auto; height: clamp(22px, 6.15vw, 27px); max-width: 24vw; object-fit: contain; }
+.up-identity-vip-art { display: block; width: auto; height: clamp(28px, 7.8vw, 34px); max-width: 25vw; object-fit: contain; }
 
 .up.up-swan-pearl {
   --bg: #fff8f5;
