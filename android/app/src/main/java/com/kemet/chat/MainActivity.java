@@ -105,19 +105,24 @@ public class MainActivity extends Activity {
             }
         };
         web.setBackgroundColor(Color.parseColor("#0d0b12"));
-        setContentView(web);
-        // أندرويد ١٥+ بيرسم التطبيق تحت شريط الحالة والأزرار: نسيب مسافتهم (والكيبورد) علشان الموقع مايستخباش
-        web.setOnApplyWindowInsetsListener((v, insets) -> {
+        // أندرويد ١٥+ بيرسم التطبيق تحت شريط الحالة والأزرار: الـ WebView جوه إطار، والإطار هو اللي بياخد مسافتهم (والكيبورد)
+        // (الـ padding على الـ WebView نفسه مابيأثرش على الصفحة، فكانت بتستخبى تحت الأزرار)
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        box.setBackgroundColor(Color.parseColor("#0d0b12"));
+        box.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        setContentView(box);
+        box.setOnApplyWindowInsetsListener((v, insets) -> {
             int l, t, r, b;
             if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
+                android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime() | WindowInsets.Type.displayCutout());
                 l = i.left; t = i.top; r = i.right; b = i.bottom;
             } else {
                 l = insets.getSystemWindowInsetLeft(); t = insets.getSystemWindowInsetTop();
                 r = insets.getSystemWindowInsetRight(); b = insets.getSystemWindowInsetBottom();
             }
             v.setPadding(l, t, r, b);
-            return insets;
+            // الصفحة جوه خلاص بعيد عن الأشرطة: مانبعتش المسافات للـ WebView تاني علشان ماتتحسبش مرتين
+            return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : insets.consumeSystemWindowInsets();
         });
 
         WebSettings s = web.getSettings();
