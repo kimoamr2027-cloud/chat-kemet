@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Sheet } from '../ui.jsx'
 import { hasVipKit, SwanArt } from '../SwanVip.jsx'
 import { useVips, vipInfo, vipLevelOf, vipVars, vipPieceOn, setVipPiece } from '../../vip.js'
+import { royalKit, royalArt, RoyalFrame, RoyalBanner, RoyalBubble, RoyalEntrance, vipFx } from '../VipRoyal.jsx'
 import './my-vip.css'
 
 const expiryDate = new Intl.DateTimeFormat('ar-EG', {
@@ -50,7 +51,83 @@ function KitPreviews({ uid, memberships, level, vip }) {
   </>
 }
 
-export default function MyVip({ uid, onClose }) {
+// 👑 خزانة VIP الملكية: البس واخلع كل قطعة، ومعاينة حية، وجرّب دخلتك
+const WARDROBE = [
+  ['round', 'إطار الصورة والمايك', 'round_avatar', true],
+  ['theme', 'بانر الاسم والغلاف', 'name_banner', true],
+  ['badge', 'الشارة', 'badge', true],
+  ['message', 'شريط الرسائل', 'message_bubble', false],
+  ['seat', 'موجة المايك', 'mic_wave', true],
+  ['entry', 'الدخلة', 'entrance', false],
+  ['square', 'إطار صورة الغرفة', 'square_avatar', true],
+  ['emblem', 'شكل خانة الكتابة', 'emblem', true],
+]
+const DAY = 86400000
+
+function RoyalWardrobe({ uid, person, memberships, level, expiry, onRenew }) {
+  const kit = royalKit(level)
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+  const [tryEntry, setTryEntry] = useState(0)
+  const [sound, setSound] = useState(vipFx.sound())
+  const [show, setShow] = useState(vipFx.show())
+  const on = (piece) => vipPieceOn(memberships, uid, piece)
+  const name = person?.name || 'اسمك'
+  const days = Math.max(0, Math.ceil((expiry - Date.now()) / DAY))
+  async function apply(list, enabled) {
+    setError('')
+    for (const piece of list) {
+      if (on(piece) === enabled) continue
+      setBusy(piece)
+      try { await setVipPiece(uid, level, piece, enabled) } catch { setError('الحفظ ما تمّش. جرّب تاني.'); break }
+    }
+    setBusy('')
+  }
+  const all = WARDROBE.map(([piece]) => piece)
+  const wornCount = all.filter(on).length
+  return <div className="vip-wardrobe" style={{ '--royal-accent': kit.accent }}>
+    <div className="vip-wardrobe-stage" aria-label="معاينة شكلك">
+      <span className="vip-wardrobe-face">
+        <span className="vip-wardrobe-photo">{person?.avatar ? <img src={person.avatar} alt="" /> : <i>{name.charAt(0)}</i>}</span>
+        {on('round') && <RoyalFrame level={level} photo={0.77} />}
+      </span>
+      <div className="vip-wardrobe-name">
+        {on('theme') ? <RoyalBanner level={level}>{name}</RoyalBanner> : <b>{name}</b>}
+        {on('badge') && <img className="vip-wardrobe-badge" src={royalArt(level, 'badge', true)} alt="" />}
+      </div>
+      <div className="vip-wardrobe-msg">{on('message') ? <RoyalBubble level={level}>أهلاً بيكم 🌹</RoyalBubble> : <span className="vip-wardrobe-plain">أهلاً بيكم 🌹</span>}</div>
+    </div>
+    <div className="vip-wardrobe-all">
+      <button type="button" className="s-btn" disabled={!!busy || wornCount === all.length} onClick={() => apply(all, true)}>👑 البس الطقم كله</button>
+      <button type="button" className="s-btn ghost" disabled={!!busy || wornCount === 0} onClick={() => apply(all, false)}>اخلع الكل</button>
+    </div>
+    <ul className="vip-wardrobe-list">
+      {WARDROBE.map(([piece, label, art, motion]) => {
+        const worn = on(piece)
+        return <li key={piece} className={worn ? 'worn' : ''}>
+          <img src={royalArt(level, art, motion)} alt="" loading="lazy" />
+          <span>{label}</span>
+          <button type="button" aria-pressed={worn} disabled={!!busy} onClick={() => apply([piece], !worn)}>
+            {busy === piece ? '...' : worn ? '✓ لابس' : 'مخلوع'}
+          </button>
+        </li>
+      })}
+    </ul>
+    {error && <p role="alert" className="vip-wardrobe-error">{error}</p>}
+    <button type="button" className="s-btn vip-wardrobe-try" onClick={() => setTryEntry(Date.now())}>▶ جرّب دخلتك</button>
+    <div className="vip-wardrobe-fx">
+      <label>صوت الدخلات<input type="checkbox" checked={sound} onChange={(e) => { vipFx.setSound(e.target.checked); setSound(e.target.checked) }} /></label>
+      <label>إظهار دخلات VIP في الغرف<input type="checkbox" checked={show} onChange={(e) => { vipFx.setShow(e.target.checked); setShow(e.target.checked) }} /></label>
+    </div>
+    <div className="vip-wardrobe-renew">
+      <span>فاضل <b>{days}</b> {days === 1 ? 'يوم' : 'يوم'} على الاشتراك</span>
+      {onRenew && <button type="button" className="s-btn" onClick={onRenew}>جدّد</button>}
+    </div>
+    {tryEntry > 0 && <RoyalEntrance key={tryEntry} level={level} name={name} onDone={() => setTryEntry(0)} />}
+  </div>
+}
+
+export default function MyVip({ uid, person, onClose, onRenew }) {
   const memberships = useVips()
   const level = vipLevelOf(memberships, uid)
   const vip = vipInfo(level)
@@ -73,7 +150,7 @@ export default function MyVip({ uid, onClose }) {
               <small>تنتهي يوم {expiryDate.format(expiry)}</small>
             </div>
           </header>
-          {hasVipKit(level) ? <KitPreviews level={level} /> : <div className="my-vip-benefit">
+          {royalKit(level) ? <RoyalWardrobe uid={uid} person={person} memberships={memberships} level={level} expiry={expiry} onRenew={onRenew} /> : hasVipKit(level) ? <KitPreviews uid={uid} memberships={memberships} level={level} vip={vip} /> : <div className="my-vip-benefit">
             {vip.badge && <img src={vip.badge} alt={`شارة VIP ${level}`} />}
             <p>{vip.perk}</p>
           </div>}

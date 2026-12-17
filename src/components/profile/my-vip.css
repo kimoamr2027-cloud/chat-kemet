@@ -14,3 +14,35 @@
 .my-vip-benefit { padding-top: 12px; }
 .my-vip-benefit img { width: 62px; height: auto; }
 .my-vip-benefit p, .my-vip-empty { margin: 6px 0; line-height: 1.6; }
+
+/* 👑 خزانة VIP الملكية */
+.vip-wardrobe { display: grid; gap: 12px; margin-top: 12px; }
+.vip-wardrobe-stage { display: grid; justify-items: center; gap: 6px; padding: 16px 8px 12px; border-radius: 16px; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--royal-accent) 22%, transparent), transparent 70%), #12091880; border: 1px solid #ffffff1a; }
+.vip-wardrobe-face { position: relative; width: 96px; height: 96px; display: grid; place-items: center; margin: 14px 0 6px; }
+.vip-wardrobe-photo { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #2a1a33; }
+.vip-wardrobe-photo img { width: 100%; height: 100%; object-fit: cover; }
+.vip-wardrobe-photo i { font-style: normal; font-weight: 900; font-size: 34px; color: #f3d38f; }
+.vip-wardrobe-name { display: flex; align-items: center; gap: 6px; min-height: 52px; }
+.vip-wardrobe-name .royal-banner { width: 190px; }
+.vip-wardrobe-name > b { font-size: 16px; }
+.vip-wardrobe-badge { height: 34px; width: auto; }
+.vip-wardrobe-msg { max-width: 100%; }
+.vip-wardrobe-plain { display: inline-block; padding: 6px 12px; border-radius: 14px; background: #ffffff14; font-weight: 700; font-size: 14px; }
+.vip-wardrobe-all { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vip-wardrobe-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.vip-wardrobe-list li { display: grid; justify-items: center; gap: 6px; padding: 10px 6px; border-radius: 14px; border: 1px solid #ffffff1f; background: #160e1b80; text-align: center; font-size: 12.5px; font-weight: 700; opacity: .72; transition: opacity .2s, border-color .2s; }
+.vip-wardrobe-list li.worn { opacity: 1; border-color: var(--royal-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--royal-accent) 35%, transparent); }
+.vip-wardrobe-list li > img { width: 100%; height: 62px; object-fit: contain; }
+.vip-wardrobe-list li button { min-width: 84px; min-height: 32px; border-radius: 20px; border: 1px solid #ffffff40; background: #ffffff12; color: inherit; font-weight: 800; font-size: 12.5px; }
+.vip-wardrobe-list li.worn button { background: var(--royal-accent); color: #1a0f05; border-color: transparent; }
+.vip-wardrobe-error { color: #ffb4b4; margin: 0; }
+.vip-wardrobe-fx { display: grid; gap: 8px; font-size: 13px; }
+.vip-wardrobe-fx label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.vip-wardrobe-renew { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 14px; background: #ffffff0d; font-size: 13px; }
+.vip-wardrobe-renew b { color: var(--royal-accent); font-size: 16px; }
+.vip-wardrobe-all button { min-height: 40px; border-radius: 22px; font-weight: 900; font-size: 13.5px; border: 1px solid var(--royal-accent); }
+.vip-wardrobe-all button:first-child { background: var(--royal-accent); color: #1a0f05; }
+.vip-wardrobe-all button:last-child { background: transparent; color: #fff0db; }
+.vip-wardrobe-all button:disabled { opacity: .45; }
+.vip-wardrobe-try, .vip-wardrobe-renew button { min-height: 40px; border-radius: 22px; font-weight: 900; background: linear-gradient(135deg, var(--royal-accent), color-mix(in srgb, var(--royal-accent) 55%, #000)); color: #fff; border: 0; text-shadow: 0 1px 2px #0008; }
+.vip-wardrobe-renew button { min-width: 80px; }
