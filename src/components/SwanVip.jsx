@@ -5,11 +5,14 @@ import dragonMessageFrame from './dragon-message-frame.js'
 import phoenixMessageFrame from './phoenix-message-frame.js'
 import { vipInfo } from '../vip.js'
 import './swan-vip.css'
+import { royalKit, royalArt, RoyalFrame } from './VipRoyal.jsx'
 
 const MESSAGE_FRAMES = [messageFrame, peacockMessageFrame, wolfMessageFrame, dragonMessageFrame, phoenixMessageFrame]
 
 export const hasVipKit = (level) => Boolean(vipInfo(level))
-export const vipKitArt = (name, level = 1) => {
+const ROYAL_NAMES = { round: 'round_avatar', square: 'square_avatar', seat: 'round_avatar', message: 'message_bubble', entry: 'entrance', theme: 'emblem' }
+export const vipKitArt = (name, level = 1, motion = false) => {
+  if (royalKit(level)) return royalArt(level, ROYAL_NAMES[name] || name, motion && name !== 'message' && name !== 'entry')
   const kit = vipInfo(level) ?? vipInfo(1)
   if (name === 'message' && MESSAGE_FRAMES[kit.level - 1]) return MESSAGE_FRAMES[kit.level - 1]
   const asset = kit.level === 6 && (name === 'seat' || name === 'entry') ? `${name}-clear` : name
@@ -18,10 +21,11 @@ export const vipKitArt = (name, level = 1) => {
 
 export const swanArt = (name) => vipKitArt(name)
 
-export function SwanArt({ name, level = 1, className, alt = '' }) {
-  return <img src={vipKitArt(name, level)} className={className} alt={alt} draggable={false} />
+export function SwanArt({ name, level = 1, className, alt = '', motion = false }) {
+  return <img src={vipKitArt(name, level, motion)} className={className} alt={alt} draggable={false} />
 }
 
-export function SwanFrame({ square = false, level = 1 }) {
+export function SwanFrame({ square = false, level = 1, photo = 1 }) {
+  if (royalKit(level)) return <RoyalFrame level={level} square={square} photo={photo} />
   return <SwanArt level={level} name={square ? 'square' : 'round'} className="swan-vip-frame" />
 }

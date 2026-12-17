@@ -4,6 +4,7 @@ import { hasVipKit, SwanArt } from '../SwanVip.jsx'
 // وجوه الغرفة الصوتية (شيت فوق الغرفة من غير ما تخرج منها ولا المايك يتقفل).
 // التصميم: tools/profile-premium/reference.png — المقاسات كلها بوحدة --u = عرض الشاشة ÷ ١٠٩٢ (عرض المرجع)
 // فالنسب والمسافات هي هي على أي موبايل. الطبقات الجرافيكية في public/assets/profile-premium
+import { royalKit, royalArt, RoyalFrame, RoyalBanner } from '../VipRoyal.jsx'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Avatar, Sheet } from '../ui.jsx'
@@ -95,8 +96,11 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const memberships = useVips()
   const profileVip = vipLevelOf(memberships, uid)
   const themeOn = vipPieceOn(memberships, uid, 'theme')
-  const pearl = (profileVip === 1 || profileVip === 2) && !embedded && !guest && themeOn
-  const darkKit = (profileVip === 3 || profileVip === 4) && !embedded && !guest && themeOn
+  // 👑 الطقم الملكي: غلافه بيبقى خلفية البروفايل لو العضو مالوش غلاف خاص (والأطقم القديمة بثيماتها لو المفتاح مقفول)
+  const royal = !!royalKit(profileVip)
+  const royalCover = royal && !embedded && themeOn ? royalArt(profileVip, 'profile_cover', true) : ''
+  const pearl = !royal && (profileVip === 1 || profileVip === 2) && !embedded && !guest && themeOn
+  const darkKit = !royal && (profileVip === 3 || profileVip === 4) && !embedded && !guest && themeOn
   const darkKitClass = profileVip === 4 ? ' up-dragon-vip' : ' up-wolf-vip'
   const cover = hasCover(person) ? coverUrl(person, { full: true }) : ''
   const coverVideo = coverVideoUrl(person)
@@ -122,7 +126,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
       {hasWallpaper && <CoverMedia video={coverVideo} />}
       <div className="up-in">
         <div className="up-profile-top">
-          <ProfileHeader uid={uid} points={levelTracks.points} person={person} mine={mine} embedded={embedded} admin={admin} cover={hasWallpaper} pearl={pearl}
+          <ProfileHeader royalCover={hasWallpaper ? '' : royalCover} uid={uid} points={levelTracks.points} person={person} mine={mine} embedded={embedded} admin={admin} cover={hasWallpaper} pearl={pearl}
             onSignup={guest ? () => setSheet('signup') : undefined}
             onEditCover={supportsProfileCover && mine && !embedded ? () => setSheet(guest ? 'signup' : 'cover') : undefined}
             showToast={showToast} />
@@ -273,7 +277,7 @@ function VoiceFollowButton({ uid, showToast }) {
   </button>
 }
 
-function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pearl, onSignup, onEditCover, showToast }) {
+function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pearl, onSignup, onEditCover, showToast, royalCover }) {
   const name = person?.name || '...'
   const memberships = useVips()
   const vip = vipLevelOf(memberships, uid)
@@ -286,7 +290,8 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
   const agency = useProfileAgency(embedded ? null : uid)
   const copy = () => { try { navigator.clipboard?.writeText(String(person?.num)); showToast?.('📋 اتنسخ الرقم') } catch { /* مش مهم */ } }
   return (
-    <header className={`up-head ${cover ? 'up-head-cover' : ''}`}>
+    <header className={`up-head ${cover || royalCover ? 'up-head-cover' : ''}${royalCover ? ' up-head-royal' : ''}`}>
+      {royalCover && <img className="up-royal-cover" src={royalCover} alt="" aria-hidden="true" />}
       {onEditCover && (
         <button type="button" className="up-avatar-edit up-cover-edit" aria-label={cover ? 'تغيير صورة الغلاف' : 'إضافة صورة غلاف'}
           aria-haspopup="dialog" onClick={onEditCover}>
@@ -310,12 +315,14 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
         <span className="up-face-photo">
           {person?.avatar ? <img src={person.avatar} alt="" /> : <i>{name.charAt(0)}</i>}
         </span>
-        {frame && <SwanArt level={vip} name="round" className="up-swan-frame" />}
+        {frame && (royalKit(vip) ? <RoyalFrame level={vip} photo={0.77} className="up-royal-frame" /> : <SwanArt level={vip} name="round" className="up-swan-frame" />)}
         {presence.online && <span className="up-online" aria-label="متصل" />}
       </span>
       {crown && !cover && <img className="up-crown" src={A.crown} alt="" aria-hidden="true" />}
 
-      <h1 className="up-name">{crown && <img src={A.crownSmall} alt="" />}<span>{name}</span></h1>
+      {royalKit(vip) && vipPieceOn(memberships, uid, 'theme')
+        ? <h1 className="up-name up-name-royal"><RoyalBanner level={vip}>{name}</RoyalBanner></h1>
+        : <h1 className="up-name">{crown && <img src={A.crownSmall} alt="" />}<span>{name}</span></h1>}
       {(person?.num || points || vip > 0) && (
         <div className="up-identity" dir="ltr">
           {person?.num && (
@@ -327,7 +334,7 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
             <span className="up-identity-badge up-identity-wealth" title="مستوى الثروة"><BadgeArtwork track="wealth" level={wealthLevel} /> Lv {wealthLevel}</span>
             <span className="up-identity-badge up-identity-charm" title="مستوى السحر"><BadgeArtwork track="charm" level={charmLevel} /> S {charmLevel}</span>
           </div>}
-          {vipBadge && hasVipKit(vip) ? <SwanArt level={vip} name="badge" className="up-identity-vip-art" alt={`VIP ${vip}`} /> : vipBadge && <img className="up-identity-vip-art" src={vipBadge} alt={`VIP ${vip}`} title="رتبة VIP" />}
+          {vipBadge && hasVipKit(vip) ? <SwanArt level={vip} name="badge" motion className="up-identity-vip-art" alt={`VIP ${vip}`} /> : vipBadge && <img className="up-identity-vip-art" src={vipBadge} alt={`VIP ${vip}`} title="رتبة VIP" />}
         </div>
       )}
       </div>
