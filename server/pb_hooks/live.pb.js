@@ -11,9 +11,9 @@ routerAdd("POST", "/api/kemet/live/start", (e) => {
   if (!vl.secret() || !vl.publicUrl()) return e.json(503, { message: "اللايف لسه بيتجهّز على السيرفر" })
   if (!admin) {
     if (me.getBool("guest")) lib.forbid("سجّل حسابك الأول علشان تفتح لايف")
-    if (!(me.getInt("age") >= 18)) lib.forbid("اللايف لـ ١٨ سنة وفوق (اكتب سنك في بياناتك من حسابي)")
+    if (!(me.getInt("age") >= 18)) lib.forbid("اللايف لـ 18 سنة وفوق (اكتب سنك في بياناتك من حسابي)")
     const days = Math.ceil((3 * 86400000 - (Date.now() - new Date(me.getString("created").replace(" ", "T")).getTime())) / 86400000)
-    if (days > 0) lib.forbid("اللايف للحسابات اللي عدّى عليها ٣ أيام — فاضلك " + days + (days === 1 ? " يوم" : " أيام"))
+    if (days > 0) lib.forbid("اللايف للحسابات اللي عدّى عليها 3 أيام — فاضلك " + days + (days === 1 ? " يوم" : " أيام"))
     const ban = me.getFloat("liveBan")
     if (ban > Date.now()) lib.forbid(ban > Date.now() + 365 * 86400000 ? "انت ممنوع من اللايف" : "انت ممنوع من اللايف لحد " + require(`${__hooks}/cairo.js`).local(ban).toISOString().slice(11, 16) + " بسبب البلاغات")
     if (!me.getBool("livePledge")) {
@@ -78,7 +78,7 @@ routerAdd("POST", "/api/kemet/live/guest", (e) => {
     if (iHost) lib.fail("انت صاحب اللايف 😄")
     if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
     if (me.getBool("guest")) lib.forbid("سجّل حسابك الأول علشان تطلع لايف")
-    if (!(me.getInt("age") >= 18)) lib.forbid("الطلوع في اللايف لـ ١٨ سنة وفوق (اكتب سنك في بياناتك من حسابي)")
+    if (!(me.getInt("age") >= 18)) lib.forbid("الطلوع في اللايف لـ 18 سنة وفوق (اكتب سنك في بياناتك من حسابي)")
     if (me.getFloat("liveBan") > Date.now()) lib.forbid("انت ممنوع من اللايف")
     if (guests.some((g) => g.uid === me.id)) lib.fail("انت طالع فعلًا")
     try { if (require(`${__hooks}/pklib.js`).activeLive(e.app, rec.id)) lib.fail("فيه تحدي شغال دلوقتي، اطلب بعد ما يخلص") } catch (err) { if (String(err).indexOf("تحدي") >= 0) throw err }

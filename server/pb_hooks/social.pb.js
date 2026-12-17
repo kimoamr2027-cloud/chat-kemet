@@ -75,7 +75,7 @@ routerAdd("POST", "/api/kemet/friend", (e) => {
   if (them.getBool("guest")) lib.fail("الزائر لازم يسجّل الأول علشان يبقى صاحبك")
   const day = new Date(Date.now() - 86400000).toISOString().replace("T", " ")
   if (e.app.countRecords("friends", $dbx.exp("[[from]] = {:u} AND created >= {:d}", { u: me.id, d: day })) >= 30) lib.fail("بعت طلبات كتير النهارده، كمّل بكرة")
-  if (e.app.countRecords("friends", $dbx.exp("(a = {:u} OR b = {:u}) AND status = 'ok'", { u: me.id })) >= 300) lib.fail("وصلت لأقصى عدد أصحاب (٣٠٠)")
+  if (e.app.countRecords("friends", $dbx.exp("(a = {:u} OR b = {:u}) AND status = 'ok'", { u: me.id })) >= 300) lib.fail("وصلت لأقصى عدد أصحاب (300)")
   f = new Record(e.app.findCollectionByNameOrId("friends"))
   f.set("id", id); f.set("a", x); f.set("b", y); f.set("from", me.id); f.set("status", "pending"); f.set("alerts", {})
   e.app.save(f)

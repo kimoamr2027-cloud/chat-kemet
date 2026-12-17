@@ -14,7 +14,7 @@ function kind(n) {
 }
 // السعر بالكوينز (٠ = رقم عادي مش للبيع)
 const PRICES = { short3: 100000, short4: 50000, short5: 25000, short6: 12000, same: 20000, run: 15000, round: 10000, mirror: 6000 }
-const NAMES = { short3: "٣ أرقام", short4: "٤ أرقام", short5: "٥ أرقام", short6: "٦ أرقام", same: "نفس الرقم", run: "أرقام ورا بعض", round: "رقم مدوّر", mirror: "رقم مرايه" }
+const NAMES = { short3: "3 أرقام", short4: "4 أرقام", short5: "5 أرقام", short6: "6 أرقام", same: "نفس الرقم", run: "أرقام ورا بعض", round: "رقم مدوّر", mirror: "رقم مرايه" }
 const price = (n) => PRICES[kind(n)] || 0
 
 function taken(app, n) {

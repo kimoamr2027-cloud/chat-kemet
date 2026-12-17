@@ -82,7 +82,7 @@ export function CoverEditor({ uid, person, showToast, guest, onGuest }) {
     event.target.value = ''
     if (!selected) return
     if (isVideo && selected.size > MAX_VIDEO_BYTES) {
-      showToast?.('الفيديو أكبر من ٥ ميجا')
+      showToast?.('الفيديو أكبر من 5 ميجا')
       return
     }
     setBusy(true)
@@ -191,7 +191,7 @@ export function CoverEditor({ uid, person, showToast, guest, onGuest }) {
         onClick={() => (guest ? onGuest?.() : videoFile.current?.click())}>
         اختار فيديو MP4
       </button>
-      <small role="status">{draft?.video && draft.valid === false ? 'اختار فيديو MP4 صالح من ٥ لـ٨ ثواني' : 'الفيديو من ٥ لـ٨ ثواني، لحد ٥ ميجا، وبيتكرر من غير صوت'}</small>
+      <small role="status">{draft?.video && draft.valid === false ? 'اختار فيديو MP4 صالح من 5 لـ8 ثواني' : 'الفيديو من 5 لـ8 ثواني، لحد 5 ميجا، وبيتكرر من غير صوت'}</small>
       {hasMedia && !guest && <button type="button" className="btn-primary" disabled={!changed || busy || (!!draft && !draft.valid)} onClick={save}>{busy ? 'بيتحفظ...' : 'حفظ الغلاف'}</button>}
       <input ref={file} type="file" accept="image/*" hidden disabled={busy} onChange={(event) => pick(event, false)} />
       <input ref={videoFile} type="file" accept="video/mp4,.mp4" hidden disabled={busy} onChange={(event) => pick(event, true)} />

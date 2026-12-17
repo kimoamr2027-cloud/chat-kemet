@@ -32,7 +32,7 @@ routerAdd("POST", "/api/kemet/topup", (e) => {
   const p = PACKS[parseInt(b.pack, 10)]
   if (!p) lib.fail("باقة غلط")
   const sender = String(b.sender || "").replace(/[^0-9]/g, "")
-  if (!/^01[0125][0-9]{8}$/.test(sender)) lib.fail("اكتب رقم فودافون كاش اللي حوّلت منه صح (١١ رقم)")
+  if (!/^01[0125][0-9]{8}$/.test(sender)) lib.fail("اكتب رقم فودافون كاش اللي حوّلت منه صح (11 رقم)")
   const proof = String(b.proof || "")
   if (!/^data:image\/(jpeg|png|webp);base64,/.test(proof) || proof.length > 450000) lib.fail("ارفع صورة رسالة التحويل")
   // بصمة الصورة: نفس صورة التحويل مينفعش تتبعت في طلب تاني (حتى بعد ما الطلب الأول يتوافق عليه وصورته تتمسح)
@@ -41,7 +41,7 @@ routerAdd("POST", "/api/kemet/topup", (e) => {
   // العدّ والإضافة في transaction واحدة: طلبات كتير في نفس اللحظة مايعدّوش الحد (٣ مستنيين)
   e.app.runInTransaction((tx) => {
     const pending = tx.findRecordsByFilter("topups", "owner = {:me} && status = 'pending'", "", 10, 0, { me: me.id })
-    if (pending.length >= 3) lib.fail("عندك ٣ طلبات مستنية — استنى الأدمن يراجعهم")
+    if (pending.length >= 3) lib.fail("عندك 3 طلبات مستنية — استنى الأدمن يراجعهم")
     const dup = tx.findRecordsByFilter("topups", "proofHash = {:h} && status != 'rejected'", "", 1, 0, { h: proofHash })
     if (dup.length) lib.fail("صورة التحويل دي اتبعتت قبل كده في طلب تاني — ابعت صورة التحويل الجديد")
     r = new Record(tx.findCollectionByNameOrId("topups"))

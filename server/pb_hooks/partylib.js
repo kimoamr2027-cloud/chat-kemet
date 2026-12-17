@@ -2,7 +2,7 @@
 const iso = (ms) => new Date(ms).toISOString().replace("T", " ")
 const BOTS = ["kemetbot", "nefertari"]
 const PARTY_MAX = 40 // أقصى عدد حفلات مفتوحة في نفس الوقت
-const PARTY_IDLE_DAYS = 3 // الحفلة اللي فضيت ٣ أيام بتتقفل لوحدها
+const PARTY_IDLE_DAYS = 3 // الحفلة اللي فضيت 3 أيام بتتقفل لوحدها
 const PARTY_MIN_DAYS = 0 // اتلغى: أي عضو مسجّل يفتح حفلة على طول
 const BANNER_COLORS = ["gold", "purple", "blue", "green", "red", "night"]
 

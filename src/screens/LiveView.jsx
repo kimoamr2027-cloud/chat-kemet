@@ -286,7 +286,7 @@ export default function LiveView() {
         <span className="live-badge">🔴 لايف</span>
         <span className="live-views">👁 {ar(Math.max(st.viewers, rec?.viewers || 0))}</span>
         {!st.host && rec?.host && rec.host !== user.uid && <button type="button" className="live-x live-flag" aria-label="بلّغ عن اللايف" onClick={() => {
-          if (!window.confirm('تبلّغ عن اللايف ده؟ (لو ٣ بلّغوا بيتقفل)')) return
+          if (!window.confirm('تبلّغ عن اللايف ده؟ (لو 3 بلّغوا بيتقفل)')) return
           reportLive(id).then((r) => showToast(r.ended ? '⛔ اللايف اتقفل بسبب البلاغات' : '🚩 وصل البلاغ، شكرًا')).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
         }}>🚩</button>}
       </header>
@@ -370,7 +370,7 @@ export default function LiveView() {
           <span className="grabber" aria-hidden="true" />
           <h2 className="sheet-title">⚔️ تحدي لايف</h2>
           <p className="sheet-sub">اختار مضيف عنده لايف دلوقتي. لو قبل، الشاشة هتتقسم نصين والجمهورين يدعموكم بالهدايا والقلوب. آخر دقيقة الهدايا بالضعف 🔥، والخسران عليه عقاب 🎭</p>
-          <button type="button" className="card my-room-cta" onClick={() => { livePkAct({ action: 'random', live: id, mins: 5 }).then(() => showToast('🎲 لقينالك منافس! مستنيين يقبل')).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة')); setSheet(null) }}>🎲 دوّرلي على منافس (٥ دقايق)</button>
+          <button type="button" className="card my-room-cta" onClick={() => { livePkAct({ action: 'random', live: id, mins: 5 }).then(() => showToast('🎲 لقينالك منافس! مستنيين يقبل')).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة')); setSheet(null) }}>🎲 دوّرلي على منافس (5 دقايق)</button>
           {(lives || []).filter((l) => l.id !== id).length === 0 && <p className="empty">مفيش لايف تاني شغال دلوقتي</p>}
           {(lives || []).filter((l) => l.id !== id).map((l) => (
             <div key={l.id} className="card admin-card">
@@ -388,8 +388,8 @@ export default function LiveView() {
         <Sheet onClose={() => setSheet(null)}>
           <span className="grabber" aria-hidden="true" />
           <h2 className="sheet-title">🙋 الطلوع معاك في اللايف</h2>
-          <p className="sheet-sub">تقدر تطلّع لحد ٣ ضيوف معاك. بيظهروا في مربعات صغيرة جنبك، وصوتهم بيتسمع للكل. دوس على مربع أي ضيف علشان تنزّله.</p>
-          {guests.length > 0 && <p className="vp-h">طالعين معاك ({ar(guests.length)}/٣)</p>}
+          <p className="sheet-sub">تقدر تطلّع لحد 3 ضيوف معاك. بيظهروا في مربعات صغيرة جنبك، وصوتهم بيتسمع للكل. دوس على مربع أي ضيف علشان تنزّله.</p>
+          {guests.length > 0 && <p className="vp-h">طالعين معاك ({ar(guests.length)}/3)</p>}
           {guests.map((g) => (
             <div key={g.uid} className="card admin-card"><div className="mod-tools"><b className="row-title" style={{ flex: 1 }}>{g.name}</b>
               <button type="button" className="pill-btn pill-danger" onClick={() => gAct('kick', g.uid, `⬇️ نزل ${g.name}`)}>نزّله</button></div></div>

@@ -35,7 +35,7 @@ onRecordUpdateRequest((e) => {
     if (!lib.str(n, 1, 30) || !lib.clean(e.app, n)) lib.fail("اسم الغرفة غلط أو فيه كلمة ممنوعة")
     // صاحب الغرفة (مش الأدمن): حرفين على الأقل، ومن غير الأسامي المحجوزة
     if (!admin) {
-      if (n.length < 2) lib.fail("اسم الغرفة لازم من ٢ لـ ٣٠ حرف")
+      if (n.length < 2) lib.fail("اسم الغرفة لازم من 2 لـ 30 حرف")
       const flat = n.toLowerCase().replace(/[أإآ]/g, "ا").replace(/[\sـ._-]+/g, "")
       if (["ادمن", "admin", "مشرف", "الادارة", "شاتكيمت", "kemet"].some((w) => flat.indexOf(w) >= 0)) lib.fail("الاسم ده محجوز، اختار اسم تاني")
     }
@@ -131,7 +131,7 @@ routerAdd("POST", "/api/kemet/edit", (e) => {
   if (!lib.str(text, 1, 1000) || !lib.clean(e.app, text)) lib.fail("الرسالة غلط أو فيها كلمة ممنوعة")
   const r = e.app.findRecordById("messages", String(b.id || ""))
   if (r.getString("uid") !== e.auth.id || r.getString("kind") !== "text") lib.forbid()
-  if (Date.now() - new Date(r.getString("created").replace(" ", "T")).getTime() > 15 * 60 * 1000) lib.forbid("التعديل خلال ١٥ دقيقة بس")
+  if (Date.now() - new Date(r.getString("created").replace(" ", "T")).getTime() > 15 * 60 * 1000) lib.forbid("التعديل خلال 15 دقيقة بس")
   r.set("text", text)
   r.set("edited", true)
   e.app.save(r)

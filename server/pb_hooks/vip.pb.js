@@ -23,7 +23,7 @@ routerAdd("POST", "/api/kemet/vip/buy", (e) => {
     if (curLv > lv) lib.fail(gto ? "العضو ده عنده VIP أعلى لسه شغال" : "عندك مستوى أعلى لسه شغال")
     // نفس المستوى: بيتجدّد ٣٠ يوم زيادة. مستوى أعلى: بيبدأ ٣٠ يوم من النهارده
     const from = curLv === lv ? Math.max(now, r.getInt("until")) : now
-    if (!admin) g.addCoins(tx, me.id, -V.VIP_PRICES[lv - 1], "vip", (gto ? "هدية لـ " + to.getString("name") + ": " : "") + "VIP " + V.VIP_NAMES[lv - 1] + " (٣٠ يوم)")
+    if (!admin) g.addCoins(tx, me.id, -V.VIP_PRICES[lv - 1], "vip", (gto ? "هدية لـ " + to.getString("name") + ": " : "") + "VIP " + V.VIP_NAMES[lv - 1] + " (30 يوم)")
     if (curLv !== lv) r.set("hiddenPieces", 0)
     r.set("level", lv); r.set("until", from + V.VIP_DAYS * V.DAY); r.set("name", to.getString("name"))
     tx.save(r)

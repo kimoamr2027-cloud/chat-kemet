@@ -41,7 +41,7 @@ export function ago(d) {
   const days = Math.floor(h / 24)
   if (days === 1) return 'أمس'
   if (days < 7) return `من ${ar(days)} أيام`
-  return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric' })
+  return d.toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'numeric' })
 }
 
 // صوت تنبيه صغير

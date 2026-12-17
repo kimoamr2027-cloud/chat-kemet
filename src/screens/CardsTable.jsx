@@ -19,12 +19,12 @@ import { cardOf, canPlay, isWild, CARD_COLORS, SKIP, REV, DRAW2, WILD, WILD4 } f
 const KIND = 'cards'
 export const CARD_HEX = ['#1F6FB2', '#E0A82E', '#2F8A43', '#C0392B']
 const SYM = { [SKIP]: '👁', [REV]: '🪲', [DRAW2]: '🐍', [WILD]: '☥', [WILD4]: '👑' }
-const SYM_AR = { [SKIP]: 'عين حورس', [REV]: 'جعران', [DRAW2]: 'كوبرا +٢', [WILD]: 'عنخ', [WILD4]: 'فرعون +٤' }
+const SYM_AR = { [SKIP]: 'عين حورس', [REV]: 'جعران', [DRAW2]: 'كوبرا +2', [WILD]: 'عنخ', [WILD4]: 'فرعون +4' }
 
 export function Card({ x, back, small, glow, dim, onClick, color }) {
   if (back) return <span className={`kc kc-back ${small ? 'sm' : ''}`}><i>𓂀</i></span>
   const { c, v } = cardOf(x)
-  const label = v <= 9 ? ar(v) : v === DRAW2 ? '+٢' : v === WILD4 ? '+٤' : ''
+  const label = v <= 9 ? ar(v) : v === DRAW2 ? '+2' : v === WILD4 ? '+4' : ''
   const bg = c === 4 ? (color != null ? CARD_HEX[color] : null) : CARD_HEX[c]
   return (
     <button type="button" className={`kc ${small ? 'sm' : ''} ${c === 4 ? 'wild' : ''} ${glow ? 'glow' : ''} ${dim ? 'dim' : ''}`} style={bg ? { '--kc': bg } : undefined} onClick={onClick} disabled={!onClick} aria-label={v <= 9 ? `${CARD_COLORS[c]} ${v}` : SYM_AR[v]}>
@@ -104,7 +104,7 @@ export default function CardsTable() {
   const order = seated ? t.seats.map((_, j) => (mySeat + j) % t.seats.length).slice(1) : t.seats.map((_, j) => j)
   const sec = Math.max(0, Math.ceil(((t.turnAt?.toMillis?.() || now) + TURN_MS - now) / 1000))
   const L = t.last
-  const lastMsg = !L ? '' : L.kind === 'draw' ? `${t.names[t.seats[L.seat]]} سحب ورقة` : L.kind === 'pass' ? `${t.names[t.seats[L.seat]]} عدّى` : L.hit !== undefined ? `${t.names[t.seats[L.hit]]} سحب ${cardOf(L.x).v === WILD4 ? '٤' : '٢'} 😬` : ''
+  const lastMsg = !L ? '' : L.kind === 'draw' ? `${t.names[t.seats[L.seat]]} سحب ورقة` : L.kind === 'pass' ? `${t.names[t.seats[L.seat]]} عدّى` : L.hit !== undefined ? `${t.names[t.seats[L.hit]]} سحب ${cardOf(L.x).v === WILD4 ? '4' : '2'} 😬` : ''
   const status = t.status === 'waiting' ? `مستنيين لاعبين (${ar(t.seats.length)}/${ar(t.size)})`
     : t.status === 'done' ? `🏆 ${t.winnerName} كسب`
     : myTurn ? (drewNow ? 'الورقة اللي سحبتها تنفع — العبها أو عدّي' : cards.some(playable) ? 'دورك! نزّل ورقة' : 'مفيش ورقة راكبة — اسحب') : `دور ${t.names[t.seats[t.turn]]}`
@@ -166,7 +166,7 @@ export default function CardsTable() {
       {wildFor !== null && (
         <Sheet onClose={() => setWildFor(null)}>
           <span className="grabber" aria-hidden="true" />
-          <h2 className="sheet-title">{cardOf(wildFor).v === WILD4 ? '👑 الفرعون: اختار اللون (والجاي يسحب ٤)' : '☥ العنخ: اختار اللون'}</h2>
+          <h2 className="sheet-title">{cardOf(wildFor).v === WILD4 ? '👑 الفرعون: اختار اللون (والجاي يسحب 4)' : '☥ العنخ: اختار اللون'}</h2>
           <div className="kc-pick">
             {CARD_COLORS.map((n, c) => <button key={c} type="button" style={{ background: CARD_HEX[c] }} onClick={() => { const x = wildFor; setWildFor(null); act('cplay', { x, color: c }, 'الورقة مااتلعبتش') }}>{n}</button>)}
           </div>

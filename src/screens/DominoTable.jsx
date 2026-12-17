@@ -403,12 +403,12 @@ export default function DominoTable() {
             <div className="l-pods">
               {ranking.map((r, k) => (
                 <div key={r.uid} className="l-pod dm-pod">
-                  <span>{['🥇', '🥈', '🥉', '٤'][k]}</span>
+                  <span>{['🥇', '🥈', '🥉', '4'][k]}</span>
                   <Pin uid={r.uid} name={t.names[r.uid]} off={colorsFor(4)[r.seat]} tail={false} />
                   <span className="dm-pod-b">{t.names[r.uid]}
                     <span className="dm-pod-tiles">{r.tiles.map((x) => <Tile key={x} a={lo(x)} b={hi(x)} vertical small />)}</span>
                   </span>
-                  <span className="l-pts">{k === 0 ? (t.local ? '🏆' : '+١ مكسب') : t.left?.[r.uid] ? 'خرج' : r.sum !== null ? `${ar(r.sum)} نقطة` : ''}</span>
+                  <span className="l-pts">{k === 0 ? (t.local ? '🏆' : '+1 مكسب') : t.left?.[r.uid] ? 'خرج' : r.sum !== null ? `${ar(r.sum)} نقطة` : ''}</span>
                 </div>
               ))}
             </div>

@@ -48,7 +48,7 @@ function Stats({ roles }) {
   const max = Math.max(1, ...data.daily.map((d) => d.count))
   const roomMax = Math.max(1, ...data.rooms.map((r) => r.today))
   const shown = pick ?? 6
-  const dayName = (d, i) => (i === 6 ? 'النهارده' : i === 5 ? 'أمس' : d.toLocaleDateString('ar-EG', { weekday: 'short' }))
+  const dayName = (d, i) => (i === 6 ? 'النهارده' : i === 5 ? 'أمس' : d.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'short' }))
 
   return (
     <>
@@ -66,9 +66,9 @@ function Stats({ roles }) {
             <span className="stat-sub">{n(growth.invitesToday)} النهارده</span></div>
         </>}
         <div className="card stat"><span className="stat-label">متصلين دلوقتي</span><b className="stat-num stat-on">{n(data.online)}</b>
-          <span className="stat-sub">في آخر ٥ دقايق</span></div>
+          <span className="stat-sub">في آخر 5 دقايق</span></div>
         <div className="card stat"><span className="stat-label">رسايل الغرف النهارده</span><b className="stat-num">{n(data.today)}</b>
-          <span className="stat-sub">{n(data.daily.reduce((a, d) => a + d.count, 0))} في آخر ٧ أيام</span></div>
+          <span className="stat-sub">{n(data.daily.reduce((a, d) => a + d.count, 0))} في آخر 7 أيام</span></div>
         <div className="card stat"><span className="stat-label">بلاغات مفتوحة</span><b className={`stat-num ${data.reports ? 'stat-warn' : ''}`}>{n(data.reports)}</b>
           <span className="stat-sub">{n(data.bans)} محظور من التطبيق</span></div>
         <div className="card stat"><span className="stat-label">الغرف</span><b className="stat-num">{n(rooms.length)}</b>
@@ -76,9 +76,9 @@ function Stats({ roles }) {
       </div>
 
       <div className="card admin-card">
-        <span className="row-title">رسايل الغرف — آخر ٧ أيام</span>
+        <span className="row-title">رسايل الغرف — آخر 7 أيام</span>
         <span className="chart-readout">{dayName(data.daily[shown].day, shown)}: <b>{n(data.daily[shown].count)}</b> رسالة</span>
-        <div className="bars" role="img" aria-label={`رسايل آخر ٧ أيام: ${data.daily.map((d) => d.count).join('، ')}`}>
+        <div className="bars" role="img" aria-label={`رسايل آخر 7 أيام: ${data.daily.map((d) => d.count).join('، ')}`}>
           {data.daily.map((d, i) => (
             <button key={i} type="button" className={`bar-col ${shown === i ? 'bar-on' : ''}`}
               onClick={() => setPick(i)} onMouseEnter={() => setPick(i)} aria-label={`${dayName(d.day, i)}: ${d.count} رسالة`}>
@@ -114,7 +114,7 @@ function Stats({ roles }) {
 
       <p className="admin-hint stat-foot">
         الرسايل الخاصة مش محسوبة، لأنها سرية بين الأعضاء وحتى الأدمن مايقدرش يشوفها.
-        <br />آخر تحديث: {data.at.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })}
+        <br />آخر تحديث: {data.at.toLocaleTimeString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit' })}
         <button type="button" className="pill-btn stat-refresh" onClick={refresh} disabled={busy}>{busy ? 'بيحسب...' : '↻ تحديث'}</button>
       </p>
     </>
@@ -267,7 +267,7 @@ function LiveAdmin({ showToast }) {
   useEffect(() => { load() }, [])
   return (
     <>
-      <p className="admin-hint">أي عضو مسجّل يقدر يفتح لايف (١٨ سنة وفوق، وحسابه عدّى ٣ أيام، ووافق على القواعد). ٣ بلاغات من أعضاء مختلفين بتقفل اللايف وتمنع صاحبه يوم. علشان تمنع حد على طول: افتح بروفايله ← «⛔ امنعه من اللايف».</p>
+      <p className="admin-hint">أي عضو مسجّل يقدر يفتح لايف (18 سنة وفوق، وحسابه عدّى 3 أيام، ووافق على القواعد). 3 بلاغات من أعضاء مختلفين بتقفل اللايف وتمنع صاحبه يوم. علشان تمنع حد على طول: افتح بروفايله ← «⛔ امنعه من اللايف».</p>
       <h3 className="admin-sub">🔴 شغال دلوقتي</h3>
       {lives?.length === 0 && <p className="empty">مفيش لايف دلوقتي</p>}
       {lives?.map((l) => (
@@ -287,7 +287,7 @@ function LiveAdmin({ showToast }) {
         <div key={h.uid} className="card admin-card">
           <div className="row-line">
             <Link to={`/u/${h.uid}`} className="row-title">{h.name}</Link>
-            <span className="row-time">{h.until > Date.now() + 365 * 86400000 ? 'على طول' : `لحد ${new Date(h.until).toLocaleString('ar-EG', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`}</span>
+            <span className="row-time">{h.until > Date.now() + 365 * 86400000 ? 'على طول' : `لحد ${new Date(h.until).toLocaleString('ar-EG-u-nu-latn', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`}</span>
           </div>
           <div className="mod-tools">
             <button type="button" className="pill-btn" onClick={() => setLiveBan(h.uid, false).then(() => { showToast('✅ رجعله اللايف'); load() }).catch(() => showToast('حصلت مشكلة'))}>رجّعله اللايف</button>
@@ -312,7 +312,7 @@ function StarsAdmin({ showToast }) {
   }
   return (
     <>
-      <p className="admin-hint">المشاهير بيستقبلوا «هدايا المشاهير» (تاب ⭐ في لوحة الهدايا) وبياخدوا ٤٠٪ من تمنها، وبيظهر جنب اسمهم ⭐ مشهور. أي حد فاتح لايف بيبقى مشهور تلقائي طول ما اللايف شغال.</p>
+      <p className="admin-hint">المشاهير بيستقبلوا «هدايا المشاهير» (تاب ⭐ في لوحة الهدايا) وبياخدوا 40٪ من تمنها، وبيظهر جنب اسمهم ⭐ مشهور. أي حد فاتح لايف بيبقى مشهور تلقائي طول ما اللايف شغال.</p>
       <form className="admin-row" onSubmit={add}>
         <input inputMode="numeric" value={num} onChange={(e) => setNum(e.target.value)} placeholder="رقم العضو (ID)" maxLength={9} />
         <button type="submit" className="pill-btn pill-gold" disabled={busy}>⭐ ضيف</button>
@@ -407,7 +407,7 @@ function DiagLog({ showToast }) {
   const phone = (ua) => (/iPhone|iPad/.test(ua) ? '🍎 آيفون' : /Android/.test(ua) ? '🤖 أندرويد' : '💻 كمبيوتر') + (/CriOS|Chrome/.test(ua) && !/Edg/.test(ua) ? ' · Chrome' : /Safari/.test(ua) ? ' · Safari' : '')
   return (
     <>
-      <p className="admin-hint">أي غلط بيحصل عند الأعضاء بيتسجّل هنا (من غير رسايلهم). لو لقيت حاجة بتتكرر ابعتها للمطوّر. الأقدم من ١٤ يوم بيتمسح لوحده.</p>
+      <p className="admin-hint">أي غلط بيحصل عند الأعضاء بيتسجّل هنا (من غير رسايلهم). لو لقيت حاجة بتتكرر ابعتها للمطوّر. الأقدم من 14 يوم بيتمسح لوحده.</p>
       {list.length === 0 ? <p className="empty">مفيش أخطاء 🎉</p> : (
         <>
           {list.map((d) => (

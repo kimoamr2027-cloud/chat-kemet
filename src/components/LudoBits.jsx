@@ -69,7 +69,7 @@ export function LudoInvite({ table: id, kind = 'ludo' }) {
       <div className="linvite-top">
         <span className="linvite-ic">{ic}</span>
         <div className="linvite-t">
-          <b>{GAME_NAMES[kind]}{t.mode && t.mode !== 'classic' ? ` ${MODES[t.mode].name} ${MODES[t.mode].icon}` : ''} · {t.hostName} · {t.size === 2 ? '١ ضد ١' : `${ar(t.size)} لاعبين`}</b>
+          <b>{GAME_NAMES[kind]}{t.mode && t.mode !== 'classic' ? ` ${MODES[t.mode].name} ${MODES[t.mode].icon}` : ''} · {t.hostName} · {t.size === 2 ? '1 ضد 1' : `${ar(t.size)} لاعبين`}</b>
           <small>{t.fee ? <><Coin size="sm" /> دخولية {ar(t.fee)} · </> : ''}{t.status === 'waiting' ? (free === 1 ? 'فاضل كرسي واحد' : `فاضل ${ar(free)} كراسي`)
             : t.status === 'done' ? `🏆 ${t.winnerName} كسب` : 'اللعب شغال دلوقتي'}</small>
         </div>

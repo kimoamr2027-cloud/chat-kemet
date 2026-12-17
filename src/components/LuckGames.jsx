@@ -89,7 +89,7 @@ function Chariot(p) {
         })}
         <i className="lk-finish" />
       </div>
-      <p className="mg-lbl">اختار عربيتك ({ar(pick)}) — لو كسبت تاخد ×٤٫٥</p>
+      <p className="mg-lbl">اختار عربيتك ({ar(pick)}) — لو كسبت تاخد ×4.5</p>
       <Result res={R.res} />
       <Bets bet={R.bet} setBet={R.setBet} off={R.busy} />
       <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go(pick)}>{<E3 t={R.busy ? '🏁 السباق شغّال...' : `🏁 ابدأ السباق بـ ${ar(R.bet)} 🪙`} />}</button>
@@ -130,7 +130,7 @@ function NumberGame(p) {
       <div className="lk-machine">
         {[0, 1, 2].map((i) => <Reel key={i} v={d?.[i]} spin={spinning(i)} delay={i * 0.05} />)}
       </div>
-      <p className="mg-lbl">٣ زي بعض = ×٥٠ · ٧٧٧ = ×١٠٠ · اتنين زي بعض = ×١٫٣</p>
+      <p className="mg-lbl">3 زي بعض = ×50 · 777 = ×100 · اتنين زي بعض = ×1.3</p>
       <Result res={R.res} />
       <Bets bet={R.bet} setBet={R.setBet} off={R.busy} />
       <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go('')}>{<E3 t={R.busy ? '...' : `🎰 لف بـ ${ar(R.bet)} 🪙`} />}</button>
@@ -184,9 +184,9 @@ function Horus(p) {
       <Result res={R.res} />
       <Bets bet={R.bet} setBet={R.setBet} off={R.busy} />
       <div className="lk-picks">
-        <button type="button" disabled={R.busy} onClick={() => R.go('h')}>حورس<small>×٢</small></button>
-        <button type="button" disabled={R.busy} onClick={() => R.go('t')}>تعادل<small>×١١</small></button>
-        <button type="button" disabled={R.busy} onClick={() => R.go('a')}>أنوبيس<small>×٢</small></button>
+        <button type="button" disabled={R.busy} onClick={() => R.go('h')}>حورس<small>×2</small></button>
+        <button type="button" disabled={R.busy} onClick={() => R.go('t')}>تعادل<small>×11</small></button>
+        <button type="button" disabled={R.busy} onClick={() => R.go('a')}>أنوبيس<small>×2</small></button>
       </div>
       <small className="mg-note">لو الورقتين زي بعض واخترت حورس أو أنوبيس، بيرجعلك نص رهانك.</small>
     </div>
@@ -205,7 +205,7 @@ function LionTop({ top, onClose }) {
     <div className="lk-ltop" onClick={onClose}>
       <div className="lk-ltop-card">
         <b className="lk-ltop-h">حظ سعيد</b>
-        <small>أكتر ٣ كسبوا في عجلة الأسد النهارده</small>
+        <small>أكتر 3 كسبوا في عجلة الأسد النهارده</small>
         <div className="lk-ltop-row">
           {[1, 0, 2].map((i) => {
             const t = top[i]
@@ -233,7 +233,7 @@ function Lion(p) {
   const [stake, setStake] = useState({}) // { رقم الأكلة: المبلغ }
   const [lastStake, setLastStake] = useState(null)
   const [hl, setHl] = useState(-1)
-  const [count, setCount] = useState(0) // العد التنازلي ٣ ٢ ١
+  const [count, setCount] = useState(0) // العد التنازلي 3 2 1
   const [info, setInfo] = useState({ last: [], top: [] })
   const [showTop, setShowTop] = useState(false)
   const X = p.mine?.lion || [5, 5, 5, 5, 10, 15, 25, 45]
@@ -266,7 +266,7 @@ function Lion(p) {
   }, [R.res]) // eslint-disable-line react-hooks/exhaustive-deps
   const add = (i) => {
     if (busy) return
-    if (total + chip > 500) { p.showToast('مجموع الرهان في اللفة لحد ٥٠٠ كوين'); return }
+    if (total + chip > 500) { p.showToast('مجموع الرهان في اللفة لحد 500 كوين'); return }
     setStake((s) => ({ ...s, [i]: (s[i] || 0) + chip }))
   }
   const spin = (bets) => {
@@ -296,7 +296,7 @@ function Lion(p) {
         {showTop && <LionTop top={info.top} onClose={() => setShowTop(false)} />}
       </div>
       {R.res && R.out?.r?.slot < 0 ? <p className="mg-res lose"><E3 t="🦁 الأسد زأر وأكل كل حاجة!" /></p> : <Result res={R.res} />}
-      <p className="mg-lbl">اختار الفيشة ودوس على الأكلات — تقدر تراهن على كذا أكلة (المجموع لحد ٥٠٠)</p>
+      <p className="mg-lbl">اختار الفيشة ودوس على الأكلات — تقدر تراهن على كذا أكلة (المجموع لحد 500)</p>
       <div className="lk-chips">
         {LION_CHIPS.map((c) => <button key={c} type="button" disabled={busy} className={`lk-chip c${c} ${chip === c ? 'on' : ''}`} onClick={() => setChip(c)}>{ar(c)}</button>)}
       </div>
@@ -338,7 +338,7 @@ function Roulette(p) {
   // الخانة رقم i من (i×seg − نص خانة) لـ (i×seg + نص خانة)، فبنبدأ الدايرة من −نص خانة علشان خانة الصفر تبقى كاملة
   const grad = `conic-gradient(from ${-seg / 2}deg, ${ORDER.map((n, i) => `${n === 0 ? '#1c9a5a' : REDS.includes(n) ? '#c8323c' : '#1a1a22'} ${i * seg}deg ${(i + 1) * seg}deg`).join(',')})`
   const n = R.res ? R.out.r.n : null
-  const label = { red: '🔴 أحمر ×٢', black: '⚫ أسود ×٢', odd: 'فردي ×٢', even: 'زوجي ×٢' }
+  const label = { red: '🔴 أحمر ×2', black: '⚫ أسود ×2', odd: 'فردي ×2', even: 'زوجي ×2' }
   return (
     <div className="mg-game lk-roul">
       {/* 🎯 روليت 3D: طبق إزاز مايل، عجلة الأرقام، البرج النحاس في النص، والكورة البيضا */}
@@ -366,7 +366,7 @@ function Roulette(p) {
       <div className="lk-rgrid">
         {Array.from({ length: 37 }, (_, i) => <button key={i} type="button" disabled={R.busy} className={`${colOf(i)} ${pick === `n${i}` ? 'on' : ''}`} onClick={() => setPick(`n${i}`)}>{i}</button>)}
       </div>
-      <p className="mg-lbl">رقم واحد بالظبط = ×٣٦</p>
+      <p className="mg-lbl">رقم واحد بالظبط = ×36</p>
       <Bets bet={R.bet} setBet={R.setBet} off={R.busy} />
       <button type="button" className="btn-primary lk-go" disabled={R.busy} onClick={() => R.go(pick)}>{<E3 t={R.busy ? '...' : `🎯 لف على ${pick.startsWith('n') ? pick.slice(1) : label[pick]} بـ ${ar(R.bet)} 🪙`} />}</button>
     </div>
@@ -427,7 +427,7 @@ function Fish(p) {
       </div>
       <Result res={res} />
       <Bets bet={bet} setBet={setBet} />
-      <small className="mg-note">كل شبكة بـ {ar(bet)} <E3 t="🪙" />. السمكة الأكبر مضاعفها أعلى بس أصعب تتصاد: الصغيرة ×٢ · الخضرا ×٥ · البنفسجي الكبيرة ×١٠ · التمساح ×٣٠ · السمكة الدهب ×١٠٠</small>
+      <small className="mg-note">كل شبكة بـ {ar(bet)} <E3 t="🪙" />. السمكة الأكبر مضاعفها أعلى بس أصعب تتصاد: الصغيرة ×2 · الخضرا ×5 · البنفسجي الكبيرة ×10 · التمساح ×30 · السمكة الدهب ×100</small>
     </div>
   )
 }

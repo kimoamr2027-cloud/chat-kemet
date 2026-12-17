@@ -213,7 +213,7 @@ export async function movePiece(t, piece, uid) {
 // ===== الدعوات =====
 export function inviteRoom(roomId, profile, uid, tableId, size, kind = 'ludo', mode = 'classic') {
   const nm = mode !== 'classic' && MODES[mode] ? `${GAME_NAMES[kind]} ${MODES[mode].name}` : GAME_NAMES[kind]
-  return sendRoomMessage(roomId, profile, uid, { kind, table: tableId, text: `${GAME_ICONS[kind]} ${profile.name} فاتح ترابيزة ${nm} (${size === 2 ? '١ ضد ١' : '٤ لاعبين'})` })
+  return sendRoomMessage(roomId, profile, uid, { kind, table: tableId, text: `${GAME_ICONS[kind]} ${profile.name} فاتح ترابيزة ${nm} (${size === 2 ? '1 ضد 1' : '4 لاعبين'})` })
 }
 export async function inviteDM(me, myName, other, tableId, kind = 'ludo') {
   const s = await getDoc(doc(db, 'chats', chatIdFor(me, other)))

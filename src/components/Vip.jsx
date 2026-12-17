@@ -16,7 +16,7 @@ function VipEntryName({ level, children }) {
   return <span style={{ color: VIP_ENTRY_NAME_COLORS[level - 1], textShadow: '0 1px 3px #170c20, 0 0 4px #170c20' }}><bdi>{children}</bdi></span>
 }
 
-const fmt = (n) => Number(n || 0).toLocaleString('ar-EG')
+const fmt = (n) => Number(n || 0).toLocaleString('ar-EG-u-nu-latn')
 const daysLeft = (until) => Math.max(0, Math.ceil((until - Date.now()) / 86400000))
 
 const PHOENIX_PREVIEW = [
@@ -45,7 +45,7 @@ function RoyalKitCard({ tier, active, action }) {
     <header>
       <img className="vip-royal-card-art" src={royalArt(tier.level, 'membership_card', true)} alt={`بطاقة VIP ${tier.level}`} />
       <h3 id={`vip-kit-title-${tier.level}`}>{tier.name}</h3>
-      <small>{active ? 'باقتك الحالية' : 'اشتراك لمدة ٣٠ يوم'}</small>
+      <small>{active ? 'باقتك الحالية' : 'اشتراك لمدة 30 يوم'}</small>
     </header>
     <section aria-labelledby={`vip-kit-preview-${tier.level}`}>
       <h4 id={`vip-kit-preview-${tier.level}`}>معاينة الطقم</h4>
@@ -68,7 +68,7 @@ function VipKitCard({ tier, active, action }) {
     <header>
       <SwanArt level={tier.level} name="emblem" alt={`VIP ${tier.level}`} />
       <h3 id={`vip-kit-title-${tier.level}`}>{tier.name}</h3>
-      <small>{active ? 'باقتك الحالية' : 'اشتراك لمدة ٣٠ يوم'}</small>
+      <small>{active ? 'باقتك الحالية' : 'اشتراك لمدة 30 يوم'}</small>
     </header>
     {tier.level === 6 ? <Vip6Preview /> : <section aria-labelledby={`vip-kit-preview-${tier.level}`}>
       <h4 id={`vip-kit-preview-${tier.level}`}>معاينة الطقم</h4>
@@ -107,7 +107,7 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
           {VIP_LEVELS[cur - 1].badgeL ? <VipBadge className="vip-now-badge" src={VIP_LEVELS[cur - 1].badgeL} /> : <span className="vip-now-ic">{VIP_LEVELS[cur - 1].icon}</span>}
           <span><b>انت VIP {VIP_LEVELS[cur - 1].name}</b><small>فاضل {ar(daysLeft(until))} يوم</small></span>
         </div>
-      ) : <p className="vip-hint">اشترك في VIP بالكوينز لمدة ٣٠ يوم. كل باقة ليها طقمها وتأثيراتها.</p>}
+      ) : <p className="vip-hint">اشترك في VIP بالكوينز لمدة 30 يوم. كل باقة ليها طقمها وتأثيراتها.</p>}
       {VIP_LEVELS.map((l) => {
         const lower = cur > l.level
         const same = cur === l.level

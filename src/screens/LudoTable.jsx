@@ -303,7 +303,7 @@ export default function LudoTable() {
           </button>
           <button type="button" className="l-roll" disabled={!(myTurn && t.phase === 'roll') || rolling} onClick={roll}>
             {myTurn && t.phase === 'roll' ? 'ارمي النرد 🎲' : status}
-            <small>{t.status === 'playing' && myTurn && t.phase === 'roll' ? 'الـ٦ بتطلّعك من البيت وبتلعب تاني' : t.status === 'playing' && !myTurn && seated ? 'استنى دورك' : !seated ? 'انت بتتفرّج' : ''}</small>
+            <small>{t.status === 'playing' && myTurn && t.phase === 'roll' ? 'الـ6 بتطلّعك من البيت وبتلعب تاني' : t.status === 'playing' && !myTurn && seated ? 'استنى دورك' : !seated ? 'انت بتتفرّج' : ''}</small>
           </button>
         </div>
         {seated && !t.local && (typing ? (
@@ -332,10 +332,10 @@ export default function LudoTable() {
             <div className="l-pods">
               {ranking.map((r, k) => (
                 <div key={r.uid} className="l-pod">
-                  <span>{['🥇', '🥈', '🥉', '٤'][k]}</span>
+                  <span>{['🥇', '🥈', '🥉', '4'][k]}</span>
                   <Pin uid={r.uid} name={t.names[r.uid]} off={t.colors[r.seat]} tail={false} />
                   {t.names[r.uid]}
-                  <span className="l-pts">{k === 0 ? (t.local ? '🏆' : '+١ مكسب') : t.left?.[r.uid] ? 'خرج' : ''}</span>
+                  <span className="l-pts">{k === 0 ? (t.local ? '🏆' : '+1 مكسب') : t.left?.[r.uid] ? 'خرج' : ''}</span>
                 </div>
               ))}
             </div>

@@ -90,7 +90,7 @@ function W3Img({ cls, name }) {
   return <img className={cls} src={`${import.meta.env.BASE_URL}games/art/${name}.${k ? 'png' : 'webp'}?v=3`} alt="" aria-hidden="true" onError={() => setK((x) => x + 1)} />
 }
 function Wheel({ room, mine, reload, showToast }) {
-  const labels = mine?.wheel || ['حظ أوفر', 'نص', 'رجّعت', '×1٫5', '×2', '×3', 'كنز الفرعون ×10']
+  const labels = mine?.wheel || ['حظ أوفر', 'نص', 'رجّعت', '×1.5', '×2', '×3', 'كنز الفرعون ×10']
   const [rot, setRot] = useState(0)
   const [res, setRes] = useState(null)
   const [busy, setBusy] = useState(false)

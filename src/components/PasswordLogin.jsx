@@ -17,9 +17,9 @@ export default function PasswordLogin({ showToast }) {
     setError('')
     if (!username) {
       const name = normalizeUsername(u)
-      if (!USERNAME_RE.test(name)) return setError('اسم المستخدم: من ٣ لـ ٢٠ حرف إنجليزي أو رقم (ممكن . أو _)')
+      if (!USERNAME_RE.test(name)) return setError('اسم المستخدم: من 3 لـ 20 حرف إنجليزي أو رقم (ممكن . أو _)')
     }
-    if (pw.length < 6) return setError('الباسورد لازم ٦ حروف أو أرقام على الأقل')
+    if (pw.length < 6) return setError('الباسورد لازم 6 حروف أو أرقام على الأقل')
     if (pw !== pw2) return setError('الباسورد مش زي بعضه في الخانتين')
     setBusy(true)
     try {

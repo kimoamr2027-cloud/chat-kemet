@@ -4,7 +4,7 @@ const iso = (ms) => new Date(ms).toISOString().replace("T", " ")
 const BOTS = ["kemetbot", "nefertari"]
 
 // ===== صندوق الكنز =====
-const CHEST_MS = 30000 // بيفضل ٣٠ ثانية
+const CHEST_MS = 30000 // بيفضل 30 ثانية
 const CHEST_DAY = 40 // أقصى عدد في اليوم
 function rand(n) { return Math.floor(SR.random() * n) }
 // كل دقيقة: فرصة ١ من ٢٠ إن صندوق يظهر في غرفة فيها ٢ على الأقل (ومفيش صندوق تاني مفتوح)
@@ -40,7 +40,7 @@ function roomNote(app, room, text) {
 
 // ===== الهرم: هدف واحد لكل الشات كل أسبوع =====
 // الحجارة: رسالة في الغرف = ١ (٢٠٠ في اليوم بالكتير لكل عضو) + لعبة خلصت = ٥ + دعوة = ٢٠
-const PYRAMID_COINS = 50 // لكل واحد ساهم بـ ٥ رسايل على الأقل لما الهرم يكمل
+const PYRAMID_COINS = 50 // لكل واحد ساهم بـ 5 رسايل على الأقل لما الهرم يكمل
 const PYRAMID_MIN = 5
 function stones(app, start, end) {
   const one = (sql) => { const r = arrayOf(new DynamicModel({ n: 0 })); app.db().newQuery(sql).bind({ a: iso(start), b: iso(end) }).all(r); return r.length ? r[0].n : 0 }

@@ -208,7 +208,7 @@ export default function CarromTable() {
         {uid ? <Pin uid={uid} name={t.names[uid]} off={seat * 2} tail={false} /> : <span className="cr-empty">?</span>}
         <span className="cr-pl-b">
           <b>{uid ? t.names[uid] : 'مستني لاعب'}{uid === me ? ' (انت)' : ''}{t.queenBy === seat ? ' 👑' : ''}</b>
-          <small><i className={`cr-dot ${COLOR[seat]}`} /> {COIN_AR[COLOR[seat]]} · دخّل {ar(n)} من ٩{turn ? ` · ⏱ ${ar(Math.min(30, sec))}` : ''}</small>
+          <small><i className={`cr-dot ${COLOR[seat]}`} /> {COIN_AR[COLOR[seat]]} · دخّل {ar(n)} من 9{turn ? ` · ⏱ ${ar(Math.min(30, sec))}` : ''}</small>
         </span>
       </div>
     )

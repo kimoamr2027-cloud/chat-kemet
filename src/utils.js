@@ -1,5 +1,6 @@
 // تحويل الأرقام لأرقام عربية (٠١٢٣...) زي الديزين
-export const ar = (n) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])
+// الأرقام بتظهر إنجليزي (123) في كل الموقع
+export const ar = (n) => String(n)
 export const dur = (s) => ar(Math.floor(s / 60)) + ':' + ar(String(s % 60).padStart(2, '0'))
 
 // ألوان الأفاتار (خلفية، لون الحرف)

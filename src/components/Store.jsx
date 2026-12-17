@@ -112,7 +112,7 @@ export function IdShop({ wallet, admin, showToast, Coin }) {
   const [res, setRes] = useState(null) // { ok, price, kind, why }
   const [busy, setBusy] = useState(false)
   async function check(v = n) {
-    if (!/^[1-9][0-9]{2,6}$/.test(v)) return setRes({ ok: false, why: 'اكتب رقم من ٣ لـ ٧ أرقام ومايبدأش بصفر' })
+    if (!/^[1-9][0-9]{2,6}$/.test(v)) return setRes({ ok: false, why: 'اكتب رقم من 3 لـ 7 أرقام ومايبدأش بصفر' })
     setBusy(true)
     try { setRes({ ...(await checkId(v)), n: v }) } catch { setRes({ ok: false, why: 'مقدرناش نتأكد، جرب تاني' }) }
     setBusy(false)

@@ -14,7 +14,7 @@ export default function BottomNav() {
       <NavLink to="/rooms" className={cls}><GoldIcon name="nav-home" size={26} />الغرف</NavLink>
       <NavLink to="/square" className={cls}><GoldIcon name="nav-square" size={26} />حالاتي</NavLink>
       <NavLink to="/messages" className={cls}>
-        <span className="nav-icon"><GoldIcon name="nav-messages" size={26} />{unread > 0 && <span className="nav-badge">{unread > 99 ? '٩٩+' : ar(unread)}</span>}</span>
+        <span className="nav-icon"><GoldIcon name="nav-messages" size={26} />{unread > 0 && <span className="nav-badge">{unread > 99 ? '99+' : ar(unread)}</span>}</span>
         الرسائل
       </NavLink>
       <NavLink to="/games" className={cls}><GoldIcon name="nav-games" size={26} />الألعاب</NavLink>

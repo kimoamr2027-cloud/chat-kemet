@@ -16,7 +16,7 @@ routerAdd("GET", "/api/kemet/id/check", (e) => {
   const I = require(`${__hooks}/idlib.js`)
   const n = parseInt(e.request.url.query().get("n") || "", 10)
   const k = I.kind(n)
-  if (!k) return e.json(200, { ok: false, why: "الرقم ده مش مميز — الأرقام المميزة: من ٣ لـ ٦ أرقام، أو ٧ أرقام زي 7777777 / 1234567 / 2000000 / 1234321" })
+  if (!k) return e.json(200, { ok: false, why: "الرقم ده مش مميز — الأرقام المميزة: من 3 لـ 6 أرقام، أو 7 أرقام زي 7777777 / 1234567 / 2000000 / 1234321" })
   if (I.taken(e.app, n)) return e.json(200, { ok: false, why: "الرقم ده محجوز لعضو تاني" })
   return e.json(200, { ok: true, n, price: I.PRICES[k], kind: I.NAMES[k] })
 }, $apis.requireAuth("users"))

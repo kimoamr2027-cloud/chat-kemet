@@ -26,7 +26,7 @@ export default function ServerAdmin() {
           {`voice: ${st.voice}\ncpus: ${st.server?.cpus}  load: ${st.server?.load}\nmem: ${st.server?.mem}\ndisk: ${st.server?.disk}\ncommit: ${(st.commit || '').slice(0, 7)}  collections: ${st.collections}`}
         </p>
       )}
-      {bk && <p className="game-hint">{bk.ok ? `آخر نسخة: ${new Date(bk.at).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' })} · ${(bk.size / 1048576).toFixed(1)} MB` : 'لسه مفيش نسخة'}</p>}
+      {bk && <p className="game-hint">{bk.ok ? `آخر نسخة: ${new Date(bk.at).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo' })} · ${(bk.size / 1048576).toFixed(1)} MB` : 'لسه مفيش نسخة'}</p>}
       <p className="game-hint">مفتاح GitHub: يتحط في Settings ← Secrets ← Actions باسم <b dir="ltr">KEMET_BACKUP_TOKEN</b>. من غيره GitHub مش هيقدر ياخد النسخة اليومية.</p>
       {tok
         ? <p className="game-hint" dir="ltr" style={{ wordBreak: 'break-all', userSelect: 'all' }}>{tok}</p>

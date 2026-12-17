@@ -112,7 +112,7 @@ function DropSheet({ room, list, me, onClose, showToast }) {
     <Sheet onClose={onClose}>
       <span className="grabber" aria-hidden="true" />
       <h2 className="sheet-title">💌 ارمي عيدية في الغرفة</h2>
-      <p className="sheet-sub">اختار المبلغ وعدد اللي هياخدوا. كل واحد بياخد نصيب عشوائي، والظرف بيفضل ٥ دقايق — اللي يفضل منه بيرجعلك.</p>
+      <p className="sheet-sub">اختار المبلغ وعدد اللي هياخدوا. كل واحد بياخد نصيب عشوائي، والظرف بيفضل 5 دقايق — اللي يفضل منه بيرجعلك.</p>
       <p className="env-lbl">المبلغ</p>
       <div className="env-opts">
         {TOTALS.map((t) => <button key={t} type="button" className={`env-opt ${total === t ? 'on' : ''}`} onClick={() => setTotal(t)}><Coin size="sm" /> {fmtCoins(t)}</button>)}

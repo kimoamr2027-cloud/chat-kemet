@@ -33,7 +33,7 @@ function editable(app, body) {
   const name = String(body.name || "").replace(/\s+/g, " ").trim()
   const description = String(body.description || "").trim()
   const logo = String(body.logo || "")
-  if (!lib.str(name, 3, 36) || !lib.clean(app, name)) lib.fail("اكتب اسم وكالة صالح من ٣ لـ ٣٦ حرف")
+  if (!lib.str(name, 3, 36) || !lib.clean(app, name)) lib.fail("اكتب اسم وكالة صالح من 3 لـ 36 حرف")
   if (description.length > 240 || !lib.clean(app, description)) lib.fail("راجع وصف الوكالة")
   if (logo && (logo.length > 110000 || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(logo))) lib.fail("صورة الشعار غير صالحة")
   return { name, nameKey: name.toLowerCase(), description, logo }

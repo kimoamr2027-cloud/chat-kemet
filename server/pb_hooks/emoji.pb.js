@@ -18,7 +18,7 @@ routerAdd("POST", "/api/kemet/emoji/upload", (e) => {
   let files = []
   try { files = e.findUploadedFiles("files") || [] } catch (_) {}
   if (!files.length) lib.fail("مفيش صور")
-  if (files.length > 120) lib.fail("أقصى حاجة ١٢٠ في المرة")
+  if (files.length > 120) lib.fail("أقصى حاجة 120 في المرة")
   const b = e.requestInfo().body || {}
   let cats = []
   try { cats = JSON.parse(String(b.cats || "[]")) } catch (_) {}
