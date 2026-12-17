@@ -39,6 +39,7 @@ routerAdd("POST", "/api/kemet/voice/join", (e) => {
   if (v.rec.getString("owner") === me.id && v.rec.getInt("here") === 0) {
     try { require(`${__hooks}/followlib.js`).notify(e.app, [me.id, "v:" + v.rec.id], me.id, me.getString("name"), "fparty", "«" + v.rec.getString("name") + "» — ادخل اسمعه", "/voice/" + v.rec.id, "🎙 " + v.rec.getString("name") + " بدأت") } catch (err) { console.log("follow notify: " + err) }
   }
+  e.app.store().set("voice-follow:" + me.id, { room: v.rec.id, at: Date.now() })
   return e.json(200, {
     url: vl.publicUrl(), room: v.rec.id, royal: vl.isRoyal(e.app, me.id, v.rec),
     now: Date.now(), // علشان الأغاني تشتغل عند الكل في نفس الثانية
@@ -46,6 +47,28 @@ routerAdd("POST", "/api/kemet/voice/join", (e) => {
     staff: vl.isStaff(e.app, me.id, v.rec),
     token: vl.token(me.id, me.getString("name"), v.rec.id, !!seat && !v.muted[me.id]),
   })
+}, $apis.requireAuth("users"))
+
+routerAdd("GET", "/api/kemet/voice/follow", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const vl = require(`${__hooks}/voicelib.js`)
+  const uid = e.request.url.query().get("uid")
+  const me = e.auth.id
+  const empty = () => e.json(200, { room: "" })
+  if (!uid || uid === me || lib.appBanned(e.app, me)) return empty()
+  const hint = e.app.store().get("voice-follow:" + uid)
+  if (!hint || Date.now() - hint.at > 180000) return empty()
+  let room
+  try {
+    const presence = e.app.findRecordById("presence", uid)
+    const at = Date.parse(presence.getString("at").replace(" ", "T"))
+    if (!at || Date.now() - at > 300000) return empty()
+    room = e.app.findRecordById("voice", hint.room)
+  } catch (_) { return empty() }
+  if (lib.settingsOf(e.app, uid).blocked[me] || lib.settingsOf(e.app, me).blocked[uid]) return empty()
+  if (vl.isBanned(room, me) && !vl.isStaff(e.app, me, room)) return empty()
+  if (!(vl.participants(room.id) || []).includes(uid)) return empty()
+  return e.json(200, { room: room.id, theme: (lib.readJSON(room, "roomLook") || {}).room || "" })
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/kemet/voice/act", (e) => {
@@ -287,6 +310,7 @@ cronAdd("kemetVoiceSweep", "* * * * *", () => {
     const g = require(`${__hooks}/gamelib.js`)
     const today = g.dayNum()
     for (const uid of here) {
+      $app.store().set("voice-follow:" + uid, { room: rec.id, at: Date.now() })
       // نقاط الوكالات على نشاط LiveKit، بحد أقصى دقيقة واحدة في كل دورة لكل عضو.
       try { require(`${__hooks}/agencylib.js`).credit($app, uid) } catch (err) { console.log("agency activity: " + err) }
       // ⭐ دقيقة في الغرفة الصوتية = نقطة
