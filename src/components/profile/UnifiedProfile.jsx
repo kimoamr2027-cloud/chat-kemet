@@ -14,6 +14,16 @@ import { useAndroidRelease } from '../../androidRelease.js'
 import { colorIndex } from '../../rooms.js'
 // أرقام لاتيني زي التصميم المرجعي (ID والإحصائيات والمستوى)
 const ar = (n) => String(n)
+// «نشط منذ: ٥٥ دقيقة» من آخر ظهور (presence.at)
+function activeSince(at) {
+  const m = Math.max(1, Math.floor((Date.now() - at) / 60000))
+  if (m < 60) return `${ar(m)} دقيقة`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${ar(h)} ساعة`
+  const d = Math.floor(h / 24)
+  if (d < 30) return `${ar(d)} يوم`
+  return `${ar(Math.floor(d / 30))} شهر`
+}
 import { pb } from '../../pb/client.js'
 import { AGENCIES_ON, useProfileAgency } from '../../agencies.js'
 import { useAuth, blockUser } from '../../auth.jsx'
@@ -294,6 +304,11 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
   return (
     <header className={`up-head ${cover || royalCover ? 'up-head-cover' : ''}${royalCover || royalName ? ' up-head-royal' : ''}`}>
       {royalCover && <img className="up-royal-cover" src={royalCover} alt="" aria-hidden="true" />}
+      {!embedded && (presence.online || presence.at > 0) && (
+        <span className={`up-last-active${onEditCover ? ' up-last-active-low' : ''}${presence.online ? ' on' : ''}`}>
+          {presence.online ? 'نشط الآن' : `نشط منذ: ${activeSince(presence.at)}`}
+        </span>
+      )}
       {onEditCover && (
         <button type="button" className="up-avatar-edit up-cover-edit" aria-label={cover ? 'تغيير صورة الغلاف' : 'إضافة صورة غلاف'}
           aria-haspopup="dialog" onClick={onEditCover}>

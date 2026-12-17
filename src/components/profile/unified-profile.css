@@ -615,3 +615,10 @@
 @media (prefers-reduced-motion: reduce) {
   .up-voice-follow::after { animation: none; }
 }
+
+/* «نشط منذ» فوق على اليمين */
+.up-last-active { position: absolute; right: calc(38 * var(--u)); top: calc(var(--up-header-controls-top) + 8px); z-index: 6; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 800; color: #cfeee9; white-space: nowrap;
+  background: rgba(10, 8, 16, .38); border: 1px solid rgba(160, 230, 220, .35); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); text-shadow: 0 1px 2px #000a; }
+.up-last-active::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #9aa5a8; }
+.up-last-active.on::before { background: #35d07f; box-shadow: 0 0 6px #35d07f; }
+.up-last-active-low { top: calc(var(--up-header-controls-top) + 52px); }
