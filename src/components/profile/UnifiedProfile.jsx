@@ -58,21 +58,6 @@ function useUnit(ref) {
   return u
 }
 // طول الشاشة: التصميم المرجعي نسبته ١٠٩٢×١٤٤٠، والموبايل أطول من كده — فبنكبّر الرأس ونوزّع المسافات علشان الصفحة تملا الشاشة
-function useViewH() {
-  const [h, setH] = useState(() => (typeof window !== 'undefined' ? window.innerHeight : 800))
-  useEffect(() => {
-    const on = () => setH(window.innerHeight)
-    window.addEventListener('resize', on)
-    return () => window.removeEventListener('resize', on)
-  }, [])
-  return h
-}
-const NAV_H = 70
-// تكبير الرأس في الشاشات الطويلة مع ترك مساحة لباقي الأقسام
-const tallness = (u, vh) => (vh - NAV_H) / (1440 * u)
-const headScale = (u, vh) => Math.max(1, Math.min(1.18, 1 + (tallness(u, vh) - 1) * 0.4))
-// وباقي الأقسام بتكبر شوية كمان (لحد ٥٪ — أكتر من كده بيدخل في الأعمدة) بدل ما الفراغ كله يبقى مسافات
-const bodyScale = (u, vh) => Math.max(1, Math.min(1.05, 1 + (tallness(u, vh) - 1) * 0.12))
 const big = (n) => (n >= 1e6 ? `${ar(Math.round(n / 1e5) / 10)}M` : n >= 1e4 ? `${ar(Math.round(n / 1e3))}k` : ar(n))
 
 /**
@@ -98,12 +83,8 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const guest = useIsGuest()
   const levelTracks = useLevelTracks(!guest, own ? undefined : uid)
   const box = useRef(null)
-  const profileTop = useRef(null)
-  const [topScale, setTopScale] = useState(1)
   const u = useUnit(box)
-  const vh = useViewH()
-  const k = embedded ? 1 : headScale(u, vh) * .77
-  const sb = embedded ? 1 : bodyScale(u, vh)
+  const k = embedded ? 1 : .82
 
   useEffect(() => { if (uid && !own) recordVisit(uid) }, [uid, own])
   useEffect(() => setSheet(null), [uid])
@@ -121,33 +102,6 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const coverVideo = coverVideoUrl(person)
   const hasWallpaper = !!(cover || coverVideo)
 
-  useLayoutEffect(() => {
-    const top = profileTop.current
-    const scroll = box.current?.parentElement
-    const nav = scroll?.parentElement?.querySelector(':scope > .bottom-nav')
-    if (embedded || !top || !scroll) return
-    const check = () => {
-      const overlap = nav?.matches('.bottom-nav')
-        ? Math.max(0, scroll.getBoundingClientRect().bottom - nav.getBoundingClientRect().top)
-        : 0
-      const available = scroll.clientHeight - overlap
-      if (!available || !top.offsetHeight) return
-      const reserved = Math.min(90, available * .18)
-      const scale = Math.min(1, (available - reserved) / top.offsetHeight)
-      setTopScale(Math.floor(scale * 100) / 100)
-    }
-    check()
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', check)
-      return () => window.removeEventListener('resize', check)
-    }
-    const observer = new ResizeObserver(check)
-    observer.observe(top)
-    observer.observe(scroll)
-    if (nav) observer.observe(nav)
-    return () => observer.disconnect()
-  }, [embedded, hasWallpaper, person === null])
-
   if (person === null) return <p ref={box} className="empty">العضو ده مش موجود.</p>
 
   const openWallet = (tab) => (guest ? setSheet('signup') : setWalletTab(tab))
@@ -164,10 +118,10 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   return (
     <UnitCtx.Provider value={u}>
     <div ref={box} className={`up ${embedded ? 'up-embedded' : 'up-full up-split'}${hasWallpaper ? ' up-with-cover' : ''}${pearl ? ' up-swan-pearl' : ''}${darkKit ? darkKitClass : ''}`}
-      style={{ '--u': `${u}px`, '--ub': `${u * sb}px`, '--k': k, '--vh': `${vh}px`, ...coverStyle(cover, person) }}>
+      style={{ '--u': `${u}px`, '--k': k, ...coverStyle(cover, person) }}>
       {hasWallpaper && <CoverMedia video={coverVideo} />}
       <div className="up-in">
-        <div className="up-profile-top" ref={profileTop} style={embedded ? undefined : { zoom: topScale }}>
+        <div className="up-profile-top">
           <ProfileHeader uid={uid} points={levelTracks.points} person={person} mine={mine} embedded={embedded} admin={admin} cover={hasWallpaper} pearl={pearl}
             onSignup={guest ? () => setSheet('signup') : undefined}
             onEditCover={supportsProfileCover && mine && !embedded ? () => setSheet(guest ? 'signup' : 'cover') : undefined}
