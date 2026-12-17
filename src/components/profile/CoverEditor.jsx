@@ -43,8 +43,9 @@ async function saveCover(uid, draft, framing) {
   if (draft.video) {
     data.append('coverVideo', draft.file, 'cover.mp4')
   } else {
-    const { dataUrl } = await compressImage(draft.file, 1080, 900000)
-    data.append('cover', await (await fetch(dataUrl)).blob(), 'cover.jpg')
+    const { base64 } = await compressImage(draft.file, 1080, 900000)
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
+    data.append('cover', new Blob([bytes], { type: 'image/jpeg' }), 'cover.jpg')
     data.append('coverVideo', '')
   }
   for (const [key, value] of Object.entries(framing)) data.append(key, String(value))
@@ -143,7 +144,8 @@ export function CoverEditor({ uid, person, showToast, guest, onGuest }) {
       setFraming(null)
       showToast?.('🖼 غلاف البروفايل اتحفظ')
     } catch (error) {
-      logDiag('profile.cover.save', error?.status || 'unknown', {
+      logDiag('profile.cover.save', error?.name || 'Error', {
+        status: error?.status ?? null,
         video: !!draft?.video,
         fields: Object.values(error?.response?.data || {}).map((item) => item?.code).filter(Boolean),
       })

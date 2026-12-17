@@ -41,6 +41,9 @@ export const q = (v) => `'${String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'"
 const subs = new Map()
 const realtimeIssue = (operation, collection, error) => {
   if (error?.isAbort) return
+  // The SSE client may already be gone when a screen releases its listener.
+  if (operation === 'unsubscribe' && (error?.status === 0 ||
+      (error?.status === 404 && /client id/i.test(error?.response?.message || error?.message || '')))) return
   import('../diag.js').then(({ logDiag }) => logDiag(`realtime.${operation}`, error, { collection, status: error?.status })).catch(() => {})
 }
 const stopSubscription = (unsub, collection) => {

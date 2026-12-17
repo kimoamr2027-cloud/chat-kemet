@@ -180,16 +180,19 @@ export function useLiveVoice(roomId, me, onSys) {
       (capture?.readyState === 'ended' || capture?.muted)
     if (lp.isMicrophoneEnabled && !restart) return
     micRecovery.current = r
-    const operation = restart ? track.restartTrack() : lp.setMicrophoneEnabled(true)
-    operation
+    Promise.resolve()
+      .then(() => {
+        if (roomRef.current !== r || r.state !== 'connected' || !wantMic.current || !lp.permissions?.canPublish) return
+        return restart ? track.restartTrack() : lp.setMicrophoneEnabled(true)
+      })
       .then(async () => {
-        if (roomRef.current === r && (!wantMic.current || !lp.permissions?.canPublish)) {
+        if (roomRef.current === r && r.state === 'connected' && (!wantMic.current || !lp.permissions?.canPublish)) {
           await lp.setMicrophoneEnabled(false)
         }
       })
       .then(() => { if (roomRef.current === r) setSt((s) => ({ ...s, mic: lp.isMicrophoneEnabled })) })
       .catch((e) => {
-        if (roomRef.current !== r) return
+        if (roomRef.current !== r || r.state !== 'connected') return
         if (e?.name === 'NotAllowedError') {
           wantMic.current = false
           setSt((s) => ({ ...s, mic: false, micDenied: true }))
