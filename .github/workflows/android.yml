@@ -119,7 +119,7 @@ jobs:
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           if [ ! -x "$signer" ]; then echo '::error::Android apksigner was not found'; exit 1; fi
           "$signer" verify --print-certs chat-kemet.apk > apk-signature.txt
-          actual=$(sed -nE 's/^[[:space:]]*Signer #1 certificate SHA-256 digest:[[:space:]]*//p' apk-signature.txt | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+          actual=$(sed -nE 's/^[[:space:]]*(Signer #[0-9]+ |V[0-9.]+ Signer: )certificate SHA-256 digest:[[:space:]]*//p' apk-signature.txt | sort -u | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
           expected=$(printf '%s' "$FINGERPRINT" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
           if [[ ! "$actual" =~ ^[0-9a-f]{64}$ ]] || [ "$actual" != "$expected" ]; then
             cat apk-signature.txt
