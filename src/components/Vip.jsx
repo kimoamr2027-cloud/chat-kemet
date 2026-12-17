@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { VIP_LEVELS, vipVars, buyVip, useVips, vipLevelOf, vipPieceOn } from '../vip.js'
 import { ar } from '../utils.js'
-import { SwanArt, vipKitArt } from './SwanVip.jsx'
+import { SwanArt } from './SwanVip.jsx'
 import { VipBadge } from './ui.jsx'
 import { usePerks, entryOf } from '../perks.js'
 import { EntryVideo } from './Entries.jsx'
@@ -29,21 +29,27 @@ const PHOENIX_PREVIEW = [
 ]
 
 const ROYAL_PREVIEW = [
-  ['round', 'إطار الصورة والمايك'],
-  ['square', 'إطار مالك الغرفة'],
+  ['round_avatar', 'إطار الصورة والمايك'],
+  ['square_avatar', 'إطار مالك الغرفة'],
   ['badge', 'شارة VIP'],
-  ['message', 'فقاعة الرسائل'],
+  ['message_bubble', 'فقاعة الرسائل'],
   ['mic_wave', 'موجة الصوت'],
   ['name_banner', 'شريط الاسم'],
   ['info_frame', 'إطار بطاقة العضو'],
   ['profile_cover', 'غلاف البروفايل'],
-  ['entry', 'الدخلة الملكية'],
+  ['entrance', 'الدخلة الملكية'],
   ['emblem', 'الشعار الرئيسي'],
   ['upgrade', 'مؤثر الترقية'],
+  ['membership_card', 'بطاقة العضوية'],
 ]
 
 function RoyalKitCard({ tier, active, action }) {
   const [preview, setPreview] = useState(null)
+  useEffect(() => {
+    if (!preview || preview === 'entrance' || preview === 'upgrade') return
+    const timeout = setTimeout(() => setPreview(null), 6000)
+    return () => clearTimeout(timeout)
+  }, [preview])
   return <article className="vip-phoenix-card vip-royal-card" dir="rtl" style={vipVars(tier.level)} aria-labelledby={`vip-kit-title-${tier.level}`}>
     <header>
       <img className="vip-royal-card-art" src={royalArt(tier.level, 'membership_card')} loading="lazy" alt={`بطاقة VIP ${tier.level}`} />
@@ -54,15 +60,16 @@ function RoyalKitCard({ tier, active, action }) {
       <h4 id={`vip-kit-preview-${tier.level}`}>معاينة الطقم</h4>
       <ul>{ROYAL_PREVIEW.map(([art, title]) => (
         <li key={art}>
-          <img src={vipKitArt(art, tier.level)} alt="" loading="lazy" />
-          <span>{title}</span>
+          <button type="button" className="vip-royal-preview-piece" aria-pressed={preview === art}
+            onClick={() => setPreview(preview === art ? null : art)}>
+            <img src={royalArt(tier.level, art, preview === art && art !== 'entrance' && art !== 'upgrade')} alt="" loading="lazy" />
+            <span>{title}</span>
+          </button>
         </li>
       ))}</ul>
     </section>
     <footer>{action}</footer>
-    <button type="button" onClick={() => setPreview('entry')} disabled={Boolean(preview)}>جرّب الدخلة</button>
-    <button type="button" onClick={() => setPreview('upgrade')} disabled={Boolean(preview)}>جرّب الترقية</button>
-    {preview === 'entry' && <RoyalEntrance level={tier.level} name={tier.name} onDone={() => setPreview(null)} />}
+    {preview === 'entrance' && <RoyalEntrance level={tier.level} name={tier.name} onDone={() => setPreview(null)} />}
     {preview === 'upgrade' && <RoyalUpgrade level={tier.level} onDone={() => setPreview(null)} />}
   </article>
 }

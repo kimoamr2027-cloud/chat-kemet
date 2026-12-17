@@ -94,3 +94,16 @@
   transform: translate(-50%, -120%);
 }
 .royal-entrance-fallback-avatar { left: 50%; top: 58%; }
+
+.vip-royal-preview-piece {
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+}
+.vip-royal-preview-piece[aria-pressed="true"] { color: var(--vc2); }
