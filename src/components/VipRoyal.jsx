@@ -52,7 +52,7 @@ export function RoyalBanner({ level, children, motion = true, className = '' }) 
 }
 
 // الاسم بيصغر لحد ما يدخل كله في مساحة البانر (من غير «...»)، ومايقلش عن 8px
-function FitName({ text, style }) {
+function FitName({ text, style, className }) {
   const ref = useRef(null)
   useLayoutEffect(() => {
     const b = ref.current
@@ -71,7 +71,7 @@ function FitName({ text, style }) {
     document.fonts?.ready?.then(later).catch(() => {})
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', later) }
   }, [text])
-  return <b ref={ref} style={style}><bdi>{text}</bdi></b>
+  return <b ref={ref} className={className} style={style}><bdi>{text}</bdi></b>
 }
 
 // موجة المايك: بتظهر بس والعضو بيتكلم فعلاً (حالة الكلام جاية من LiveKit)
@@ -141,7 +141,7 @@ export function RoyalEntrance({ level, name, onDone }) {
       <video src={file(level, 'entrance.webm')} poster={NO_POSTER} preload="auto" autoPlay muted playsInline disablePictureInPicture
         onPlaying={() => setPlaying(true)} onTimeUpdate={(ev) => setT(ev.currentTarget.currentTime)}
         onEnded={() => done.current?.()} onError={() => { setVideo(false); finish(6200) }} />
-      <b className={`royal-entrance-name${showName ? ' on' : ''}`} style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }}><bdi>{name}</bdi></b>
+      <FitName text={name} className={`royal-entrance-name${showName ? ' on' : ''}`} style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }} />
     </div> : <div className="royal-entrance-fallback">
       <span className="royal-entrance-ring" />
       <img className="royal-entrance-emblem" src={royalArt(level, 'entrance')} alt="" />
