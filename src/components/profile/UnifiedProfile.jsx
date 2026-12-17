@@ -239,12 +239,11 @@ function VoiceFollowButton({ uid, showToast }) {
   const [joining, setJoining] = useState(false)
   const endpoint = `/api/kemet/voice/follow?uid=${encodeURIComponent(uid)}`
   useEffect(() => {
-    if (!pb.authStore.isValid) return
     let active = true
     let timer
     const refresh = async () => {
       let result
-      try { if (document.visibilityState === 'visible') result = await pb.send(endpoint, { requestKey: null }) } catch { /* Retry while open. */ }
+      try { if (document.visibilityState === 'visible' && pb.authStore.isValid) result = await pb.send(endpoint, { method: 'GET', requestKey: null }) } catch { /* Retry while open. */ }
       if (!active) return
       setDestination(result?.room ? result : null)
       timer = setTimeout(refresh, 5000)
@@ -255,7 +254,7 @@ function VoiceFollowButton({ uid, showToast }) {
   async function join() {
     setJoining(true)
     try {
-      const { room } = await pb.send(endpoint, { requestKey: null })
+      const { room } = await pb.send(endpoint, { method: 'GET', requestKey: null })
       if (room) navigate(`/voice/${encodeURIComponent(room)}`)
       else {
         setDestination(null)
@@ -332,7 +331,7 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
         </div>
       )}
       </div>
-      {!mine && !embedded && presence.online && <VoiceFollowButton key={uid} uid={uid} showToast={showToast} />}
+      {!mine && !embedded && <VoiceFollowButton key={uid} uid={uid} showToast={showToast} />}
       {agency && <Link className="up-agency-badge" to={`/agencies/${agency.id}`} aria-label={`${agency.name}${agency.rank ? `، المركز ${agency.rank} هذا الشهر` : ''}`}>
         {agency.rank > 0 && <b className="up-agency-rank" dir="ltr">TOP {agency.rank}</b>}
         <span className="up-agency-logo" aria-hidden="true">{agency.logo ? <img src={agency.logo} alt="" /> : '☥'}</span>
