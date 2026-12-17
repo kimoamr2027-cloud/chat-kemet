@@ -13,7 +13,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
-import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 
@@ -31,7 +30,7 @@ import java.net.URL;
 import java.util.Map;
 
 public class KemetPush extends FirebaseMessagingService {
-    static final String CH_CALLS = "calls-v1";
+    static final String CH_CALLS = "calls-v2"; // v2: رنة كيمت الأصلية (صوت القناة مايتغيرش بعد إنشائها)
     static final String CH_MSGS = "messages";
     static final int CALL_ID = 7001;
     static final String PREFS = "kemet";
@@ -59,7 +58,7 @@ public class KemetPush extends FirebaseMessagingService {
         if (id == null || caller == null) return;
         if (MainActivity.visible) return; // التطبيق قدامك: الموقع نفسه بيعرض المكالمة
         NotificationManager nm = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
-        channels(nm);
+        channels(c, nm);
         c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("ringing", id).apply();
         String site = "https://" + MainActivity.HOST + "/?source=" + BuildConfig.STORE + "#/dm/" + caller;
         PendingIntent full = open(c, 1, site, true);
@@ -99,7 +98,7 @@ public class KemetPush extends FirebaseMessagingService {
         String title = d.get("title");
         if (title == null || title.isEmpty()) return;
         NotificationManager nm = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
-        channels(nm);
+        channels(c, nm);
         String url = d.get("url");
         String site = "https://" + MainActivity.HOST + "/?source=" + BuildConfig.STORE + (url != null && url.startsWith("#") ? url : "");
         String tag = d.get("tag");
@@ -120,12 +119,13 @@ public class KemetPush extends FirebaseMessagingService {
         return PendingIntent.getActivity(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    static void channels(NotificationManager nm) {
+    static void channels(Context c, NotificationManager nm) {
         if (Build.VERSION.SDK_INT < 26) return;
+        if (nm.getNotificationChannel("calls-v1") != null) nm.deleteNotificationChannel("calls-v1");
         if (nm.getNotificationChannel(CH_CALLS) == null) {
             NotificationChannel ch = new NotificationChannel(CH_CALLS, "المكالمات", NotificationManager.IMPORTANCE_HIGH);
             ch.setDescription("رنّة المكالمات الجاية");
-            ch.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
+            ch.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/" + R.raw.kemet_ring),
                     new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
                             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
             ch.enableVibration(true);
