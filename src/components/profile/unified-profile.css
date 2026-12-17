@@ -491,7 +491,7 @@
 }
 .up-identity-wealth { --identity-edge: #e8a16a; --identity-glass: #873328; }
 .up-identity-charm { --identity-edge: #cca1fa; --identity-glass: #5a3279; }
-.up-identity-vip-art { display: block; width: auto; height: clamp(25px, 7vw, 31px); max-width: 24vw; object-fit: contain; }
+.up-identity-vip-art { display: block; width: auto; height: clamp(28px, 7.8vw, 34px); max-width: 25vw; object-fit: contain; }
 
 .up.up-swan-pearl {
   --bg: #fff8f5;
