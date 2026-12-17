@@ -326,6 +326,7 @@
 .up-pair-btn { min-height: max(calc(108 * var(--u)), 48px); }
 .up-profile-download-row .up-btn { gap: 4px; padding-inline: 4px; }
 .up-btn-apk { text-decoration: none; text-align: center; }
+.up-btn-apk small { display: block; font-size: 10px; font-weight: 500; line-height: 1.15; }
 .up-profile-download-row .up-btn-apk span { font-size: max(calc(32 * var(--u)), 12px); }
 .up-profile-download-row .up-btn-apk::before { content: none; }
 .up-tile, .up-btn {

@@ -9,6 +9,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Avatar, Sheet } from '../ui.jsx'
 import { Camera } from '../Icons.jsx'
 import { APK_URL } from '../../browser.js'
+import { useAndroidRelease } from '../../androidRelease.js'
 import { colorIndex } from '../../rooms.js'
 // أرقام لاتيني زي التصميم المرجعي (ID والإحصائيات والمستوى)
 const ar = (n) => String(n)
@@ -87,6 +88,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const own = uid === user.uid
   const song = useProfileSong(uid, !embedded)
   const mine = own && !publicView
+  const androidRelease = useAndroidRelease(mine && !embedded)
   const fetched = useUser(own ? null : uid)
   const person = own ? profile : fetched
   const [localToast, setLocalToast] = useState(null)
@@ -212,8 +214,8 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
           <div className={`up-pair up-pair-btn${embedded ? '' : ' up-profile-download-row'}`}>
             <button type="button" className="up-btn up-btn-gifts" onClick={() => setSheet('gifts')}><span>الهدايا</span></button>
             {!embedded && (
-              <a className="up-btn up-btn-apk" href={APK_URL} aria-label="تحميل تطبيق أندرويد">
-                <span aria-hidden="true">📲</span><span>تحميل أندرويد</span>
+              <a className="up-btn up-btn-apk" href={APK_URL} aria-label="حمّل تطبيق شات كيمت للأندرويد">
+                <span aria-hidden="true">📲</span><span>حمّل التطبيق{androidRelease && <small>أندرويد · <bdi>v{androidRelease.version}</bdi></small>}</span>
               </a>
             )}
             <button type="button" className="up-btn up-btn-sups" onClick={() => setSheet('sups')}><span>الداعمين</span></button>
