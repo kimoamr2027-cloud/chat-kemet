@@ -15,6 +15,9 @@ jobs:
         if: github.event_name == 'push'
         run: sleep 240
       - name: Status
+        env:
+          # مفتاح التشغيل (نفس مفتاح النسخة الاحتياطية) — اختياري هنا: بيستخدم بس علشان نتأكد إن التحديث وصل
+          TOKEN: ${{ secrets.KEMET_BACKUP_TOKEN }}
         run: |
           S=https://158-101-231-239.sslip.io
           echo "== health";  curl -sS --max-time 20 $S/api/health; echo
@@ -24,5 +27,28 @@ jobs:
           echo "== push key (إشعارات الموبايل)"; curl -sS --max-time 20 $S/api/kemet/push/key; echo
           echo "== migrate status"; curl -sS --max-time 20 $S/api/kemet/migrate/status; echo
           echo "== migrate pubkey (المفتاح العام بس: بيقفل ومابيفتحش)"; curl -sS --max-time 20 $S/api/kemet/migrate/pubkey; echo
-          echo "== backup (النسخة الاحتياطية المقفولة)"; curl -sS --max-time 20 $S/api/kemet/backup/status; echo
-          curl -sS --max-time 20 $S/api/kemet/status | grep -q '"ok":true'
+          echo "== backup (لازم يترفض من غير مفتاح)"; curl -sS --max-time 20 $S/api/kemet/backup/status; echo
+          # ===== الفحص بيفشل فعلًا لو في مشكلة (مش بيطبع بس) =====
+          fail=0
+          st=$(curl -sS --max-time 20 $S/api/kemet/status) || st=""
+          echo "$st" | grep -q '"ok":true' || { echo "::error::السيرفر مش بيرد ok"; fail=1; }
+          # الزائر من غير دخول مايشوفش الغرف ولا الأعضاء ولا الرسايل
+          for c in rooms users messages wallets; do
+            code=$(curl -s -o /tmp/r.json -w '%{http_code}' --max-time 20 "$S/api/collections/$c/records?perPage=1")
+            if [ "$code" = "200" ] && ! grep -q '"items":\[\]' /tmp/r.json; then echo "::error::$c مكشوفة من غير دخول"; fail=1; fi
+          done
+          # توكن مزيّف لازم يترفض
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -X POST -H 'content-type: application/json' -d '{"idToken":"x"}' $S/api/kemet/auth)
+          [ "$code" != "200" ] || { echo "::error::السيرفر قبل توكن مزيّف"; fail=1; }
+          # الحالة العامة ماتكشفش تفاصيل السيرفر
+          if echo "$st" | grep -qE '"(mem|load|disk|cpus|commit|server)"'; then echo "::error::/api/kemet/status بيكشف تفاصيل السيرفر"; fail=1; fi
+          # النسخة الاحتياطية والتفاصيل الفنية مقفولين من غير مفتاح
+          for p in backup/status backup/file status/full; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 $S/api/kemet/$p)
+            [ "$code" = "403" ] || [ "$code" = "401" ] || { echo "::error::/api/kemet/$p مفتوح من غير مفتاح ($code)"; fail=1; }
+          done
+          # التحديث وصل؟ (تحذير بس: لو في push ورا التاني ممكن السيرفر يكون على commit أحدث)
+          srv=""
+          if [ -n "$TOKEN" ]; then srv=$(curl -sS --max-time 20 -H "X-Kemet-Backup-Token: $TOKEN" $S/api/kemet/status/full | sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p'); else echo "::notice::KEMET_BACKUP_TOKEN مش متحط — مش هنقدر نتأكد من رقم الـ commit"; fi
+          if [ "${{ github.event_name }}" = "push" ] && [ -n "$srv" ] && [ "$srv" != "${{ github.sha }}" ]; then echo "::warning::السيرفر على $srv مش ${{ github.sha }}"; fi
+          exit $fail

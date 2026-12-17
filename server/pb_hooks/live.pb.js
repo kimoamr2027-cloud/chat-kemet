@@ -15,7 +15,7 @@ routerAdd("POST", "/api/kemet/live/start", (e) => {
     const days = Math.ceil((3 * 86400000 - (Date.now() - new Date(me.getString("created").replace(" ", "T")).getTime())) / 86400000)
     if (days > 0) lib.forbid("اللايف للحسابات اللي عدّى عليها ٣ أيام — فاضلك " + days + (days === 1 ? " يوم" : " أيام"))
     const ban = me.getFloat("liveBan")
-    if (ban > Date.now()) lib.forbid(ban > Date.now() + 365 * 86400000 ? "انت ممنوع من اللايف" : "انت ممنوع من اللايف لحد " + new Date(ban + 7200000).toISOString().slice(11, 16) + " بسبب البلاغات")
+    if (ban > Date.now()) lib.forbid(ban > Date.now() + 365 * 86400000 ? "انت ممنوع من اللايف" : "انت ممنوع من اللايف لحد " + require(`${__hooks}/cairo.js`).local(ban).toISOString().slice(11, 16) + " بسبب البلاغات")
     if (!me.getBool("livePledge")) {
       if (!(e.requestInfo().body || {}).pledge) lib.fail("لازم توافق على قواعد اللايف الأول")
       me.set("livePledge", true); e.app.saveNoValidate(me)

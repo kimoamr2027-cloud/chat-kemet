@@ -12,16 +12,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download the encrypted backup
+        env:
+          # مفتاح الوصول (من لوحة الأدمن ← النسخة الاحتياطية). من غيره السيرفر بيرفض التنزيل.
+          TOKEN: ${{ secrets.KEMET_BACKUP_TOKEN }}
         run: |
           S=https://158-101-231-239.sslip.io
-          st=$(curl -fsS --max-time 30 $S/api/kemet/backup/status)
+          [ -n "$TOKEN" ] || { echo "::error::لازم تحط KEMET_BACKUP_TOKEN في GitHub Secrets (من لوحة الأدمن ← النسخة الاحتياطية)"; exit 1; }
+          H="X-Kemet-Backup-Token: $TOKEN"
+          st=$(curl -fsS --max-time 30 -H "$H" $S/api/kemet/backup/status)
           echo "status: $st"
           echo "$st" | grep -q '"ok":true' || { echo "::error::السيرفر لسه ماعملش نسخة"; exit 1; }
           at=$(echo "$st" | sed -E 's/.*"at":"([^"]+)".*/\1/')
           age=$(( $(date -u +%s) - $(date -u -d "$at" +%s) ))
           echo "backup age: $((age / 3600)) hours"
           [ $age -lt 172800 ] || { echo "::error::النسخة قديمة (أكتر من يومين) — في حاجة غلط في السيرفر"; exit 1; }
-          curl -fsS --max-time 600 -o kemet-backup.enc $S/api/kemet/backup/file
+          curl -fsS --max-time 600 -H "$H" -o kemet-backup.enc $S/api/kemet/backup/file
           size=$(stat -c %s kemet-backup.enc)
           echo "downloaded: $size bytes"
           [ $size -gt 1000 ] || { echo "::error::الملف صغير بزيادة"; exit 1; }

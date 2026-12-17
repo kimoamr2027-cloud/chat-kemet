@@ -35,12 +35,20 @@ routerAdd("POST", "/api/kemet/topup", (e) => {
   if (!/^01[0125][0-9]{8}$/.test(sender)) lib.fail("اكتب رقم فودافون كاش اللي حوّلت منه صح (١١ رقم)")
   const proof = String(b.proof || "")
   if (!/^data:image\/(jpeg|png|webp);base64,/.test(proof) || proof.length > 450000) lib.fail("ارفع صورة رسالة التحويل")
-  const pending = e.app.findRecordsByFilter("topups", "owner = {:me} && status = 'pending'", "", 10, 0, { me: me.id })
-  if (pending.length >= 3) lib.fail("عندك ٣ طلبات مستنية — استنى الأدمن يراجعهم")
-  const r = new Record(e.app.findCollectionByNameOrId("topups"))
-  r.set("owner", me.id); r.set("name", me.getString("name")); r.set("egp", p[0]); r.set("coins", p[1])
-  r.set("sender", sender); r.set("proof", proof); r.set("status", "pending")
-  e.app.save(r)
+  // بصمة الصورة: نفس صورة التحويل مينفعش تتبعت في طلب تاني (حتى بعد ما الطلب الأول يتوافق عليه وصورته تتمسح)
+  const proofHash = $security.sha256(proof)
+  let r
+  // العدّ والإضافة في transaction واحدة: طلبات كتير في نفس اللحظة مايعدّوش الحد (٣ مستنيين)
+  e.app.runInTransaction((tx) => {
+    const pending = tx.findRecordsByFilter("topups", "owner = {:me} && status = 'pending'", "", 10, 0, { me: me.id })
+    if (pending.length >= 3) lib.fail("عندك ٣ طلبات مستنية — استنى الأدمن يراجعهم")
+    const dup = tx.findRecordsByFilter("topups", "proofHash = {:h} && status != 'rejected'", "", 1, 0, { h: proofHash })
+    if (dup.length) lib.fail("صورة التحويل دي اتبعتت قبل كده في طلب تاني — ابعت صورة التحويل الجديد")
+    r = new Record(tx.findCollectionByNameOrId("topups"))
+    r.set("owner", me.id); r.set("name", me.getString("name")); r.set("egp", p[0]); r.set("coins", p[1])
+    r.set("sender", sender); r.set("proof", proof); r.set("proofHash", proofHash); r.set("status", "pending")
+    tx.save(r)
+  })
   // إشعار للأدمن
   const push = require(`${__hooks}/pushlib.js`)
   for (const a of lib.roles(e.app).admins) {
@@ -89,11 +97,13 @@ routerAdd("POST", "/api/kemet/topup/decide", (e) => {
 routerAdd("GET", "/api/kemet/earnings", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid("للأدمن بس")
-  const DAY = 86400000, OFF = 7200000 // توقيت مصر
-  const today = Math.floor((Date.now() + OFF) / DAY) * DAY - OFF
-  const d = new Date(today + OFF)
-  const week = today - ((d.getUTCDay() + 1) % 7) * DAY // الأسبوع بيبدأ السبت
-  const month = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - OFF
+  const CT = require(`${__hooks}/cairo.js`) // توقيت مصر بالصيفي
+  const DAY = 86400000
+  const tn = CT.dayNum()
+  const today = CT.dayStart(tn)
+  const d = CT.local()
+  const week = CT.dayStart(tn - ((d.getUTCDay() + 1) % 7)) // الأسبوع بيبدأ السبت
+  const month = CT.monthStart()
   const sumSince = (since) => {
     const r = new DynamicModel({ egp: 0, n: 0, payers: 0 })
     e.app.db().newQuery("SELECT COALESCE(SUM(egp),0) AS egp, COUNT(*) AS n, COUNT(DISTINCT owner) AS payers FROM topups WHERE status = 'approved' AND decided >= {:s}").bind({ s: since }).one(r)
@@ -102,9 +112,9 @@ routerAdd("GET", "/api/kemet/earnings", (e) => {
   // آخر ٧ أيام (بالجنيه)
   const days = []
   for (let i = 6; i >= 0; i--) {
-    const from = today - i * DAY
+    const from = CT.dayStart(tn - i)
     const r = new DynamicModel({ egp: 0 })
-    e.app.db().newQuery("SELECT COALESCE(SUM(egp),0) AS egp FROM topups WHERE status = 'approved' AND decided >= {:a} AND decided < {:b}").bind({ a: from, b: from + DAY }).one(r)
+    e.app.db().newQuery("SELECT COALESCE(SUM(egp),0) AS egp FROM topups WHERE status = 'approved' AND decided >= {:a} AND decided < {:b}").bind({ a: from, b: CT.dayStart(tn - i + 1) }).one(r)
     days.push({ at: from, egp: r.egp })
   }
   // الكوينز اتصرفت على إيه الشهر ده

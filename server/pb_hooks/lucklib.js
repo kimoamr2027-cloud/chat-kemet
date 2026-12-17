@@ -1,13 +1,14 @@
 // 🍀 مركز النشاط: ألعاب الحظ الجديدة (الحسبة كلها هنا على السيرفر)
 // الكوينز اللي بتكسبها هنا «كوينز حظ» مقفولة: بتتصرف في الألعاب والهدايا بس،
 // ومابتدّيش اللي بيستلم الهدية نسبة (يعني مش بتتحسب في أرباح المضيف).
+const SR = require(`${__hooks}/securerand.js`) // عشوائية آمنة (crypto) بدل Math.random
 const DAY_PLAYS = 300
 const GAMES = ["chariot", "number", "horus", "lion", "roulette", "slots", "fish"]
 const AR = { chariot: "🏇 سباق العربات", number: "🔢 رقم الحظ", horus: "🦅 حورس ولا أنوبيس", lion: "🦁 عجلة الأسد", roulette: "🎯 روليت كيمت", slots: "🎰 سلوت الكنوز", fish: "🐟 صيد النيل", lgift: "🍀 الهدية المحظوظة" }
 
-const rnd = (n) => Math.floor(Math.random() * n)
+const rnd = (n) => Math.floor(SR.random() * n)
 function weighted(ws) {
-  let r = Math.random() * ws.reduce((a, b) => a + b, 0), i = 0
+  let r = SR.random() * ws.reduce((a, b) => a + b, 0), i = 0
   while (r >= ws[i]) { r -= ws[i]; i++ }
   return i
 }
@@ -56,7 +57,7 @@ function play(game, pick) {
   if (game === "lion") {
     const p = parseInt(pick, 10)
     if (!(p >= 0 && p < LION_X.length)) throw new Error("اختار أكلة")
-    if (Math.random() < LION_ROAR) return { r: { slot: -1 }, x: 0 }
+    if (SR.random() < LION_ROAR) return { r: { slot: -1 }, x: 0 }
     const slot = weighted(LION_X.map((m) => 1 / m))
     return { r: { slot }, x: slot === p ? LION_X[p] : 0 }
   }
@@ -83,7 +84,7 @@ function play(game, pick) {
   if (game === "fish") {
     const m = FISH[pick]
     if (!m) throw new Error("اختار سمكة")
-    return { r: { caught: Math.random() < 0.9 / m }, x: 0, fx: m }
+    return { r: { caught: SR.random() < 0.9 / m }, x: 0, fx: m }
   }
   throw new Error("لعبة مش موجودة")
 }

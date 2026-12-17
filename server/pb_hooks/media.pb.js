@@ -8,6 +8,9 @@ onRecordCreateRequest((e) => {
   const me = e.auth
   if (!me) throw new UnauthorizedError()
   if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
+  // 📎 حد الرفع: ١٥٠ ملف في الساعة للعضو (العادي مش بيقرّب منه) — علشان حد مايملاش هارد السيرفر
+  const hourAgo = new Date(Date.now() - 3600000).toISOString().replace("T", " ")
+  if (e.app.countRecords("media", $dbx.exp("owner = {:u} AND created >= {:t}", { u: me.id, t: hourAgo })) >= 150) lib.fail("رفعت ملفات كتير أوي في الساعة دي — استنى شوية")
   const r = e.record
   r.set("owner", me.id)
   const room = r.getString("room")

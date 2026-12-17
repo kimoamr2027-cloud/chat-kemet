@@ -1,4 +1,5 @@
 // 🧧 ظروف العيدية: المبالغ والتقسيم والرجوع
+const SR = require(`${__hooks}/securerand.js`) // عشوائية آمنة (crypto) بدل Math.random
 const TOTALS = [1000, 2000, 5000, 10000, 20000]
 const COUNTS = [5, 10, 20]
 const LIFE = 5 * 60000 // الظرف بيفضل مفتوح ٥ دقايق
@@ -8,14 +9,14 @@ const MAX_OPEN = 3
 function split(total, n) {
   const min = Math.max(1, Math.floor((total / n) * 0.3))
   const ws = []
-  for (let i = 0; i < n; i++) ws.push(Math.random() + 0.05)
+  for (let i = 0; i < n; i++) ws.push(SR.random() + 0.05)
   const sum = ws.reduce((a, b) => a + b, 0)
   const rest = total - min * n
   const out = ws.map((w) => min + Math.floor((rest * w) / sum))
   let diff = total - out.reduce((a, b) => a + b, 0)
   for (let i = 0; diff > 0; i = (i + 1) % n, diff--) out[i]++
   // نخلطهم علشان مين ياخد الأكبر يبقى صدفة
-  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = out[i]; out[i] = out[j]; out[j] = t }
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(SR.random() * (i + 1)); const t = out[i]; out[i] = out[j]; out[j] = t }
   return out
 }
 function openIn(app, room) {

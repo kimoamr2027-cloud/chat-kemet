@@ -1,6 +1,19 @@
 /// <reference path="../pb_data/types.d.ts" />
 // حالة السيرفر (من غير أي بيانات خاصة): نفتحها من المتصفح علشان نتأكد إنه شغال
 routerAdd("GET", "/api/kemet/status", (e) => {
+  // عام (لأي حد): حالة الخدمة بس — من غير أي تفاصيل عن السيرفر (الذاكرة/المعالج/الهارد/الـ commit)
+  // التفاصيل في /api/kemet/status/full للأدمن (أو لفحص GitHub بمفتاح التشغيل)
+  let voice = "off"
+  try {
+    const vl = require(`${__hooks}/voicelib.js`)
+    if (vl.secret() && vl.publicUrl()) voice = vl.participants("kings") === null ? "no-livekit" : "on"
+  } catch (_) {}
+  return e.json(200, { ok: true, voice })
+})
+
+// التفاصيل الفنية: للأدمن المسجّل دخول، أو بمفتاح التشغيل (نفس مفتاح النسخة الاحتياطية اللي في GitHub Secrets)
+routerAdd("GET", "/api/kemet/status/full", (e) => {
+  require(`${__hooks}/backuplib.js`).access(e)
   let collections = 0
   try { collections = $app.findAllCollections().filter((c) => !c.system).length } catch (_) {}
   // الصوت المباشر: جاهز لو مفتاح LiveKit موجود والسيرفر شغال من ورا Caddy
@@ -19,11 +32,15 @@ routerAdd("GET", "/api/kemet/status", (e) => {
   } catch (_) {}
   try { cpus = toString($os.cmd("nproc").output()).trim() } catch (_) {}
   try { disk = toString($os.cmd("sh", "-c", "df -h / | tail -1").output()).trim() } catch (_) {}
+  // آخر commit السيرفر سحبه (علشان فحص GitHub يتأكد إن التحديث وصل)
+  let commit = ""
+  try { commit = toString($os.cmd("git", "-C", $os.getenv("KEMET_REPO") || "/opt/kemet/repo", "rev-parse", "HEAD").output()).trim().slice(0, 40) } catch (_) {}
   return e.json(200, {
     ok: true,
     voice,
     server: { cpus, load, mem, disk }, // من غير قايمة البرامج الشغالة
     app: "chat-kemet",
+    commit,
     collections,
     time: new Date().toISOString(),
   })

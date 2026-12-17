@@ -1,5 +1,6 @@
 // منطق الألعاب والكوينز على السيرفر (بيتحمّل بـ require جوه كل handler)
 // نفس قواعد التطبيق بالظبط، بس السيرفر هو اللي بيرمي النرد ويوزّع ويحسب
+const SR = require(`${__hooks}/securerand.js`) // عشوائية آمنة (crypto) بدل Math.random
 const lib = require(`${__hooks}/lib.js`)
 
 const WELCOME = 300
@@ -17,8 +18,9 @@ const DOMINO_TURN_MS = 30 * 1000
 const ROUND_MS = 45 * 1000
 const GAME_AR = { ludo: "لودو", snakes: "السلم والتعبان", domino: "دومينو", carrom: "كيرم", cards: "ورق كيمت", pool: "بلياردو" }
 
-const dayNum = () => Math.floor((Date.now() + 7200000) / 86400000)
-const dayOf = (ms) => Math.floor((ms + 7200000) / 86400000)
+const CT = require(`${__hooks}/cairo.js`) // توقيت مصر بالصيفي
+const dayNum = () => CT.dayNum(Date.now())
+const dayOf = (ms) => CT.dayNum(ms)
 function weekKey(ms) {
   const d = new Date(ms || Date.now())
   const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()))
@@ -28,7 +30,7 @@ function weekKey(ms) {
   const w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 86400000 + 1) / 7)
   return y + "-W" + String(w).padStart(2, "0")
 }
-const rand = (n) => Math.floor(Math.random() * n)
+const rand = (n) => Math.floor(SR.random() * n)
 
 // ===== الكوينز =====
 function logCoins(tx, uid, amount, kind, note) {
