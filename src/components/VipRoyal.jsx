@@ -1,6 +1,6 @@
 // 👑 أطقم VIP الملكية: إطارات وشارات متحركة، ودخلة وترقية بفيديو شفاف فوق الغرفة
 // المفتاح: ROYAL_VIP. علشان نرجع للأطقم القديمة من غير نشر: localStorage['kemet-vip-legacy'] = '1'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { royalKit, royalArt } from '../vipRoyalKits.js'
 import { isIOS } from '../browser.js'
 import './vip-royal.css'
@@ -57,12 +57,29 @@ export function RoyalMicWave({ level }) {
   return <img className="royal-mic-wave" src={royalArt(level, 'mic_wave', !reduced())} alt="" aria-hidden="true" draggable={false} />
 }
 
-// فقاعة الرسالة: راس الحيوان مقاسه ثابت، والشريط بيكبر ويصغر مع الكلام (بالعرض، ولو الرسالة طويلة بالطول)
+// فقاعة الرسالة: صورة واحدة متصلة زي التصميم. الحيوان (الطرف الشمال) والسهم (الطرف اليمين) بيكبروا مع طول الفقاعة
+// بنفس النسبة، والجزء اللي في النص بس هو اللي بيتمد مع الكلام
 export function RoyalBubble({ level, children }) {
-  return <span className="royal-msg" dir="ltr">
-    <img className="royal-msg-head" src={royalArt(level, 'bubble_head')} alt="" aria-hidden="true" draggable={false} />
-    <span className="royal-msg-body" style={{ borderImageSource: `url(${royalArt(level, 'bubble_body')})` }}><span dir="auto">{children}</span></span>
-  </span>
+  const kit = royalKit(level)
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    // الطول بيحدد عرض الأطراف والمسافة فوق وتحت الكلام (٣٠٪ زي التصميم)، فبنكرر لحد ما يثبت
+    for (let i = 0, h = 0; i < 8; i++) {
+      const now = el.offsetHeight
+      if (Math.abs(now - h) < 1) break
+      h = now; el.style.setProperty('--bh', `${h}px`)
+    }
+  }, [children])
+  if (!kit) return <span dir="auto">{children}</span>
+  const r = kit.bubble.w / kit.bubble.h
+  const [x, y, w, h] = kit.bubble.t
+  return <span ref={ref} className="royal-msg" dir="rtl" style={{
+    borderImageSource: `url(${royalArt(level, 'message_bubble')})`,
+    borderImageSlice: `0 ${((1 - x - w) * 100).toFixed(1)}% 0 ${(x * 100).toFixed(1)}% fill`,
+    '--bl': (x * r).toFixed(3), '--br': ((1 - x - w) * r).toFixed(3), '--bt': y, '--bb': (1 - y - h).toFixed(3),
+  }}><span dir="auto">{children}</span></span>
 }
 
 // 🎬 الدخلة: فيديو شفاف ٦ ثواني فوق الغرفة، الاسم بيتكتب برمجياً من ٢٫٥٥ لـ ٥ ثواني، ومن غير ما يقفل أي زرار
