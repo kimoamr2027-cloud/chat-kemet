@@ -134,7 +134,7 @@ export default function Rooms() {
   const list = (rooms || []).filter((r) => !r.owner).sort((a, b) => (here[b.id]?.n || 0) - (here[a.id]?.n || 0))
 
   return (
-    <main className="screen">
+    <main className="screen rooms-screen">
       <header className="head head-col rooms-header">
         <div className="head-row">
           <h1 className="h-big">{sec === 'party' ? 'الحفلات' : sec === 'live' ? 'لايف' : 'غرف الدردشة'}</h1>

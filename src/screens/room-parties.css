@@ -47,3 +47,11 @@
   .rooms-header .head-row .circle-btn { width: 36px; height: 36px; flex: 0 0 36px; }
   .rooms-header .h-big { font-size: 21px; }
 }
+
+/* 🎙 خلفية صفحة الحفلات: صورة كيمت لايف زجاج (شفافة ومغبّشة) والباقي زي ما هو */
+:root .screen.rooms-screen .kemet-bg.list {
+  background-image: linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, .5)), url('../assets/rooms-gold.webp') !important;
+  background-image: linear-gradient(color-mix(in srgb, var(--chat-bg) 58%, transparent), color-mix(in srgb, var(--chat-bg) 58%, transparent)), url('../assets/rooms-gold.webp') !important;
+  background-size: cover, cover !important; background-position: center, center !important; background-repeat: no-repeat !important;
+  background-blend-mode: normal !important;
+}
