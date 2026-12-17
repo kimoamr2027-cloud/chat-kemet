@@ -51,7 +51,7 @@ import { useVips, vipLevelOf, vipPieceOn } from '../vip.js'
 import { hasVipKit, vipKitArt, SwanArt, SwanFrame } from '../components/SwanVip.jsx'
 import RoomChatRanks, { useRoomChatRanks } from '../components/RoomChatRanks.jsx'
 import { VipEntry } from '../components/Vip.jsx'
-import { royalKit, RoyalMicWave } from '../components/VipRoyal.jsx'
+import { royalKit, RoyalMicWave, RoyalBubble } from '../components/VipRoyal.jsx'
 import { useWish, useWishDone, SeatGot } from '../components/Wish.jsx'
 import { closeParty, renameParty } from '../party.js'
 
@@ -1120,10 +1120,10 @@ function VoiceRoomInner({ id }) {
                 {line.mine ? <b>{line.name}</b> : <button type="button" className="v-cm-name" onClick={() => mention(line.name)} aria-label={`منشن ${line.name}`}>{line.name}</button>}
                 <RoomChatRanks points={chatRanks[line.uid]} vip={vipPieceOn(vipRanks, line.uid, 'badge') ? vip : 0} />
               </span>
-              <span className={swan ? 'swan-vip-message-text' : 'room-chat-message-text'}
+              {swan && royal ? <RoyalBubble level={vip}>{message}</RoyalBubble> : <span className={swan ? 'swan-vip-message-text' : 'room-chat-message-text'}
                 style={swan ? { borderImageSource: `url(${vipKitArt('message', vip)})` } : undefined}>
                 <span dir="auto">{message}</span>
-              </span>
+              </span>}
             </>}
           </div>
         })}

@@ -17,18 +17,23 @@
 /* الموجة ورا الصورة: الخطوط بتطلع من الجنبين والمايك اللي في نصها مستخبي ورا الصورة */
 .vs-face-vip:has(> .royal-mic-wave) > :first-child { position: relative; z-index: 1; }
 
-/* فقاعة الرسالة: الحيوان على الشمال ثابت والباقي بيتمد مع الكلام */
+/* فقاعة الرسالة: الراس ثابت والشريط بيتمد مع الكلام */
 .v-depth .v-chat .v-cm.royal-vip-message:not(.v-sys) { background: transparent; border-color: transparent; padding: 3px 4px 4px; }
-.royal-vip-message .swan-vip-message-text {
+.royal-msg { display: inline-flex; align-items: center; max-width: 100%; margin-top: 3px; vertical-align: top; }
+.royal-msg-head { flex: none; position: relative; z-index: 1; height: 46px; width: auto; margin-inline-end: -16px; filter: drop-shadow(0 2px 3px #0008); }
+.royal-msg-body {
+  display: block; min-width: 0; min-height: 38px; box-sizing: border-box;
   border-style: solid; border-color: transparent;
-  border-width: 13px 14px 13px 40px;
-  border-image-slice: 30% 13% 30% 30% fill;
+  border-width: 11px 22px 11px 14px;
+  border-image-slice: 28% 24% 28% 8% fill;
   border-image-repeat: stretch;
-  padding: 2px 4px;
-  min-height: 18px;
-  color: #fff; text-shadow: 0 1px 2px #000;
+  padding: 1px 4px 1px 10px;
+  display: flex; align-items: center;
+  color: #fff; font-size: 14px; font-weight: 700; line-height: 1.35;
+  text-shadow: 0 1px 2px #000, 0 0 4px #0009;
+  white-space: pre-wrap; overflow-wrap: anywhere; direction: rtl;
 }
-
+.royal-msg-body > span { display: block; }
 /* 🎬 الدخلة والترقية: فوق الغرفة ومش بتقفل أي زرار */
 .royal-entrance { position: fixed; inset: 0; z-index: 62; pointer-events: none; overflow: hidden; display: grid; place-items: center; }
 .royal-entrance-stage { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(160vw, 690px); aspect-ratio: 720 / 1280; }

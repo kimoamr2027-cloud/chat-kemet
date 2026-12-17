@@ -57,8 +57,13 @@ export function RoyalMicWave({ level }) {
   return <img className="royal-mic-wave" src={royalArt(level, 'mic_wave', !reduced())} alt="" aria-hidden="true" draggable={false} />
 }
 
-// فقاعة الرسالة: الطرف اللي فيه الحيوان ثابت والنص في النص بيتمد
-export const royalBubbleStyle = (level) => royalKit(level) ? { borderImageSource: `url(${royalArt(level, 'message_bubble')})` } : undefined
+// فقاعة الرسالة: راس الحيوان مقاسه ثابت، والشريط بيكبر ويصغر مع الكلام (بالعرض، ولو الرسالة طويلة بالطول)
+export function RoyalBubble({ level, children }) {
+  return <span className="royal-msg" dir="ltr">
+    <img className="royal-msg-head" src={royalArt(level, 'bubble_head')} alt="" aria-hidden="true" draggable={false} />
+    <span className="royal-msg-body" style={{ borderImageSource: `url(${royalArt(level, 'bubble_body')})` }}><span dir="auto">{children}</span></span>
+  </span>
+}
 
 // 🎬 الدخلة: فيديو شفاف ٦ ثواني فوق الغرفة، الاسم بيتكتب برمجياً من ٢٫٥٥ لـ ٥ ثواني، ومن غير ما يقفل أي زرار
 export function RoyalEntrance({ level, name, onDone }) {
