@@ -289,8 +289,10 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
   const frame = hasVipKit(vip) && vipPieceOn(memberships, uid, 'round')
   const agency = useProfileAgency(embedded ? null : uid)
   const copy = () => { try { navigator.clipboard?.writeText(String(person?.num)); showToast?.('📋 اتنسخ الرقم') } catch { /* مش مهم */ } }
+  // بانر الاسم الملكي بياخد مساحته الكاملة حتى لو العضو حاطط غلاف خاص بيه
+  const royalName = !!royalKit(vip) && vipPieceOn(memberships, uid, 'theme')
   return (
-    <header className={`up-head ${cover || royalCover ? 'up-head-cover' : ''}${royalCover ? ' up-head-royal' : ''}`}>
+    <header className={`up-head ${cover || royalCover ? 'up-head-cover' : ''}${royalCover || royalName ? ' up-head-royal' : ''}`}>
       {royalCover && <img className="up-royal-cover" src={royalCover} alt="" aria-hidden="true" />}
       {onEditCover && (
         <button type="button" className="up-avatar-edit up-cover-edit" aria-label={cover ? 'تغيير صورة الغلاف' : 'إضافة صورة غلاف'}
@@ -320,7 +322,7 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
       </span>
       {crown && !cover && <img className="up-crown" src={A.crown} alt="" aria-hidden="true" />}
 
-      {royalKit(vip) && vipPieceOn(memberships, uid, 'theme')
+      {royalName
         ? <h1 className="up-name up-name-royal"><RoyalBanner level={vip}>{name}</RoyalBanner></h1>
         : <h1 className="up-name">{crown && <img src={A.crownSmall} alt="" />}<span>{name}</span></h1>}
       {(person?.num || points || vip > 0) && (
