@@ -485,15 +485,15 @@ public class MainActivity extends Activity {
     }
 
     // ===== 🫧 إذن «الظهور فوق التطبيقات» + 📞 «الشاشة الكاملة للمكالمات» — بنسأل مرة واحدة بس =====
-    private void askFloatPerms() {
+    private void askFloatPerms(boolean call) {
         android.content.SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
         web.postDelayed(() -> {
             if (isFinishing() || !visible) return;
-            if (!FloatWindow.allowed(this) && !sp.getBoolean("overlayAsked", false)) {
+            if (!call && !FloatWindow.allowed(this) && !sp.getBoolean("overlayAsked", false)) {
                 sp.edit().putBoolean("overlayAsked", true).apply();
                 new android.app.AlertDialog.Builder(this)
-                        .setTitle("🫧 خلّي المكالمة قدامك")
-                        .setMessage("علشان الشريط يفضل ظاهر فوق أي تطبيق وانت في مكالمة أو غرفة (تكتم أو تقفل من غير ما تفتح شات كيمت)، اسمح لشات كيمت بالظهور فوق التطبيقات التانية.\n\nلو مش عاوز، المكالمة هتفضل شغالة عادي من الإشعار.")
+                        .setTitle("🫧 خلّي الغرفة قدامك")
+                        .setMessage("علشان الشريط يفضل ظاهر فوق أي تطبيق وانت في غرفة صوتية (تكتم أو تخرج من غير ما تفتح شات كيمت)، اسمح لشات كيمت بالظهور فوق التطبيقات التانية.\n\nلو مش عاوز، الغرفة هتفضل شغالة عادي من الإشعار.")
                         .setPositiveButton("اسمح", (d, w) -> {
                             try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
                             catch (Exception ignored) { /* الموبايل مافيهوش الصفحة دي */ }
@@ -755,7 +755,7 @@ public class MainActivity extends Activity {
                     JSONObject o = new JSONObject(json);
                     if (o.optBoolean("on")) {
                         askRoomPerms();
-                        askFloatPerms();
+                        askFloatPerms(o.optString("title", "").startsWith("📞"));
                         VoiceService.show(MainActivity.this, o.optString("title", "غرفة صوتية"), o.optBoolean("mic"), o.optBoolean("canTalk"));
                     } else {
                         VoiceService.stop(MainActivity.this);

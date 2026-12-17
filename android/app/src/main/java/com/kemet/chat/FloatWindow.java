@@ -67,9 +67,9 @@ final class FloatWindow {
         return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c);
     }
 
-    // التطبيق راح للخلفية وفيه مكالمة/غرفة شغالة
+    // التطبيق راح للخلفية وفيه غرفة صوتية شغالة (المكالمات الخاصة مالهاش شريط برّه: بتتقفل من جوه التطبيق أو من الإشعار)
     static void show(Context c) {
-        if (!VoiceService.isRunning() || !allowed(c)) return;
+        if (!VoiceService.isRunning() || VoiceService.isCall() || !allowed(c)) return;
         try {
             if (cur == null) {
                 cur = new FloatWindow(c);
