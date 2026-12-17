@@ -28,7 +28,7 @@ const Mic = ({ off }) => (
   </svg>
 )
 
-// نغمة بالكود (من غير ملفات): جاية = رنّة + هزّاز، طالعة = «توت» هادية
+// جاية = رنة كيمت (public/sounds) + هزّاز، طالعة = «توت» هادية بالكود
 function useTone(kind) {
   useEffect(() => {
     if (!kind) return undefined
@@ -47,9 +47,18 @@ function useTone(kind) {
       if (kind === 'in') { beep(784, 0, 0.35, 0.16); beep(988, 0.4, 0.35, 0.16); beep(784, 0.9, 0.35, 0.16); beep(988, 1.3, 0.35, 0.16); navigator.vibrate?.([400, 200, 400]) }
       else beep(425, 0, 1, 0.07)
     }
-    once()
-    const t = setInterval(once, kind === 'in' ? 3000 : 4000)
-    return () => { clearInterval(t); navigator.vibrate?.(0); ctx.close().catch(() => {}) }
+    let t
+    let ring
+    let dead = false
+    const start = () => { once(); t = setInterval(once, kind === 'in' ? 3000 : 4000) }
+    if (kind === 'in') {
+      // رنة كيمت الأصلية، ولو المتصفح منع التشغيل نرجع للنغمة القديمة
+      ring = new Audio(`${import.meta.env.BASE_URL}sounds/kemet-ring.mp3`)
+      ring.loop = true
+      const buzz = () => navigator.vibrate?.([400, 200, 400, 1200])
+      ring.play().then(() => { if (!dead) { buzz(); t = setInterval(buzz, 2200) } }).catch(() => { ring = null; if (!dead) start() })
+    } else start()
+    return () => { dead = true; clearInterval(t); if (ring) { ring.pause(); ring.src = '' } navigator.vibrate?.(0); ctx.close().catch(() => {}) }
   }, [kind])
 }
 
