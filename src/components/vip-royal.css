@@ -1,0 +1,81 @@
+/* 👑 أطقم VIP الملكية */
+.royal-frame { position: absolute; z-index: 3; max-width: none; object-fit: contain; pointer-events: none; }
+
+.royal-banner { position: relative; display: inline-block; width: min(62vw, 240px); line-height: 0; }
+.royal-banner > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.royal-banner > b {
+  position: absolute; display: flex; align-items: center; justify-content: center; overflow: hidden; container-type: size;
+  font-size: min(17px, 75cqh, calc(170cqw / var(--len, 8))); font-weight: 900; line-height: 1.2; color: #fff; white-space: nowrap;
+  text-shadow: 0 1px 3px #000, 0 0 6px #000c;
+}
+.royal-banner > b bdi { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+.royal-mic-wave {
+  position: absolute; z-index: 0; left: 50%; top: 50%; width: 235%; max-width: none; transform: translate(-50%, -50%);
+  pointer-events: none; object-fit: contain;
+}
+/* الموجة ورا الصورة: الخطوط بتطلع من الجنبين والمايك اللي في نصها مستخبي ورا الصورة */
+.vs-face-vip:has(> .royal-mic-wave) > :first-child { position: relative; z-index: 1; }
+
+/* فقاعة الرسالة: الأطراف بتتحسب من طول الفقاعة (--bh) فالحيوان مابيتمطش */
+.v-depth .v-chat .v-cm.royal-vip-message:not(.v-sys) { background: transparent; border-color: transparent; padding: 3px 0 4px; max-width: 100%; }
+.royal-msg {
+  display: inline-block; max-width: 100%; box-sizing: border-box; margin-top: 3px; vertical-align: top;
+  border-style: solid; border-color: transparent; border-image-repeat: stretch;
+  border-width: 0 calc(var(--bh, 48px) * var(--br)) 0 calc(var(--bh, 48px) * var(--bl));
+  padding: calc(var(--bh, 48px) * var(--bt, .3)) 12px calc(var(--bh, 48px) * var(--bb, .3)) 6px;
+  min-width: calc(var(--bh, 48px) * 1.2);
+  text-align: center; color: #fff; font-size: 14px; font-weight: 700; line-height: 1.4;
+  text-shadow: 0 1px 2px #000, 0 0 5px #000a;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.royal-msg > span { display: inline-block; text-align: start; }
+
+/* 🎬 الدخلة والترقية: فوق الغرفة ومش بتقفل أي زرار */
+.royal-entrance { position: fixed; inset: 0; z-index: 62; pointer-events: none; overflow: hidden; display: grid; place-items: center; }
+.royal-entrance-stage { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(160vw, 690px); aspect-ratio: 720 / 1280; }
+.royal-entrance-stage video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.royal-entrance-name {
+  position: absolute; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap;
+  font-size: min(3.4vw, 15px); font-weight: 900; color: #fff; line-height: 1;
+  text-shadow: 0 1px 3px #000, 0 0 6px #000; opacity: 0; transition: opacity .3s;
+}
+.royal-entrance-name.on { opacity: 1; }
+.royal-entrance-name bdi { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* البديل (آيفون أو تقليل الحركة): الصورة الثابتة بحركة بسيطة بالكود */
+.royal-entrance-fallback { position: relative; display: flex; flex-direction: column; align-items: center; width: min(78vw, 320px); animation: royal-out 6s linear forwards; }
+.royal-entrance-emblem { width: 100%; opacity: 0; filter: drop-shadow(0 0 22px var(--royal-accent)); animation: royal-em 6s cubic-bezier(.2, 1.4, .4, 1) forwards; }
+.royal-entrance-ring { position: absolute; top: -4%; width: 86%; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--royal-accent); opacity: 0;
+  box-shadow: 0 0 30px var(--royal-accent), inset 0 0 30px var(--royal-accent); animation: royal-ring 6s ease-out forwards; }
+.royal-entrance-banner { width: 96%; margin-top: -4%; opacity: 0; animation: royal-bn 6s ease-out forwards; }
+.royal-upgrade-text {
+  position: absolute; left: 0; right: 0; bottom: calc(18% + var(--safe-bottom, 0px)); margin: 0; text-align: center;
+  font-size: 18px; font-weight: 900; color: #fff; text-shadow: 0 0 10px var(--royal-accent), 0 1px 3px #000;
+  animation: royal-bn 6s ease-out forwards;
+}
+@keyframes royal-ring { 0% { opacity: 0; transform: scale(.3) } 12% { opacity: .9 } 30% { opacity: .5; transform: scale(1.05) } 85% { opacity: .35 } 100% { opacity: 0; transform: scale(1.1) } }
+@keyframes royal-em { 0%, 10% { opacity: 0; transform: scale(.6) } 25% { opacity: 1; transform: scale(1) } 85% { opacity: 1 } 100% { opacity: 0; transform: scale(.95) } }
+@keyframes royal-bn { 0%, 30% { opacity: 0; transform: translateY(14px) } 40% { opacity: 1; transform: none } 85% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes royal-out { 0%, 92% { opacity: 1 } 100% { opacity: 0 } }
+@media (prefers-reduced-motion: reduce) {
+  .royal-entrance-fallback, .royal-entrance-emblem, .royal-entrance-ring, .royal-entrance-banner, .royal-upgrade-text { animation: none; opacity: 1; }
+  .royal-entrance-ring { display: none; }
+}
+
+/* كارت الباقة في المتجر */
+.vip-royal-card header > img.vip-royal-card-art { width: 100%; max-width: 300px; margin: 6px auto 0; display: block; }
+.vip-royal-card ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vip-royal-card li img { height: 64px; }
+.vip-royal-fx { display: grid; gap: 6px; margin-top: 10px; text-align: start; font-size: 13px; }
+.vip-royal-fx label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.up-head-royal { --cover-head: 930; }
+.up-royal-cover { position: absolute; inset: 0 0 auto; width: 100%; height: calc(100% + 40px); object-fit: cover; object-position: 50% 30%; z-index: 0; pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+.up-head-royal .up-core { z-index: 1; }
+.up-head-royal .up-name.up-name-royal { top: calc(585 * var(--u)); height: calc(200 * var(--u)); justify-content: center; }
+.up-name.up-name-royal .royal-banner { height: 100%; width: auto; }
+.up-name.up-name-royal .royal-banner > img { width: auto; height: 100%; order: 0; filter: none; }
+.up-head-royal .up-identity { top: calc(795 * var(--u)); }
+.up-head-royal .up-id { top: calc(743 * var(--u)); }
+.v-room-header-photo.swan-vip-host:has(> .royal-frame) { border-color: transparent; background: transparent; margin-inline: 6px; }

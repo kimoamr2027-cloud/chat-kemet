@@ -2,6 +2,7 @@
 // كل التطبيق بيقرا قايمة واحدة بس (الـ VIP الشغالين) علشان يفضل خفيف
 import { useSyncExternalStore } from 'react'
 import { pb, live } from './pb/client.js'
+import { royalKit, royalArt } from './vipRoyalKits.js'
 
 export const VIP_KIT_INFO = [
   { name: 'البجعة الملكية', folder: 'swan', icon: '🦢' },
@@ -20,8 +21,9 @@ export const VIP_LEVELS = [
   { level: 5, price: 8000, c: '#3D6BFF', c2: '#B9CCFF', c3: '#2447C8', d1: '#0A1440', d2: '#182A78' },
   { level: 6, price: 12000, c: '#E5392F', c2: '#FFD27A', c3: '#B0201A', d1: '#2A0606', d2: '#5A1010' },
 ].map((tier, index) => {
-  const kit = VIP_KIT_INFO[index]
-  const badge = `${import.meta.env.BASE_URL}vip/${kit.folder}/badge.webp`
+  const royal = royalKit(tier.level)
+  const kit = royal ? { name: royal.name, folder: VIP_KIT_INFO[index].folder, icon: ['🦁', '🐍', '🐺', '🔥', '🦅', '🐉'][index] } : VIP_KIT_INFO[index]
+  const badge = royal ? royalArt(tier.level, 'badge') : `${import.meta.env.BASE_URL}vip/${kit.folder}/badge.webp`
   return { ...tier, ...kit, badge, badgeL: badge, perk: 'شارة وإطارات للبروفايل والروم والدردشة، وكرسي مايك وشريط دخول' }
 })
 export const vipInfo = (lv) => VIP_LEVELS[lv - 1] || null

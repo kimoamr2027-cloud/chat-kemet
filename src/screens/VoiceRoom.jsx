@@ -51,6 +51,7 @@ import { useVips, vipLevelOf, vipPieceOn } from '../vip.js'
 import { hasVipKit, vipKitArt, SwanArt, SwanFrame } from '../components/SwanVip.jsx'
 import RoomChatRanks, { useRoomChatRanks } from '../components/RoomChatRanks.jsx'
 import { VipEntry } from '../components/Vip.jsx'
+import { royalKit, RoyalMicWave, RoyalBubble } from '../components/VipRoyal.jsx'
 import { useWish, useWishDone, SeatGot } from '../components/Wish.jsx'
 import { closeParty, renameParty } from '../party.js'
 
@@ -114,8 +115,9 @@ function CurseFly({ gift }) {
 
 // Avatar diameter relative to the microphone, matched to each kit frame's opening.
 const VIP_SEAT_PHOTO_SCALE = [0.82, 0.80, 0.78, 0.84, 0.83, 0.86]
+const ROYAL_SEAT_PHOTO = 0.74
 
-function SeatFace({ uid, name }) {
+function SeatFace({ uid, name, talking }) {
   const memberships = useVips()
   const level = vipLevelOf(memberships, uid)
   const equippedFrame = useFrame(uid)
@@ -131,10 +133,15 @@ function SeatFace({ uid, name }) {
     return () => observer.disconnect()
   }, [])
 
-  const photoSize = vipFrame ? Math.round(size * VIP_SEAT_PHOTO_SCALE[level - 1]) : size
+  const royal = vipFrame && royalKit(level)
+  const photoScale = royal ? ROYAL_SEAT_PHOTO : VIP_SEAT_PHOTO_SCALE[level - 1]
+  const photoSize = vipFrame ? Math.round(size * photoScale) : size
+  // 🎙️ موجة الطقم الملكي: بس والعضو بيتكلم فعلاً (حالة الكلام من LiveKit)
+  const wave = talking && level > 0 && royalKit(level) && vipPieceOn(memberships, uid, 'seat')
   return <span ref={ref} className={`vs-face${vipFrame ? " vs-face-vip" : ""}`}>
     {photoSize > 0 && <Face uid={uid} name={name} size={photoSize} />}
-    {vipFrame && <SwanFrame level={level} />}
+    {vipFrame && <SwanFrame level={level} photo={photoScale} />}
+    {wave && <RoyalMicWave level={level} />}
   </span>
 }
 
@@ -176,7 +183,7 @@ function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, 
         {talking && illustrated && !reduceMotion && <span aria-hidden="true" className={`v-bear-voice-sparks v-seat-sparks-${look}`}>
           {(SEAT_SPEAKING_SPARKS[look] || ['✦', '♥', '✧']).map((spark, i) => <i key={i}>{spark}</i>)}
         </span>}
-        {s ? <SeatFace uid={s.uid} name={s.name} />
+        {s ? <SeatFace uid={s.uid} name={s.name} talking={talking} />
           : <span className="vs-empty">{locked ? '🔒' : vipChair ? <SwanArt level={emptyVip} name="seat" className="v-illustrated-seat-art v-vip-seat-art" /> : side === 'center' ? '👑' : illustrated ? <IllustratedSeatArt look={look} index={index} /> : <><span className="v-seat-classic">+</span><span className="v-seat-mic-icon"><Mic /></span><span className="v-seat-celebrate-icon">✦</span></>}</span>}
         {/* 🧟 لعنة المومياء: الصورة بتتغطّى بالمومياء المتحركة وبترجع لوحدها (الكرسي الفاضي والمايك مالهمش دعوة) */}
         {s && curse && <img className="vs-mummy" src={CURSE_FACE[curse]} alt="" aria-hidden="true" />}
@@ -988,8 +995,8 @@ function VoiceRoomInner({ id }) {
       <header className="v-top v-room-header" dir="rtl">
         <span className={`v-room-header-photo${ownerFrame ? " swan-vip-host" : ""}`} aria-hidden="true">
           {ownerFrame ? <>
-            <Face uid={v.owner} name={v.ownerName} size={42} />
-            <SwanFrame square level={ownerVip} />
+            <Face uid={v.owner} name={v.ownerName} size={royalKit(ownerVip) ? 30 : 42} />
+            <SwanFrame square level={ownerVip} photo={30 / 44} />
           </> : v.cover || v.bg ? <img src={v.cover || v.bg} alt="" /> : '👑'}
         </span>
         <div className="v-room-header-info">
@@ -1098,11 +1105,12 @@ function VoiceRoomInner({ id }) {
       <div className="v-chat v-room-chat" ref={chatRef} onScroll={trackChatScroll} hidden={activityTab !== 'chat'}>
         {visibleLines.map((line) => {
           const vip = vipLevelOf(vipRanks, line.uid)
-          const redDragon = !line.sys && vip === 6
+          const royal = !line.sys && !!royalKit(vip)
+          const redDragon = !line.sys && vip === 6 && !royal
           const swan = !line.sys && hasVipKit(vip) && vipPieceOn(vipRanks, line.uid, 'message')
           const animated = !speedMode && animatedMessage === line.id
           const message = line.s ? <Sticker i={line.s} size={56} /> : line.text
-          return <div key={line.id} className={`v-cm${line.sys ? ' v-sys' : ''}${swan ? ' swan-vip-message' : ''}${redDragon ? ' vip6-chat-message' : ''}${animated ? ' v-activity-animated' : ''}`}>
+          return <div key={line.id} className={`v-cm${line.sys ? ' v-sys' : ''}${swan ? ' swan-vip-message' : ''}${swan && royal ? ' royal-vip-message' : ''}${redDragon ? ' vip6-chat-message' : ''}${animated ? ' v-activity-animated' : ''}`}>
             {line.sys ? <>
               {ar(line.text ?? '')}
               {line.join && line.uid !== me && <button type="button" className="v-welcome" onClick={() => { mention(line.join); setDraft((text) => text.includes('نورت') ? text : text + 'نورت 🌹') }}>👋 رحّب بيه</button>}
@@ -1112,10 +1120,10 @@ function VoiceRoomInner({ id }) {
                 {line.mine ? <b>{line.name}</b> : <button type="button" className="v-cm-name" onClick={() => mention(line.name)} aria-label={`منشن ${line.name}`}>{line.name}</button>}
                 <RoomChatRanks points={chatRanks[line.uid]} vip={vipPieceOn(vipRanks, line.uid, 'badge') ? vip : 0} />
               </span>
-              <span className={swan ? 'swan-vip-message-text' : 'room-chat-message-text'}
+              {swan && royal ? <RoyalBubble level={vip}>{message}</RoyalBubble> : <span className={swan ? 'swan-vip-message-text' : 'room-chat-message-text'}
                 style={swan ? { borderImageSource: `url(${vipKitArt('message', vip)})` } : undefined}>
                 <span dir="auto">{message}</span>
-              </span>
+              </span>}
             </>}
           </div>
         })}

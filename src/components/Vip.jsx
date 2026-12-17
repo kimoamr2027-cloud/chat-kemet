@@ -8,6 +8,7 @@ import { usePerks, entryOf } from '../perks.js'
 import { EntryVideo } from './Entries.jsx'
 import { GiftPicker } from './Shop2.jsx'
 import Vip6Preview from './Vip6Preview.jsx'
+import { royalKit, royalArt, royalOn, RoyalEntrance, RoyalUpgrade, vipFx } from './VipRoyal.jsx'
 
 const VIP_ENTRY_NAME_COLORS = ['#ffe0bd', '#7cf5e3', '#e0b1ff', '#80e5ff', '#ffce60', '#ff9eaa']
 
@@ -27,7 +28,42 @@ const PHOENIX_PREVIEW = [
   ['entry', 'شريط دخول الغرفة'],
 ]
 
+const ROYAL_PREVIEW = [
+  ['round', 'إطار الصورة والمايك'],
+  ['square', 'إطار مالك الغرفة'],
+  ['badge', 'شارة VIP'],
+  ['message', 'فقاعة الرسائل'],
+  ['mic_wave', 'موجة الصوت'],
+  ['name_banner', 'شريط الاسم'],
+  ['info_frame', 'إطار بطاقة العضو'],
+  ['profile_cover', 'غلاف البروفايل'],
+  ['entry', 'الدخلة الملكية'],
+]
+
+function RoyalKitCard({ tier, active, action }) {
+  return <article className="vip-phoenix-card vip-royal-card" dir="rtl" style={vipVars(tier.level)} aria-labelledby={`vip-kit-title-${tier.level}`}>
+    <header>
+      <img className="vip-royal-card-art" src={royalArt(tier.level, 'membership_card', true)} alt={`بطاقة VIP ${tier.level}`} />
+      <h3 id={`vip-kit-title-${tier.level}`}>{tier.name}</h3>
+      <small>{active ? 'باقتك الحالية' : 'اشتراك لمدة ٣٠ يوم'}</small>
+    </header>
+    <section aria-labelledby={`vip-kit-preview-${tier.level}`}>
+      <h4 id={`vip-kit-preview-${tier.level}`}>معاينة الطقم</h4>
+      <ul>{ROYAL_PREVIEW.map(([art, title]) => (
+        <li key={art}>
+          {['mic_wave', 'name_banner', 'info_frame', 'profile_cover'].includes(art)
+            ? <img src={royalArt(tier.level, art, art !== 'info_frame')} alt="" />
+            : <SwanArt level={tier.level} name={art} motion />}
+          <span>{title}</span>
+        </li>
+      ))}</ul>
+    </section>
+    <footer>{action}</footer>
+  </article>
+}
+
 function VipKitCard({ tier, active, action }) {
+  if (royalKit(tier.level)) return <RoyalKitCard tier={tier} active={active} action={action} />
   return <article className="vip-phoenix-card" dir="rtl" style={vipVars(tier.level)} aria-labelledby={`vip-kit-title-${tier.level}`}>
     <header>
       <SwanArt level={tier.level} name="emblem" alt={`VIP ${tier.level}`} />
@@ -52,11 +88,14 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
   const cur = vipLevelOf(all, uid)
   const until = all[uid]?.until || 0
   const [busy, setBusy] = useState(0)
+  const [upgraded, setUpgraded] = useState(0)
   const coins = wallet?.coins ?? 0
   async function buy(lv) {
     setBusy(lv)
     try {
       await buyVip(lv)
+      // ✨ الترقية بتظهر بعد ما السيرفر يأكد الشراء بس
+      if (royalKit(lv) && lv > cur) setUpgraded(lv)
       showToast?.(`👑 مبروك! بقيت VIP ${VIP_LEVELS[lv - 1].name}`)
     } catch (e) { showToast?.(e?.response?.message || 'مقدرناش نكمّل، جرب تاني') }
     setBusy(0)
@@ -80,10 +119,22 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
         )
         return <VipKitCard key={l.level} tier={l} active={same} action={action} />
       })}
+      {royalOn() && <RoyalFxSettings />}
+      {upgraded > 0 && <RoyalUpgrade level={upgraded} onDone={() => setUpgraded(0)} />}
       <GiftPicker title="اهدي VIP لحد" items={VIP_LEVELS.map((l) => ({ id: l.level, name: `${l.icon || '👑'} ${l.name}`, price: l.price }))}
         send={(lv, to) => buyVip(lv, to)} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} />
     </div>
   )
+}
+
+// 🔊 كل عضو يختار: يشوف دخلات VIP ولا لأ، وبصوت ولا من غير
+function RoyalFxSettings() {
+  const [show, setShow] = useState(vipFx.show())
+  const [sound, setSound] = useState(vipFx.sound())
+  return <div className="vip-royal-fx">
+    <label>إظهار دخلات VIP في الغرف<input type="checkbox" checked={show} onChange={(e) => { vipFx.setShow(e.target.checked); setShow(e.target.checked) }} /></label>
+    <label>صوت الدخلات<input type="checkbox" checked={sound} onChange={(e) => { vipFx.setSound(e.target.checked); setSound(e.target.checked) }} /></label>
+  </div>
 }
 
 // صوت الدخول المخصص من المتجر
@@ -114,8 +165,9 @@ export function VipEntry({ people }) {
     const ids = people.map((p) => p.uid)
     if (seen.current) {
       // VIP أو عنده دخلة 🎬
-      const fresh = people.filter((p) => !seen.current.has(p.uid) && (vipPieceOn(all, p.uid, 'entry') || entryOf(perks, p.uid)))
-      if (fresh.length) setQ((x) => [...x, ...fresh.map((p) => ({ ...p, level: vipPieceOn(all, p.uid, 'entry') ? vipLevelOf(all, p.uid) : 0, ent: entryOf(perks, p.uid), key: `${p.uid}-${Date.now()}` }))])
+      const vipOn = (u) => vipPieceOn(all, u, 'entry') && (vipFx.show() || !royalKit(vipLevelOf(all, u)))
+      const fresh = people.filter((p) => !seen.current.has(p.uid) && (vipOn(p.uid) || entryOf(perks, p.uid)))
+      if (fresh.length) setQ((x) => [...x, ...fresh.map((p) => ({ ...p, level: vipOn(p.uid) ? vipLevelOf(all, p.uid) : 0, ent: entryOf(perks, p.uid), key: `${p.uid}-${Date.now()}` }))])
     }
     seen.current = new Set(ids)
   }, [people, all, perks])
@@ -129,12 +181,13 @@ export function VipEntry({ people }) {
   // كل شريط ٤ ثواني وبعدين يختفي
   useEffect(() => {
     if (!cur) return
-    if (cur.ent) return // الدخلة بتقفل نفسها لما الفيديو يخلص
+    if (cur.ent || royalKit(cur.level)) return // الدخلة بتقفل نفسها لما الفيديو يخلص
     const t = setTimeout(() => setCur(null), cur.level === 6 ? 6000 : 4000)
     return () => clearTimeout(t)
   }, [cur])
   if (!cur) return null
   if (cur.ent) return <EntryVideo key={cur.key} id={cur.ent} uid={cur.uid} name={cur.name} onDone={() => setCur(null)} />
+  if (royalKit(cur.level)) return <RoyalEntrance key={cur.key} level={cur.level} name={cur.name} onDone={() => setCur(null)} />
   return <div key={cur.key} className={`vip-entry swan-vip-entry${cur.level >= 3 ? " vip-entry-dark-art" : ""}${cur.level === 6 ? " vip6-live-entry" : ""}`} role="status" dir="rtl">
     <SwanArt level={cur.level} name="entry" />
     <b>تم دخول <VipEntryName level={cur.level}>{cur.name}</VipEntryName></b>
@@ -156,7 +209,7 @@ export function RoomEntry({ joins }) {
       if (seen.current.has(k)) continue
       seen.current.add(k)
       // العضو العادي: الجملة الصغيرة اللي جوه الرسايل كفاية — الشريط اللي فوق للـ VIP بس
-      const level = vipPieceOn(all, j.uid, 'entry') ? vipLevelOf(all, j.uid) : 0
+      const level = vipPieceOn(all, j.uid, 'entry') && (vipFx.show() || !royalKit(vipLevelOf(all, j.uid))) ? vipLevelOf(all, j.uid) : 0
       const ent = entryOf(perks, j.uid)
       if (level || ent) fresh.push({ uid: j.uid, name: j.name, level, ent, key: k })
     }
@@ -170,12 +223,13 @@ export function RoomEntry({ joins }) {
   }, [q, cur])
   useEffect(() => {
     if (!cur) return
-    if (cur.ent) return // الدخلة بتقفل نفسها لما الفيديو يخلص
+    if (cur.ent || royalKit(cur.level)) return // الدخلة بتقفل نفسها لما الفيديو يخلص
     const t = setTimeout(() => setCur(null), cur.level === 6 ? 6000 : 4000)
     return () => clearTimeout(t)
   }, [cur])
   if (!cur) return null
   if (cur.ent) return <EntryVideo key={cur.key} id={cur.ent} uid={cur.uid} name={cur.name} onDone={() => setCur(null)} />
+  if (royalKit(cur.level)) return <RoyalEntrance key={cur.key} level={cur.level} name={cur.name} onDone={() => setCur(null)} />
   return <div key={cur.key} className={`vip-entry swan-vip-entry${cur.level >= 3 ? " vip-entry-dark-art" : ""}${cur.level === 6 ? " vip6-live-entry" : ""}`} role="status" dir="rtl">
     <SwanArt level={cur.level} name="entry" />
     <b>تم دخول <VipEntryName level={cur.level}>{cur.name}</VipEntryName></b>
