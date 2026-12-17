@@ -55,6 +55,10 @@ function MemberAvatar({ uid, name, c, size = 42 }) {
 
 export default function Room() {
   const { id } = useParams()
+  return <RoomContent key={id} id={id} />
+}
+
+function RoomContent({ id }) {
   const { user, profile, roles: appRoles, myBan } = useAuth()
   const room = useRoom(id)
   // صاحب غرفة الأعضاء = مشرفها
@@ -73,7 +77,7 @@ export default function Room() {
   const restrictions = useRestrictions(id)
   const mine = restrictions[user.uid]
   const kicked = mine?.type === 'ban'
-  const { msgs: raw, error, more, loadMore } = useMessages(id, !kicked)
+  const { msgs: raw, error, more, loadMore, setReadingHistory } = useMessages(id, !kicked)
   const iAdmin = isAdminUid(roles, user.uid)
   const iMod = canModerate(roles, id, user.uid)
   const [sureClear, setSureClear] = useState(false)
@@ -240,7 +244,7 @@ export default function Room() {
     setBusy('')
   }
   const chat = {
-    msgs: shown, more, loadMore, sel, draft, setDraft, replyTo, stickersOpen, typing: false, dm: false, ...voice, sendImage,
+    msgs: shown, more, loadMore, setReadingHistory, sel, draft, setDraft, replyTo, stickersOpen, typing: false, dm: false, ...voice, sendImage,
     pick: (mid) => { setSel((s) => (s === mid ? null : mid)); setStickersOpen(false) },
     clearSel: () => setSel(null),
     react: (mid, e) => {

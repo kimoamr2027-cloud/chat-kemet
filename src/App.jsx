@@ -4,6 +4,7 @@ import Login from './screens/Login.jsx'
 import Rooms from './screens/Rooms.jsx'
 import Room from './screens/Room.jsx'
 import { useSettings } from './store.js'
+import { AGENCIES_ON } from './agencies.js'
 
 // الصفحات دي بتتحمّل لما تفتحها بس (علشان التطبيق يفتح أسرع)
 // لو اتنشرت نسخة جديدة والملف القديم مبقاش موجود: نعمل تحديث للصفحة مرة واحدة
@@ -16,8 +17,11 @@ const lazy = (f) => lazyReact(() => f().catch((e) => {
   throw e
 }))
 const Messages = lazy(() => import('./screens/Messages.jsx'))
+const Calls = lazy(() => import('./screens/Calls.jsx'))
+const AppLogin = lazy(() => import('./screens/AppLogin.jsx'))
 const Online = lazy(() => import('./screens/Online.jsx'))
 const Tribes = lazy(() => import('./screens/Tribes.jsx'))
+const Agencies = lazy(() => import('./screens/Agencies.jsx'))
 const Visitors = lazy(() => import('./screens/Visitors.jsx'))
 const Lives = lazy(() => import('./screens/Lives.jsx'))
 const Square = lazy(() => import('./screens/Square.jsx'))
@@ -49,6 +53,7 @@ import { CoinKeeper } from './components/Coins.jsx'
 import { InviteKeeper } from './components/Invite.jsx'
 import { BigGiftBanner } from './components/Wish.jsx'
 import { CoupleGiftKeeper } from './components/CoupleGifts.jsx'
+import CallKeeper from './components/CallKeeper.jsx'
 import { VoiceProvider } from './voiceSession.jsx'
 
 function Splash() {
@@ -76,11 +81,14 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<Navigate to="/rooms" replace />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/app-login" element={<AppLogin />} />
       <Route path="/rooms" element={<Private><Rooms /></Private>} />
       <Route path="/rooms/:id" element={<Private><Room /></Private>} />
       <Route path="/voice/:id" element={<Private><VoiceRoom /></Private>} />
       <Route path="/messages" element={<Private><Messages /></Private>} />
+      <Route path="/calls" element={<Private><Calls /></Private>} />
       <Route path="/online" element={<Private><Online /></Private>} />
+      {AGENCIES_ON && <Route path="/agencies/:id?" element={<Private><Agencies /></Private>} />}
       <Route path="/tribes" element={<Private><Tribes /></Private>} />
       <Route path="/visitors" element={<Private><Visitors /></Private>} />
       <Route path="/live" element={<Private><Lives /></Private>} />
@@ -123,6 +131,7 @@ export default function App() {
         <InviteKeeper />
         <BigGiftBanner />
         <CoupleGiftKeeper />
+        <CallKeeper />
         </VoiceProvider>
       </AuthProvider>
     </div>

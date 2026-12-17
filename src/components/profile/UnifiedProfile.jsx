@@ -1,0 +1,485 @@
+import { hasVipKit, SwanArt } from '../SwanVip.jsx'
+// 👑 البروفايل الملكي الموحّد (UnifiedProfile) — المصدر الوحيد لشكل البروفايل في التطبيق كله:
+// «صفحتي»، وبروفايل أي عضو (/u/:uid) من أي حتة (الشات، الخاص، المتابعين، البحث، الهدايا، الداعمين...)،
+// وجوه الغرفة الصوتية (شيت فوق الغرفة من غير ما تخرج منها ولا المايك يتقفل).
+// التصميم: tools/profile-premium/reference.png — المقاسات كلها بوحدة --u = عرض الشاشة ÷ ١٠٩٢ (عرض المرجع)
+// فالنسب والمسافات هي هي على أي موبايل. الطبقات الجرافيكية في public/assets/profile-premium
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Avatar, Sheet } from '../ui.jsx'
+import { Camera } from '../Icons.jsx'
+import { APK_URL } from '../../browser.js'
+import { colorIndex } from '../../rooms.js'
+// أرقام لاتيني زي التصميم المرجعي (ID والإحصائيات والمستوى)
+const ar = (n) => String(n)
+import { pb } from '../../pb/client.js'
+import { AGENCIES_ON, useProfileAgency } from '../../agencies.js'
+import { useAuth, blockUser } from '../../auth.jsx'
+import { useUser, reportUser } from '../../dm.js'
+import { useVips, vipLevelOf, vipPieceOn, VIP_LEVELS } from '../../vip.js'
+import { useCouple, relInfo } from '../../perks.js'
+import MyVip from './MyVip.jsx'
+import LevelTracks, { BadgeArtwork, trackLevel, useLevelTracks } from './LevelTracks.jsx'
+import { useFollowStats, followUser } from '../../follow.js'
+import { useFriends, useNewVisits, recordVisit, friendState, friendAct } from '../../social.js'
+import { useUserPresence } from '../../presence.js'
+import { isAdminUid } from '../../roles.js'
+import { isBot } from '../../bots.js'
+import { useMyCoins, WalletSheet, GiftButton } from '../Coins.jsx'
+import { RingButton } from '../Perks.jsx'
+import { FollowListSheet } from '../Follow.jsx'
+import { SupPodium } from '../Supporters.jsx'
+import { useProfileSong } from '../ProfileSong.jsx'
+import { useIsGuest, SignupSheet } from '../Signup.jsx'
+import { GiftWall } from './GiftWall.jsx'
+import { ProfileExtras } from './ProfileExtras.jsx'
+import { AdminTools } from './AdminTools.jsx'
+import { CoverEditor, supportsProfileCover } from './CoverEditor.jsx'
+import { A, coverStyle, coverUrl, coverVideoUrl, hasCover } from './assets.js'
+import { CoverMedia } from './CoverMedia.jsx'
+import './unified-profile.css'
+
+// 👑 التاج: للفرعون (VIP ٦ — «تاج جنب اسمك في كل حتة») والأدمن بس
+const crownOf = (admin) => admin
+// وحدة المقاس (بكسل لكل بكسل في المرجع) — من عرض البروفايل الحقيقي (الصفحة أو الشيت)
+const UnitCtx = createContext(390 / 1092)
+function useUnit(ref) {
+  const [u, setU] = useState(() => Math.min(typeof window !== 'undefined' ? window.innerWidth : 390, 560) / 1092)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return undefined
+    const set = () => { const w = el.clientWidth; if (w) setU(w / 1092) }
+    set()
+    if (typeof ResizeObserver === 'undefined') { window.addEventListener('resize', set); return () => window.removeEventListener('resize', set) }
+    const ro = new ResizeObserver(set); ro.observe(el)
+    return () => ro.disconnect()
+  }, [ref])
+  return u
+}
+// طول الشاشة: التصميم المرجعي نسبته ١٠٩٢×١٤٤٠، والموبايل أطول من كده — فبنكبّر الرأس ونوزّع المسافات علشان الصفحة تملا الشاشة
+function useViewH() {
+  const [h, setH] = useState(() => (typeof window !== 'undefined' ? window.innerHeight : 800))
+  useEffect(() => {
+    const on = () => setH(window.innerHeight)
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  return h
+}
+const NAV_H = 70
+// تكبير الرأس في الشاشات الطويلة مع ترك مساحة لباقي الأقسام
+const tallness = (u, vh) => (vh - NAV_H) / (1440 * u)
+const headScale = (u, vh) => Math.max(1, Math.min(1.18, 1 + (tallness(u, vh) - 1) * 0.4))
+// وباقي الأقسام بتكبر شوية كمان (لحد ٥٪ — أكتر من كده بيدخل في الأعمدة) بدل ما الفراغ كله يبقى مسافات
+const bodyScale = (u, vh) => Math.max(1, Math.min(1.05, 1 + (tallness(u, vh) - 1) * 0.12))
+const big = (n) => (n >= 1e6 ? `${ar(Math.round(n / 1e5) / 10)}M` : n >= 1e4 ? `${ar(Math.round(n / 1e3))}k` : ar(n))
+
+/**
+ * @param uid       صاحب البروفايل
+ * @param publicView «بروفايلي زي ما الناس شايفاه» (من الإعدادات): بروفايلي بشكل الزائر
+ * @param embedded  جوه شيت (الغرفة الصوتية)
+ * @param roomTag   شارة في الغرفة (صاحب الحفلة / مشرف)
+ * @param roomActions زراير الغرفة (كتم، تنزيل، إشراف...) — بتظهر في البروفايل نفسه
+ */
+export default function UnifiedProfile({ uid, publicView = false, embedded = false, roomTag, roomActions, showToast: outerToast }) {
+  const { user, profile, roles } = useAuth()
+  const { wallet } = useMyCoins()
+  const own = uid === user.uid
+  const song = useProfileSong(uid, !embedded)
+  const mine = own && !publicView
+  const fetched = useUser(own ? null : uid)
+  const person = own ? profile : fetched
+  const [localToast, setLocalToast] = useState(null)
+  const showToast = outerToast || ((t) => { setLocalToast(t); setTimeout(() => setLocalToast((x) => (x === t ? null : x)), 2600) })
+  const [sheet, setSheet] = useState(null) // followers | following | level | gifts | sups | more | signup
+  const [walletTab, setWalletTab] = useState(null)
+  const guest = useIsGuest()
+  const levelTracks = useLevelTracks(!guest, own ? undefined : uid)
+  const box = useRef(null)
+  const profileTop = useRef(null)
+  const [topScale, setTopScale] = useState(1)
+  const u = useUnit(box)
+  const vh = useViewH()
+  const k = embedded ? 1 : headScale(u, vh) * .77
+  const sb = embedded ? 1 : bodyScale(u, vh)
+
+  useEffect(() => { if (uid && !own) recordVisit(uid) }, [uid, own])
+  useEffect(() => setSheet(null), [uid])
+
+  const name = person?.name || '...'
+  const iAdmin = isAdminUid(roles, user.uid)
+  const admin = isAdminUid(roles, uid)
+  const memberships = useVips()
+  const profileVip = vipLevelOf(memberships, uid)
+  const themeOn = vipPieceOn(memberships, uid, 'theme')
+  const pearl = (profileVip === 1 || profileVip === 2) && !embedded && !guest && themeOn
+  const darkKit = (profileVip === 3 || profileVip === 4) && !embedded && !guest && themeOn
+  const darkKitClass = profileVip === 4 ? ' up-dragon-vip' : ' up-wolf-vip'
+  const cover = hasCover(person) ? coverUrl(person, { full: true }) : ''
+  const coverVideo = coverVideoUrl(person)
+  const hasWallpaper = !!(cover || coverVideo)
+
+  useLayoutEffect(() => {
+    const top = profileTop.current
+    const scroll = box.current?.parentElement
+    const nav = scroll?.parentElement?.querySelector(':scope > .bottom-nav')
+    if (embedded || !top || !scroll) return
+    const check = () => {
+      const overlap = nav?.matches('.bottom-nav')
+        ? Math.max(0, scroll.getBoundingClientRect().bottom - nav.getBoundingClientRect().top)
+        : 0
+      const available = scroll.clientHeight - overlap
+      if (!available || !top.offsetHeight) return
+      const reserved = Math.min(90, available * .18)
+      const scale = Math.min(1, (available - reserved) / top.offsetHeight)
+      setTopScale(Math.floor(scale * 100) / 100)
+    }
+    check()
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', check)
+      return () => window.removeEventListener('resize', check)
+    }
+    const observer = new ResizeObserver(check)
+    observer.observe(top)
+    observer.observe(scroll)
+    if (nav) observer.observe(nav)
+    return () => observer.disconnect()
+  }, [embedded, hasWallpaper, person === null])
+
+  if (person === null) return <p ref={box} className="empty">العضو ده مش موجود.</p>
+
+  const openWallet = (tab) => (guest ? setSheet('signup') : setWalletTab(tab))
+  const bio = person?.bio && (
+    <div className="up-bio"><img src={A.heartSmall} alt="" /><p>{person.bio}</p><img src={A.heartSmall} alt="" /></div>
+  )
+  const activity = (
+    <>
+      <StatsPanel uid={uid} mine={mine} own={own} onList={setSheet} />
+      {!own && <OtherActions uid={uid} name={name} showToast={showToast} onMore={() => setSheet('more')} />}
+    </>
+  )
+
+  return (
+    <UnitCtx.Provider value={u}>
+    <div ref={box} className={`up ${embedded ? 'up-embedded' : 'up-full up-split'}${hasWallpaper ? ' up-with-cover' : ''}${pearl ? ' up-swan-pearl' : ''}${darkKit ? darkKitClass : ''}`}
+      style={{ '--u': `${u}px`, '--ub': `${u * sb}px`, '--k': k, '--vh': `${vh}px`, ...coverStyle(cover, person) }}>
+      {hasWallpaper && <CoverMedia video={coverVideo} />}
+      <div className="up-in">
+        <div className="up-profile-top" ref={profileTop} style={embedded ? undefined : { zoom: topScale }}>
+          <ProfileHeader uid={uid} points={levelTracks.points} person={person} mine={mine} embedded={embedded} admin={admin} cover={hasWallpaper} pearl={pearl}
+            onSignup={guest ? () => setSheet('signup') : undefined}
+            onEditCover={supportsProfileCover && mine && !embedded ? () => setSheet(guest ? 'signup' : 'cover') : undefined}
+            showToast={showToast} />
+          {!embedded && activity}
+          {bio}
+          <i className="up-gap" aria-hidden="true" />
+          <CoupleCard uid={uid} person={person} mine={mine} />
+          <i className="up-gap" aria-hidden="true" />
+          {embedded && activity}
+
+          {mine && guest && <button type="button" className="up-wide" onClick={() => setSheet('signup')}><span>🔓 سجّل حسابك ببلاش</span></button>}
+          {roomTag && <p className="up-roomtag">{roomTag}</p>}
+          {roomActions && <div className="up-room-acts">{roomActions}</div>}
+
+          {mine && !guest && (
+            <div className="up-pair profile-rank-cards" dir="ltr">
+              <button type="button" className="profile-rank-card profile-rank-level" onClick={() => setSheet('level')}>
+                {levelTracks.points && <span className="profile-rank-values" aria-hidden="true">
+                  <span><BadgeArtwork track="charm" level={trackLevel(levelTracks.points.charm)} /> {trackLevel(levelTracks.points.charm)}</span>
+                  <span><BadgeArtwork track="wealth" level={trackLevel(levelTracks.points.wealth)} /> {trackLevel(levelTracks.points.wealth)}</span>
+                </span>}
+                <b>Level</b>
+              </button>
+              <button type="button" className="profile-rank-card profile-rank-vip" onClick={() => setSheet('my-vip')}>
+                {vipPieceOn(memberships, uid, 'badge') && <SwanArt level={profileVip} name="badge" alt={`VIP ${profileVip}`} />}
+                <b>VIP</b>
+              </button>
+            </div>
+          )}
+          {mine && (
+            <div className="up-pair">
+              <button type="button" className="up-tile up-tile-wallet" onClick={() => openWallet('wallet')}>
+                <span className="up-tile-t"><b>محفظتي</b><WalletValue admin={iAdmin} /></span>
+              </button>
+              <button type="button" className="up-tile up-tile-store" onClick={() => openWallet('frame')}>
+                <span className="up-tile-t"><small>إطارات، دخلات، VIP</small><b>المتجر</b></span>
+              </button>
+            </div>
+          )}
+        </div>
+        <div className="up-profile-bottom">
+          <i className="up-gap" aria-hidden="true" />
+          <div className={`up-pair up-pair-btn${embedded ? '' : ' up-profile-download-row'}`}>
+            <button type="button" className="up-btn up-btn-gifts" onClick={() => setSheet('gifts')}><span>الهدايا</span></button>
+            {!embedded && (
+              <a className="up-btn up-btn-apk" href={APK_URL} aria-label="تحميل تطبيق أندرويد">
+                <span aria-hidden="true">📲</span><span>تحميل أندرويد</span>
+              </a>
+            )}
+            <button type="button" className="up-btn up-btn-sups" onClick={() => setSheet('sups')}><span>الداعمين</span></button>
+          </div>
+
+          <ProfileExtras uid={uid} mine={mine} onPhoto={(src) => setSheet({ photo: src })} />
+          <i className="up-gap up-gap-end" aria-hidden="true" />
+        </div>
+      </div>
+
+      {(sheet === 'followers' || sheet === 'following') && <FollowListSheet uid={uid} kind={sheet} name={name} onClose={() => setSheet(null)} />}
+      {sheet === 'level' && mine && !guest && <LevelTracks person={person} {...levelTracks} onClose={() => setSheet(null)} />}
+      {sheet === 'my-vip' && mine && !guest && <MyVip uid={uid} onClose={() => setSheet(null)} />}
+      {sheet === 'cover' && mine && !embedded && !guest && (
+        <Sheet onClose={() => setSheet(null)}>
+          <span className="grabber" aria-hidden="true" />
+          <CoverEditor uid={uid} person={person} showToast={showToast} />
+        </Sheet>
+      )}
+      {sheet === 'gifts' && <Sheet onClose={() => setSheet(null)}><span className="grabber" aria-hidden="true" /><GiftWall uid={uid} name={name} mine={mine} /></Sheet>}
+      {sheet === 'sups' && <Sheet onClose={() => setSheet(null)}><span className="grabber" aria-hidden="true" /><h2 className="sheet-title">👑 الداعمين</h2><div className="pv3-card pv3-sups"><SupPodium uid={uid} mine={mine} /></div></Sheet>}
+      {sheet === 'signup' && <SignupSheet onClose={() => setSheet(null)} showToast={showToast} icon="🔒" title="سجّل حسابك ببلاش" why="علشان تشتري من المتجر، وتلبس إطارات، وتاخد ID، وتتابع الناس" />}
+      {sheet === 'more' && (
+        <Sheet className="up-profile-menu" onClose={() => setSheet(null)}>
+          <span className="grabber" aria-hidden="true" />
+          <div className="pv3-more">
+            <h2 className="sr-only">{name}</h2>
+            {song && (
+              <button type="button" className="up-profile-song" onClick={song.toggle}
+                aria-label={song.on ? 'إيقاف الأغنية' : 'تشغيل الأغنية'}>
+                <i aria-hidden="true">{song.on ? '❚❚' : '▶'}</i>
+                <span><b>{song.on ? 'إيقاف الأغنية' : 'تشغيل الأغنية'}</b><small>أغنية البروفايل</small></span>
+              </button>
+            )}
+            <FriendButton uid={uid} name={name} showToast={showToast} />
+            <RingButton uid={uid} name={name} showToast={showToast} />
+            {iAdmin && <GiftButton uid={uid} name={name} showToast={showToast} />}
+            <ReportBlock uid={uid} name={name} me={user.uid} showToast={showToast} onDone={() => setSheet(null)} />
+            {iAdmin && !own && <AdminTools uid={uid} name={name} person={person} admin={admin} showToast={showToast} />}
+          </div>
+        </Sheet>
+      )}
+      {sheet?.photo && <div className="viewer" role="dialog" onClick={() => setSheet(null)}><img src={sheet.photo} alt="صورة" /></div>}
+      {walletTab && <WalletSheet uid={user.uid} wallet={wallet} admin={iAdmin} onClose={() => setWalletTab(null)} showToast={showToast} start={walletTab} />}
+      {localToast && <div className="toast" role="status">{localToast}</div>}
+      {embedded && <span className="up-embedded-end" />}
+      {!embedded && <span className="up-nav-space" />}
+    </div>
+    </UnitCtx.Provider>
+  )
+}
+
+function WalletValue({ admin }) {
+  const { wallet } = useMyCoins()
+  // ∞ بس للأدمن (رصيده مش بيخلص فعلًا في السيرفر) — غير كده الرصيد الحقيقي
+  return <em>{admin ? '∞' : wallet ? big(wallet.coins) : '…'}</em>
+}
+
+// ===== الرأس: الخلفية، الترس، الصورة والتاج، الاسم، الـ ID =====
+function EditPencil() {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L20 7l-4-4L4 15z" /></svg>
+}
+
+function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pearl, onSignup, onEditCover, showToast }) {
+  const name = person?.name || '...'
+  const memberships = useVips()
+  const vip = vipLevelOf(memberships, uid)
+  const presence = useUserPresence(uid)
+  const crown = crownOf(admin)
+  const charmLevel = points ? points.charmLevel ?? trackLevel(points.charm) : null
+  const wealthLevel = points ? points.wealthLevel ?? trackLevel(points.wealth) : null
+  const vipBadge = vipPieceOn(memberships, uid, 'badge') && VIP_LEVELS[vip - 1]?.badge
+  const frame = hasVipKit(vip) && vipPieceOn(memberships, uid, 'round')
+  const agency = useProfileAgency(embedded ? null : uid)
+  const copy = () => { try { navigator.clipboard?.writeText(String(person?.num)); showToast?.('📋 اتنسخ الرقم') } catch { /* مش مهم */ } }
+  return (
+    <header className={`up-head ${cover ? 'up-head-cover' : ''}`}>
+      {onEditCover && (
+        <button type="button" className="up-avatar-edit up-cover-edit" aria-label={cover ? 'تغيير صورة الغلاف' : 'إضافة صورة غلاف'}
+          aria-haspopup="dialog" onClick={onEditCover}>
+          <Camera />
+        </button>
+      )}
+      {/* جوه الغرفة الصوتية مفيش ترس: الإعدادات صفحة تانية وتطلّعه من الغرفة */}
+      {mine && !embedded && (
+        <div className="up-header-actions">
+          <Link to="/settings" className="up-gear" aria-label="الإعدادات"><img src={A.settings} alt="" /></Link>
+          {onSignup
+            ? <button type="button" className="up-avatar-edit" onClick={onSignup} aria-label="تغيير الصورة"><EditPencil /></button>
+            : <Link to="/profile" className="up-avatar-edit" aria-label="تغيير الصورة"><EditPencil /></Link>}
+        </div>
+      )}
+
+      {/* قلب الرأس: بيكبر كله مع بعض (--k) في الشاشات الطويلة */}
+      <div className="up-core">
+      {!pearl && <span className="up-halo" aria-hidden="true" />}
+      <span className={`up-face${frame ? " up-face-vip" : ""}`}>
+        <span className="up-face-photo">
+          {person?.avatar ? <img src={person.avatar} alt="" /> : <i>{name.charAt(0)}</i>}
+        </span>
+        {frame && <SwanArt level={vip} name="round" className="up-swan-frame" />}
+        {presence.online && <span className="up-online" aria-label="متصل" />}
+      </span>
+      {crown && !cover && <img className="up-crown" src={A.crown} alt="" aria-hidden="true" />}
+
+      <h1 className="up-name">{crown && <img src={A.crownSmall} alt="" />}<span>{name}</span></h1>
+      {(person?.num || points || vip > 0) && (
+        <div className="up-identity" dir="ltr">
+          {person?.num && (
+            <button type="button" className={`up-id ${person?.numVip ? 'up-id-vip' : ''}`} onClick={copy} aria-label={`نسخ رقم العضو ${person.num}`}>
+              <span>{person?.numVip ? '👑' : 'ID:'} {person.num}</span><i aria-hidden="true">⧉</i>
+            </button>
+          )}
+          {points && <div className="up-identity-ranks">
+            <span className="up-identity-badge up-identity-wealth" title="مستوى الثروة"><BadgeArtwork track="wealth" level={wealthLevel} /> Lv {wealthLevel}</span>
+            <span className="up-identity-badge up-identity-charm" title="مستوى السحر"><BadgeArtwork track="charm" level={charmLevel} /> S {charmLevel}</span>
+          </div>}
+          {vipBadge && hasVipKit(vip) ? <SwanArt level={vip} name="badge" className="up-identity-vip-art" alt={`VIP ${vip}`} /> : vipBadge && <img className="up-identity-vip-art" src={vipBadge} alt={`VIP ${vip}`} title="رتبة VIP" />}
+        </div>
+      )}
+      </div>
+      {agency && <Link className="up-agency-badge" to={`/agencies/${agency.id}`} aria-label={`${agency.name}${agency.rank ? `، المركز ${agency.rank} هذا الشهر` : ''}`}>
+        {agency.rank > 0 && <b className="up-agency-rank" dir="ltr">TOP {agency.rank}</b>}
+        <span className="up-agency-logo" aria-hidden="true">{agency.logo ? <img src={agency.logo} alt="" /> : '☥'}</span>
+        <span className="up-agency-name">{agency.name}</span>
+      </Link>}
+      {AGENCIES_ON && mine && !embedded && !agency && <Link className="up-agency-discover" to="/agencies">الوكالات</Link>}
+    </header>
+  )
+}
+
+// ===== بطاقة الكابل (واحدة بس) =====
+function CoupleCard({ uid, person, mine }) {
+  const navigate = useNavigate()
+  const couple = useCouple(uid)
+  const partner = useUser(couple?.partner || null)
+  const [meter, setMeter] = useState(null)
+  useEffect(() => {
+    setMeter(null)
+    if (!couple?.partner) return
+    pb.send(`/api/kemet/couple/meter?uid=${encodeURIComponent(uid)}`, { method: 'GET', requestKey: null }).then((r) => setMeter(r?.level ? r : null)).catch(() => {})
+  }, [uid, couple?.partner])
+  const name = person?.name || ''
+  const pName = partner?.name || couple?.partnerName || ''
+  const rel = relInfo(couple?.rel)
+  const days = couple?.since ? Math.floor((Date.now() - couple.since) / 86400000) : null
+  const u = useContext(UnitCtx)
+  const face = (id, n, src, size) => <Avatar text={(n || '؟').charAt(0)} c={colorIndex(id)} size={size} round src={src} />
+  return (
+    <section className={`up-couple ${couple ? '' : 'up-couple-off'}`} aria-label="الكابل">
+      <div className="up-couple-main">
+        <div className="up-couple-side up-couple-r">
+          <b>الكابل</b>
+          <small>{couple ? `${rel.icon} ${rel.name}` : mine ? 'لسه مش مرتبط' : 'مش مرتبط'}</small>
+          {couple && <span className="up-cbar"><i style={{ width: `${meter ? Math.min(100, meter.pct) : 0}%` }} /><em>{big(meter?.n || 0)}</em></span>}
+        </div>
+        {couple ? (
+          <div className="up-couple-neon">
+            <span className={`up-couple-neon-photo ${person?.gender === 'female' ? 'up-couple-neon-pink' : 'up-couple-neon-blue'}`}>
+              {face(uid, name, person?.avatar, Math.round(190 * u))}
+            </span>
+            <button type="button" className={`up-couple-neon-photo ${person?.gender === 'female' ? 'up-couple-neon-blue' : 'up-couple-neon-pink'}`}
+              onClick={() => navigate(`/u/${couple.partner}`)} aria-label={`بروفايل ${pName}`}>
+              {face(couple.partner, pName, partner?.avatar, Math.round(190 * u))}
+            </button>
+            <img className="up-couple-neon-art" src={`${import.meta.env.BASE_URL}assets/profile-premium/couple-neon-original.webp`}
+              width="424" height="234" decoding="async" alt="" />
+          </div>
+        ) : (
+          <>
+            <span className="up-couple-face up-couple-me">{face(uid, name, person?.avatar, Math.round(112 * u))}</span>
+            <span className="up-couple-face up-couple-them"><i className="up-couple-q">?</i></span>
+          </>
+        )}
+        <div className="up-couple-side up-couple-l">
+          <b>الكابل</b>
+          <small>{couple ? (meter?.name || 'بداية الحكاية') : mine ? 'ادخل بروفايل حد واطلب الارتباط' : ''}</small>
+          {couple && <span className="up-cbar"><i style={{ width: `${meter ? Math.min(100, meter.pct) : 0}%` }} /><em>{ar(meter ? meter.pct : 0)}%</em></span>}
+        </div>
+      </div>
+      {couple && (
+        <div className="up-pill up-couple-status">
+          <b>{rel.label(person?.gender === 'female')} · {pName}</b>
+          <img src={A.link} alt="" />
+          {days !== null && <small>{days >= 1 ? `منذ ${ar(days)} يوم` : 'من النهارده'}</small>}
+        </div>
+      )}
+    </section>
+  )
+}
+
+// ===== الأرقام (من اليمين: المتابعين، يتابع، أصحابي، زوار جدد) =====
+function StatsPanel({ uid, mine, own, onList }) {
+  const navigate = useNavigate()
+  const [fs] = useFollowStats({ u: uid })
+  // الأصحاب والزوار: بيانات خاصة بصاحب الحساب بس (السيرفر مش بيديها لحد تاني)
+  const friends = useFriends(own ? uid : null)
+  const visits = useNewVisits(mine ? uid : null)
+  const [gifts, setGifts] = useState(null)
+  useEffect(() => {
+    if (own) return
+    pb.send(`/api/kemet/giftwall?uid=${encodeURIComponent(uid)}`, { method: 'GET', requestKey: null }).then((l) => setGifts((l || []).reduce((a, x) => a + x.n, 0))).catch(() => setGifts(0))
+  }, [uid, own])
+  const cells = [
+    [fs ? big(fs.followers) : '…', 'المتابعين', () => onList('followers')],
+    [fs ? big(fs.following) : '…', mine ? 'بتتابع' : 'يتابع', () => onList('following')],
+    own ? [friends ? big(friends.filter((f) => f.status === 'ok').length) : '…', 'أصحابي', mine ? () => navigate('/messages?t=friends') : null]
+      : [gifts === null ? '…' : big(gifts), 'هدايا', () => onList('gifts')],
+    mine ? [big(visits || 0), 'زوار جداد', () => navigate('/visitors'), visits > 0] : null,
+  ].filter(Boolean)
+  return (
+    <div className={`up-stats up-stats-${cells.length}`}>
+      {cells.map(([n, label, go, dot]) => (
+        <button key={label} type="button" onClick={go || undefined} disabled={!go}><b>{n}{dot && <i className="me-dot" />}</b><small>{label}</small></button>
+      ))}
+    </div>
+  )
+}
+
+// ===== بروفايل حد تاني: رسالة، متابعة، أكتر =====
+function OtherActions({ uid, name, showToast, onMore }) {
+  const [fs, setFs, reload] = useFollowStats({ u: uid })
+  const [busy, setBusy] = useState(false)
+  const toggle = async () => {
+    const on = !fs?.me
+    setBusy(true)
+    setFs((s) => s && { ...s, me: on, followers: s.followers + (on ? 1 : -1) })
+    try { await followUser(uid, on); showToast(on ? `👥 بقيت متابع ${name}` : 'لغيت المتابعة') } catch (e) { showToast(e?.response?.message || 'حصلت مشكلة'); reload() }
+    setBusy(false)
+  }
+  return (
+    <div className="up-acts">
+      <Link to={`/dm/${uid}`} className="up-act up-act-main"><span>💬 رسالة</span></Link>
+      {fs && !isBot(uid) && <button type="button" className={`up-act ${fs.me ? 'on' : ''}`} disabled={busy} onClick={toggle}><span>{fs.me ? '✓ بتتابعه' : '➕ متابعة'}</span></button>}
+      <button type="button" className="up-act up-act-sq" aria-label="أكتر" onClick={onMore}><span>⋯</span></button>
+    </div>
+  )
+}
+
+function FriendButton({ uid, name, showToast }) {
+  const { user } = useAuth()
+  const friends = useFriends(user.uid)
+  const st = friendState(friends, uid)
+  const [busy, setBusy] = useState(false)
+  if (isBot(uid)) return null
+  const act = (a, ok) => { setBusy(true); friendAct(uid, a).then(() => ok && showToast(ok)).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة، جرب تاني')).finally(() => setBusy(false)) }
+  if (st === 'ok') return <button type="button" className="btn-outline profile-btn" disabled={busy} onClick={() => { if (window.confirm(`تشيل ${name} من أصحابك؟`)) act('remove', 'اتشال من أصحابك') }}>✅ صاحبك</button>
+  if (st === 'sent') return <button type="button" className="btn-outline profile-btn" disabled={busy} onClick={() => act('remove', 'اتلغى الطلب')}>⏳ إلغاء طلب الصداقة</button>
+  if (st === 'got') return <button type="button" className="btn-primary profile-btn" disabled={busy} onClick={() => act('accept', `🎉 بقيت صاحب ${name}`)}>🤝 قبول الصداقة</button>
+  return <button type="button" className="btn-outline profile-btn" disabled={busy} onClick={() => act('add', '🤝 بعتنا طلب الصداقة')}>🤝 أضف صديق</button>
+}
+
+// بلاغ وحظر (نفس اللي في الخاص والغرفة الصوتية)
+function ReportBlock({ uid, name, me, showToast, onDone }) {
+  const { privacy } = useAuth()
+  const blocked = !!privacy?.blocked?.[uid]
+  if (isBot(uid)) return null
+  const report = () => {
+    if (!window.confirm(`تبلّغ عن ${name}؟ الأدمن هيشوف البلاغ`)) return
+    reportUser({ me, other: uid, otherName: name, reason: '👤 من البروفايل', chatId: '' }).then(() => showToast('✅ البلاغ وصل للأدمن')).catch(() => showToast('مقدرناش نبعت البلاغ'))
+    onDone?.()
+  }
+  return (
+    <>
+      <button type="button" className="btn-outline profile-btn" onClick={report}>⚠️ بلاغ</button>
+      {!blocked && <button type="button" className="btn-outline profile-btn danger-text" onClick={() => { if (!window.confirm(`تحظر ${name}؟ مش هيقدر يبعتلك رسايل`)) return; blockUser(me, uid, name).then(() => showToast(`⛔ حظرت ${name}`)).catch(() => showToast('حصلت مشكلة')); onDone?.() }}>⛔ حظر</button>}
+    </>
+  )
+}

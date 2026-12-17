@@ -1,0 +1,37 @@
+/* 📞 شاشة المكالمة الخاصة */
+.call-screen {
+  position: fixed; inset: 0; z-index: 9000;
+  display: flex; flex-direction: column; align-items: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 18vh) 24px calc(env(safe-area-inset-bottom, 0px) + 40px);
+  background: radial-gradient(120% 70% at 50% 0%, #4a3420, #140e09 70%);
+  color: #f3e6cf; text-align: center;
+  animation: call-in .25s ease-out;
+}
+@keyframes call-in { from { opacity: 0; transform: translateY(12px) } }
+.call-av { position: relative; border-radius: 50%; box-shadow: 0 0 0 12px rgba(213,169,89,.15), 0 0 0 26px rgba(213,169,89,.07) }
+.call-av > * { border: 4px solid #d5a959; border-radius: 50% }
+.call-ringing .call-av { animation: call-pulse 1.6s ease-in-out infinite }
+@keyframes call-pulse { 50% { box-shadow: 0 0 0 18px rgba(213,169,89,.2), 0 0 0 36px rgba(213,169,89,.08) } }
+.call-name { font-size: 26px; font-weight: 800; margin-top: 30px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.call-sub { font-size: 15px; color: #c9b393; margin-top: 6px; min-height: 22px }
+.call-time { direction: ltr; unicode-bidi: isolate; font-size: 18px; color: #e9c46a; margin-top: 8px; font-weight: 700; font-variant-numeric: tabular-nums }
+.call-q { font-size: 13px; margin-top: 8px; color: #9fd6a8 }
+.call-q.bad { color: #f0b46a }
+.call-acts { margin-top: auto; width: 100%; display: flex; justify-content: space-around; align-items: flex-end; max-width: 360px }
+.call-row { width: 100%; display: flex; justify-content: center; gap: 40px; margin-bottom: 34px; max-width: 360px }
+.call-b { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: inherit; background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer }
+.call-c { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; color: #fff }
+.call-c svg { width: 30px; height: 30px }
+.call-red { background: #d64545 }
+.call-red svg { transform: rotate(135deg) }
+.call-grn { background: #2f9e54 }
+.call-grn.call-wiggle svg { animation: call-wiggle 1.2s ease-in-out infinite }
+@keyframes call-wiggle { 10%, 30% { transform: rotate(-14deg) } 20%, 40% { transform: rotate(14deg) } 50% { transform: none } }
+.call-dk { background: #3a2b1c; border: 1px solid #6b5236; color: #f3e6cf }
+.call-on { background: #d5a959; color: #2a1b0c }
+.call-b:disabled { opacity: .5 }
+.call-audio { display: none }
+@media (prefers-reduced-motion: reduce) { .call-screen, .call-ringing .call-av, .call-grn.call-wiggle svg { animation: none } }
+.call-min { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); inset-inline-end: 16px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255, 255, 255, .1); border: 1px solid rgba(213, 169, 89, .5); color: #f3e6cf; cursor: pointer; padding: 0; }
+.call-min svg { width: 20px; height: 20px; }

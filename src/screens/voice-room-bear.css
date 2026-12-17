@@ -1,0 +1,113 @@
+.v-illustrated-seat-art {
+  display: block;
+  width: 37px;
+  height: 37px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.v-depth .vs.vs-illustrated-empty .vs-av {
+  border-color: transparent;
+  box-shadow: none;
+}
+.v-depth .vs.vs-illustrated-empty .vs-empty {
+  border: 0;
+  background: none;
+}
+.v-depth .vs-empty .v-illustrated-seat-art {
+  position: absolute;
+  inset: -8%;
+  width: 116%;
+  height: 116%;
+  filter: var(--bear-color, none) drop-shadow(0 3px 5px #130c22b0);
+}
+.v-depth .v-pos:nth-child(4n + 2) { --bear-color: hue-rotate(315deg) saturate(.8); --bear-delay: -.65s; }
+.v-depth .v-pos:nth-child(4n + 3) { --bear-color: saturate(.66) brightness(1.13); --bear-delay: -1.3s; }
+.v-depth .v-pos:nth-child(4n) { --bear-color: hue-rotate(26deg) saturate(.88); --bear-delay: -1.95s; }
+.v-depth:not(.v-seat-still) .vs-empty .v-illustrated-seat-art {
+  animation: v-bear-float 2.6s ease-in-out var(--bear-delay, 0s) infinite;
+}
+.v-depth .vs.vs-illustrated-empty .vs-seat-id {
+  background: linear-gradient(#ffe9a2, #be883c);
+  border: 1px solid #eace79;
+  border-radius: 5px;
+  color: #2c1b24;
+  min-width: 17px;
+  padding-inline: 3px;
+  text-shadow: none;
+}
+.v-bear-voice-sparks {
+  position: absolute;
+  inset: -5px;
+  z-index: 3;
+  pointer-events: none;
+}
+.v-bear-voice-sparks i {
+  position: absolute;
+  inset-inline-start: 3px;
+  inset-block-end: 19%;
+  color: #ffe19b;
+  text-shadow: 0 0 5px currentColor;
+  font: normal 11px/1 system-ui;
+  animation: v-bear-spark 1.25s ease-out infinite;
+}
+.v-bear-voice-sparks i:nth-child(2) { inset-inline-start: 80%; color: #ff9faa; animation-delay: -.45s; }
+.v-bear-voice-sparks i:nth-child(3) { inset-inline-start: 57%; animation-delay: -.8s; }
+@keyframes v-bear-float {
+  50% { transform: translateY(-3px) scale(1.025); }
+}
+@keyframes v-bear-spark {
+  from { opacity: 0; transform: translateY(0) scale(.65); }
+  40% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-29px) rotate(18deg) scale(1.15); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-depth:not(.v-seat-still) .vs-empty .v-illustrated-seat-art { animation: none; }
+  .v-bear-voice-sparks { display: none; }
+}
+
+.v-seat-lanterns .v-pos,
+.v-seat-celestial .v-pos { --bear-color: none; }
+.v-depth.v-seat-lanterns:not(.v-seat-still) .vs-empty .v-illustrated-seat-art {
+  transform-origin: 50% 12%;
+  animation-name: v-lantern-sway;
+}
+/* These layers are mounted only while LiveKit reports the seat speaking. */
+.v-seat-sparks-lanterns { --spark-color: #ffbc58; --spark-halo: #ff8c3666; }
+.v-seat-sparks-crystals { --spark-color: #baadff; --spark-halo: #91dfff66; }
+.v-seat-sparks-celestial { --spark-color: #fff3a7; --spark-halo: #ffd57555; }
+.v-seat-sparks-lanterns::before,
+.v-seat-sparks-crystals::before,
+.v-seat-sparks-celestial::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  box-shadow: 0 0 13px 3px var(--spark-halo), inset 0 0 8px var(--spark-halo);
+  animation: v-seat-speaking-halo 930ms ease-in-out infinite alternate;
+}
+.v-seat-sparks-lanterns i,
+.v-seat-sparks-crystals i,
+.v-seat-sparks-celestial i { color: var(--spark-color); }
+.v-seat-sparks-lanterns i { font-size: 15px; animation-duration: 1.6s; }
+.v-seat-sparks-crystals i { animation-name: v-crystal-glint; animation-duration: .9s; }
+.v-seat-sparks-crystals i:nth-child(2) { color: #92deff; }
+.v-seat-sparks-celestial i { animation-duration: 1.75s; }
+.v-seat-crystals .vs-talk .vs-wave2 { border-color: #bba2ff; box-shadow: 0 0 7px #87ddff88; }
+.v-seat-lanterns .vs-talk .vs-wave2 { border-color: #ffc26e; }
+@keyframes v-seat-speaking-halo {
+  from { opacity: .3; transform: scale(.94); }
+  to { opacity: 1; transform: scale(1.06); }
+}
+@keyframes v-crystal-glint {
+  0% { opacity: 0; transform: rotate(-15deg) scale(.45); }
+  32% { opacity: 1; transform: translateY(-7px) rotate(20deg) scale(1.2); }
+  100% { opacity: 0; transform: translateY(-17px) rotate(52deg) scale(.5); }
+}
+@keyframes v-lantern-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-depth.v-seat-lanterns:not(.v-seat-still) .vs-empty .v-illustrated-seat-art { animation: none; }
+}

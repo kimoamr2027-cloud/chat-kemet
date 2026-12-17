@@ -5,7 +5,8 @@
 // (والحفلة: لو صاحبها كان ليه رقم قبل كده بترجع بيه)
 onRecordCreate((e) => {
   const r = e.record
-  if (!r.getInt("num")) {
+  // The room-number migration backfills records created by earlier seed migrations.
+  if (r.collection().fields.getByName("num") && !r.getInt("num")) {
     const owner = r.collection().name === "voice" ? r.getString("owner") : ""
     let u = null, n = 0
     if (owner) {

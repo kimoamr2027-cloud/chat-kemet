@@ -16,11 +16,34 @@ export const Members = (p) => <S size={22} {...p}><circle cx="9" cy="8" r="3.5" 
 export const Shield = (p) => <S size={11} sw={2.4} {...p}><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /></S>
 export const Smile = (p) => <S {...p}><circle cx="12" cy="12" r="9" /><path d="M8.5 14.5c1 1.5 2.2 2 3.5 2s2.5-.5 3.5-2" /><path d="M9 9.5h.01M15 9.5h.01" /></S>
 export const Image = (p) => <S size={22} {...p}><rect x="3" y="5" width="18" height="14" rx="3" /><circle cx="9" cy="10" r="1.6" /><path d="M21 16l-5-5-8 8" /></S>
+export const RoomChat = () => (
+  <S stroke="none">
+    <path fill="currentColor" fillRule="evenodd" d="M12 2.8c5.2 0 9.5 3.8 9.5 8.5s-4.3 8.5-9.5 8.5c-.8 0-1.6-.1-2.4-.3l-5.2 2.1 1.2-4.3a8.1 8.1 0 0 1-3.1-6c0-4.7 4.3-8.5 9.5-8.5Zm-4.1 7.4a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Zm4.1 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Zm4.1 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Z" />
+  </S>
+)
+export const RoomSeat = () => (
+  <S stroke="none" fill="currentColor">
+    <path d="M5 11V8a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v3a4 4 0 0 0-3 3H8a4 4 0 0 0-3-3Z" />
+    <path d="M5 12a2 2 0 0 1 2 2v1.5h10V14a2 2 0 1 1 4 0v3a2 2 0 0 1-2 2h-1v2h-2v-2H8v2H6v-2H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2Z" />
+  </S>
+)
+export const RoomTheme = () => (
+  <S stroke="none" fill="currentColor">
+    <path d="M8 3 3 6 1.5 10 6 12l1-2v10a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V10l1 2 4.5-2L21 6l-5-3a4.6 4.6 0 0 1-8 0Z" />
+  </S>
+)
+export const RoomVolume = () => (
+  <S>
+    <path fill="currentColor" stroke="none" d="M3 8h4l6-4v16l-6-4H3z" />
+    <path d="M16 9c2 1.6 2 4.4 0 6m2.5-8.5c3.5 3 3.5 8 0 11" />
+  </S>
+)
 export const Send = (p) => <S size={20} sw={2.2} {...p}><path d="M20 4L3 11l7 3 3 7z" /><path d="M20 4l-10 10" /></S>
 export const Mic = (p) => <S size={22} sw={2.2} {...p}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></S>
 export const Trash = (p) => <S size={22} {...p}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></S>
 export const Close = (p) => <S size={18} sw={2.4} {...p}><path d="M6 6l12 12M18 6L6 18" /></S>
 export const Dots = (p) => <S size={22} sw={2.4} {...p}><path d="M12 5h.01M12 12h.01M12 19h.01" /></S>
+export const PhoneCall = (p) => <S size={22} {...p}><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" /></S>
 export const Lock = (p) => <S size={14} {...p}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></S>
 export const Block = (p) => <S size={22} {...p}><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></S>
 export const Flag = (p) => <S size={22} {...p}><path d="M5 21V4h11l-1.5 4L16 12H5" /></S>

@@ -35,7 +35,7 @@ export function SafariBtns({ small }) {
   )
 }
 // جوه التطبيق اللي متسطب (من جوجل بلاي أو «إضافة للشاشة الرئيسية»)
-const APP = typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)').matches || document.referrer.startsWith('android-app://'))
+const APP = typeof window !== 'undefined' && (!!window.KemetAndroid || window.matchMedia?.('(display-mode: standalone)').matches || document.referrer.startsWith('android-app://'))
 
 function steps(kind) {
   // 📵 المتصفح قافل الاتصال الصوتي نفسه (WebRTC)

@@ -1,0 +1,59 @@
+/* 🫧 الشريط العائم: زجاج أبيض + إطار دهبي رفيع + ظل ناعم */
+.fb { --lvl: 0; --gold: #D5A959; position: fixed; z-index: 900; display: flex; align-items: center; gap: 8px; direction: rtl; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none;
+  height: 56px; padding: 0 8px 0 8px; max-width: min(94vw, 380px); border-radius: 30px;
+  background: rgba(255, 255, 255, .82); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+  border: 1.5px solid var(--gold); box-shadow: 0 10px 28px rgba(60, 38, 10, .28), inset 0 1px 0 rgba(255, 255, 255, .9);
+  color: #2a1b0c; transition: top .25s, left .25s, right .25s, border-radius .25s, width .25s, height .25s; }
+.fb-enter { animation: fb-in .3s cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes fb-in { from { opacity: 0; scale: .6; } }
+.fb-drag { scale: 1.04; box-shadow: 0 16px 36px rgba(60, 38, 10, .36); }
+.fb-net-poor { --gold: #F59E0B; }
+.fb-net-lost { --gold: #E5392F; }
+
+.fb button { font-family: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fb-faces { position: relative; display: flex; align-items: center; flex: none; padding-inline-start: 2px; }
+.fb-faces .fb-face + .fb-face { margin-inline-start: -10px; }
+.fb-face { position: relative; display: grid; place-items: center; border-radius: 50%; flex: none; }
+.fb-face > * { border-radius: 50%; }
+/* 🔊 حلقات دهبي على قد صوت اللي بيتكلم */
+.fb-face.talk::before, .fb-face.talk::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  border: 2.5px solid rgba(213, 169, 89, .95); box-shadow: 0 0 calc(6px + 14px * var(--lvl)) rgba(233, 178, 58, .85);
+  transform: scale(calc(1.08 + .22 * var(--lvl))); transition: transform .08s linear; }
+.fb-face.talk::after { border-width: 2px; border-color: rgba(213, 169, 89, .45); transform: scale(calc(1.18 + .42 * var(--lvl))); }
+.fb-muted { position: absolute; bottom: -3px; inset-inline-start: -3px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 10px; background: #E5392F; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
+
+.fb-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; text-align: start; line-height: 1.25; }
+.fb-txt b { font-size: 13.5px; font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fb-txt small { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .3px; color: #1e7d32; direction: rtl; unicode-bidi: plaintext; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.fb-net-poor .fb-txt small { color: #b26a00; }
+.fb-net-lost .fb-txt small { color: #B3261E; }
+
+.fb-btn { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; transition: transform .12s, background .2s; }
+.fb-btn:active { transform: scale(.9); }
+.fb-btn svg { width: 20px; height: 20px; }
+.fb-mic { background: linear-gradient(180deg, #fff, #f3e6cf); border: 1px solid var(--gold); color: #6b4a17; }
+.fb-mic.off { background: #FDECEC; border-color: #E5392F; color: #B3261E; }
+.fb-end { background: linear-gradient(180deg, #F06262, #C62828); color: #fff; box-shadow: 0 4px 10px rgba(198, 40, 40, .35); }
+.fb-more { width: 26px; height: 40px; border-radius: 13px; font-size: 16px; color: #8a6a35; }
+
+/* ⚪ الفقاعة */
+.fb-bubble { width: 66px; height: 66px; padding: 0; border-radius: 50%; justify-content: center; flex-direction: column; gap: 0; }
+.fb-bubble .fb-faces { padding: 0; }
+.fb-mini { position: absolute; bottom: -9px; left: 50%; translate: -50% 0; font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 800; padding: 1px 7px; border-radius: 8px;
+  background: #fff; border: 1px solid var(--gold); white-space: nowrap; direction: rtl; unicode-bidi: plaintext; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+
+/* ⌄ العرض الموسّع */
+.fb-expanded { height: auto; flex-wrap: wrap; padding: 8px; border-radius: 24px; width: min(94vw, 380px); }
+.fb-expanded .fb-txt { min-height: 40px; justify-content: center; }
+.fb-panel { width: 100%; display: flex; justify-content: space-around; gap: 4px; padding: 8px 2px 2px; border-top: 1px solid rgba(213, 169, 89, .4); }
+.fb-act { width: auto; height: auto; border-radius: 14px; padding: 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; min-width: 54px; }
+.fb-act svg, .fb-emo { width: 22px; height: 22px; font-size: 18px; line-height: 22px; }
+.fb-act.pressed { background: #f3e6cf; color: #6b4a17; }
+.fb-act-end { color: #C62828; }
+
+@media (prefers-reduced-motion: reduce) { .fb, .fb-face::before, .fb-face::after { transition: none; animation: none; } }
+.fb img { -webkit-user-drag: none; pointer-events: none }
+.fb-outs { position: absolute; top: calc(100% + 8px); left: 0; right: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 20px; background: rgba(255,255,255,.95); border: 1.5px solid var(--gold); box-shadow: 0 10px 26px rgba(60,40,0,.2); }
+.fb-out { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 14px; border: 0; background: #f6f1e6; font: inherit; font-weight: 700; font-size: 14px; color: #3a2d12; cursor: pointer; direction: rtl; }
+.fb-out.on { background: #fbefd3; outline: 1.5px solid var(--gold); }

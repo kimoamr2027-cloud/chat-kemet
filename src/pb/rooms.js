@@ -1,5 +1,5 @@
 // الغرف والرسايل من سيرفر PocketBase (نفس شكل src/rooms.js بالظبط علشان الشاشات ماتتغيرش)
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { pb, q, live, toDate, cacheGet, cacheSet } from './client.js'
 export { DEFAULT_ROOMS, preview, fmtTime, fmtWhen, fmtDay, colorIndex, EDIT_WINDOW_MS, canEditMsg, PAGE } from '../roomsShared.js'
 import { PAGE } from '../roomsShared.js'
@@ -70,6 +70,7 @@ export function useMessages(roomId, enabled = true) {
   const fromCache = () => (cacheGet('msgs-' + roomId) || null)?.map(revive) ?? null
   const [msgs, setMsgs] = useState(fromCache)
   const [error, setError] = useState(null)
+  const readingHistory = useRef(false)
   const [lim, setLim] = useState(PAGE)
   const [more, setMore] = useState(false)
   useEffect(() => { setLim(PAGE); setMsgs(fromCache()) }, [roomId]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -78,8 +79,14 @@ export function useMessages(roomId, enabled = true) {
     setError(null)
     let alive = true
     let list = null
-    // آخر ٥٠ رسالة بتتحفظ على الموبايل علشان الغرفة تفتح على طول المرة الجاية
-    const save = () => { if (list) cacheSet('msgs-' + roomId, list.slice(-PAGE)) }
+    let cacheTimer = null
+    const flushCache = () => {
+      clearTimeout(cacheTimer)
+      cacheTimer = null
+      if (list) cacheSet('msgs-' + roomId, list.slice(-PAGE))
+    }
+    // نجمع تحديثات الحفظ بدل الكتابة على الموبايل مع كل رسالة.
+    const save = () => { if (cacheTimer === null) cacheTimer = setTimeout(flushCache, 1000) }
     const early = [] // أحداث وصلت قبل ما الرسايل الأولى تتحمّل
     const apply = (ev) => {
       const m = toMsg(ev.record)
@@ -90,22 +97,38 @@ export function useMessages(roomId, enabled = true) {
     const off = live('messages', '*', (ev) => {
       if (!list) return early.push(ev)
       apply(ev)
+      if (!readingHistory.current && list.length > lim) {
+        list = list.slice(-lim)
+        setMore(true)
+      }
       if (alive) setMsgs(list)
       save()
     }, { filter: `room=${q(roomId)}` })
-    pb.collection('messages').getList(1, lim, { filter: `room=${q(roomId)}`, sort: '-created' })
+    pb.collection('messages').getList(1, lim + 1, { filter: `room=${q(roomId)}`, sort: '-created', skipTotal: true })
       .then((r) => {
+        if (!alive) return
         list = r.items.map(toMsg).reverse()
         early.forEach(apply)
-        if (!alive) return
-        setMore(r.totalItems > r.items.length)
+        early.length = 0
+        setMore(r.items.length > lim || list.length > lim)
+        list = list.slice(-lim)
         setMsgs(list)
         save()
       })
-      .catch((e) => alive && setError(e))
-    return () => { alive = false; off() }
+      .catch((e) => {
+        if (!alive) return
+        list = fromCache() || []
+        early.forEach(apply)
+        early.length = 0
+        setMsgs(list)
+        setError(e)
+      })
+    return () => { alive = false; off(); if (cacheTimer !== null) flushCache() }
   }, [roomId, enabled, lim])
-  return { msgs, error, more, loadMore: () => setLim((l) => Math.min(l + PAGE, 400)) }
+  return {
+    msgs, error, more, loadMore: () => setLim((l) => Math.min(l + PAGE, 400)),
+    setReadingHistory: (reading) => { readingHistory.current = reading },
+  }
 }
 
 export function sendRoomMessage(roomId, profile, uid, { kind, text, sticker, media, w, h, dur, replyTo, table, thumb }) {

@@ -1,0 +1,183 @@
+.swan-vip-frame {
+  position: absolute;
+  z-index: 3;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.v-room-header-photo.swan-vip-host { position: relative; overflow: visible; }
+.v-room-header-photo.swan-vip-host > .swan-vip-frame { border-radius: 0; width: 124%; height: 124%; }
+.vip-swan-package { display: grid; justify-items: center; gap: 6px; padding: 12px; }
+.vip-swan-package img { width: min(48vw, 168px); height: auto; }
+.vip-swan-package small { text-align: center; }
+.vip-entry.swan-vip-entry {
+  top: 48%;
+  width: min(94vw, 430px);
+  aspect-ratio: 3.7;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  justify-content: center;
+  padding: 0 6% 0 28%;
+  color: #24142b;
+  isolation: isolate;
+}
+.swan-vip-entry img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; z-index: -1; }
+.swan-vip-entry b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 0 5px #fff; }
+.v-depth .v-chat .v-cm.swan-vip-message:not(.v-sys) {
+  background: #211427;
+  border-color: #dca89865;
+  padding: 4px 7px 7px;
+}
+.swan-vip-message-text {
+  display: block;
+  margin-top: 3px;
+  border: solid transparent;
+  border-width: 22px 18px 12px;
+  border-image-slice: 77 31 31 31;
+  border-image-repeat: stretch;
+  padding: 1px 3px 2px;
+  color: #fff2de;
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.v-inp.swan-vip-composer { position: relative; }
+.v-room-toolbar .v-inp.swan-vip-composer input { border: 1px solid #dca898; padding-right: 30px; }
+.swan-vip-composer-mark { position: absolute; right: 7px; top: 50%; width: 17px; height: 17px; transform: translateY(-50%); object-fit: contain; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .vip-entry.swan-vip-entry { animation: none; }
+}
+.vip-swan-preview { width: 100%; text-align: center; }
+.vip-swan-preview summary { cursor: pointer; color: #f4c7b4; }
+.vip-swan-preview > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.vip-swan-preview img { width: 100%; height: 70px; object-fit: contain; }
+.vip-swan-preview img:last-child { grid-column: 1 / -1; }
+
+.vip-entry.vip-entry-dark-art {
+  color: #fff;
+}
+.vip-entry.vip-entry-dark-art b {
+  text-shadow: 0 1px 3px #16051f, 0 0 6px #16051f;
+}
+
+
+.vip-phoenix-card {
+  margin-block: 6px;
+  padding: 14px;
+  border: 1px solid var(--vc, #d9a64c);
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 50% 0%, var(--vd2, #661b25), var(--vd1, #260c15) 65%, #17080c);
+  color: #ffe9b5;
+  box-shadow: inset 0 0 20px #dca55322;
+  text-align: center;
+}
+.vip-phoenix-card header > img { display: block; width: min(55%, 170px); margin: auto; }
+.vip-phoenix-card h3 { margin: 4px 0 0; font-size: 22px; color: #ffdc84; }
+.my-vip-previews video { width: 100%; height: 72px; object-fit: contain; }
+.vip-phoenix-card header small { color: #eed3ac; }
+.vip-phoenix-card section { margin-block: 12px; border: 1px solid #ac7038; border-radius: 14px; padding: 8px; }
+.vip-phoenix-card h4 { margin: 0 0 6px; color: #ffdc84; }
+.vip-phoenix-card ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding: 0; margin: 0; list-style: none; }
+.vip-phoenix-card li { display: grid; align-content: center; justify-items: center; min-width: 0; font-size: 11px; }
+.vip-phoenix-card li img { width: 100%; height: 62px; object-fit: contain; }
+.vip-phoenix-card li.vip-phoenix-piece-seat { grid-row: span 2; }
+.vip-phoenix-card li.vip-phoenix-piece-seat img { height: 116px; }
+.vip-phoenix-card li.vip-phoenix-piece-entry { grid-column: 1 / -1; }
+.vip-phoenix-card li.vip-phoenix-piece-entry img { height: 54px; }
+.vip-phoenix-card .vip-buy {
+  display: flex;
+  width: 100%;
+  flex-direction: row;
+  justify-content: center;
+  gap: 10px;
+  padding-block: 9px;
+  background: linear-gradient(105deg, #ffe8a2, #c8842e);
+  color: #3e140b;
+}
+
+.vip-entry.swan-vip-entry.vip6-live-entry {
+  box-sizing: border-box;
+  width: min(88vw, 420px);
+  aspect-ratio: auto;
+  display: grid;
+  justify-items: center;
+  padding: 0;
+  background: none;
+  pointer-events: none;
+}
+.vip-entry.vip6-live-entry::after { content: none; }
+.vip-entry.vip6-live-entry img {
+  position: static;
+  grid-area: 1 / 1;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 560 / 116;
+  object-fit: contain;
+  animation: vip6-dragon-arrival 650ms ease-out both;
+}
+.vip-entry.vip6-live-entry b {
+  display: block;
+  grid-area: 1 / 1;
+  align-self: center;
+  max-width: 57%;
+  font-size: clamp(12px, 4vw, 18px);
+  line-height: 1.2;
+  animation: vip6-entry-name 360ms 350ms ease-out both;
+}
+@keyframes vip6-dragon-arrival {
+  from { opacity: 0; transform: scale(.84); filter: brightness(1.45); }
+  to { opacity: 1; transform: scale(1); filter: brightness(1); }
+}
+@keyframes vip6-entry-name {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vip-entry.vip6-live-entry img, .vip-entry.vip6-live-entry b { animation: none; }
+}
+
+.v-depth .vs.vs-illustrated-empty .vs-empty .v-vip-seat-art {
+  filter: drop-shadow(0 3px 5px #130c22b0);
+}
+
+.v-depth .v-chat .v-cm.vip6-chat-message:not(.v-sys) {
+  max-width: min(100%, 340px);
+}
+.v-depth .v-chat .v-cm.vip6-chat-message.swan-vip-message:not(.v-sys) {
+  background: transparent;
+  border-color: transparent;
+  padding: 4px 5px 5px;
+}
+.vip6-chat-message .room-chat-sender { gap: 4px; }
+.vip6-chat-face {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border: 1px solid #b6543b;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.vip6-chat-message .room-chat-vip {
+  height: 22px;
+  max-width: 62px;
+}
+.vip6-chat-message .swan-vip-message-text {
+  margin-top: 4px;
+  border-width: 11px 13px 9px;
+  border-image-slice: 44 30 34 30;
+  padding: 2px 5px;
+  background: #171019e8;
+  background-clip: padding-box;
+}
+.v-room-toolbar .vip6-chat-composer input {
+  border-color: #b27356;
+  padding-inline-start: 32px;
+}
+.vip6-chat-composer .swan-vip-composer-mark { width: 20px; height: 20px; }
+.vip-entry.swan-vip-entry.vip6-live-entry { width: min(86vw, 420px); }

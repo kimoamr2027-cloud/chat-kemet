@@ -1,3 +1,5 @@
+import './room-support-board.css'
+import { useVip } from '../vip.js'
 // ⚔️ شريط التحدي في الغرفة الصوتية + 💪 لوحة الداعمين
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -9,7 +11,7 @@ import { useAvatar } from '../dm.js'
 import { colorIndex } from '../rooms.js'
 import { GIFTS } from '../gifts.js'
 
-const fmt = (n) => Number(n || 0).toLocaleString('ar-EG')
+const fmt = (n) => Number(n || 0).toLocaleString('ar-EG-u-nu-latn')
 
 // ⚡ الدعم السريع: دوسة على صورة المتسابق = الهدية السريعة بتاعتك على طول (العادي وردة ببلاش)
 const QG_KEY = 'kemet-quick-gift'
@@ -70,7 +72,7 @@ export function PkBar({ room, pk, me, royal, showToast, act, onSupport }) {
       <div className="pk-top">
         {onSupport && <SideFace uid={pk.a} name={pk.aName} team={isTeam && 'A'} onTap={() => support('A')} pops={pops.A} />}
         <span className="pk-side pk-a"><b>{pk.aName}</b><i>{fmt(a)}</i></span>
-        <span className={`pk-timer ${left * 1000 <= DOUBLE_MS ? 'pk-x2' : ''}`}>{left * 1000 <= DOUBLE_MS ? '🔥×٢ ' : '⚔️ '}{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
+        <span className={`pk-timer ${left * 1000 <= DOUBLE_MS ? 'pk-x2' : ''}`}>{left * 1000 <= DOUBLE_MS ? '🔥×2 ' : '⚔️ '}{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
         <span className="pk-side pk-b"><i>{fmt(b)}</i><b>{pk.bName}</b></span>
         {onSupport && <SideFace uid={pk.b} name={pk.bName} team={isTeam && 'B'} onTap={() => support('B')} pops={pops.B} />}
       </div>
@@ -139,7 +141,7 @@ export function PkBoard() {
   return (
     <>
       <h3 className="admin-sub">⚔️ أبطال التحديات (الأسبوع ده)</h3>
-      <p className="game-hint">كل اتنين: الأول ٢٠٠ كوين، والتاني ١٠٠، والتالت ٥٠</p>
+      <p className="game-hint">كل اتنين: الأول 200 كوين، والتاني 100، والتالت 50</p>
       {!d ? <p className="game-hint">بيحمّل...</p> : !d.length ? <p className="game-hint">محدش كسب تحدي الأسبوع ده لسه</p> : d.map((r, i) => (
         <Link key={r.uid} to={`/u/${r.uid}`} className="top-member"><span className="top-rank">{['🥇', '🥈', '🥉'][i] || ar(i + 1)}</span><span className="top-name">{r.name}{r.streak >= 2 && ` 🔥${ar(r.streak)}`}</span><span className="hbar-val">{ar(r.n)} انتصار</span></Link>
       ))}
@@ -147,22 +149,123 @@ export function PkBoard() {
   )
 }
 
-export function SupportBoard() {
-  const [d, setD] = useState(null)
-  useEffect(() => { supportBoard().then(setD).catch(() => setD({ givers: [], takers: [] })) }, [])
-  const List = ({ rows, empty }) => (rows?.length ? rows.map((r, i) => (
-    <Link key={r.uid} to={`/u/${r.uid}`} className="top-member"><span className="top-rank">{ar(i + 1)}</span><span className="top-name">{r.name}</span><span className="hbar-val">{fmt(r.n)} 🪙</span></Link>
-  )) : <p className="game-hint">{empty}</p>)
+function RankedSupporter({ member, rank, podium, onClose }) {
+  const avatar = useAvatar(member.uid)
+  const vip = useVip(member.uid)
   return (
-    <div className="support-board">
-      <h2 className="sheet-title">💪 الداعمين — الأسبوع ده</h2>
-      <h3 className="admin-sub">🎁 أكبر الداعمين</h3>
-      {d ? <List rows={d.givers} empty="محدش بعت هدايا الأسبوع ده لسه" /> : <p className="game-hint">بيحمّل...</p>}
-      <h3 className="admin-sub">⭐ أكتر ناس اتدعموا</h3>
-      {d && <List rows={d.takers} empty="لسه" />}
-      <PkBoard />
-      <h3 className="admin-sub">🏅 مستويات الداعم (كل شهر من جديد)</h3>
-      <p className="game-hint">{SUPPORT_TIERS.slice(1).map((t) => `${t.icon} ${t.name}: ${fmt(t.min)}`).join(' · ')}</p>
-    </div>
+    <Link to={`/u/${member.uid}`} className={`support-rank support-rank-${rank}${podium ? ' support-podium-card' : ''}`} onClick={onClose}>
+      <span className="support-rank-number">{ar(rank)}</span>
+      {podium ? (
+        <span className="support-podium-photo">
+          <Avatar text={(member.name || '؟').charAt(0)} c={colorIndex(member.uid)} />
+          {avatar && <img key={avatar} src={avatar} alt="" onError={(event) => { event.currentTarget.hidden = true }} />}
+        </span>
+      ) : (
+        <span className="support-list-portrait"><Avatar text={(member.name || '؟').charAt(0)} c={colorIndex(member.uid)} size={38} round src={avatar} /></span>
+      )}
+      <b>{member.name || 'عضو كيمت'}{!podium && vip > 0 && <small className="support-rank-vip" dir="ltr">VIP {vip}</small>}</b>
+      <span className="support-rank-value"><Coin size="sm" />{fmtCoins(member.n)}</span>
+    </Link>
+  )
+}
+
+const periods = [['day', 'اليومي'], ['week', 'الأسبوعي'], ['all', 'كل الوقت']]
+
+export function SupportBoard({ room, roomName, sound, onClose }) {
+  const [period, setPeriod] = useState('week')
+  const [kind, setKind] = useState('givers')
+  const [data, setData] = useState(null)
+  const [retry, setRetry] = useState(0)
+  const stage = useRef(null)
+  const [tilt, setTilt] = useState(false)
+  const [tiltUnavailable, setTiltUnavailable] = useState(false)
+
+  function setAngle(x, y) {
+    stage.current?.style.setProperty('--support-x', `${x}deg`)
+    stage.current?.style.setProperty('--support-y', `${y}deg`)
+  }
+
+  useEffect(() => {
+    if (!tilt) return
+    const orient = ({ beta, gamma }) => {
+      if (beta == null || gamma == null) return
+      setAngle(Math.max(-3, Math.min(3, (beta - 40) / 12)), Math.max(-4, Math.min(4, gamma / 8)))
+    }
+    window.addEventListener('deviceorientation', orient)
+    return () => { window.removeEventListener('deviceorientation', orient); setAngle(0, 0) }
+  }, [tilt])
+
+  async function toggleTilt() {
+    if (tilt) { setTilt(false); return }
+    try {
+      const orientation = window.DeviceOrientationEvent
+      if (!orientation || (orientation.requestPermission && await orientation.requestPermission() !== 'granted')) {
+        setTiltUnavailable(true)
+        return
+      }
+      setTilt(true)
+    } catch { setTiltUnavailable(true) }
+  }
+  useEffect(() => {
+    let active = true
+    supportBoard(period, room).then((value) => { if (active) setData(value) })
+      .catch(() => { if (active) setData({ error: true }) })
+    return () => { active = false }
+  }, [period, retry, room])
+  const rows = data?.[kind] || []
+  const selectPeriod = (next) => {
+    if (next === period) return
+    sound.chime()
+    setData(null)
+    setPeriod(next)
+  }
+  return (
+    <section className="support-board support-board-room" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="room-support-title">
+      <header className="support-board-head">
+        <span aria-hidden="true">🏆</span>
+        <div className="support-board-heading">
+          <h2 id="room-support-title">ترتيب الداعمين</h2>
+          {roomName && <p>{roomName}</p>}
+        </div>
+        <button type="button" aria-label="إغلاق ترتيب الداعمين" onClick={onClose}>×</button>
+      </header>
+      <div className="support-board-categories" role="group" aria-label="نوع الترتيب">
+        <button type="button" aria-pressed={kind === 'givers'} onClick={() => { if (kind !== 'givers') { sound.chime(); setKind('givers') } }}>أكبر الداعمين</button>
+        <button type="button" aria-pressed={kind === 'takers'} onClick={() => { if (kind !== 'takers') { sound.chime(); setKind('takers') } }}>الأكثر دعمًا</button>
+      </div>
+      <div className="support-board-periods" role="group" aria-label="فترة الترتيب">
+        {periods.map(([value, label]) => <button key={value} type="button" aria-pressed={period === value} onClick={() => selectPeriod(value)}>{label}</button>)}
+      </div>
+      <div className="support-royal-controls">
+        <button type="button" disabled={sound.unavailable} aria-pressed={sound.enabled} onClick={sound.toggle}>
+          {sound.unavailable ? 'الصوت غير متاح' : 'صوت القاعة'}
+        </button>
+        <button type="button" disabled={tiltUnavailable} aria-pressed={tilt} onClick={toggleTilt}>
+          {tiltUnavailable ? 'الإمالة غير متاحة' : 'إمالة الهاتف'}
+        </button>
+      </div>
+      {data?.error ? <div className="support-board-message" role="status">تعذّر تحميل الترتيب <button type="button" onClick={() => { setData(null); setRetry(retry + 1) }}>جرّب تاني</button></div>
+        : !data ? <p className="support-board-message" role="status">جاري تحميل الترتيب…</p>
+        : rows.length === 0 ? <p className="support-board-message">لسه مفيش هدايا في الفترة دي.</p>
+        : <>
+          <div className="support-board-podium" ref={stage}
+            onPointerMove={(event) => {
+              if (tilt || event.pointerType !== 'mouse') return
+              const box = event.currentTarget.getBoundingClientRect()
+              setAngle(((event.clientY - box.top) / box.height - .5) * -7, ((event.clientX - box.left) / box.width - .5) * 9)
+            }}
+            onPointerLeave={() => { if (!tilt) setAngle(0, 0) }}>
+            {[0, 1, 2].map((index) => rows[index] && <RankedSupporter key={rows[index].uid} member={rows[index]} onClose={onClose} rank={index + 1} podium />)}
+          </div>
+          {rows.length > 3 && <div className="support-board-list">
+            {rows.slice(3).map((member, index) => <RankedSupporter key={member.uid} member={member} onClose={onClose} rank={index + 4} />)}
+          </div>}
+        </>}
+      <details className="support-board-more">
+        <summary>أبطال التحديات ومستويات الداعم</summary>
+        <PkBoard />
+        <p className="game-hint">{SUPPORT_TIERS.slice(1).map((t) => `${t.icon} ${t.name}: ${fmt(t.min)}`).join(' · ')}</p>
+      </details>
+    </section>
   )
 }

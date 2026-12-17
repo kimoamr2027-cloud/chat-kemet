@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { pb } from '../pb/client.js'
 import { ar } from '../utils.js'
+import { useVoiceSession } from '../voiceSession.jsx'
 
 const CLIP = 15
 const fileUrl = (r) => (r?.file ? pb.files.getURL(r, r.file) : '')
@@ -11,35 +12,76 @@ export function usePSong(uid) {
   const [k, setK] = useState(0)
   useEffect(() => {
     if (!uid) return
-    pb.collection('psongs').getOne(uid, { requestKey: null }).then(setS).catch(() => setS(null))
+    let current = true
+    pb.collection('psongs').getOne(uid, { requestKey: null })
+      .then((record) => { if (current) setS(record) })
+      .catch(() => { if (current) setS(null) })
+    return () => { current = false }
   }, [uid, k])
-  return [s, () => setK((x) => x + 1)]
+  return [s?.id && s.id !== uid ? undefined : s, () => setK((x) => x + 1)]
 }
 
-// زرار التشغيل في البروفايل
-export function SongButton({ uid, mine }) {
+// الجلسة مرتبطة بالبروفايل، علشان فتح قائمة التحكم ما يعيدش تشغيل المقطع.
+export function useProfileSong(uid, autoPlay) {
   const [s] = usePSong(uid)
+  const voice = useVoiceSession()
   const a = useRef(null)
+  const canAutoplay = useRef(false)
+  canAutoplay.current = autoPlay && !voice?.roomId
   const [on, setOn] = useState(false)
-  const [t, setT] = useState(0)
-  useEffect(() => () => a.current?.pause(), [])
-  if (!s) return null
-  const stop = () => { a.current?.pause(); setOn(false); setT(0) }
-  const play = () => {
-    if (on) return stop()
-    const el = a.current || (a.current = new Audio())
-    el.src = fileUrl(s)
-    el.currentTime = s.start || 0
-    el.ontimeupdate = () => { const d = el.currentTime - (s.start || 0); setT(d); if (d >= CLIP) stop() }
-    el.onended = stop
-    el.play().then(() => setOn(true)).catch(() => setOn(false))
+  const src = fileUrl(s)
+  const start = s?.start || 0
+
+  useEffect(() => {
+    setOn(false)
+    if (!src) return
+    const el = new Audio(src)
+    a.current = el
+    el.volume = 0.35
+    let clipStart = Math.max(0, start)
+    el.currentTime = clipStart
+    el.onloadedmetadata = () => {
+      if (clipStart >= el.duration) {
+        clipStart = 0
+        el.currentTime = 0
+      }
+    }
+    const stop = () => {
+      el.pause()
+      el.currentTime = clipStart
+      setOn(false)
+    }
+    const whenHidden = () => { if (document.hidden) stop() }
+    el.onplaying = () => setOn(true)
+    el.onpause = () => setOn(false)
+    el.ontimeupdate = () => {
+      if (!el.paused && el.currentTime - clipStart >= CLIP) el.currentTime = clipStart
+    }
+    el.onended = () => {
+      if (document.hidden || !el.ended) return
+      el.currentTime = clipStart
+      el.play().catch(() => setOn(false))
+    }
+    document.addEventListener('visibilitychange', whenHidden)
+    if (canAutoplay.current && !document.hidden) el.play().catch(() => {})
+    return () => {
+      document.removeEventListener('visibilitychange', whenHidden)
+      el.onloadedmetadata = el.onplaying = el.onpause = el.ontimeupdate = el.onended = null
+      el.pause()
+      el.removeAttribute('src')
+      el.load()
+      a.current = null
+    }
+  }, [src, start])
+
+  if (!src) return null
+  const toggle = () => {
+    const el = a.current
+    if (!el) return
+    if (!el.paused) el.pause()
+    else el.play().catch(() => {})
   }
-  return (
-    <button type="button" className={`psong ${on ? 'on' : ''}`} onClick={play} aria-label={on ? 'وقّف الأغنية' : 'اسمع الأغنية'}>
-      <i style={{ '--p': `${Math.min(100, (t / CLIP) * 100)}%` }}>{on ? '❚❚' : '▶'}</i>
-      <span><small>{mine ? '🎵 أغنيتي' : '🎵 أغنيته'}</small><b>{s.title}</b></span>
-    </button>
-  )
+  return { on, toggle }
 }
 
 // تعديل الأغنية (في صفحة تعديل البيانات)
@@ -80,11 +122,11 @@ export function SongEditor({ uid, showToast }) {
     if (!el.paused) return el.pause()
     el.src = fileUrl(s); el.currentTime = start
     el.ontimeupdate = () => { if (el.currentTime - start >= CLIP) el.pause() }
-    el.play().catch(() => {})
+    el.play().catch(() => showToast?.('مقدرناش نشغّل الملف، جرّب أغنية تانية'))
   }
   return (
     <div className="field psong-ed">
-      <div className="row-line"><span>🎵 أغنية البروفايل</span><span className="row-time">اللي يزورك يسمع منها {ar(CLIP)} ثانية</span></div>
+      <div className="row-line"><span>🎵 أغنية البروفايل</span><span className="row-time">مقطع {ar(CLIP)} ثانية بيتكرر في البروفايل</span></div>
       {s === undefined ? <small className="pw-hint">بيحمّل...</small> : s ? (
         <>
           <div className="psong-row"><b>🎵 {s.title}</b><button type="button" className="pill-btn" onClick={preview}>▶ اسمع</button><button type="button" className="pill-btn" onClick={remove}>شيل</button></div>

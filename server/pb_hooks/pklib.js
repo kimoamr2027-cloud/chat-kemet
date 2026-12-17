@@ -142,14 +142,21 @@ function supportersOf(app, uid) {
   app.db().newQuery("SELECT [[from]] AS uid, MAX(fromName) AS name, SUM(price) AS n FROM gifts WHERE [[to]] = {:u} AND created >= {:m} AND [[from]] != '' AND [[from]] != {:u} GROUP BY [[from]] ORDER BY n DESC LIMIT 3").bind({ u: uid, m: iso(monthStart()) }).all(rows)
   return rows.map((r) => ({ uid: r.uid, name: r.name, n: r.n }))
 }
-// لوحة الأسبوع: أكبر الداعمين وأكتر ناس اتدعموا
-function board(app) {
+// ترتيب الدعم اليومي والأسبوعي وكل الوقت، مع نفس ترتيب الأسبوع للعملاء القدامى.
+function board(app, period, room) {
+  const cairo = new Date(Date.now() + 7200000)
+  const today = Date.UTC(cairo.getUTCFullYear(), cairo.getUTCMonth(), cairo.getUTCDate()) - 7200000
+  const start = period === "all" ? "" : iso(period === "day" ? today : weekStart())
   const q = (col, name) => {
     const rows = arrayOf(new DynamicModel({ uid: "", name: "", n: 0 }))
-    app.db().newQuery("SELECT [[" + col + "]] AS uid, MAX(" + name + ") AS name, SUM(price) AS n FROM gifts WHERE created >= {:w} AND [[" + col + "]] != '' GROUP BY [[" + col + "]] ORDER BY n DESC LIMIT 10").bind({ w: iso(weekStart()) }).all(rows)
+    const since = start ? " AND created >= {:start}" : ""
+    const inRoom = room ? " AND room = {:room}" : ""
+    const query = app.db().newQuery("SELECT [[" + col + "]] AS uid, MAX(" + name + ") AS name, SUM(price) AS n FROM gifts WHERE [[" + col + "]] != ''" + since + inRoom + " GROUP BY [[" + col + "]] ORDER BY n DESC, uid ASC LIMIT 10")
+    if (room || start) query.bind({ ...(room ? { room } : {}), ...(start ? { start } : {}) })
+    query.all(rows)
     return rows.map((r) => ({ uid: r.uid, name: r.name, n: r.n }))
   }
-  return { givers: q("from", "fromName"), takers: q("to", "toName") }
+  return { ...(room ? { room } : {}), givers: q("from", "fromName"), takers: q("to", "toName") }
 }
 
 module.exports = { pkBoard, streaks, payPkWeek, PK_PRIZES, INVITE_MS, ROSE_MAX, TIERS, DOUBLE_MS, active, activeLive, addPoints, addLivePoints, addToPk, finish, supporters, supportersOf, board, tierOf }

@@ -121,7 +121,9 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
         after.push([target, false])
       } else if (action === "mute") {
         if (protectedTarget) lib.forbid("مش هتقدر تكتم مشرف")
-        if (b.on) v.muted[target] = true
+        const minutes = Number(b.minutes || 0)
+        if (b.on && minutes !== 0 && ![5, 15].includes(minutes)) lib.fail("اختار ٥ أو ١٥ دقيقة")
+        if (b.on) v.muted[target] = minutes ? Date.now() + minutes * 60000 : true
         else delete v.muted[target]
         after.push([target, !b.on && !!vl.seatOf(v.seats, target)])
       } else if (action === "invite") {
@@ -154,6 +156,41 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
         while (v.seats.ring.length < n) v.seats.ring.push(null)
         while (v.seats.ring.length > n) { const s = v.seats.ring.pop(); if (s) after.push([s.uid, false]) }
         v.seats.locked = v.seats.locked.filter((x) => x < n)
+      } else if (["savepreset", "applypreset", "deletepreset"].includes(action)) {
+        if (!owner || !iBoss) lib.forbid("صاحب الغرفة بس يقدر يدير الأشكال المحفوظة")
+        const look = lib.readJSON(v.rec, "roomLook") || {}
+        const presets = Array.isArray(look.presets) ? look.presets : []
+        const key = String(b.key || "")
+        if (action === "savepreset") {
+          const name = String(b.name || "").trim()
+          if (!name || name.length > 24 || !lib.clean(e.app, name)) lib.fail("اكتب اسم مناسب من ١ لـ٢٤ حرف")
+          if (presets.length >= 4) lib.fail("أقصى عدد ٤ أشكال محفوظة")
+          presets.push({ key: $security.randomString(12), name, room: look.room || "", seat: look.seat || "classic", count: v.seats.ring.length })
+        } else {
+          const index = presets.findIndex((p) => p.key === key)
+          if (index < 0) lib.fail("الشكل المحفوظ مش موجود")
+          if (action === "deletepreset") presets.splice(index, 1)
+          else {
+            const preset = presets[index]
+            if (v.seats.ring.slice(preset.count).some(Boolean)) lib.fail("في أعضاء على الكراسي اللي هتتشال")
+            while (v.seats.ring.length < preset.count) v.seats.ring.push(null)
+            v.seats.ring.length = preset.count
+            v.seats.locked = v.seats.locked.filter((i) => i < preset.count)
+            look.room = preset.room
+            look.seat = preset.seat
+          }
+        }
+        look.presets = presets
+        v.rec.set("roomLook", look)
+      } else if (action === "look") {
+        const look = lib.readJSON(v.rec, "roomLook") || {}
+        const key = String(b.key || "")
+        const value = String(b.value || "")
+        const themes = ["", "black", "blue", "green", "pink", "purple", "sand", "white"]
+        const choices = { seat: ["classic", "mic", "celebrate", "bear", "velvet", "pets", "lanterns", "crystals", "celestial"], room: [...themes, "neon-palace"], gift: themes, effects: ["on", "off"] }
+        if (!Object.prototype.hasOwnProperty.call(choices, key) || !choices[key].includes(value)) lib.fail("اختيار غير متاح")
+        look[key] = value
+        v.rec.set("roomLook", look)
       } else if (action === "topic") {
         const t = String(b.text || "").trim().slice(0, 120)
         if (t && !lib.clean(e.app, t)) lib.fail("الموضوع فيه كلمة ممنوعة")
@@ -201,6 +238,7 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
         v.seats.ring[i] = s
       } else lib.fail("حركة غلط")
     }
+    if (["mod", "kick", "mute", "invite", "lock", "seatcount", "look", "savepreset", "applypreset", "deletepreset", "topic", "welcome", "pin", "ban", "chatlock", "move", "clearhand"].includes(action)) vl.logOp(v.rec, me, action)
     vl.save(tx, v)
   })
   for (const [uid, on] of after) vl.setPublish(room, uid, on)
@@ -215,13 +253,28 @@ cronAdd("kemetVoiceSweep", "* * * * *", () => {
   const vl = require(`${__hooks}/voicelib.js`)
   if (!vl.secret()) return
   for (const rec of $app.findAllRecords("voice")) {
+    const v = vl.readRoom($app, rec.id)
+    const expired = Object.keys(v.muted).filter((uid) => typeof v.muted[uid] === "number" && v.muted[uid] <= Date.now())
+    if (expired.length) {
+      for (const uid of expired) delete v.muted[uid]
+      vl.save($app, v)
+      for (const uid of expired) if (vl.seatOf(v.seats, uid)) vl.setPublish(rec.id, uid, true)
+    }
     const here = vl.participants(rec.id)
     if (here === null) continue
-    const v = vl.readRoom($app, rec.id)
     let changed = false
     for (const side of ["center", "ring"]) {
       v.seats[side] = v.seats[side].map((s) => {
-        if (s && here.indexOf(s.uid) < 0 && Date.now() - (s.at || 0) > 60000) { changed = true; return null }
+        if (!s) return s
+        if (here.indexOf(s.uid) >= 0) {
+          if (s.away) { delete s.away; changed = true }
+          return s
+        }
+        if (Date.now() - (s.at || 0) <= 60000) return s
+        // مش موجود: أول مرة بنعلّم عليه بس (ممكن يكون الموبايل نام ثواني وبيرجع يتصل)،
+        // ولو لسه مش موجود بعد دقيقة كمان ينزل من الكرسي
+        if (!s.away) { s.away = Date.now(); changed = true; return s }
+        if (Date.now() - s.away >= 55000) { changed = true; return null }
         return s
       })
     }
@@ -234,6 +287,8 @@ cronAdd("kemetVoiceSweep", "* * * * *", () => {
     const g = require(`${__hooks}/gamelib.js`)
     const today = g.dayNum()
     for (const uid of here) {
+      // نقاط الوكالات على نشاط LiveKit، بحد أقصى دقيقة واحدة في كل دورة لكل عضو.
+      try { require(`${__hooks}/agencylib.js`).credit($app, uid) } catch (err) { console.log("agency activity: " + err) }
       // ⭐ دقيقة في الغرفة الصوتية = نقطة
       try { require(`${__hooks}/levellib.js`).add($app, uid, 1, true) } catch (_) {}
       try {
@@ -388,6 +443,7 @@ routerAdd("POST", "/api/kemet/voice/bg", (e) => {
     v.rec.set("bg", files[0])
     v.rec.set("bgBy", (me.getString("name") + " · " + me.id).slice(0, 100))
   }
+  vl.logOp(v.rec, me, "background")
   e.app.save(v.rec)
   return e.json(200, { ok: true, bg: v.rec.getString("bg") })
 }, $apis.requireAuth("users"))
@@ -411,6 +467,7 @@ routerAdd("POST", "/api/kemet/voice/lock", (e) => {
     for (const side of ["center", "ring"]) for (const s of v.seats[side]) if (s) passed[s.uid] = Date.now()
     v.rec.set("locked", true); v.rec.set("pinHash", vl.pinHash(v.rec, pin)); v.rec.set("passed", passed); v.rec.set("tries", {})
   }
+  vl.logOp(v.rec, me, "password")
   e.app.save(v.rec)
   return e.json(200, { ok: true, locked: v.rec.getBool("locked") })
 }, $apis.requireAuth("users"))
@@ -436,6 +493,7 @@ routerAdd("POST", "/api/kemet/voice/cover", (e) => {
     v.rec.set("cover", files[0])
     v.rec.set("coverBy", (me.getString("name") + " · " + me.id).slice(0, 100))
   }
+  vl.logOp(v.rec, me, "cover")
   e.app.save(v.rec)
   return e.json(200, { ok: true, cover: v.rec.getString("cover") })
 }, $apis.requireAuth("users"))
@@ -444,7 +502,8 @@ routerAdd("POST", "/api/kemet/voice/cover", (e) => {
 // 🎁 لوحة الهدايا: أكبر ٣ داعمين في المكان ده النهارده + أكتر الهدايا اللي اتبعتت آخر ٧ أيام (في كل الأماكن)
 routerAdd("GET", "/api/kemet/gifts/board", (e) => {
   const room = String(e.request.url.query().get("room") || "")
-  const start = new Date(require(`${__hooks}/cairo.js`).todayStart()).toISOString().replace("T", " ") // النهارده بتوقيت مصر
+  const t = new Date(Date.now() + 7200000)
+  const start = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) - 7200000).toISOString().replace("T", " ")
   const admins = require(`${__hooks}/lib.js`).roles(e.app).admins
   const rows = arrayOf(new DynamicModel({ uid: "", name: "", n: 0 }))
   if (room) e.app.db().newQuery("SELECT [[from]] AS uid, MAX(fromName) AS name, SUM(price) AS n FROM gifts WHERE room = {:r} AND created >= {:a} AND [[from]] != '' GROUP BY [[from]] ORDER BY n DESC LIMIT 8").bind({ r: room, a: start }).all(rows)
@@ -457,10 +516,19 @@ routerAdd("GET", "/api/kemet/gifts/board", (e) => {
 
 routerAdd("GET", "/api/kemet/voice/topsup", (e) => {
   const room = String(e.request.url.query().get("room") || "")
-  const start = new Date(require(`${__hooks}/cairo.js`).todayStart()).toISOString().replace("T", " ") // النهارده بتوقيت مصر
+  const t = new Date(Date.now() + 7200000)
+  const start = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) - 7200000).toISOString().replace("T", " ")
   const rows = arrayOf(new DynamicModel({ uid: "", name: "", n: 0 }))
   e.app.db().newQuery("SELECT [[from]] AS uid, MAX(fromName) AS name, SUM(price) AS n FROM gifts WHERE room = {:r} AND created >= {:a} AND [[from]] != '' GROUP BY [[from]] ORDER BY n DESC LIMIT 1").bind({ r: room, a: start }).all(rows)
   const admins = require(`${__hooks}/lib.js`).roles(e.app).admins
   const top = rows.find((x) => admins.indexOf(x.uid) < 0)
   return e.json(200, top ? { uid: top.uid, name: top.name, n: top.n } : {})
+}, $apis.requireAuth("users"))
+
+routerAdd("GET", "/api/kemet/voice/operations", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const vl = require(`${__hooks}/voicelib.js`)
+  const v = vl.readRoom(e.app, e.request.url.query().get("room"))
+  if (!vl.isRoyal(e.app, e.auth.id, v.rec)) lib.forbid("المشرفين بس")
+  return e.json(200, { items: lib.readJSON(v.rec, "opsLog") || [] })
 }, $apis.requireAuth("users"))

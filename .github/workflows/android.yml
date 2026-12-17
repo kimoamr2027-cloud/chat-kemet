@@ -71,12 +71,19 @@ jobs:
             gh workflow run cloudflare.yml --ref main || true
           fi
 
+      # رقم النسخة: رقم التشغيل × ١٠ (+١ للنسخة التجريبية) — دايمًا أكبر من اللي قبله فبيتسطّب فوقه
+      - name: رقم النسخة
+        if: env.SKIP != '1'
+        run: echo "VCODE=$(( ${{ github.run_number }} * 10 + ${{ github.ref == 'refs/heads/main' && '0' || '1' }} ))" >> "$GITHUB_ENV"
+
       - name: بناء الـ APK
         if: env.SKIP != '1'
         working-directory: android
         env:
-          VERSION_CODE: ${{ github.run_number }}
+          VERSION_CODE: ${{ env.VCODE }}
           KEYSTORE_PATH: release.jks
+          # النسخ التجريبية بتفتح لينك التجربة (test.chatkemet.pages.dev) مش الموقع الرسمي
+          SITE: ${{ github.ref == 'refs/heads/main' && 'chatkemet.pages.dev' || 'test.chatkemet.pages.dev' }}
         run: STORE=apk gradle assembleRelease --no-daemon --stacktrace
 
       # نسخة جوجل بلاي (AAB): نفس التطبيق بس بيفتح بـ ?source=play (الشحن بيستخبى)
@@ -84,7 +91,7 @@ jobs:
         if: env.SKIP != '1'
         working-directory: android
         env:
-          VERSION_CODE: ${{ github.run_number }}
+          VERSION_CODE: ${{ env.VCODE }}
           KEYSTORE_PATH: release.jks
         run: STORE=play gradle bundleRelease --no-daemon --stacktrace
 
@@ -114,7 +121,23 @@ jobs:
             chat-kemet.apk
             chat-kemet-play.aab
           body: |
-            حمّل **chat-kemet.apk** من تحت وسطّبه على الموبايل.
+            حمّل **chat-kemet.apk** لتثبيت الإصدار الرسمي من شات كيمت على أندرويد. التطبيق يفتح النسخة الحالية من موقع شات كيمت.
             **chat-kemet-play.aab** ده لجوجل بلاي بس (بيترفع على Play Console، مش بيتسطّب على الموبايل).
             التوقيع: ${{ env.SIGNING }}
             SHA-256: `${{ env.FINGERPRINT }}`
+
+      # 🧪 نسخة تجريبية من فرع غير main: لينك منفصل (Pre-release) ومابتغيّرش الـ APK الرسمي
+      - name: نشر نسخة تجريبية
+        if: env.SKIP != '1' && github.ref != 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-test-${{ github.run_number }}
+          name: 🧪 نسخة تجريبية ${{ github.run_number }} (${{ github.ref_name }})
+          prerelease: true
+          make_latest: false
+          target_commitish: ${{ github.sha }}
+          files: |
+            chat-kemet.apk
+          body: |
+            ⚠️ نسخة تجريبية للتجربة بس — مش الإصدار الرسمي.
+            التوقيع: ${{ env.SIGNING }} (نفس توقيع الرسمي، فبتتسطّب فوقه)

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useWeekTop, WeekChip } from '../weektop.jsx'
 import { LvChip } from '../levels.jsx'
-import { useVip, vipVars, vipInfo } from '../vip.js'
+import { useVips, vipLevelOf, vipPieceOn, vipVars, vipInfo } from '../vip.js'
 import { useFrame } from '../perks.js'
 import { Framed, innerSize } from './Frames.jsx'
 import { Search as SearchIcon } from './Icons.jsx'
-import { tint } from '../utils.js'
+import { tint, ar } from '../utils.js'
 import { useQuizTitles, titleOf } from '../titles.js'
 import { useStar } from '../star.js'
 import { useTribeOf } from '../tribes.js'
@@ -13,13 +13,10 @@ import { isBot } from '../bots.js'
 import { useSupportTier, SUPPORT_TIERS, useStreak } from '../pk.js'
 import { useCouple, ringInfo, useNameColor } from '../perks.js'
 
-export function Avatar({ text, c = 0, size = 52, round = false, src, uid }) {
-  const vip = useVip(uid)
+export function Avatar({ text, c = 0, size = 52, round = false, src, uid, fillFrame = false }) {
   const frame = useFrame(uid)
-  // 🖼 لابس إطار: الإطار بيبقى حوالين الصورة (مدوّرة) بدل برواز الـ VIP
-  if (frame && uid) return <Framed id={frame} size={size}><Avatar text={text} c={c} size={innerSize(size, frame)} round src={src} /></Framed>
-  // VIP القائد وفوق: برواز بلون المستوى حوالين الصورة
-  if (vip >= 3) return <span className="vip-frame" style={{ ...vipVars(vip), borderRadius: round ? '50%' : size > 46 ? 18 : 16 }}><Avatar text={text} c={c} size={size} round={round} src={src} /></span>
+  // 🖼 لابس إطار: الإطار بيبقى حوالين الصورة (مدوّرة)
+  if (frame && uid) return <Framed id={frame} size={size} aperture={fillFrame ? size : undefined}><Avatar text={text} c={c} size={fillFrame ? size : innerSize(size, frame)} round src={src} /></Framed>
   const [bg, fg] = tint(c)
   if (src) {
     return <img src={src} alt="" aria-hidden="true" className="avatar avatar-img-sm"
@@ -75,7 +72,7 @@ export function useToast() {
     clearTimeout(timer.current)
     timer.current = setTimeout(() => setToast(''), 2600)
   }
-  const node = toast ? <div role="status" className="toast"><span>{toast}</span></div> : null
+  const node = toast ? <div role="status" className="toast"><span>{typeof toast === 'string' ? ar(toast) : toast}</span></div> : null
   return [node, show]
 }
 
@@ -124,7 +121,7 @@ export function VipChip({ level }) {
   if (!level) return null
   const v = vipInfo(level)
   if (v?.badge) return <VipBadge src={v.badge} className="vip-badge" alt={`VIP ${level}`} />
-  return <span className="vip-chip" style={vipVars(level)}>VIP {'١٢٣٤٥٦'[level - 1]}{level === 6 && <i aria-hidden="true">👑</i>}</span>
+  return <span className="vip-chip" style={vipVars(level)}>VIP {'123456'[level - 1]}</span>
 }
 
 // الخاتم جنب اسم المرتبطين
@@ -135,7 +132,9 @@ function RingChip({ couple }) {
 
 export function UserName({ name, role, color, badge = true, uid }) {
   const { t, champ } = useQuizTitles()
-  const vip = useVip(uid)
+  const memberships = useVips()
+  const vip = vipLevelOf(memberships, uid)
+  const vipBadge = badge && vipPieceOn(memberships, uid, 'badge')
   const title = uid ? titleOf(t[uid] || 0) : null
   const isChamp = !!uid && champ === uid
   const star = useStar()
@@ -164,7 +163,7 @@ export function UserName({ name, role, color, badge = true, uid }) {
         {tribeChip}
         {supChip}
         {streakChip}
-        {badge && <VipChip level={vip} />}
+        {vipBadge && <VipChip level={vip} />}
         {badge && isChamp && <ChampChip />}
         {badge && isStar && <StarChip />}
       </span>
@@ -172,8 +171,7 @@ export function UserName({ name, role, color, badge = true, uid }) {
   }
   // البوت: شارة «بوت» واضحة علشان محدش يفتكره إنسان
   if (uid && isBot(uid)) return <span className="name-wrap"><span>{name}</span>{badge && <span className="bot-chip">بوت</span>}</span>
-  // VIP الكاهن وفوق: الاسم بلون المستوى (لقب المسابقة ليه الأولوية في اللون)
-  const vipColor = paidColor || (!title && vip >= 2 ? vipInfo(vip).c3 : null)
+  const vipColor = paidColor
   return (
     <span className="name-wrap">
       {title?.level === 4 && <span className="ankh" aria-hidden="true">☥</span>}
@@ -185,7 +183,7 @@ export function UserName({ name, role, color, badge = true, uid }) {
       {supChip}
       {streakChip}
       {role === 'mod' && badge && <span className="mod-chip">مشرف</span>}
-      {badge && <VipChip level={vip} />}
+      {vipBadge && <VipChip level={vip} />}
       {badge && <TitleChip title={title} />}
       {badge && isChamp && <ChampChip />}
       {badge && isStar && <StarChip />}

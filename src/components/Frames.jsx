@@ -63,7 +63,7 @@ function AnimFrame({ id, size, children }) {
 }
 
 // 👑 إطار أسطوري: WebP متحرك شفاف — بيتحرك بس وهو ظاهر على الشاشة، وفي حدود عدد معيّن، وحسب قدرة الجهاز
-function LegendFrame({ id, size, children }) {
+function LegendFrame({ id, size, aperture, children }) {
   useLegends()
   const f = legendOf(id)
   const ref = useRef(null)
@@ -81,7 +81,7 @@ function LegendFrame({ id, size, children }) {
     return () => { io.disconnect(); if (has) freeSlot() }
   }, [f, size])
   if (!f) return children
-  const W = Math.round((size * LEGEND_INNER) / (2 * f.hole))
+  const W = Math.round((aperture ?? size * LEGEND_INNER) / (2 * f.hole))
   const k = W > 160 ? 'lg' : 'sm'
   return (
     <span ref={ref} className="framed lgf" style={{ width: size, height: size }}>
@@ -97,12 +97,12 @@ function LegendFrame({ id, size, children }) {
   )
 }
 
-export function Framed({ id, size, children }) {
-  if (isLegend(id)) return <LegendFrame id={id} size={size}>{children}</LegendFrame>
+export function Framed({ id, size, aperture, children }) {
+  if (isLegend(id)) return <LegendFrame id={id} size={size} aperture={aperture}>{children}</LegendFrame>
   const f = frameInfo(id)
   if (!f) return children
   if (f.anim) return <AnimFrame id={id} size={size}>{children}</AnimFrame>
-  const s = innerSize(size)
+  const s = aperture ?? innerSize(size)
   const W = s / (2 * HOLE)
   return (
     <span className="framed" style={{ width: size, height: size }}>

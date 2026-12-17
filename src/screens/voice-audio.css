@@ -1,0 +1,38 @@
+.v-side .v-btn-music { color: #f5d797; font: 700 28px/1 system-ui, sans-serif; }
+.v-side .v-btn.v-btn-music-on {
+  background: linear-gradient(135deg, #f7dc8c, #d4a23c);
+  color: #3b2a10;
+  box-shadow: 0 0 12px rgba(247, 220, 140, .55);
+}
+.v-sound-panel { display: grid; gap: 9px; }
+.v-sound-level { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; font-size: 13px; }
+.v-sound-level span { flex: 0 0 116px; }
+.v-sound-level input { flex: 1; min-width: 0; accent-color: #d5a959; }
+.v-sound-panel .v-music { margin: 0; }
+.v-sound-songs summary { padding: 8px 10px; cursor: pointer; font-weight: 700; }
+.v-sound-panel button:disabled { opacity: .55; }
+.v-music-icon {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 2px 4px #482b16a8);
+}
+.v-music-now { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.v-music-now .v-music-icon { width: 42px; height: 42px; flex: 0 0 42px; }
+.v-music-now b { overflow-wrap: anywhere; }
+
+.v-room-effect-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 12px;
+}
+.v-room-effect-grid .menu-item {
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  padding-inline: 5px;
+  text-align: center;
+  white-space: normal;
+}

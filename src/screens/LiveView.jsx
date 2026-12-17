@@ -162,7 +162,12 @@ export default function LiveView() {
         setSt((s) => ({ ...s, status: 'on', host: j.host }))
         count()
       } catch (e) {
-        logDiag('live.join', e, { name: e?.name || '' })
+        if (dead) return
+        if (e?.status === 400 && ['اللايف خلص', 'اللايف مش موجود'].includes(e?.response?.message)) {
+          setSt((s) => ({ ...s, status: 'ended' }))
+          return
+        }
+        logDiag('live.join', e, { name: e?.name || '', status: e?.status, live: id })
         if (!dead && /doesn't seem to be supported/i.test(String(e?.message || ''))) setMicFix('nortc')
         if (!dead && e?.name && micErrKind(e) !== 'other') setMicFix(micErrKind(e))
         if (!dead) setSt((s) => ({ ...s, status: 'error', err: e?.response?.message || (e?.name === 'NotAllowedError' ? 'اسمح للشات يستخدم الكاميرا والمايك من إعدادات الموبايل' : 'مقدرناش نوصل للايف') }))
@@ -249,7 +254,7 @@ export default function LiveView() {
   }
   const stop = () => endLive(id).then(() => navigate('/live')).catch(() => showToast('حصلت مشكلة'))
 
-  const ended = rec?.status === 'ended' || rec === null
+  const ended = st.status === 'ended' || rec?.status === 'ended' || rec === null
   return (
     <main className="screen live-screen">
       <div className={peerId ? 'live-split' : 'live-one'}>

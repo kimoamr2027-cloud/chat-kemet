@@ -72,6 +72,16 @@ export const q = (v) => `'${String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'"
 // والإلغاء بيستنى ٣ ثواني: مكتبة PocketBase فيها مشكلة لو اشتراك اتلغى واتعمل تاني
 // بنفس الشكل بسرعة (الشاشة بتبطّل تسمع من غير ما حد يحس)
 const subs = new Map()
+const realtimeIssue = (operation, collection, error) => {
+  if (error?.isAbort) return
+  // The SSE client may already be gone when a screen releases its listener.
+  if (operation === 'unsubscribe' && (error?.status === 0 ||
+      (error?.status === 404 && /client id/i.test(error?.response?.message || error?.message || '')))) return
+  import('../diag.js').then(({ logDiag }) => logDiag(`realtime.${operation}`, error, { collection, status: error?.status })).catch(() => {})
+}
+const stopSubscription = (unsub, collection) => {
+  Promise.resolve().then(unsub).catch((e) => realtimeIssue('unsubscribe', collection, e))
+}
 export function live(collection, topic, cb, opts) {
   const key = `${collection}|${topic}|${JSON.stringify(opts || {})}`
   let s = subs.get(key)
@@ -80,8 +90,11 @@ export function live(collection, topic, cb, opts) {
     subs.set(key, s)
     const me = s
     pb.collection(collection).subscribe(topic, (ev) => me.cbs.forEach((f) => f(ev)), opts)
-      .then((u) => { me.unsub = u; if (me.dead) u() })
-      .catch(() => { if (subs.get(key) === me) subs.delete(key) })
+      .then((u) => { me.unsub = u; if (me.dead) stopSubscription(u, collection) })
+      .catch((e) => {
+        realtimeIssue('subscribe', collection, e)
+        if (subs.get(key) === me) subs.delete(key)
+      })
   }
   clearTimeout(s.timer)
   const w = (ev) => cb(ev)
@@ -94,7 +107,7 @@ export function live(collection, topic, cb, opts) {
       if (s.cbs.size || subs.get(key) !== s) return
       subs.delete(key)
       s.dead = true
-      if (s.unsub) s.unsub()
+      if (s.unsub) stopSubscription(s.unsub, collection)
     }, 3000)
   }
 }

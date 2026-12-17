@@ -1,0 +1,16 @@
+/* علامة صغيرة على زرار المايك لما وضع الموسيقى شغال */
+.v-btn.v-mic-music { position: relative; }
+.v-btn.v-mic-music::after { content: '♪'; position: absolute; top: -4px; inset-inline-end: -4px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+  background: #a67843; color: #fff2de; font-size: 12px; font-weight: 900; line-height: 1; border: 2px solid #201d1b; }
+
+/* 🎤 نوع المايك في إعدادات الصوت */
+.v-mic-modes h3 { margin: 4px 0 8px; font-size: 14px; }
+.v-mic-modes h3 small { display: block; font-size: 11.5px; font-weight: 400; opacity: .75; }
+.v-mic-modes-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.v-mic-mode { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 4px; border-radius: 12px; border: 1px solid #caab7955; background: #ffffff0a; color: inherit; font: inherit; }
+.v-mic-mode b { font-size: 14px; }
+.v-mic-mode small { font-size: 10.5px; opacity: .75; text-align: center; line-height: 1.3; }
+.v-mic-mode.on { border-color: #caab79; background: #caab7926; box-shadow: 0 0 0 2px #caab7930; }
+.v-pm-level { margin: 10px 0 8px; display: grid; gap: 6px; font-size: 13px; }
+.v-pm-level .v-mic-mode { padding: 7px 4px; }
+.v-mic-modes-row.v-mic-modes-2 { grid-template-columns: repeat(2, 1fr); }

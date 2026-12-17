@@ -13,6 +13,7 @@ import PasswordLogin from '../components/PasswordLogin.jsx'
 import { useIsGuest, SignupSheet } from '../components/Signup.jsx'
 import { ar } from '../utils.js'
 import { InviteCard } from '../components/Invite.jsx'
+import { SongEditor } from '../components/ProfileSong.jsx'
 
 export default function Settings() {
   const navigate = useNavigate()
@@ -54,6 +55,11 @@ export default function Settings() {
             <small>سجّل حسابك ببلاش وخد ٢٠٠ كوين كمان، وتدخل الغرفة الصوتية، ومحدش ياخد اسمك. اسمك ورسايلك هيفضلوا زي ما هم.</small>
             <button type="button" className="btn-primary" onClick={() => setSignup(true)}>سجّل حسابك</button>
           </div>
+        )}
+        {!guest && import.meta.env.VITE_BACKEND === 'pb' && (
+          <section aria-label="أغنية البروفايل">
+            <div className="set-card"><SongEditor uid={user.uid} showToast={showToast} /></div>
+          </section>
         )}
         {isAdminUid(roles, user.uid) && (
           <section>
@@ -124,6 +130,22 @@ export default function Settings() {
               ))}
             </div>
           </div>
+          <div className="set-card set-card-pad">
+            <span id="call-who" className="set-q">📞 مين يقدر يتصل بيك؟</span>
+            <div role="radiogroup" aria-labelledby="call-who" className="radio-list">
+              {[
+                ['all', 'الكل', 'أي حد بتكلمه في الخاص'],
+                ['follow', 'اللي أنا متابعهم بس', 'الناس اللي انت عامل لهم متابعة'],
+                ['none', 'محدش', 'محدش يقدر يتصل بيك'],
+              ].map(([id, label, hint]) => (
+                <button key={id} type="button" role="radio" aria-checked={(privacy.callWho || 'follow') === id}
+                  className={`choice choice-start choice-tall ${(privacy.callWho || 'follow') === id ? 'choice-on' : ''}`} onClick={() => savePrivacy({ callWho: id })}>
+                  <Radio on={(privacy.callWho || 'follow') === id} />
+                  <span className="choice-text"><b>{label}</b><small>{hint}</small></span>
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="set-card">
             <div className="set-row">
               <span className="set-label">إظهار إني متصل<small>الناس تشوف النقطة الخضرا و«متصل» جنب اسمك</small></span>
@@ -183,6 +205,7 @@ export default function Settings() {
           <h2>الحساب</h2>
           <div className="set-card">
             <Link to="/profile" className="set-row set-link"><User size={20} />تعديل بياناتي</Link>
+            <Link to={`/u/${user.uid}?as=public`} className="set-row set-link"><span aria-hidden="true">👁</span>بروفايلي زي ما الناس شايفاه</Link>
             <button type="button" className="set-row set-link set-danger" onClick={() => {
               // الزائر لو خرج مش هيقدر يرجع لنفس الحساب
               if (guest && !sureOut) { setSureOut(true); return }

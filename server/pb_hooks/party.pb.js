@@ -42,6 +42,7 @@ routerAdd("POST", "/api/kemet/party/rename", (e) => {
   const flat = name.toLowerCase().replace(/[أإآ]/g, "ا").replace(/[\sـ._-]+/g, "")
   if (!admin && ["ادمن", "admin", "مشرف", "الادارة", "شاتكيمت", "kemet"].some((w) => flat.indexOf(w) >= 0)) lib.fail("الاسم ده محجوز، اختار اسم تاني")
   r.set("name", name)
+  vl.logOp(r, e.auth, "rename")
   e.app.save(r)
   return e.json(200, { ok: true, name })
 }, $apis.requireAuth("users"))
@@ -62,7 +63,12 @@ routerAdd("POST", "/api/kemet/party/close", (e) => {
 
 // مين في كل غرفة كتابة دلوقتي
 routerAdd("GET", "/api/kemet/rooms/live", (e) => {
-  return e.json(200, require(`${__hooks}/partylib.js`).liveRooms(e.app))
+  const now = Date.now()
+  const cached = e.app.store().get("roomsLiveSnapshot")
+  if (cached && now - cached.at < 5000) return e.json(200, cached.data)
+  const data = require(`${__hooks}/partylib.js`).liveRooms(e.app)
+  e.app.store().set("roomsLiveSnapshot", { at: now, data })
+  return e.json(200, data)
 }, $apis.requireAuth("users"))
 
 // 🏆 لوحة الشرف (النهارده / الأسبوع ده)

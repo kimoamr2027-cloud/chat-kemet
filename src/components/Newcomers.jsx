@@ -1,4 +1,4 @@
-// صفحة الغرف: نجم الأسبوع، ومهام أول أسبوع، و«مين جديد النهارده»
+// صفحة الغرف: مهام أول أسبوع و«مين جديد النهارده»
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Avatar } from './ui.jsx'
@@ -6,22 +6,9 @@ import { Coin } from './Coins.jsx'
 import { useAuth } from '../auth.jsx'
 import { useAvatar } from '../dm.js'
 import { colorIndex } from '../rooms.js'
-import { useStar } from '../star.js'
 import { useTribeOf } from '../tribes.js'
 import { pb } from '../pb/client.js'
 import { ar } from '../utils.js'
-
-// ===== نجم الأسبوع =====
-export function StarBanner() {
-  const star = useStar()
-  if (!star) return null
-  return (
-    <Link to={`/u/${star.uid}`} className="star-banner">
-      <span className="star-ic" aria-hidden="true">🔥</span>
-      <span><b>نجم الأسبوع: {star.name}</b><small>أنشط واحد في الغرف الأسبوع اللي فات ({ar(star.n)} رسالة)</small></span>
-    </Link>
-  )
-}
 
 // ===== مهام أول أسبوع =====
 const TASKS = {

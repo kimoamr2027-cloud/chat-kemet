@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import {
   onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, signInAnonymously, linkWithPopup, linkWithRedirect,
-  EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword, updatePassword, reauthenticateWithPopup,
+  EmailAuthProvider, linkWithCredential, GoogleAuthProvider, signInWithCredential, reauthenticateWithCredential, signInWithEmailAndPassword, updatePassword, reauthenticateWithPopup,
   createUserWithEmailAndPassword,
 } from 'firebase/auth'
 import { doc, onSnapshot, setDoc, updateDoc, serverTimestamp, arrayUnion, deleteField } from 'firebase/firestore'
@@ -9,6 +9,27 @@ import { auth, db, googleProvider, popupResolver } from './firebase.js'
 import { useRolesDoc, useMyBan } from './roles.js'
 import { pb, pbLogin, pbLogout, pbRefresh, live } from './pb/client.js'
 import { logDiag } from './diag.js'
+import { nativeGoogleReady, nativeGoogle, nativeGoogleWaiting, onNative, nativeApp } from './native.js'
+
+// تطبيق أندرويد: جوجل بيمنع الدخول من جوه التطبيق، فبندخل من المتصفح ونرجع بالتذكرة
+// أندرويد ساعات بيقفل التطبيق وإنت في المتصفح: لما ترجع بالتذكرة والصفحة اتفتحت من جديد، ندخّلك على طول
+if (typeof window !== 'undefined' && nativeApp()) {
+  onNative(({ action, state }) => {
+    if (action !== 'google' || nativeGoogleWaiting()) return
+    try {
+      const t = JSON.parse(state || '{}')
+      if (!t.idToken) return
+      const cred = GoogleAuthProvider.credential(t.idToken, t.accessToken || null)
+      const u = auth.currentUser
+      const p = u?.isAnonymous ? linkWithCredential(u, cred).then(() => pbRefresh(auth.currentUser)) : u ? Promise.resolve() : signInWithCredential(auth, cred)
+      p.catch((e) => logDiag('native.google.late', e))
+    } catch { /* مش مهم */ }
+  })
+}
+async function nativeGoogleCred() {
+  const t = await nativeGoogle()
+  return GoogleAuthProvider.credential(t.idToken, t.accessToken || null)
+}
 
 // النسخة اللي بتشتغل على سيرفر PocketBase (الدخول لسه بجوجل/Firebase)
 export const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
@@ -118,11 +139,11 @@ export function AuthProvider({ children }) {
   return <AuthCtx.Provider value={{ user, profile, privacy, roles, myBan }}>{children}</AuthCtx.Provider>
 }
 
-export const DEFAULT_PRIVACY = { blocked: {}, dmWho: 'rooms', receipts: true, showOnline: true }
+export const DEFAULT_PRIVACY = { blocked: {}, dmWho: 'rooms', callWho: 'follow', receipts: true, showOnline: true }
 
 // سيرفر PocketBase: الحقول المقلوبة (noReceipts/hideOnline) علشان الافتراضي يبقى "شغال"
 const pbPrivacy = (r) => (r ? {
-  ...DEFAULT_PRIVACY, blocked: r.blocked || {}, dmWho: r.dmWho || 'rooms', notif: r.notif || {},
+  ...DEFAULT_PRIVACY, blocked: r.blocked || {}, dmWho: r.dmWho || 'rooms', callWho: r.callWho || 'follow', notif: r.notif || {},
   receipts: !r.noReceipts, showOnline: !r.hideOnline,
 } : DEFAULT_PRIVACY)
 async function pbSettings(uid, fn) {
@@ -133,6 +154,7 @@ async function pbSettings(uid, fn) {
   const data = {}
   if ('blocked' in patch) data.blocked = patch.blocked
   if ('dmWho' in patch) data.dmWho = patch.dmWho
+  if ('callWho' in patch) data.callWho = patch.callWho
   if ('notif' in patch) data.notif = patch.notif
   if ('receipts' in patch) data.noReceipts = !patch.receipts
   if ('showOnline' in patch) data.hideOnline = !patch.showOnline
@@ -175,6 +197,11 @@ const iosHomeApp = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) && (windo
 
 // الزائر يسجّل: بيفضل نفس الحساب (رسايله واسمه) وبيبقى عضو مسجّل
 export async function guestToGoogle() {
+  if (nativeGoogleReady()) {
+    await linkWithCredential(auth.currentUser, await nativeGoogleCred())
+    await pbRefresh(auth.currentUser)
+    return
+  }
   if (iosHomeApp() && location.hostname === 'chatkemet.pages.dev') {
     localStorage.setItem('kemet-redirect', '1')
     return linkWithRedirect(auth.currentUser, googleProvider, popupResolver)
@@ -211,6 +238,7 @@ export function signupErrorText(e) {
 export async function signInWithGoogle() {
   // الآيفون والشات مفتوح من الأيقونة: النافذة المنبثقة بتعلّق، فبنروح لجوجل في نفس الصفحة ونرجع
   // (بيشتغل لأن صفحة الدخول على نفس الموقع: chatkemet.pages.dev/__/auth)
+  if (nativeGoogleReady()) { await signInWithCredential(auth, await nativeGoogleCred()); return }
   const iosApp = /iPhone|iPad|iPod/i.test(navigator.userAgent) && (window.navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches)
   if (iosApp && location.hostname === 'chatkemet.pages.dev') {
     localStorage.setItem('kemet-redirect', '1')
@@ -313,7 +341,8 @@ export async function changePassword(newPassword) {
   } catch (e) {
     // لازم يكون داخل من قريب: نأكد بجوجل ونجرب تاني
     if (e?.code === 'auth/requires-recent-login' && auth.currentUser.providerData.some((p) => p.providerId === 'google.com')) {
-      await reauthenticateWithPopup(auth.currentUser, googleProvider, popupResolver)
+      if (nativeGoogleReady()) await reauthenticateWithCredential(auth.currentUser, await nativeGoogleCred())
+      else await reauthenticateWithPopup(auth.currentUser, googleProvider, popupResolver)
       await updatePassword(auth.currentUser, newPassword)
     } else throw e
   }

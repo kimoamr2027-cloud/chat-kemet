@@ -1,6 +1,6 @@
 /// <reference path="../pb_data/types.d.ts" />
 // 🎵 أغاني الغرفة الصوتية
-// صاحب الغرفة (والمشرفين والأدمن) بيحمّلوا أغاني ويشغّلوها، وكل اللي في الغرفة بيسمعوها مع بعض في نفس اللحظة
+// صاحب الغرفة أو الأدمن بيحمّلوا أغاني ويشغّلوها، وكل اللي في الغرفة بيسمعوها مع بعض في نفس اللحظة
 // السيرفر بيحفظ «الأغنية شغالة من إمتى» وكل موبايل بيشغّلها من نفس الثانية
 
 // حمّل أغنية (multipart: room, title, dur, file)
@@ -11,7 +11,7 @@ routerAdd("POST", "/api/kemet/voice/song", (e) => {
   if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
   const b = e.requestInfo().body || {}
   const v = vl.readRoom(e.app, b.room)
-  if (!vl.isRoyal(e.app, me.id, v.rec)) lib.forbid("صاحب الغرفة والمشرفين بس اللي يحمّلوا أغاني")
+  if (v.rec.getString("owner") !== me.id && !lib.isAdmin(e.app, me.id)) lib.forbid("صاحب الغرفة أو الأدمن بس")
   const max = v.rec.getString("owner") ? 15 : 40
   const n = e.app.countRecords("songs", $dbx.hashExp({ room: v.rec.id }))
   if (n >= max) lib.fail(`أقصى حاجة ${max} أغنية في الغرفة — امسح واحدة الأول`)
@@ -39,7 +39,7 @@ routerAdd("POST", "/api/kemet/voice/song/delete", (e) => {
   let s = null
   try { s = e.app.findRecordById("songs", String(b.id || "")) } catch (_) { lib.fail("الأغنية مش موجودة") }
   const v = vl.readRoom(e.app, s.getString("room"))
-  if (!vl.isRoyal(e.app, e.auth.id, v.rec)) lib.forbid()
+  if (v.rec.getString("owner") !== e.auth.id && !lib.isAdmin(e.app, e.auth.id)) lib.forbid()
   const m = lib.readJSON(v.rec, "music")
   if (m && m.song === s.id) { v.rec.set("music", null); e.app.save(v.rec) }
   e.app.delete(s)
@@ -53,7 +53,7 @@ routerAdd("POST", "/api/kemet/voice/music", (e) => {
   const me = e.auth
   const b = e.requestInfo().body || {}
   const v = vl.readRoom(e.app, b.room)
-  if (!vl.isRoyal(e.app, me.id, v.rec)) lib.forbid("صاحب الغرفة والمشرفين بس")
+  if (v.rec.getString("owner") !== me.id && !lib.isAdmin(e.app, me.id)) lib.forbid("صاحب الغرفة أو الأدمن بس")
   const action = String(b.action || "")
   const m = lib.readJSON(v.rec, "music")
   const now = Date.now()
