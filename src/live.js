@@ -28,7 +28,23 @@ export function useLive(id) {
 export const LIVE_CATS = { chat: '💬 دردشة', music: '🎤 غُنا ومزيكا', games: '🎮 ألعاب', talent: '✨ مواهب', other: '🌟 تاني' }
 export const startLive = (title, cat, pledge) => pb.send('/api/kemet/live/start', { method: 'POST', body: { title, cat, pledge: !!pledge } })
 export const liveGuestAct = (id, action, uid, mode) => pb.send('/api/kemet/live/guest', { method: 'POST', body: { id, action, uid, mode } })
-export const joinLive = (id) => pb.send('/api/kemet/live/join', { method: 'POST', body: { id } })
+export const joinLive = (id) => pb.send('/api/kemet/live/join', { method: 'POST', body: { id }, requestKey: null })
+// ⚡ تسخين اللايف: أول ما الإصبع يلمس كارت اللايف بنطلب التوكن ونحمّل مكتبة الفيديو، فالصفحة بتفتح والاتصال شبه جاهز
+const warm = new Map() // id → { p, at }
+export const preloadLiveKit = () => import('livekit-client').catch(() => {})
+export function prewarmLive(id) {
+  if (!IS_PB || !id) return
+  preloadLiveKit()
+  const w = warm.get(id)
+  if (w && Date.now() - w.at < 20000) return
+  const p = joinLive(id); p.catch(() => {})
+  warm.set(id, { p, at: Date.now() })
+}
+// بياخد التوكن المسخّن لو لسه جديد (مرة واحدة بس)، وإلا بيطلب واحد جديد
+export function takeJoin(id) {
+  const w = warm.get(id); warm.delete(id)
+  return w && Date.now() - w.at < 20000 ? w.p.catch(() => joinLive(id)) : joinLive(id)
+}
 export const endLive = (id) => pb.send('/api/kemet/live/end', { method: 'POST', body: { id } })
 export const setLiveBan = (uid, on) => pb.send('/api/kemet/live/ban', { method: 'POST', body: { uid, on } })
 export const liveBanned = () => pb.send('/api/kemet/live/banned', { method: 'GET' })

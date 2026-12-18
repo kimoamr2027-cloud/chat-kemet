@@ -12,7 +12,7 @@ import GiftPanel from '../components/GiftPanel.jsx'
 import { useAuth } from '../auth.jsx'
 import { followUser, useFollowStats } from '../follow.js'
 import { isAdminUid } from '../roles.js'
-import { useLive, useLives, joinLive, endLive, reportLive, liveGuestAct } from '../live.js'
+import { useLive, useLives, joinLive, takeJoin, endLive, reportLive, liveGuestAct } from '../live.js'
 import { FILTERS, savedFilter, saveFilter, savedFilterStrength, saveFilterStrength, makeFilterProcessor } from '../liveFilters.js'
 import { useLivePk, livePkAct, pkRose, PUNISH_MS } from '../pk.js'
 import { PkBar, PkResult, getQuickGift } from '../components/Pk.jsx'
@@ -34,6 +34,9 @@ function currentCameraFilter() {
   return !LIVE_PRO && FILTERS.some((filter) => filter.id === mode && filter.pro) ? 'smooth' : mode
 }
 
+// أندرويد بيحط دايرة رمادية فيها ▶ مكان أي فيديو لسه مابدأش — صورة شفافة بتلغيها
+const POSTER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+
 // 🙋 مربع ضيف في اللايف (فيديو صغير + اسمه)
 function GuestTile({ track, name, mirror, onTap }) {
   const ref = useRef(null)
@@ -45,7 +48,7 @@ function GuestTile({ track, name, mirror, onTap }) {
   }, [track])
   return (
     <button type="button" className="lg-tile" onClick={onTap}>
-      {track ? <video ref={ref} className={mirror ? 'live-mirror' : ''} autoPlay playsInline muted /> : <span className="lg-wait">⏳</span>}
+      {track ? <video ref={ref} className={mirror ? 'live-mirror' : ''} poster={POSTER} autoPlay playsInline muted /> : <span className="lg-wait">⏳</span>}
       <b>{name}</b>
     </button>
   )
@@ -85,6 +88,15 @@ export default function LiveView() {
   const label = (ar, en) => english ? en : ar
   const [toast, showToast] = useToast()
   const [st, setSt] = useState({ status: 'connecting', host: false, canPlay: true, mic: true, viewers: 0, err: '' })
+  const [frame, setFrame] = useState(false) // أول صورة من الفيديو وصلت؟
+  const tm = useRef({}) // ⏱ توقيت كل خطوة في الاتصال
+  useEffect(() => { setFrame(false) }, [attempt])
+  // لو صاحب اللايف قافل الكاميرا: بعد 10 ثواني من الاتصال بنشيل شاشة الانتظار برضه
+  useEffect(() => {
+    if (st.status !== 'on' || frame) return
+    const t = setTimeout(() => setFrame(true), 10000)
+    return () => clearTimeout(t)
+  }, [st.status, frame])
   const micWanted = useRef(capture?.mic !== false)
   const [micFix, setMicFix] = useState(null) // 🎙 المايك/الكاميرا ماشتغلوش: خطوات حسب المتصفح
   const [comments, setComments] = useState([])
@@ -191,7 +203,11 @@ export default function LiveView() {
     let room = null
     ;(async () => {
       try {
-        const [{ Room, RoomEvent, Track, VideoPresets }, j] = await Promise.all([import('livekit-client'), joinLive(id)])
+        tm.current = { t0: performance.now() }
+        const [{ Room, RoomEvent, Track, VideoPresets }, j] = await Promise.all([
+          import('livekit-client').then((m) => { tm.current.lib = performance.now(); return m }),
+          (attempt ? joinLive(id) : takeJoin(id)).then((r) => { tm.current.token = performance.now(); return r }),
+        ])
         if (dead) return
         // webAudioMix: الصوت بيعدّي على WebAudio علشان نقدر نعلّيه أكتر من ١٠٠٪ (على الموبايل كان واطي)
         // الفيديو: ٥٤٠ بحد أقصى ٧٠٠ كيلوبت و٢٤ فريم، ومعاه نسختين أصغر (١٨٠ و ٣٦٠) للي النت عندهم ضعيف
@@ -254,6 +270,7 @@ export default function LiveView() {
             setSt((s) => ({ ...s, status: 'off' }))
           })
         await room.connect(j.url, j.token)
+        tm.current.connect = performance.now()
         if (dead) { room.disconnect(); return }
         if (j.host) {
           await room.localParticipant.setCameraEnabled(true, { facingMode: facing.current })
@@ -422,6 +439,15 @@ export default function LiveView() {
       if (error?.name !== 'AbortError') showToast(label('تعذّرت مشاركة الرابط', 'Could not share the link'))
     }
   }
+  // أول صورة ظهرت: بنشيل شاشة الانتظار، ولو الاتصال أخد أكتر من 5 ثواني بنسجّل توقيت كل خطوة في «سجل الأخطاء» علشان نعرف الوقت بيروح فين
+  const firstFrame = () => {
+    if (frame) return
+    setFrame(true)
+    const t = tm.current; if (!t.t0) return
+    const now = performance.now(), ms = (x) => (x ? Math.round(x - t.t0) : -1)
+    if (now - t.t0 > 5000) logDiag('live.slow', `first frame ${Math.round(now - t.t0)}ms`, { lib: ms(t.lib), token: ms(t.token), connect: ms(t.connect), frame: Math.round(now - t.t0), host: !!st.host, net: navigator.connection?.effectiveType || '' })
+    t.t0 = 0
+  }
   const [ending, setEnding] = useState(false)
   const stop = async () => {
     if (ending) return
@@ -441,12 +467,12 @@ export default function LiveView() {
       <div className={peerId ? 'live-split' : 'live-one'}>
         {/* اللي بدأ التحدي (الأحمر) يمين، والتاني (الأزرق) شمال — زي الشريط */}
         <div className={`live-half ${iAmB ? 'live-second' : ''}`}>
-          <video ref={videoRef} className={`live-video ${st.host && facing.current === 'user' ? 'live-mirror' : ''}`} autoPlay playsInline muted={st.host} />
-          {LIVE_PRO && <video ref={screenRef} className="live-video live-pro-shared-screen" hidden={!screenShared} autoPlay playsInline muted={st.host} />}
+          <video ref={videoRef} className={`live-video ${st.host && facing.current === 'user' ? 'live-mirror' : ''}`} poster={POSTER} autoPlay playsInline muted={st.host} onPlaying={firstFrame} onLoadedData={firstFrame} />
+          {LIVE_PRO && <video ref={screenRef} className="live-video live-pro-shared-screen" hidden={!screenShared} poster={POSTER} autoPlay playsInline muted={st.host} />}
           {LIVE_PRO && screenShared && <span className="live-pro-screen-label" role="status">{label('مشاركة شاشة', 'Screen sharing')}</span>}
           {peerId && <span className={`live-tag ${iAmB ? 'live-tag-b' : ''}`}>{rec?.hostName}</span>}
         </div>
-        {peerId && <div className="live-half"><video ref={peerRef} className="live-video" autoPlay playsInline /><span className={`live-tag ${iAmB ? '' : 'live-tag-b'}`}>{peerName}</span></div>}
+        {peerId && <div className="live-half"><video ref={peerRef} className="live-video" poster={POSTER} autoPlay playsInline /><span className={`live-tag ${iAmB ? '' : 'live-tag-b'}`}>{peerName}</span></div>}
       </div>
       {!peerId && guests.length > 0 && (
         <div className="live-guests">
@@ -499,7 +525,13 @@ export default function LiveView() {
         }} />
         {!pk.cur && <PkResult pk={pk.last} />}
       </div>
-      {st.status === 'connecting' && !ended && <p className="live-msg">بيتصل باللايف...</p>}
+      {!frame && !ended && st.status !== 'error' && (st.status === 'connecting' || st.status === 'on') && (
+        <div className="live-wait" role="status">
+          {hostAvatar && <img className="live-wait-bg" src={hostAvatar} alt="" />}
+          <span className="live-wait-ring">{hostAvatar ? <img src={hostAvatar} alt="" /> : <i>{(rec?.hostName || '؟').charAt(0)}</i>}</span>
+          <b>{st.status === 'on' ? label('الصورة جاية…', 'Video starting…') : label('بيتصل باللايف…', 'Connecting…')}</b>
+        </div>
+      )}
       {LIVE_PRO && st.status === 'reconnecting' && !ended && <p className="live-msg" role="status">{label('بنرجّع الاتصال…', 'Reconnecting…')}</p>}
       {st.status === 'error' && <p className="live-msg">{st.err}</p>}
       {LIVE_PRO && !ended && ['off', 'error'].includes(st.status) && <button type="button" className="live-pro-retry" onClick={() => { setConnection(''); setSt((s) => ({ ...s, status: 'connecting', err: '' })); setAttempt((n) => n + 1) }}>{label('إعادة الاتصال', 'Reconnect')}</button>}

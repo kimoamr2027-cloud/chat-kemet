@@ -7,7 +7,7 @@ import { useAuth } from '../auth.jsx'
 import { isAdminUid } from '../roles.js'
 import { useAvatar } from '../dm.js'
 import { colorIndex } from '../rooms.js'
-import { useLives, startLive, LIVE_CATS, LIVE_RULES } from '../live.js'
+import { useLives, startLive, LIVE_CATS, LIVE_RULES, prewarmLive } from '../live.js'
 import { isGuest } from '../auth.jsx'
 import { useLiveTop } from '../party.js'
 import { PkBoard } from '../components/Pk.jsx'
@@ -21,7 +21,7 @@ import { ar } from '../utils.js'
 function LiveTile({ l, top }) {
   const src = useAvatar(l.host)
   return (
-    <Link to={`/live/${l.id}`} className="lv-tile">
+    <Link to={`/live/${l.id}`} className="lv-tile" onPointerDown={() => prewarmLive(l.id)} onMouseEnter={() => prewarmLive(l.id)}>
       {src ? <img src={src} alt="" /> : <span className="lv-ph"><Avatar text={(l.hostName || '؟').charAt(0)} c={colorIndex(l.host)} size={72} round /></span>}
       <span className="lv-cat">{LIVE_CATS[l.cat] || LIVE_CATS.chat}</span>
       {top ? <span className="lv-badge lv-top">🔥 الأعلى الساعة دي</span> : l.fresh ? <span className="lv-badge lv-new">🌱 جديد</span> : null}
