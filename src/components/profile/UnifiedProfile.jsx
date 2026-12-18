@@ -202,7 +202,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
                 <b dir="ltr">LV {levelTracks.points ? levelTracks.points.wealthLevel ?? trackLevel(levelTracks.points.wealth) : '–'}</b>
               </button>
               <button type="button" className="profile-rank-card profile-rank-vip" onClick={() => setSheet('my-vip')}>
-                {vipPieceOn(memberships, uid, 'badge') && <SwanArt level={profileVip} name="badge" alt={`VIP ${profileVip}`} />}
+                {vipPieceOn(memberships, uid, 'badge') && <SwanArt level={profileVip} name="badge" motion alt={`VIP ${profileVip}`} />}
                 <b>VIP</b>
               </button>
             </div>
