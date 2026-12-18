@@ -1,10 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Sheet } from '../components/ui.jsx'
 import { getLiveStats, setLiveGoal } from '../live.js'
 
-export function LiveGoal({ id, goal, label }) {
+export function LiveGoal({ id, goal, label, onReached }) {
   const revision = goal?.revision
   const [progress, setProgress] = useState(null)
+  // 🎉 الهدف اتحقق دلوقتي (مش كان متحقق من قبل ما نفتح): بنبلّغ اللايف علشان يعمل احتفال
+  const reached = progress?.revision === revision ? progress.current >= goal?.target : null
+  const was = useRef(null)
+  useEffect(() => {
+    if (reached === null) return
+    if (was.current === false && reached) onReached?.()
+    was.current = reached
+  }, [reached]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { was.current = null }, [revision])
   useEffect(() => {
     if (!revision) return
     let disposed = false

@@ -3,8 +3,9 @@
 import { useState } from 'react'
 import { BEAUTY_KEYS, BEAUTY_DEFAULT, BEAUTY_MEN, BEAUTY_OFF, savedPresets, savePreset, SHAPE_KEYS, MAKEUP_KEYS, LIP_COLORS, SHADOW_COLORS, LOOKS, FUNNY, BG_MODES, FX_DEFAULT } from '../beauty/looks.js'
 import { STICKERS, WEATHER, FRAMES } from '../beauty/overlay.js'
+import { VOICES } from '../beauty/voice.js'
 
-const TABS = [['beauty', '💄 تجميل'], ['shape', '🙂 الملامح'], ['makeup', '💋 ميكب'], ['fx', '🎭 مؤثرات'], ['bg', '🌄 الخلفية'], ['presets', '⭐ قوالبي']]
+const TABS = [['beauty', '💄 تجميل'], ['shape', '🙂 الملامح'], ['makeup', '💋 ميكب'], ['fx', '🎭 مؤثرات'], ['bg', '🌄 الخلفية'], ['voice', '🎙 الصوت والكاميرا'], ['presets', '⭐ قوالبي']]
 
 function Sliders({ keys, val, set }) {
   return keys.map(([k, name]) => (
@@ -23,7 +24,7 @@ function Chips({ list, value, onPick }) {
   )
 }
 
-export default function BeautyPanel({ beauty, setBeauty, fx, setFx, onBgImage, filter, strength, power, autoCycle, setAutoCycle, onLoad, fxError, score }) {
+export default function BeautyPanel({ beauty, setBeauty, fx, setFx, onBgImage, filter, strength, power, autoCycle, setAutoCycle, onLoad, fxError, score, voice, setVoice, onVote, cam, zoom, setZoom, torch, setTorch }) {
   const [tab, setTab] = useState('beauty')
   const [presets, setPresets] = useState(savedPresets)
   const set = (k, v) => setBeauty({ ...beauty, [k]: v })
@@ -77,6 +78,8 @@ export default function BeautyPanel({ beauty, setBeauty, fx, setFx, onBgImage, f
           <b className="bp-h">تشويه للضحك</b>
           <Chips list={FUNNY} value={fx.funny} onPick={(id) => setF('funny', id)} />
           <label className="bp-check"><input type="checkbox" checked={!!fx.game} onChange={(e) => setF('game', e.target.checked)} /> 🎮 لعبة: امسك النجوم بمناخيرك واهرب من القنابل {fx.game ? `· ⭐ ${score}` : ''}</label>
+          <label className="bp-check"><input type="checkbox" checked={fx.giftFx !== false} onChange={(e) => setF('giftFx', e.target.checked)} /> 🎁 الهدايا تظهر على وشّي (كل ما الهدية أغلى المؤثر أكبر)</label>
+          <button type="button" className="bp-reset" disabled={!onVote} onClick={onVote}>🗳 خلّي المتفرجين يختاروا الفلتر (20 ثانية)</button>
           <button type="button" className="bp-reset" onClick={() => setFx({ ...fx, sticker: '', triggers: false, hands: false, weather: '', frame: '', funny: '', game: false })}>⭕ اقفل كل المؤثرات</button>
         </div>
       )}
@@ -85,6 +88,21 @@ export default function BeautyPanel({ beauty, setBeauty, fx, setFx, onBgImage, f
           <Chips list={BG_MODES} value={fx.bg} onPick={(id) => { if (id === 'image') document.getElementById('bp-bg-file')?.click(); else setF('bg', id) }} />
           <input id="bp-bg-file" type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onBgImage(f).then(() => setF('bg', 'image')).catch(() => {}); e.target.value = '' }} />
           <p className="bp-note">بيفصل الشخص عن الخلفية على الموبايل نفسه. الصورة اللي بتختارها مابتترفعش في أي حتة.</p>
+        </div>
+      )}
+      {tab === 'voice' && (
+        <div className="bp-body">
+          <b className="bp-h">مؤثرات الصوت</b>
+          <Chips list={VOICES} value={voice} onPick={setVoice} />
+          <p className="bp-note">الصوت بيتعدّل على الموبايل نفسه قبل ما يتبث، ومفيش تسجيل. استخدم سماعة علشان الإيكو مايرجعش.</p>
+          <b className="bp-h">الكاميرا</b>
+          {cam?.zoom ? (
+            <label className="bp-row"><span>🔍 زووم</span>
+              <input type="range" min={cam.zoom.min} max={cam.zoom.max} step={cam.zoom.step || 0.1} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} />
+              <b>{Number(zoom).toFixed(1)}×</b></label>
+          ) : <p className="bp-note">🔍 الزووم مش متاح في الكاميرا دي.</p>}
+          {cam?.torch ? <button type="button" className={`bp-reset${torch ? ' on' : ''}`} aria-pressed={torch} onClick={() => setTorch(!torch)}>🔦 {torch ? 'اقفل الفلاش' : 'شغّل الفلاش'}</button>
+            : <p className="bp-note">🔦 الفلاش بيشتغل مع الكاميرا الخلفية بس (لو الموبايل بيدعمه).</p>}
         </div>
       )}
       {tab === 'presets' && (

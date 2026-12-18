@@ -16,10 +16,11 @@ import { useLive, useLives, joinLive, takeJoin, endLive, reportLive, liveGuestAc
 import { FILTERS, savedFilter, saveFilter, savedFilterStrength, saveFilterStrength, makeFilterProcessor } from '../liveFilters.js'
 import { makeBeautyProcessor, webglOk } from '../beauty/engine.js'
 import { savedBeauty, saveBeauty, beautyActive, AUTO_CYCLE, savedFx, saveFx, FX_DEFAULT } from '../beauty/looks.js'
+import { makeVoiceProcessor } from '../beauty/voice.js'
 import BeautyPanel from '../components/BeautyPanel.jsx'
 import { useLivePk, livePkAct, pkRose, PUNISH_MS } from '../pk.js'
 import { PkBar, PkResult, getQuickGift } from '../components/Pk.jsx'
-import { sendGift, useGiftFeed, useGiftQueue } from '../gifts.js'
+import { sendGift, useGiftFeed, useGiftQueue, giftOf } from '../gifts.js'
 import { useFilter, hasBadWord } from '../filter.js'
 import { reportUser, useAvatar } from '../dm.js'
 import { logDiag } from '../diag.js'
@@ -185,6 +186,53 @@ export default function LiveView() {
   const fxRef = useRef(fx)
   const [fxError, setFxError] = useState(false)
   const [gameScore, setGameScore] = useState(0)
+  // 🎙 مؤثرات الصوت + 🔍 زووم وفلاش الكاميرا (للمضيف)
+  const [voice, setVoiceState] = useState(() => { try { return localStorage.getItem('kemet-live-voice') || '' } catch { return '' } })
+  const voiceRef = useRef(voice)
+  const voiceProc = useRef(null)
+  const [cam, setCam] = useState({ zoom: null, torch: false }) // اللي الكاميرا بتدعمه
+  const [zoom, setZoomState] = useState(1)
+  const [torch, setTorchState] = useState(false)
+  const applyVoice = async (room = roomRef.current) => {
+    try {
+      const { Track } = await import('livekit-client')
+      const t = room?.localParticipant.getTrackPublication(Track.Source.Microphone)?.audioTrack
+      if (!t) return
+      const m = voiceRef.current
+      if (!m) { if (voiceProc.current) { await t.stopProcessor(); voiceProc.current = null } return }
+      if (voiceProc.current && t.getProcessor?.() === voiceProc.current) { await voiceProc.current.setMode(m); return }
+      const p = makeVoiceProcessor(m)
+      await t.setProcessor(p)
+      voiceProc.current = p
+    } catch (e) { logDiag('live.voice', e); showToast('مؤثرات الصوت مش شغالة على الموبايل ده') }
+  }
+  const setVoice = (m) => { voiceRef.current = m; setVoiceState(m); try { localStorage.setItem('kemet-live-voice', m) } catch { /* */ } applyVoice() }
+  const camTrack = async () => {
+    const { Track } = await import('livekit-client')
+    return roomRef.current?.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack?.mediaStreamTrack
+  }
+  const readCam = async () => {
+    const mt = await camTrack()
+    const c = mt?.getCapabilities?.() || {}
+    setCam({ zoom: c.zoom && c.zoom.max > c.zoom.min ? c.zoom : null, torch: !!c.torch })
+    setZoomState(mt?.getSettings?.().zoom || c.zoom?.min || 1); setTorchState(false)
+  }
+  const setZoom = async (z) => { setZoomState(z); try { await (await camTrack())?.applyConstraints({ advanced: [{ zoom: z }] }) } catch { /* الكاميرا مش بتدعم */ } }
+  const setTorch = async (on) => { try { await (await camTrack())?.applyConstraints({ advanced: [{ torch: on }] }); setTorchState(on) } catch { showToast('الفلاش مش متاح في الكاميرا دي') } }
+  // 📶 جودة الفرجة (للمتفرج): تلقائي حسب النت · عالية · موفّرة للباقة
+  const [quality, setQualityState] = useState(() => { try { return localStorage.getItem('kemet-live-q') || 'auto' } catch { return 'auto' } })
+  const qualityRef = useRef(quality)
+  const cycleQuality = () => {
+    const q = { auto: 'high', high: 'saver', saver: 'auto' }[qualityRef.current] || 'auto'
+    qualityRef.current = q; setQualityState(q); try { localStorage.setItem('kemet-live-q', q) } catch { /* */ }
+    const VQ = { high: 2, saver: 0 } // VideoQuality.HIGH / LOW
+    // التلقائي محتاج الاتصال يتعمل من الأول (adaptiveStream بيتحدد وقت الاتصال)، والباقي بيتغير على طول لو الاتصال يدوي
+    const room = roomRef.current
+    if (q !== 'auto' && room && room.options?.adaptiveStream === false) {
+      room.remoteParticipants.forEach((p) => p.videoTrackPublications.forEach((pub) => pub.setVideoQuality?.(VQ[q])))
+    } else { setSt((s) => ({ ...s, status: 'connecting' })); setAttempt((n) => n + 1) }
+    showToast({ auto: '📶 الجودة: تلقائي حسب النت', high: '📶 الجودة: عالية', saver: '📶 الجودة: موفّرة للباقة' }[q])
+  }
   const fxActive = (f) => Object.keys(FX_DEFAULT).some((k) => f[k] && f[k] !== FX_DEFAULT[k] && !['lipC', 'shadowC'].includes(k))
   const applyFilter = async (mode, room = roomRef.current) => {
     try {
@@ -231,7 +279,45 @@ export default function LiveView() {
   const words = useFilter()
   const gq = useGiftQueue()
   useEffect(() => gq.clear, [id]) // الغرفة اتغيرت/اتقفلت: الهدايا القديمة تتشال
-  useGiftFeed(id, LIVE_PRO && clean ? undefined : gq.push)
+  // 🎁 الهدية بتظهر على وش المضيف نفسه (جوه الفيديو، فكل المتفرجين بيشوفوها) — كل ما الهدية أغلى المؤثر أكبر
+  const giftFace = (g) => {
+    const p = procRef.current
+    if (!st.host || !p?.flash || fxRef.current.giftFx === false) return
+    const price = (giftOf(g.gift)?.price || 1) * Math.max(1, Number(g.n) || 1)
+    if (price >= 3000) p.flash('wings', 8000, 'confetti')
+    else if (price >= 500) p.flash('crown', 6000, 'coins')
+    else if (price >= 50) p.flash('hearts', 4000, 'stars')
+    else p.flash('', 0, 'hearts')
+  }
+  useGiftFeed(id, (g) => { giftFace(g); if (!(LIVE_PRO && clean)) gq.push(g) })
+  const goalParty = () => { if (st.host) procRef.current?.flash?.('crown', 9000, 'confetti'); showToast(label('🎉 الهدف اتحقق! شكرًا للداعمين', '🎉 Goal reached! Thank you')) }
+  // 🗳 المتفرجين بيختاروا الفلتر: المضيف بيبدأ تصويت 20 ثانية، وكل متفرج بيدوس على اختيار، والأكتر بيكسب
+  const [vote, setVote] = useState(null) // { opts, until, tally?, mine?, win? }
+  const voteRef = useRef(null)
+  const startVote = () => {
+    const pool = FILTERS.filter((f) => f.id !== 'none' && f.id !== filter && (LIVE_PRO || !f.pro) && (GL || !f.gl))
+    const opts = pool.sort(() => Math.random() - 0.5).slice(0, 3).map((f) => f.id)
+    const v = { opts, until: Date.now() + 20000, tally: {}, voters: {} }
+    voteRef.current = v; setVote({ ...v })
+    send({ t: 'vote', opts, until: v.until })
+  }
+  const castVote = (o) => {
+    if (!vote || vote.mine || !hostIdRef.current) return
+    roomRef.current?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: 'v', o })), { reliable: true, destinationIdentities: [hostIdRef.current] }).catch(() => {})
+    setVote((x) => ({ ...x, mine: o }))
+  }
+  useEffect(() => {
+    if (!vote || vote.win) return
+    const t = setTimeout(() => {
+      if (!st.host) { setVote(null); return }
+      const v = voteRef.current; if (!v) return
+      const win = v.opts.reduce((a, b) => ((v.tally[b] || 0) > (v.tally[a] || 0) ? b : a), v.opts[0])
+      send({ t: 'vote-end', win }); pickFilter(win)
+      setVote({ ...v, win }); voteRef.current = null
+      setTimeout(() => setVote((x) => (x?.win ? null : x)), 4000)
+    }, Math.max(0, vote.until - Date.now()) + (st.host ? 0 : 6000)) // المتفرج بيستنى النتيجة من المضيف
+    return () => clearTimeout(t)
+  }, [vote?.until, vote?.win]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // الصوت ×٢ (WebAudio بيسمح بأكتر من ١٠٠٪)
   const boost = (track) => { try { track.setVolume(LIVE_VOLUME) } catch { /* لو المتصفح مش بيدعمها: الصوت العادي */ } }
@@ -257,7 +343,8 @@ export default function LiveView() {
         // webAudioMix: الصوت بيعدّي على WebAudio علشان نقدر نعلّيه أكتر من ١٠٠٪ (على الموبايل كان واطي)
         // الفيديو: ٥٤٠ بحد أقصى ٧٠٠ كيلوبت و٢٤ فريم، ومعاه نسختين أصغر (١٨٠ و ٣٦٠) للي النت عندهم ضعيف
         // — المتفرج بياخد النسخة اللي تناسب النت بتاعه لوحده (adaptiveStream) فمايقطّعش
-        room = new Room({ adaptiveStream: true, dynacast: true, webAudioMix: true, videoCaptureDefaults: { resolution: VideoPresets.h540.resolution },
+        const manualQ = !j.host && qualityRef.current !== 'auto'
+        room = new Room({ adaptiveStream: !manualQ, dynacast: true, webAudioMix: true, videoCaptureDefaults: { resolution: VideoPresets.h540.resolution },
           publishDefaults: { simulcast: true, videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h360], videoEncoding: { maxBitrate: 700_000, maxFramerate: 24 }, degradationPreference: 'maintain-framerate', dtx: true, red: true },
           audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
         roomRef.current = room
@@ -272,7 +359,10 @@ export default function LiveView() {
             if (track.kind === Track.Kind.Video) {
               // فيديو صاحب اللايف = الشاشة الكبيرة، وأي حد تاني = ضيف (مربع صغير)
               if (participant?.identity && participant.identity !== hostIdRef.current) setGuestVideos((m) => ({ ...m, [participant.identity]: track }))
-              else if (videoRef.current) track.attach(videoRef.current)
+              else if (videoRef.current) {
+                track.attach(videoRef.current)
+                if (manualQ) pub.setVideoQuality?.(qualityRef.current === 'high' ? 2 : 0)
+              }
             }
             if (track.kind === Track.Kind.Audio) { audioBox.current?.appendChild(track.attach()); if (pub.trackName !== 'kemet_live_music') boost(track) }
           })
@@ -298,6 +388,11 @@ export default function LiveView() {
               const d = JSON.parse(new TextDecoder().decode(payload))
               if (!LIVE_PRO && d.t === 'c' && typeof d.text === 'string') addComment({ name: p?.name || '', text: d.text.slice(0, 150) })
               if (d.t === 'h') heart()
+              if (d.t === 'vote' && Array.isArray(d.opts) && p?.identity === hostIdRef.current) setVote({ opts: d.opts.slice(0, 3).map(String), until: Math.min(Number(d.until) || 0, Date.now() + 30000) })
+              if (d.t === 'vote-end' && p?.identity === hostIdRef.current) { setVote((x) => (x ? { ...x, win: String(d.win) } : x)); setTimeout(() => setVote(null), 4000) }
+              if (d.t === 'v' && voteRef.current && p?.identity && !voteRef.current.voters[p.identity] && voteRef.current.opts.includes(d.o)) {
+                voteRef.current.voters[p.identity] = 1; voteRef.current.tally[d.o] = (voteRef.current.tally[d.o] || 0) + 1; setVote({ ...voteRef.current })
+              }
             } catch {}
           })
           .on(RoomEvent.ConnectionQualityChanged, (quality, participant) => {
@@ -319,9 +414,10 @@ export default function LiveView() {
         if (dead) { room.disconnect(); return }
         if (j.host) {
           await room.localParticipant.setCameraEnabled(true, { facingMode: facing.current })
-          if (micWanted.current) await room.localParticipant.setMicrophoneEnabled(true)
+          if (micWanted.current) { await room.localParticipant.setMicrophoneEnabled(true); applyVoice(room) }
           room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack?.attach(videoRef.current)
           applyFilter(currentCameraFilter(), room)
+          readCam()
         }
         setSt((s) => ({ ...s, status: 'on', host: j.host, mic: j.host ? room.localParticipant.isMicrophoneEnabled : s.mic }))
         count()
@@ -430,12 +526,12 @@ export default function LiveView() {
     return () => { dead = true }
   }, [guestMode, st.status]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const toggleMic = () => { const on = !st.mic; roomRef.current?.localParticipant.setMicrophoneEnabled(on).then(() => { micWanted.current = on; setSt((s) => ({ ...s, mic: on })) }).catch((e) => { logDiag('live.mic', e, { name: e?.name || '' }); setMicFix(micErrKind(e)) }) }
+  const toggleMic = () => { const on = !st.mic; roomRef.current?.localParticipant.setMicrophoneEnabled(on).then(() => { micWanted.current = on; setSt((s) => ({ ...s, mic: on })); if (on && st.host) applyVoice() }).catch((e) => { logDiag('live.mic', e, { name: e?.name || '' }); setMicFix(micErrKind(e)) }) }
   const flip = async () => {
     const { Track } = await import('livekit-client')
     facing.current = facing.current === 'user' ? 'environment' : 'user'
     const t = roomRef.current?.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack
-    t?.restartTrack({ facingMode: facing.current }).catch(() => showToast('مقدرناش نقلب الكاميرا'))
+    t?.restartTrack({ facingMode: facing.current }).then(readCam).catch(() => showToast('مقدرناش نقلب الكاميرا'))
   }
   const toggleScreenShare = async () => {
     const room = roomRef.current
@@ -546,6 +642,7 @@ export default function LiveView() {
         <span className="live-badge">{LIVE_PRO ? 'LIVE' : '🔴 لايف'}</span>
         {LIVE_PRO && !ended && <button type="button" className="live-pro-clean-toggle" aria-pressed={clean} onClick={() => { if (!clean) gq.clear(); setClean(!clean) }}>{clean ? label('إظهار التفاعل', 'Show activity') : label('مشاهدة صافية', 'Clean view')}</button>}
         {LIVE_PRO && !st.host && !ended && st.status === 'on' && document.pictureInPictureEnabled && typeof HTMLVideoElement.prototype.requestPictureInPicture === 'function' && <button type="button" className="live-x" aria-label={label('نافذة عائمة', 'Picture-in-picture')} onClick={pictureInPicture}>▣</button>}
+        {!st.host && !iGuest && !ended && st.status === 'on' && <button type="button" className="live-x live-q" aria-label={label('جودة الفيديو', 'Video quality')} onClick={cycleQuality}>{{ auto: 'A', high: 'HD', saver: 'SD' }[quality]}</button>}
         {LIVE_PRO && !ended && rec?.host && rec.host !== user.uid && <LiveFollow key={rec.host} uid={rec.host} label={label} showToast={showToast} />}
         {LIVE_PRO && !ended && (navigator.share || navigator.clipboard?.writeText) && <button type="button" className="live-x" aria-label={label('شارك رابط البث', 'Share live link')} onClick={shareLive}>↗</button>}
         {LIVE_PRO && !ended && rec?.host && <button type="button" className="live-x" aria-label={label('نادي المعجبين', 'Fan club')} onClick={() => setSheet('fan-club')}>✦</button>}
@@ -558,7 +655,7 @@ export default function LiveView() {
         }}>🚩</button>}
       </header>
 
-      {LIVE_PRO && !clean && !ended && rec?.supportGoal && <LiveGoal id={id} goal={rec.supportGoal} label={label} />}
+      {LIVE_PRO && !clean && !ended && rec?.supportGoal && <LiveGoal id={id} goal={rec.supportGoal} label={label} onReached={goalParty} />}
       <div className="live-pk">
         <PkBar pk={pk.cur} me={user.uid} royal={admin || st.host} showToast={showToast} act={livePkAct} onSupport={st.host ? undefined : (side) => {
           // في اللايف: الدعم لمضيف اللايف ده بس (الهدية بتروح لصاحب اللايف)
@@ -591,6 +688,18 @@ export default function LiveView() {
       {micFix && <MicFix kind={micFix} onRetry={() => location.reload()} onClose={() => setMicFix(null)} />}
       {!st.canPlay && !st.host && !ended && <button type="button" className="v-unlock live-unlock" onClick={() => roomRef.current?.startAudio().then(() => setSt((s) => ({ ...s, canPlay: true })))}>🔊 دوس علشان تسمع</button>}
 
+      {vote && !ended && (
+        <div className="live-vote" role="status">
+          <b>{vote.win ? label('🗳 الفلتر الكسبان', '🗳 Winning filter') : st.host ? label('🗳 المتفرجين بيختاروا فلترك…', '🗳 Viewers are voting…') : label('🗳 اختار فلتر المضيف', '🗳 Pick the host filter')}</b>
+          <div>
+            {vote.opts.map((o) => {
+              const f = FILTERS.find((x) => x.id === o)
+              return <button key={o} type="button" disabled={st.host || !!vote.mine || !!vote.win} className={vote.win === o || vote.mine === o ? 'on' : ''} onClick={() => castVote(o)}>
+                <i>{f?.e || '✨'}</i>{f?.name || o}{st.host && <small>{vote.tally?.[o] || 0}</small>}</button>
+            })}
+          </div>
+        </div>
+      )}
       <div className="live-hearts" aria-hidden="true">{hearts.map((h) => <span key={h.id} style={{ left: `${h.x}%` }}>{h.e}</span>)}</div>
       {LIVE_PRO ? !ended && !clean && <LiveChatFeed key={id} id={id} own={user.uid} pinned={rec?.commentSettings?.pinned}
         onModerate={st.host || admin ? (row) => { setModerating(row); setSheet('comment-tools') } : undefined} />
@@ -598,6 +707,7 @@ export default function LiveView() {
 
       {st.host && filtersOpen && !ended && GL && (
         <BeautyPanel beauty={beauty} setBeauty={setBeauty} fx={fx} setFx={setFx} onBgImage={pickBgImage} fxError={fxError} score={gameScore}
+          voice={voice} setVoice={setVoice} onVote={vote ? undefined : startVote} cam={cam} zoom={zoom} setZoom={setZoom} torch={torch} setTorch={setTorch}
           filter={filter} strength={filterStrength} power={power} autoCycle={autoCycle} setAutoCycle={setAutoCycle}
           onLoad={(p) => { if (p.beauty) setBeauty(p.beauty); if (p.fx) setFx({ ...FX_DEFAULT, ...p.fx }); if (p.filter) pickFilter(p.filter); if (typeof p.strength === 'number') changeFilterStrength(p.strength) }} />
       )}

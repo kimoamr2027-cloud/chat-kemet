@@ -4608,3 +4608,18 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .bp-colors button.on { border-color: #fff; box-shadow: 0 0 0 2px #F2C14E; }
 .bp-reset { align-self: flex-start; height: 30px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .25); background: rgba(255, 80, 80, .15); color: #fff; font: inherit; font-size: 12px; font-weight: 800; }
 .bp-warn { color: #FFD98A; }
+
+/* ✅ فحص قبل البث + 📶 زرار جودة الفرجة */
+.live-check { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.live-check li { padding: 7px 10px; border-radius: 10px; background: rgba(127, 127, 127, .14); color: inherit; }
+.live-check li.ok { background: rgba(46, 160, 90, .16); color: light-dark(#17663a, #9fe3b8); }
+.live-check li.warn { background: rgba(230, 160, 40, .2); color: light-dark(#7a4d00, #ffd894); }
+.live-q { font-size: 11px; font-weight: 800; letter-spacing: .3px; }
+.bp-reset.on { background: #d4a017; color: #111; }
+.live-vote { position: absolute; z-index: 30; inset-inline: 12px; top: calc(env(safe-area-inset-top, 0px) + 120px); margin: 0 auto; max-width: 340px; padding: 10px; border-radius: 16px; background: rgba(10, 10, 20, .72); backdrop-filter: blur(8px); color: #fff; text-align: center; }
+.live-vote > b { display: block; font-size: 13px; margin-bottom: 8px; }
+.live-vote > div { display: flex; gap: 6px; }
+.live-vote button { flex: 1; display: grid; gap: 2px; place-items: center; border: 1px solid rgba(255, 255, 255, .2); border-radius: 12px; background: rgba(255, 255, 255, .08); color: #fff; padding: 8px 4px; font-size: 12px; }
+.live-vote button i { font-style: normal; font-size: 20px; }
+.live-vote button.on { border-color: #d4a017; background: rgba(212, 160, 23, .3); }
+.live-vote button small { color: #ffd76a; font-weight: 800; }
