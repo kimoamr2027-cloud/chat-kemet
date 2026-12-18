@@ -22,3 +22,20 @@
 .live-pro-setup form { margin: 16px auto; max-width:36rem; }
 .live-pro-setup button,.live-pro-setup select,.live-pro-setup input { min-height:44px; border-radius:10px; padding:8px 12px; font:inherit; }
 .live-pro-setup button[aria-pressed=true] { outline: 2px solid #9665df; }
+
+.live-pro-watch { background:#111018; color:#fff; }
+.live-pro-watch .live-top {
+  padding-block-start: max(10px,env(safe-area-inset-top));
+  background: linear-gradient(#111018cb,transparent);
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.live-pro-watch .live-host { min-width: 0; }
+.live-pro-watch .live-badge { background:#a63282; color:#fff; font-weight:750; letter-spacing:.05em; }
+.live-pro-host-avatar { width:32px; height:32px; flex:none; object-fit:cover; border-radius:50%; }
+.live-pro-clean-toggle,.live-pro-retry { border:1px solid #fff7; background:#252033e6; color:#fff; padding:8px 10px; border-radius:999px; font:inherit; }
+.live-pro-clean-toggle[aria-pressed=true] { background:#6741c0; }
+.live-pro-watch .live-bar { background:linear-gradient(transparent,#111018e6); padding-bottom:max(10px,env(safe-area-inset-bottom)); }
+.live-pro-clean .live-comments,.live-pro-clean .live-hearts,.live-pro-clean .live-inp,.live-pro-clean .live-pk { display:none; }
+.live-pro-retry,.live-pro-quality { position:absolute; z-index:5; inset-inline-start:12px; top:24%; }
+.live-pro-quality { background:#252033e6; padding:6px 10px; border-radius:8px; }

@@ -12,9 +12,11 @@ import { useLivePk, livePkAct, pkRose, PUNISH_MS } from '../pk.js'
 import { PkBar, PkResult, getQuickGift } from '../components/Pk.jsx'
 import { sendGift, useGiftFeed, useGiftQueue } from '../gifts.js'
 import { useFilter, hasBadWord } from '../filter.js'
-import { reportUser } from '../dm.js'
+import { reportUser, useAvatar } from '../dm.js'
 import { logDiag } from '../diag.js'
 import MicFix, { micErrKind } from '../components/MicFix.jsx'
+import { LIVE_PRO } from '../livePro.js'
+import './live-pro.css'
 import { ar } from '../utils.js'
 
 const REPORTS = ['محتوى مش لايق 🔞', 'شتيمة أو إهانة', 'سن صغير', 'حاجة تانية']
@@ -45,8 +47,15 @@ export default function LiveView() {
   const { user, profile, roles } = useAuth()
   const admin = isAdminUid(roles, user.uid)
   const rec = useLive(id)
+  const hostAvatar = useAvatar(rec?.host)
+  const [clean, setClean] = useState(false)
+  const [connection, setConnection] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const english = (document.documentElement.lang || navigator.language || '').startsWith('en')
+  const label = (ar, en) => english ? en : ar
   const [toast, showToast] = useToast()
   const [st, setSt] = useState({ status: 'connecting', host: false, canPlay: true, mic: true, viewers: 0, err: '' })
+  const micWanted = useRef(capture?.mic !== false)
   const [micFix, setMicFix] = useState(null) // 🎙 المايك/الكاميرا ماشتغلوش: خطوات حسب المتصفح
   const [comments, setComments] = useState([])
   const [hearts, setHearts] = useState([])
@@ -66,7 +75,7 @@ export default function LiveView() {
   const peerName = pkShown ? (pkShown.liveA === id ? pkShown.bName : pkShown.aName) : ''
   const audioBox = useRef(null)
   const roomRef = useRef(null)
-  const facing = useRef('user')
+  const facing = useRef(capture?.facing === 'environment' ? 'environment' : 'user')
   // 🙋 الضيوف: الفيديو بتاع كل ضيف (حسب رقمه)، وصاحب اللايف مين
   const [guestVideos, setGuestVideos] = useState({})
   const [myCam, setMyCam] = useState(null)
@@ -97,7 +106,7 @@ export default function LiveView() {
   const words = useFilter()
   const gq = useGiftQueue()
   useEffect(() => gq.clear, [id]) // الغرفة اتغيرت/اتقفلت: الهدايا القديمة تتشال
-  useGiftFeed(id, gq.push)
+  useGiftFeed(id, LIVE_PRO && clean ? undefined : gq.push)
 
   // الصوت ×٢ (WebAudio بيسمح بأكتر من ١٠٠٪)
   const boost = (track) => { try { track.setVolume(LIVE_VOLUME) } catch { /* لو المتصفح مش بيدعمها: الصوت العادي */ } }
@@ -151,18 +160,29 @@ export default function LiveView() {
               if (d.t === 'h') heart()
             } catch {}
           })
+          .on(RoomEvent.ConnectionQualityChanged, (quality, participant) => {
+            if (!dead && participant?.identity === room.localParticipant.identity) setConnection(quality)
+          })
+          .on(RoomEvent.Reconnecting, () => { if (!dead) setSt((s) => ({ ...s, status: 'reconnecting' })) })
+          .on(RoomEvent.Reconnected, () => {
+            if (dead) return
+            setSt((s) => ({ ...s, status: 'on' }))
+            count()
+          })
           .on(RoomEvent.Disconnected, () => { if (!dead) setSt((s) => ({ ...s, status: 'off' })) })
         await room.connect(j.url, j.token)
         if (dead) { room.disconnect(); return }
         if (j.host) {
-          await room.localParticipant.setCameraEnabled(true, { facingMode: capture?.facing === 'environment' ? 'environment' : 'user' })
-          if (capture?.mic !== false) await room.localParticipant.setMicrophoneEnabled(true)
+          await room.localParticipant.setCameraEnabled(true, { facingMode: facing.current })
+          if (micWanted.current) await room.localParticipant.setMicrophoneEnabled(true)
           room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack?.attach(videoRef.current)
           applyFilter(savedFilter(), room)
         }
         setSt((s) => ({ ...s, status: 'on', host: j.host, mic: j.host ? room.localParticipant.isMicrophoneEnabled : s.mic }))
         count()
       } catch (e) {
+        if (dead) return
+        await room?.disconnect().catch(() => {})
         if (dead) return
         if (e?.status === 400 && ['اللايف خلص', 'اللايف مش موجود'].includes(e?.response?.message)) {
           setSt((s) => ({ ...s, status: 'ended' }))
@@ -174,8 +194,8 @@ export default function LiveView() {
         if (!dead) setSt((s) => ({ ...s, status: 'error', err: e?.response?.message || (e?.name === 'NotAllowedError' ? 'اسمح للشات يستخدم الكاميرا والمايك من إعدادات الموبايل' : 'مقدرناش نوصل للايف') }))
       }
     })()
-    return () => { dead = true; room?.disconnect() }
-  }, [id])
+    return () => { dead = true; room?.disconnect(); procRef.current = null }
+  }, [id, attempt])
 
   // ⚔️ وقت التحدي: بنتفرج على لايف المنافس كمان (فيديو وصوت)
   useEffect(() => {
@@ -246,7 +266,7 @@ export default function LiveView() {
     return () => { dead = true }
   }, [iGuest, st.status]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const toggleMic = () => { const on = !st.mic; roomRef.current?.localParticipant.setMicrophoneEnabled(on).then(() => setSt((s) => ({ ...s, mic: on }))).catch((e) => { logDiag('live.mic', e, { name: e?.name || '' }); setMicFix(micErrKind(e)) }) }
+  const toggleMic = () => { const on = !st.mic; roomRef.current?.localParticipant.setMicrophoneEnabled(on).then(() => { micWanted.current = on; setSt((s) => ({ ...s, mic: on })) }).catch((e) => { logDiag('live.mic', e, { name: e?.name || '' }); setMicFix(micErrKind(e)) }) }
   const flip = async () => {
     const { Track } = await import('livekit-client')
     facing.current = facing.current === 'user' ? 'environment' : 'user'
@@ -257,7 +277,7 @@ export default function LiveView() {
 
   const ended = st.status === 'ended' || rec?.status === 'ended' || rec === null
   return (
-    <main className="screen live-screen">
+    <main className={`screen live-screen${LIVE_PRO ? " live-pro-watch" : ""}${LIVE_PRO && clean ? " live-pro-clean" : ""}`} dir={LIVE_PRO ? (english ? "ltr" : "rtl") : undefined}>
       <div className={peerId ? 'live-split' : 'live-one'}>
         {/* اللي بدأ التحدي (الأحمر) يمين، والتاني (الأزرق) شمال — زي الشريط */}
         <div className={`live-half ${iAmB ? 'live-second' : ''}`}>
@@ -283,8 +303,10 @@ export default function LiveView() {
 
       <header className="live-top">
         <button type="button" className="live-x" aria-label="خروج" onClick={() => navigate('/live')}>✕</button>
+        {LIVE_PRO && hostAvatar && <img className="live-pro-host-avatar" src={hostAvatar} alt="" />}
         <div className="live-host"><b>{rec?.hostName || '...'}</b><small>{rec?.title}</small></div>
-        <span className="live-badge">🔴 لايف</span>
+        <span className="live-badge">{LIVE_PRO ? 'LIVE' : '🔴 لايف'}</span>
+        {LIVE_PRO && !ended && <button type="button" className="live-pro-clean-toggle" aria-pressed={clean} onClick={() => { if (!clean) gq.clear(); setClean(!clean) }}>{clean ? label('إظهار التفاعل', 'Show activity') : label('مشاهدة صافية', 'Clean view')}</button>}
         <span className="live-views">👁 {ar(Math.max(st.viewers, rec?.viewers || 0))}</span>
         {!st.host && rec?.host && rec.host !== user.uid && <button type="button" className="live-x live-flag" aria-label="بلّغ عن اللايف" onClick={() => {
           if (!window.confirm('تبلّغ عن اللايف ده؟ (لو 3 بلّغوا بيتقفل)')) return
@@ -304,7 +326,10 @@ export default function LiveView() {
         {!pk.cur && <PkResult pk={pk.last} />}
       </div>
       {st.status === 'connecting' && !ended && <p className="live-msg">بيتصل باللايف...</p>}
+      {LIVE_PRO && st.status === 'reconnecting' && !ended && <p className="live-msg" role="status">{label('بنرجّع الاتصال…', 'Reconnecting…')}</p>}
       {st.status === 'error' && <p className="live-msg">{st.err}</p>}
+      {LIVE_PRO && !ended && ['off', 'error'].includes(st.status) && <button type="button" className="live-pro-retry" onClick={() => { setConnection(''); setSt((s) => ({ ...s, status: 'connecting', err: '' })); setAttempt((n) => n + 1) }}>{label('إعادة الاتصال', 'Reconnect')}</button>}
+      {LIVE_PRO && st.host && !ended && ['poor', 'lost'].includes(connection) && <p className="live-pro-quality" role="status">{label('الاتصال ضعيف', 'Weak connection')}</p>}
       {ended && (
         <div className="live-end">
           <b>اللايف خلص 👋</b>
@@ -414,7 +439,7 @@ export default function LiveView() {
           ))}
         </Sheet>
       )}
-      <GiftFX cur={gq.cur} onStart={gq.started} />
+      <GiftFX cur={LIVE_PRO && clean ? null : gq.cur} onStart={gq.started} />
       {toast}
     </main>
   )

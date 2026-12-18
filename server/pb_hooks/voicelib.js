@@ -40,7 +40,7 @@ function token(uid, name, room, canPublish) {
 function call(method, body) {
   const s = secret()
   if (!s) return null
-  const admin = $security.createJWT({ iss: KEY, sub: "kemet-server", video: { roomAdmin: true, roomList: true, room: body.room || "" } }, s, 600)
+  const admin = $security.createJWT({ iss: KEY, sub: "kemet-server", video: { roomAdmin: true, roomList: true, ...(method === "DeleteRoom" ? { roomCreate: true } : {}), room: body.room || "" } }, s, 600)
   try {
     const res = $http.send({
       url: apiUrl() + "/twirp/livekit.RoomService/" + method, method: "POST", timeout: 5,
