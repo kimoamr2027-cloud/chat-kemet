@@ -1,0 +1,25 @@
+// 🦁 هدايا الفيديو الشفافة: أدوات مشتركة (الـ routes مابتشوفش الدوال اللي برة)
+const VG_CATS = ["star", "pop", "luck", "flag"]
+
+function vgOut(r) {
+  const lib = require(`${__hooks}/lib.js`)
+  return { id: r.id, gid: r.getString("gid"), name: r.getString("name"), price: r.getInt("price"), cat: r.getString("cat"), status: r.getString("status"), video: r.getString("video"), poster: r.getString("poster"), cfg: lib.readJSON(r, "cfg") || {}, sort: r.getInt("sort"), collectionId: r.collection().id }
+}
+
+// الإعدادات المسموحة بس، وكل رقم في حدوده
+function vgCfg(raw) {
+  let c = raw
+  if (typeof c === "string") { try { c = JSON.parse(c) } catch (_) { c = {} } }
+  if (!c || typeof c !== "object") c = {}
+  const num = (v, lo, hi, d) => { const n = Number(v); return isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d }
+  const key = Array.isArray(c.key) && c.key.length === 3 ? c.key.map((x) => Math.round(num(x, 0, 255, 0))) : [0, 255, 0]
+  return {
+    key, auto: c.auto !== false,
+    cut: num(c.cut, 0.2, 1.2, 0.85), soft: num(c.soft, 0.02, 2, 0.95), spill: num(c.spill, 0, 1, 1),
+    size: num(c.size, 20, 140, 80), x: num(c.x, -50, 50, 0), y: num(c.y, -50, 50, 0),
+    dur: num(c.dur, 0.5, 60, 6), w: Math.round(num(c.w, 0, 8000, 0)), h: Math.round(num(c.h, 0, 8000, 0)),
+    sound: c.sound !== false,
+  }
+}
+
+module.exports = { VG_CATS, vgOut, vgCfg }

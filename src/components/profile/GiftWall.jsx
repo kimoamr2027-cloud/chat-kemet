@@ -4,13 +4,14 @@ import { Link } from 'react-router-dom'
 import { Sheet } from '../ui.jsx'
 import { ar } from '../../utils.js'
 import { pb } from '../../pb/client.js'
-import { giftOf } from '../../gifts.js'
+import { giftOf, useVGifts } from '../../gifts.js'
 
 // 🎁 حيطة الهدايا: كل الهدايا اللي جاتله وعدد كل نوع، وتدوس على الهدية تعرف مين بعتها
 export function GiftWall({ uid, name, mine }) {
   const [list, setList] = useState(null)
   const [pick, setPick] = useState(null)
   const [from, setFrom] = useState(null)
+  useVGifts() // 🦁 هدايا الفيديو تظهر في الحائط برضه
   useEffect(() => { pb.send(`/api/kemet/giftwall?uid=${encodeURIComponent(uid)}`, { method: 'GET', requestKey: null }).then(setList).catch(() => setList([])) }, [uid])
   useEffect(() => {
     if (!pick) return

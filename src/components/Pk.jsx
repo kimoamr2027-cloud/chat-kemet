@@ -94,7 +94,7 @@ export function PkBar({ room, pk, me, royal, showToast, act, onSupport }) {
           <h2 className="sheet-title">⚡ اختار دعمك السريع</h2>
           <p className="sheet-sub">بعد كده كل دوسة على صورة المتسابق بتبعت الهدية دي على طول (والكوينز بتتخصم).</p>
           <div className="gs-grid">
-            {[QUICK_ROSE, ...GIFTS].map((g) => (
+            {[QUICK_ROSE, ...GIFTS.filter((x) => !x.off)].map((g) => (
               <button key={g.id} type="button" className={`gs-g ${quick.id === g.id ? 'on' : ''}`} onClick={() => { setQuick(g); setQuickGift(g); setPicker(false) }}>
                 <span className="ic">{g.img ? <img src={g.img} alt="" /> : g.e}</span><b>{g.name}</b><small>{g.price ? <><Coin size="sm" /> {fmtCoins(g.price)}</> : 'ببلاش · نقطة'}</small>
               </button>

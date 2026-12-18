@@ -1,0 +1,77 @@
+// 🦁 هدايا الفيديو الشفافة — للأدمن بس
+// رفع MP4 (بخلفية خضرا) + صورة مصغّرة اتعملت أوتوماتيك + إعدادات الشفافية → مسودة
+// بعد المعاينة: تعديل الإعدادات/الاسم/السعر، وبعدين «اعتماد» (نشر) أو إخفاء
+
+routerAdd("GET", "/api/kemet/vgift/all", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const { VG_CATS, vgOut, vgCfg } = require(`${__hooks}/vgiftlib.js`)
+  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  const rows = e.app.findRecordsByFilter("vgifts", "id != ''", "sort,created", 500, 0)
+  return e.json(200, rows.map(vgOut))
+}, $apis.requireAuth("users"))
+
+// multipart: video + poster + name + price + cat + cfg → مسودة
+routerAdd("POST", "/api/kemet/vgift/upload", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const { VG_CATS, vgOut, vgCfg } = require(`${__hooks}/vgiftlib.js`)
+  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  let video = [], poster = []
+  try { video = e.findUploadedFiles("video") || [] } catch (_) {}
+  try { poster = e.findUploadedFiles("poster") || [] } catch (_) {}
+  if (!video.length) lib.fail("ارفع فيديو MP4")
+  const b = e.requestInfo().body || {}
+  const name = String(b.name || "").trim().slice(0, 40) || "هدية جديدة"
+  const price = Math.max(0, Math.min(1000000, parseInt(b.price, 10) || 0))
+  const cat = VG_CATS.indexOf(String(b.cat)) >= 0 ? String(b.cat) : "star"
+  const r = new Record(e.app.findCollectionByNameOrId("vgifts"))
+  r.set("gid", "v_" + $security.randomStringWithAlphabet(10, "abcdefghijkmnpqrstuvwxyz23456789"))
+  r.set("name", name); r.set("price", price); r.set("cat", cat); r.set("status", "draft")
+  r.set("cfg", vgCfg(b.cfg)); r.set("video", video[0])
+  if (poster.length) r.set("poster", poster[0])
+  r.set("sort", Math.floor(Date.now() / 1000) % 1000000)
+  try { e.app.save(r) } catch (err) { console.log("vgift save: " + err); lib.fail("مقدرناش نحفظ الفيديو: " + err) }
+  return e.json(200, vgOut(r))
+}, $apis.requireAuth("users"))
+
+// تعديل: name/price/cat/cfg/status (+ poster جديدة اختياري)
+routerAdd("POST", "/api/kemet/vgift/update", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const { VG_CATS, vgOut, vgCfg } = require(`${__hooks}/vgiftlib.js`)
+  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  const b = e.requestInfo().body || {}
+  let r
+  try { r = e.app.findRecordById("vgifts", String(b.id || "")) } catch (_) { lib.fail("الهدية مش موجودة") }
+  if (b.name !== undefined) { const n = String(b.name).trim().slice(0, 40); if (!n) lib.fail("اكتب اسم الهدية"); r.set("name", n) }
+  if (b.price !== undefined) r.set("price", Math.max(0, Math.min(1000000, parseInt(b.price, 10) || 0)))
+  if (b.cat !== undefined && VG_CATS.indexOf(String(b.cat)) >= 0) r.set("cat", String(b.cat))
+  if (b.cfg !== undefined) r.set("cfg", vgCfg(b.cfg))
+  if (b.sort !== undefined) r.set("sort", parseInt(b.sort, 10) || 0)
+  let poster = []
+  try { poster = e.findUploadedFiles("poster") || [] } catch (_) {}
+  if (poster.length) r.set("poster", poster[0])
+  if (b.status !== undefined) {
+    const st = String(b.status)
+    if (["draft", "published", "hidden"].indexOf(st) < 0) lib.fail("حالة غلط")
+    // الاعتماد: لازم سعر واسم وفيديو
+    if (st === "published" && (r.getInt("price") < 1 || !r.getString("video"))) lib.fail("حط سعر للهدية الأول")
+    r.set("status", st)
+  }
+  try { e.app.save(r) } catch (err) { console.log("vgift update: " + err); lib.fail("مقدرناش نحفظ: " + err) }
+  return e.json(200, vgOut(r))
+}, $apis.requireAuth("users"))
+
+// حذف المسودة بس (اللي اتنشرت مابتتحذفش علشان سجل الهدايا وحائط الهدايا — بتتخفي)
+routerAdd("POST", "/api/kemet/vgift/delete", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const { VG_CATS, vgOut, vgCfg } = require(`${__hooks}/vgiftlib.js`)
+  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  const b = e.requestInfo().body || {}
+  let r
+  try { r = e.app.findRecordById("vgifts", String(b.id || "")) } catch (_) { lib.fail("الهدية مش موجودة") }
+  if (r.getString("status") !== "draft") lib.fail("الهدية المنشورة بتتخفي بس، مابتتحذفش")
+  let used = null
+  try { used = e.app.findFirstRecordByFilter("gifts", "gift = {:g}", { g: r.getString("gid") }) } catch (_) {}
+  if (used) lib.fail("الهدية دي اتبعتت قبل كده، اخفيها بدل الحذف")
+  e.app.delete(r)
+  return e.json(200, { ok: true })
+}, $apis.requireAuth("users"))

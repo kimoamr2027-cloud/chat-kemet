@@ -346,8 +346,12 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   const me = e.auth
   const b = e.requestInfo().body || {}
   const gift = String(b.gift || "")
-  const one = PRICES[gift]
-  if (!one) lib.fail("هدية غلط")
+  let one = PRICES[gift]
+  // 🦁 هدية فيديو شفافة من لوحة الإدارة: سعرها واسمها من جدول vgifts (ولازم تكون منشورة)
+  if (!one && /^v_[a-z0-9]{4,22}$/.test(gift)) {
+    try { const vg = e.app.findFirstRecordByFilter("vgifts", "gid = {:g} && status = 'published'", { g: gift }); one = vg.getInt("price"); NAMES[gift] = vg.getString("name") } catch (_) {}
+  }
+  if (!one || one < 1) lib.fail("هدية غلط")
   // 🎁 كومبو: نفس الهدية كذا مرة في طلب واحد
   // العدد: ×١ ×١٠ ×٩٩ أو أي عدد يكتبه العضو من ١ لـ ٩٩٩
   const n0 = parseInt(b.n, 10)
