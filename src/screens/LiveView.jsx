@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Sheet, useToast } from '../components/ui.jsx'
 import GiftFX from '../components/GiftFX.jsx'
 import { LiveGoal, LiveGoalEditor, LiveSummary } from './LiveSupport.jsx'
+import { LiveChatFeed, LiveChatModeration, liveComment } from './LiveChat.jsx'
 import LiveMusic from './LiveMusic.jsx'
 import LiveFanClub from './LiveFanClub.jsx'
 import GiftPanel from '../components/GiftPanel.jsx'
@@ -83,6 +84,8 @@ export default function LiveView() {
   const [comments, setComments] = useState([])
   const [hearts, setHearts] = useState([])
   const [draft, setDraft] = useState('')
+  const [commentBusy, setCommentBusy] = useState(false)
+  const [moderating, setModerating] = useState(null)
   const [sheet, setSheet] = useState(null)
   const [sureEnd, setSureEnd] = useState(false)
   const videoRef = useRef(null)
@@ -210,7 +213,7 @@ export default function LiveView() {
           .on(RoomEvent.DataReceived, (payload, p) => {
             try {
               const d = JSON.parse(new TextDecoder().decode(payload))
-              if (d.t === 'c' && typeof d.text === 'string') addComment({ name: p?.name || '', text: d.text.slice(0, 150) })
+              if (!LIVE_PRO && d.t === 'c' && typeof d.text === 'string') addComment({ name: p?.name || '', text: d.text.slice(0, 150) })
               if (d.t === 'h') heart()
             } catch {}
           })
@@ -286,10 +289,21 @@ export default function LiveView() {
   }, [peerId])
 
   const send = (obj) => roomRef.current?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(obj)), { reliable: true }).catch(() => {})
-  const say = () => {
+  const say = async () => {
     const t = draft.trim()
     if (!t) return
     if (hasBadWord(t, words)) return showToast('التعليق فيه كلمة ممنوعة')
+    if (LIVE_PRO) {
+      if (commentBusy || (rec?.commentSettings?.closed && !st.host && !admin)) return
+      setCommentBusy(true)
+      try {
+        await liveComment(id, { action: 'send', text: t })
+        setDraft((value) => value.trim() === t ? '' : value)
+      } catch (error) {
+        showToast(error?.response?.message || label('التعليق ما اتبعتش', 'Comment could not be sent'))
+      } finally { setCommentBusy(false) }
+      return
+    }
     send({ t: 'c', text: t.slice(0, 150) }); addComment({ name: 'انت', text: t.slice(0, 150), mine: true }); setDraft('')
   }
   const like = () => {
@@ -429,6 +443,7 @@ export default function LiveView() {
         {LIVE_PRO && !ended && rec?.host && rec.host !== user.uid && <LiveFollow key={rec.host} uid={rec.host} label={label} showToast={showToast} />}
         {LIVE_PRO && !ended && (navigator.share || navigator.clipboard?.writeText) && <button type="button" className="live-x" aria-label={label('شارك رابط البث', 'Share live link')} onClick={shareLive}>↗</button>}
         {LIVE_PRO && !ended && rec?.host && <button type="button" className="live-x" aria-label={label('نادي المعجبين', 'Fan club')} onClick={() => setSheet('fan-club')}>✦</button>}
+        {LIVE_PRO && !ended && (st.host || admin) && <button type="button" className="live-x" aria-label={label('إعدادات التعليقات', 'Chat settings')} onClick={() => { setModerating(null); setSheet('comment-tools') }}>⋯</button>}
         <span className="live-views">👁 {ar(Math.max(st.viewers, rec?.viewers || 0))}</span>
         {!st.host && rec?.host && rec.host !== user.uid && <button type="button" className="live-x live-flag" aria-label="بلّغ عن اللايف" onClick={() => {
           if (!window.confirm('تبلّغ عن اللايف ده؟ (لو 3 بلّغوا بيتقفل)')) return
@@ -464,9 +479,9 @@ export default function LiveView() {
       {!st.canPlay && !st.host && !ended && <button type="button" className="v-unlock live-unlock" onClick={() => roomRef.current?.startAudio().then(() => setSt((s) => ({ ...s, canPlay: true })))}>🔊 دوس علشان تسمع</button>}
 
       <div className="live-hearts" aria-hidden="true">{hearts.map((h) => <span key={h.id} style={{ left: `${h.x}%` }}>{h.e}</span>)}</div>
-      <div className="live-comments">
-        {comments.map((c) => <p key={c.id} className={c.mine ? 'mine' : ''}><b>{c.name}</b> {c.text}</p>)}
-      </div>
+      {LIVE_PRO ? !ended && !clean && <LiveChatFeed key={id} id={id} own={user.uid} pinned={rec?.commentSettings?.pinned}
+        onModerate={st.host || admin ? (row) => { setModerating(row); setSheet('comment-tools') } : undefined} />
+        : <div className="live-comments">{comments.map((c) => <p key={c.id} className={c.mine ? 'mine' : ''}><b>{c.name}</b> {c.text}</p>)}</div>}
 
       {st.host && filtersOpen && !ended && (
         <div className="live-filters" role="listbox" aria-label="فلاتر الوش">
@@ -480,8 +495,8 @@ export default function LiveView() {
       {!ended && (
         <footer className="live-bar">
           <form className="live-inp" onSubmit={(e) => { e.preventDefault(); say() }}>
-            <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={150} placeholder="اكتب تعليق..." />
-            <button type="submit" className={`v-send ${draft.trim() ? 'on' : ''}`} aria-label="ابعت" disabled={!draft.trim()} onMouseDown={(e) => e.preventDefault()}>
+            <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={150} disabled={LIVE_PRO && !!rec?.commentSettings?.closed && !st.host && !admin} placeholder={LIVE_PRO && rec?.commentSettings?.closed && !st.host && !admin ? label('التعليقات متوقفة', 'Comments disabled') : label('اكتب تعليق…', 'Write a comment…')} />
+            <button type="submit" className={`v-send ${draft.trim() ? 'on' : ''}`} aria-label="ابعت" disabled={!draft.trim() || (LIVE_PRO && (commentBusy || (!!rec?.commentSettings?.closed && !st.host && !admin)))} onMouseDown={(e) => e.preventDefault()}>
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12H5m0 0 6-6m-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
           </form>
@@ -516,6 +531,7 @@ export default function LiveView() {
       )}
 
       {LIVE_PRO && sheet === 'goal' && st.host && !ended && <LiveGoalEditor id={id} active={rec?.supportGoal} label={label} onClose={() => setSheet(null)} />}
+      {LIVE_PRO && sheet === 'comment-tools' && !ended && (st.host || admin) && <LiveChatModeration id={id} row={moderating} settings={rec?.commentSettings} label={label} onClose={() => setSheet(null)} showToast={showToast} />}
       {LIVE_PRO && st.host && !ended && typeof AudioContext === 'function' && <LiveMusic key={`${id}:${attempt}`} room={roomRef.current} open={sheet === 'music'} label={label} onClose={() => setSheet(null)} />}
       {LIVE_PRO && sheet === 'request-guest' && !iGuest && !iAsked && <Sheet onClose={() => setSheet(null)}>
         <h2 className="sheet-title">{label('تطلب الانضمام بإيه؟', 'How do you want to join?')}</h2>

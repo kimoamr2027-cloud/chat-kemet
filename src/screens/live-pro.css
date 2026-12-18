@@ -64,3 +64,6 @@
 .live-pro-watch .live-pro-shared-screen[hidden] { display:none; }
 .live-pro-watch .live-half:has(.live-pro-shared-screen:not([hidden])) > .live-video:first-child { visibility:hidden; }
 .live-pro-screen-label { position:absolute; top:22%; inset-inline-start:12px; padding:6px 10px; border-radius:8px; background:#21172ce8; color:#fff; pointer-events:none; }
+
+.live-pro-pinned { background:#332449e0; }
+.live-pro-comment-menu { border:0; color:inherit; background:transparent; padding:2px 6px; font:inherit; pointer-events:auto; }
