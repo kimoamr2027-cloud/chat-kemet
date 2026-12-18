@@ -124,9 +124,10 @@ export default function LiveView() {
   const guests = rec?.guests || []
   const asks = rec?.asks || {}
   const askList = Object.entries(asks).map(([uid, a]) => ({ uid, ...a })).sort((a, b) => a.at - b.at)
-  const iGuest = guests.some((g) => g.uid === user.uid)
+  const guestMode = guests.find((g) => g.uid === user.uid)?.mode || (guests.some((g) => g.uid === user.uid) ? 'video' : '')
+  const iGuest = Boolean(guestMode)
   const iAsked = !!asks[user.uid]
-  const gAct = (action, uid, ok) => liveGuestAct(id, action, uid).then(() => ok && showToast(ok)).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
+  const gAct = (action, uid, ok, mode) => liveGuestAct(id, action, uid, mode).then(() => ok && showToast(ok)).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
   // ✨ فلتر الوش (للمضيف)
   const [filter, setFilter] = useState(savedFilter)
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -306,7 +307,8 @@ export default function LiveView() {
       if (iGuest) {
         for (let i = 0; i < 6 && !dead; i++) {
           try {
-            await room.localParticipant.setCameraEnabled(true, { facingMode: 'user' })
+            if (guestMode !== 'audio') await room.localParticipant.setCameraEnabled(true, { facingMode: 'user' })
+            if (dead) return
             await room.localParticipant.setMicrophoneEnabled(true)
             if (dead) return
             setMyCam(room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack || null)
@@ -319,7 +321,7 @@ export default function LiveView() {
             await new Promise((r) => setTimeout(r, 1200))
           }
         }
-      } else if (myCam) {
+      } else if (myCam || room.localParticipant.isMicrophoneEnabled) {
         procRef.current = null
         await room.localParticipant.setCameraEnabled(false).catch(() => {})
         await room.localParticipant.setMicrophoneEnabled(false).catch(() => {})
@@ -327,7 +329,7 @@ export default function LiveView() {
       }
     })()
     return () => { dead = true }
-  }, [iGuest, st.status]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [guestMode, st.status]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleMic = () => { const on = !st.mic; roomRef.current?.localParticipant.setMicrophoneEnabled(on).then(() => { micWanted.current = on; setSt((s) => ({ ...s, mic: on })) }).catch((e) => { logDiag('live.mic', e, { name: e?.name || '' }); setMicFix(micErrKind(e)) }) }
   const flip = async () => {
@@ -500,7 +502,7 @@ export default function LiveView() {
                 <button type="button" className="live-btn live-stop" aria-label="انزل من اللايف" onClick={() => gAct('leave', '', '⬇️ نزلت من اللايف')}>⬇️</button>
               </> : !pk.cur && (
                 <button type="button" className={`live-btn ${iAsked ? 'live-btn-on' : ''}`} aria-label={iAsked ? 'إلغاء طلب الطلوع' : 'اطلع لايف مع المضيف'}
-                  onClick={() => (iAsked ? gAct('cancel', '', 'اتلغى طلبك') : gAct('ask', '', '🙋 طلبك وصل للمضيف، استنى يوافق'))}>{iAsked ? '⏳' : '🙋'}</button>
+                  onClick={() => (iAsked ? gAct('cancel', '', 'اتلغى طلبك') : LIVE_PRO ? setSheet('request-guest') : gAct('ask', '', '🙋 طلبك وصل للمضيف، استنى يوافق'))}>{iAsked ? '⏳' : '🙋'}</button>
               )}
               <button type="button" className="live-btn" aria-label="قلب" onClick={like}>❤️</button>
               <button type="button" className="live-btn" aria-label="هدية" onClick={() => setSheet('gift')}>🎁</button>
@@ -512,6 +514,11 @@ export default function LiveView() {
       )}
 
       {LIVE_PRO && sheet === 'goal' && st.host && !ended && <LiveGoalEditor id={id} active={rec?.supportGoal} label={label} onClose={() => setSheet(null)} />}
+      {LIVE_PRO && sheet === 'request-guest' && !iGuest && !iAsked && <Sheet onClose={() => setSheet(null)}>
+        <h2 className="sheet-title">{label('تطلب الانضمام بإيه؟', 'How do you want to join?')}</h2>
+        <button type="button" className="btn-primary" onClick={() => { setSheet(null); gAct('ask', '', label('طلب المايك وصل للمضيف', 'Microphone request sent'), 'audio') }}>{label('مايك فقط', 'Microphone only')}</button>
+        <button type="button" className="btn-primary" onClick={() => { setSheet(null); gAct('ask', '', label('طلب الكاميرا وصل للمضيف', 'Camera request sent'), 'video') }}>{label('مايك وكاميرا', 'Microphone and camera')}</button>
+      </Sheet>}
       {LIVE_PRO && sheet === 'fan-club' && rec?.host && <LiveFanClub key={rec.host} host={rec.host} own={rec.host === user.uid} label={label} onClose={() => setSheet(null)} />}
       {sheet === 'gift' && rec && (
         <GiftPanel room={id} fixedTo={{ uid: rec.host, name: rec.hostName }} anon onClose={() => setSheet(null)} showToast={showToast} />
@@ -548,7 +555,7 @@ export default function LiveView() {
           <p className="vp-h">الطلبات ({ar(askList.length)})</p>
           {askList.length === 0 && <p className="empty">مفيش طلبات دلوقتي — المتفرجين يدوسوا 🙋 علشان يطلبوا</p>}
           {askList.map((a) => (
-            <div key={a.uid} className="card admin-card"><div className="mod-tools"><b className="row-title" style={{ flex: 1 }}>{a.name}</b>
+            <div key={a.uid} className="card admin-card"><div className="mod-tools"><b className="row-title" style={{ flex: 1 }}>{a.name}{LIVE_PRO && (a.mode === 'audio' ? ' 🎤' : ' 🎥')}</b>
               <button type="button" className="pill-btn pill-gold" disabled={guests.length >= 3} onClick={() => gAct('accept', a.uid, `🎉 ${a.name} طلع معاك`)}>✅ طلّعه</button>
               <button type="button" className="pill-btn" onClick={() => gAct('reject', a.uid)}>رفض</button></div></div>
           ))}

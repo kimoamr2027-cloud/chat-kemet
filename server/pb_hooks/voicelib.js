@@ -29,10 +29,10 @@ function isStaff(app, uid, rec) {
   return false
 }
 
-function token(uid, name, room, canPublish) {
+function token(uid, name, room, canPublish, sources) {
   return $security.createJWT({
     iss: KEY, sub: uid, name,
-    video: { room, roomJoin: true, canPublish: !!canPublish, canSubscribe: true, canPublishData: true },
+    video: { room, roomJoin: true, canPublish: !!canPublish, ...(sources ? { canPublishSources: sources } : {}), canSubscribe: true, canPublishData: true },
   }, secret(), 6 * 3600)
 }
 
@@ -50,8 +50,8 @@ function call(method, body) {
   } catch (_) { return null }
 }
 // يقدر يتكلم ولا لأ (لما يقعد على كرسي أو يتنزّل أو يتكتم)
-function setPublish(room, uid, on) {
-  return call("UpdateParticipant", { room, identity: uid, permission: { can_publish: !!on, can_subscribe: true, can_publish_data: true } })
+function setPublish(room, uid, on, sources) {
+  return call("UpdateParticipant", { room, identity: uid, permission: { can_publish: !!on, ...(sources ? { can_publish_sources: sources } : {}), can_subscribe: true, can_publish_data: true } })
 }
 function participants(room) {
   const r = call("ListParticipants", { room })
