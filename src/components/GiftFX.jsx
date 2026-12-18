@@ -201,6 +201,7 @@ function LuckyDrop({ g, cur }) {
   return (
     <div className="lk3" aria-hidden="true">
       <div className="lk3-glow" key={`g${cur.id}`} />
+      <div className="lk3-glass" key={`q${cur.id}`} />
       {waves.map((w) => (
         <span key={w.k}>
           <img className="lk3-hero" src={g.img} alt="" />
@@ -220,13 +221,15 @@ export default function GiftFX({ cur, onStart, backdrop, showRibbon = true }) {
   if (!g) return null
   return (
     <div className={`gx ${g.fx ? `gx-${g.fx}` : g.big ? 'gx-big' : 'gx-small'} ${g.vip ? 'gx-celeb' : ''}`} key={cur.id}>
-      {backdrop && g.big && g.fx !== 'lucky3d' && <div className="gx-dim" aria-hidden="true" style={{ backgroundImage: `linear-gradient(#0008, #0008), url("${backdrop}")`, backgroundSize: 'cover', backgroundPosition: 'center' }} />}
+      {backdrop && g.big && g.fx !== 'lucky3d' && <div className="gx-dim" aria-hidden="true" style={{ backgroundImage: `url("${backdrop}")`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: .35 }} />}
       {g.fx === 'lucky3d' ? <LuckyDrop g={g} cur={cur} /> : g.fx === 'kemet' ? <Suspense fallback={null}><KemetFX g={g} cur={cur} Face={Face} /></Suspense> : g.fx === 'video' ? <VideoGift g={g} cur={cur} onStart={onStart} /> : g.fx === 'heart' ? <RoseHeart g={g} cur={cur} /> : <>
       {g.big && !backdrop && <div className="gx-dim" />}
       {g.big && <div className="gx-rays" />}
       {g.vip && <><div className="gx-spot gx-spot-l" /><div className="gx-spot gx-spot-r" /><div className="gx-stars" /></>}
       <div className="gx-glow" />
       <Burst seed={cur.bump} big={g.big} />
+      {/* كارت قزاز ورا الهدية بدل ما الشاشة كلها تغمق، علشان خلفية الروم تفضل باينة */}
+      <div className="gx-glass" aria-hidden="true" />
       <div className="gx-center">
         <span className="gx-emoji" key={cur.bump}>{g.e}</span>
         {g.big && <b className="gx-name">{g.name}</b>}

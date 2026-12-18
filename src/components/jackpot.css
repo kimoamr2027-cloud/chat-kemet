@@ -84,6 +84,12 @@
 @keyframes lk3-hero {
   0% { transform: scale(.2) rotate(-20deg); opacity: 0 } 12% { transform: scale(1.18) rotate(6deg); opacity: 1 } 20% { transform: scale(.96) rotate(-3deg) }
   28% { transform: scale(1.04) rotate(2deg); opacity: 1 } 36% { transform: scale(1.35); opacity: 0 } 100% { opacity: 0 } }
+/* 🧊 كارت قزاز ورا هدية الحظ وهي في النص */
+.lk3-glass { position: absolute; left: 50%; top: 42%; width: 210px; height: 210px; margin: -105px 0 0 -105px; border-radius: 34px; opacity: 0;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .06) 55%, rgba(255, 255, 255, .12));
+  border: 1px solid rgba(255, 255, 255, .32); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 18px 40px rgba(0, 0, 0, .25);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5); animation: lk3-glass 2.6s ease-out forwards; }
+@keyframes lk3-glass { 0% { opacity: 0; transform: scale(.6) } 10% { opacity: 1; transform: scale(1.04) } 16% { transform: scale(1) } 30% { opacity: 1 } 40% { opacity: 0; transform: scale(1.15) } 100% { opacity: 0 } }
 /* النسخ: بتتجمّع كوم في النص، وبعدين كل واحدة تطير على مايك */
 .lk3-copy { position: absolute; left: 50%; top: 42%; opacity: 0; will-change: transform, opacity; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .5)) drop-shadow(0 0 8px rgba(255, 215, 106, .45));
   animation: lk3-copy 2.6s cubic-bezier(.3, .7, .4, 1) forwards; }
