@@ -1,5 +1,5 @@
-// 💞 هدايا الكابلز: العضو بيبعت فيديو للي مرتبط بيه، والفيديو فيه صورة واسم الاتنين
-import { useEffect, useRef, useState } from 'react'
+// 💞 هدايا العلاقة: العضو بيبعت هدية للي مرتبط بيه (أو لحد في الغرفة)، وبتظهر بصورة واسم الاتنين
+import { useEffect, useState } from 'react'
 import { useAuth } from '../auth.jsx'
 import { pb } from '../pb/client.js'
 import { useUser } from '../dm.js'
@@ -9,9 +9,9 @@ import { fmtCoins } from './Coins.jsx'
 import { colorIndex } from '../rooms.js'
 import { tint, ar } from '../utils.js'
 import { createPortal } from 'react-dom'
-import { track } from './Entries.jsx'
 
 const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
+const B = import.meta.env.BASE_URL
 const errMsg = (e) => e?.response?.message || 'حصلت مشكلة، جرب تاني'
 // الهدايا اللي اشتغلت خلاص جوه غرفة — علشان ماتشتغلش تاني للي اتبعتتله
 const shown = new Set()
@@ -24,49 +24,43 @@ export function seatPair(a, b) {
   return [a, b]
 }
 
-function Face({ p, ar, elRef }) {
+function Face({ p, side }) {
   const [bg, fg] = tint(colorIndex(p?.uid || ''))
   return (
-    <span ref={elRef} className="ent-face trk" style={{ aspectRatio: ar ? String(ar) : undefined, background: p?.avatar ? undefined : bg, color: fg }}>
-      {p?.avatar ? <img src={p.avatar} alt="" /> : String(p?.name || '؟').charAt(0)}
+    <span className={`cg2-p cg2-${side}`}>
+      <span className="cg2-fr">
+        <span className="cg2-face" style={{ background: p?.avatar ? undefined : bg, color: fg }}>
+          {p?.avatar ? <img src={p.avatar} alt="" /> : String(p?.name || '؟').charAt(0)}
+        </span>
+        <img className="cg2-ring" src={`${B}cgifts/new/frame.webp`} alt="" />
+      </span>
+      <b className="cg2-plate" style={{ backgroundImage: `url("${B}cgifts/new/plate.webp")` }}>{String(p?.name || '').slice(0, 14)}</b>
     </span>
   )
 }
 
-// الفيديو بصورتين واسمين — people: [شمال, يمين] كل واحد { uid, name, avatar }
+// قلوب طايرة (أماكن ثابتة علشان مايبقاش فيه رندر عشوائي كل مرة)
+const HEARTS = Array.from({ length: 16 }, (_, i) => ({ x: (i * 37) % 100, d: (i * 173) % 1600, s: 14 + ((i * 7) % 16), e: i % 3 ? '💗' : '❤️' }))
+
+// الهدية بصورتين واسمين — people: [شمال, يمين] كل واحد { uid, name, avatar }
 export function CoupleVideo({ id, people, onDone }) {
   const g = cgiftInfo(id)
-  const vid = useRef(null)
-  const f0 = useRef(null), f1 = useRef(null), p0 = useRef(null), p1 = useRef(null)
   useEffect(() => {
     if (!g) { onDone?.(); return undefined }
-    const v = vid.current
-    if (v) { v.muted = false; v.volume = 0.9; v.play().catch(() => { v.muted = true; v.play().catch(() => onDone?.()) }) }
-    const t = setTimeout(() => onDone?.(), g.ms + 2500) // لو الفيديو علّق
-    let raf = 0
-    const tick = () => {
-      const x = vid.current
-      if (x && !x.paused) {
-        const ms = x.currentTime * 1000
-        track(f0.current, g.faces[0].path, ms); track(f1.current, g.faces[1].path, ms)
-        track(p0.current, g.plates[0].path, ms, g.plates[0].fs || 0.15); track(p1.current, g.plates[1].path, ms, g.plates[1].fs || 0.15)
-      }
-      raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => { clearTimeout(t); cancelAnimationFrame(raf) }
+    const t = setTimeout(() => onDone?.(), g.ms)
+    return () => clearTimeout(t)
   }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!g) return null
   return (
-    <div className="ent-fx cg-fx" onClick={() => onDone?.()}>
-      <div className="ent-box">
-        <video ref={vid} src={g.video} playsInline preload="auto" onEnded={() => onDone?.()} onError={() => onDone?.()} />
-        <Face p={people[0]} ar={g.faces[0].ar} elRef={f0} />
-        <Face p={people[1]} ar={g.faces[1].ar} elRef={f1} />
-        {[0, 1].map((i) => (
-          <b key={i} ref={i ? p1 : p0} className={`ent-name trk ${g.plates[i].ink ? `ink-${g.plates[i].ink}` : ''}`}>{String(people[i]?.name || '').slice(0, 16)}</b>
-        ))}
+    <div className="cg2" style={{ '--cg-ms': `${g.ms}ms` }} onClick={() => onDone?.()}>
+      <div className="cg2-hearts" aria-hidden="true">{HEARTS.map((h, i) => <i key={i} style={{ left: `${h.x}%`, fontSize: h.s, animationDelay: `${h.d}ms` }}>{h.e}</i>)}</div>
+      <div className="cg2-row">
+        <Face p={people[0]} side="l" />
+        <span className="cg2-link" aria-hidden="true"><img src={`${B}cgifts/new/heart-wings.webp`} alt="" /></span>
+        <Face p={people[1]} side="r" />
       </div>
+      <div className="cg2-card"><img src={g.img} alt="" /></div>
+      <b className="cg2-name">{g.name}</b>
     </div>
   )
 }
@@ -195,7 +189,7 @@ export function CoupleGiftPick({ room, to, toName, wallet, admin, showToast, Coi
   }
   return (
     <div className="cg-pick">
-      <p className="gs-lbl">💞 هدايا الكابلز {to ? <b className="gs-who">لـ {toName}</b> : null}</p>
+      <p className="gs-lbl">💞 هدايا العلاقة {to ? <b className="gs-who">لـ {toName}</b> : null}</p>
       {!to && <small className="cg-none">اختار شخص واحد من فوق (مش الكل ولا نفسك) — الهدية بتشتغل قدام الغرفة كلها بصورتكم وأساميكم</small>}
       <div className={`cg-row ${to ? '' : 'off'}`}>
         {CGIFTS.map((g) => (
