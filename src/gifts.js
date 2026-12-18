@@ -20,6 +20,14 @@ const L = (id, e, name, price) => ({ id, e, name, price, cat: 'luck', big: true,
 // eslint-disable-next-line no-unused-vars
 const F = (id, e, name, price, x = {}) => ({ id, e, name, price, cat: 'flag', big: true, img: `${BASE}gifts/flags/${id}.webp`, ...x })
 export const GIFTS = [
+  N('g_rose', '🌹', 'وردة', 10),
+  N('g_coffee', '☕', 'قهوة', 20),
+  N('g_icecream', '🍦', 'آيس كريم', 30),
+  N('g_heart', '❤️', 'قلب', 50),
+  N('g_teddy', '🧸', 'دبدوب', 100),
+  N('g_crown', '👑', 'تاج', 500, { big: true }),
+  N('g_car', '🏎️', 'عربية سبور', 2000, { big: true, anim: 'drive' }),
+  N('g_yacht', '🛥️', 'يخت', 10000, { big: true, anim: 'sail' }),
   L('lk_balloon', '🎈', 'البالونة المحظوظة', 20),
   L('lk_melon', '🍉', 'البطيخة المحظوظة', 20),
   L('lk_donut', '🍩', 'الدونات المحظوظة', 50),

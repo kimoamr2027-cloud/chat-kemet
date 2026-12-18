@@ -1,5 +1,5 @@
 """هدايا Gemini: شيل الخلفية السادة (بيضا أو سودا) بالـ flood fill من الأطراف، وقص الفاضي، وطلّع webp مربع.
-python3 tools/gifts/cut.py <صورة> <المخرج.webp> [white|black|auto] [المقاس=320] [حد auto=34] [fill = املا الفتحات المقفولة]"""
+python3 tools/gifts/cut.py <صورة> <المخرج.webp> [white|black|auto|ai] [المقاس=320] [حد auto=34] [fill = املا الفتحات المقفولة]"""
 import sys
 import numpy as np
 from PIL import Image, ImageFilter
@@ -10,6 +10,20 @@ bg = sys.argv[3] if len(sys.argv) > 3 else 'white'
 size = int(sys.argv[4]) if len(sys.argv) > 4 else 320
 im = Image.open(src).convert('RGB')
 a = np.asarray(im).astype(np.int16)
+if bg == 'ai':  # موديل rembg (isnet، مفتوح المصدر ومحلي) للصور اللي الـ flood fill بياكل منها (كوباية فاتحة، زجاج عربية…)
+    from rembg import remove, new_session
+    m = np.asarray(remove(im, session=new_session(sys.argv[5] if len(sys.argv) > 5 else 'isnet-general-use'), only_mask=True)).astype(np.float32)
+    m[m < 40] = 0
+    fg = m > 128
+    flab, fn = ndimage.label(fg)
+    if fn > 1:
+        fs = ndimage.sum(fg, flab, range(1, fn + 1))
+        m[~ndimage.binary_dilation(np.isin(flab, [i + 1 for i, sz in enumerate(fs) if sz >= fs.max() * 0.03]), iterations=4)] = 0
+    rgba = im.copy(); rgba.putalpha(Image.fromarray(m.astype(np.uint8)))
+    rgba = rgba.crop(rgba.getbbox()); w, h = rgba.size; s = max(w, h)
+    sq = Image.new('RGBA', (s, s), (0, 0, 0, 0)); sq.paste(rgba, ((s - w) // 2, (s - h) // 2))
+    sq.resize((size, size), Image.LANCZOS).save(out, 'WEBP', quality=88, method=6)
+    print(out, 'ai'); sys.exit()
 # المسافة عن لون الخلفية. auto = خلفية رمادي/ملمس (بتتحسب من متوسط الأطراف، والصورة بتتنعم الأول علشان الملمس)
 if bg == 'auto':
     sm = np.asarray(im.filter(ImageFilter.MedianFilter(7))).astype(np.int16)
