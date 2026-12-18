@@ -78,6 +78,45 @@ const big = (n) => (n >= 1e6 ? `${ar(Math.round(n / 1e5) / 10)}M` : n >= 1e4 ? `
  * @param roomTag   شارة في الغرفة (صاحب الحفلة / مشرف)
  * @param roomActions زراير الغرفة (كتم، تنزيل، إشراف...) — بتظهر في البروفايل نفسه
  */
+// 📌 البروفايل ثابت: بيتصغّر شوية لحد ما يدخل في الشاشة كله، فمفيش سكرول ولا هزّة لما تسحب.
+// لو المحتوى كتير أوي (صور كتير مثلًا) بيقف التصغير عند ٧٢٪ والسكرول بيرجع علشان مانضيعش حاجة.
+const MIN_FIT = 0.72
+function useFitProfile(ref, off) {
+  const [fit, setFit] = useState({ z: 1, lock: !off })
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (off || !el) return
+    let raf = 0
+    const check = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        const [top, bottom] = el.children
+        if (!top || !bottom) return
+        const z = parseFloat(top.style.zoom) || 1
+        const avail = el.clientHeight
+        if (!avail) return
+        // الطول الطبيعي من غير تصغير (المسافة الأخيرة بتتمط فبنحسبلها ٢٨ بس)
+        const end = bottom.querySelector(':scope > .up-gap-end')
+        const bt = bottom.getBoundingClientRect().top
+        const pad = parseFloat(getComputedStyle(el).paddingBottom) || 0
+        const natural = top.getBoundingClientRect().height / z + ((end ? end.getBoundingClientRect().top : bottom.getBoundingClientRect().bottom) - bt) / z + 28 + pad
+        const nz = Math.max(MIN_FIT, Math.min(1, Math.floor((avail / natural) * 100) / 100))
+        const lock = natural * nz <= avail + 1
+        setFit((f) => (Math.abs(f.z - nz) < 0.015 && f.lock === lock ? f : { z: nz, lock }))
+      })
+    }
+    check()
+    if (typeof ResizeObserver === 'undefined') { window.addEventListener('resize', check); return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', check) } }
+    const ro = new ResizeObserver(check)
+    ro.observe(el)
+    for (const c of el.children) for (const x of c.children) ro.observe(x)
+    const mo = new MutationObserver(() => { for (const c of el.children) for (const x of c.children) ro.observe(x); check() })
+    mo.observe(el, { childList: true, subtree: true })
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); mo.disconnect() }
+  }, [ref, off])
+  return fit
+}
+
 export default function UnifiedProfile({ uid, publicView = false, embedded = false, roomTag, roomActions, showToast: outerToast }) {
   const { user, profile, roles } = useAuth()
   const { wallet } = useMyCoins()
@@ -94,8 +133,10 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const guest = useIsGuest()
   const levelTracks = useLevelTracks(!guest, own ? undefined : uid)
   const box = useRef(null)
+  const inner = useRef(null)
   const u = useUnit(box)
   const k = embedded ? 1 : .82
+  const fit = useFitProfile(inner, embedded)
 
   useEffect(() => { if (uid && !own) recordVisit(uid) }, [uid, own])
   useEffect(() => setSheet(null), [uid])
@@ -134,8 +175,8 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
     <div ref={box} className={`up ${embedded ? 'up-embedded' : 'up-full up-split'}${hasWallpaper ? ' up-with-cover' : ''}${pearl ? ' up-swan-pearl' : ''}${darkKit ? darkKitClass : ''}`}
       style={{ '--u': `${u}px`, '--k': k, ...coverStyle(cover, person) }}>
       {hasWallpaper && <CoverMedia video={coverVideo} />}
-      <div className="up-in">
-        <div className="up-profile-top">
+      <div className={`up-in${fit.lock ? ' up-in-fixed' : ''}`} ref={inner}>
+        <div className="up-profile-top" style={fit.z < 1 ? { zoom: fit.z } : undefined}>
           <ProfileHeader royalCover={hasWallpaper ? '' : royalCover} uid={uid} points={levelTracks.points} person={person} mine={mine} embedded={embedded} admin={admin} cover={hasWallpaper} pearl={pearl}
             onSignup={guest ? () => setSheet('signup') : undefined}
             onEditCover={supportsProfileCover && mine && !embedded ? () => setSheet(guest ? 'signup' : 'cover') : undefined}
@@ -177,7 +218,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
             </div>
           )}
         </div>
-        <div className="up-profile-bottom">
+        <div className="up-profile-bottom" style={fit.z < 1 ? { zoom: fit.z } : undefined}>
           <i className="up-gap" aria-hidden="true" />
           <div className={`up-pair up-pair-btn${embedded ? '' : ' up-profile-download-row'}`}>
             <button type="button" className="up-btn up-btn-gifts" onClick={() => setSheet('gifts')}><span>الهدايا</span></button>
