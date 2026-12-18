@@ -407,6 +407,8 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
         lwin = Math.floor(price * lx)
         if (lwin > 0) LK.win(tx, me.id, lwin)
         require(`${__hooks}/minilib.js`).log(tx, me.id, me.getString("name"), room, "lgift", 0, lwin, { gift, n: count, x: lx })
+        // ⚡ الجاكبوت: نسبة من تمن هدية الحظ + مساهمة العضو في الجولة
+        require(`${__hooks}/jackpotlib.js`).accrue(tx, me.id, anon ? require(`${__hooks}/jackpotlib.js`).ANON : me.getString("name"), price)
       }
       const r = new Record(tx.findCollectionByNameOrId("gifts"))
       r.set("room", room); r.set("gift", gift); r.set("price", price); r.set("n", count); r.set("kind", kind); r.set("lk", lk)
@@ -420,6 +422,11 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
     const d = nonce && dupOf()
     if (d) return e.json(200, { ok: true, id: d.id, dup: true, wish: null, lucky: null })
     throw err
+  }
+  // 📣 مكسب كبير من الهدية المحظوظة: يتعلن في شريط مكاسب الحظ للكل
+  if (luckyOn && lwin > 0) {
+    const J = require(`${__hooks}/jackpotlib.js`)
+    if (lx >= J.FEED_LG_X) J.feed(e.app, { kind: "lg", uid: anon ? "" : me.id, name: anon ? "مجهول 🎭" : me.getString("name"), room, gift, x: lx, amount: lwin })
   }
   // ⚔️ لو فيه تحدي شغال (في الغرفة الصوتية أو بين لايفين) واللي استلم الهدية واحد من الاتنين: النقط بقيمة الهدية
   try {

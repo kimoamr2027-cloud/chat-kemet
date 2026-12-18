@@ -1,4 +1,4 @@
-// ⚡ جاكبوت هدايا الحظ
+// ⚡ جاكبوت هدايا الحظ + شريط مكاسب الحظ
 // - كل هدية حظ بتحط ٢٪ من تمنها في جاكبوت «كل فترة» و١٪ في الجاكبوت اليومي (من حساب السيستم، مش زيادة على اللي بعت)
 // - لما الجولة تخلص: أعلى ٥ بعتوا هدايا حظ (١٠٠ عملة على الأقل) بياخدوا ٤٠/٢٥/١٥/١٢/٨٪ كوينز حظ مقفولة
 // - محدش وصل للحد الأدنى؟ الفلوس بتترحّل للجولة الجاية
@@ -124,6 +124,10 @@ function top(app, jp, n) {
   app.db().newQuery("SELECT uid, name, amt FROM jackpot_bets WHERE jp = {:j} ORDER BY amt DESC, created ASC LIMIT " + (n || 5)).bind({ j: jp }).all(rows)
   return rows.map((r) => ({ uid: r.uid, name: r.name, amt: r.amt }))
 }
+// اللي بعت مجهول: اسمه بيظهر «مجهول» ومن غير الـ id
+const ANON = "مجهول 🎭"
+function pub(x) { return x.name === ANON ? Object.assign({}, x, { uid: "" }) : x
+}
 
 // صرف جولة خلصت
 function payout(app, round) {
@@ -138,14 +142,14 @@ function payout(app, round) {
     const pool = r.getFloat("pool")
     const cands = top(tx, r.id, 20).filter((x) => x.amt >= MIN_AMT && !lib.appBanned(tx, x.uid)).slice(0, SPLIT.length)
     let paid = 0
-    const col = tx.findCollectionByNameOrId("jackpot_wins")
+    const col = tx.findCollectionByNameOrId("luck_feed")
     cands.forEach((x, i) => {
       const amount = Math.floor(pool * SPLIT[i])
       if (amount <= 0) return
       LK.win(tx, x.uid, amount)
       paid += amount
       const w = new Record(col)
-      w.set("jp", r.id); w.set("kind", kind); w.set("uid", x.uid); w.set("name", x.name); w.set("rank", i + 1); w.set("amount", amount)
+      w.set("jp", r.id); w.set("kind", kind); w.set("uid", pub(x).uid); w.set("name", x.name); w.set("rank", i + 1); w.set("amount", amount)
       tx.save(w)
       won.push({ uid: x.uid, name: x.name, rank: i + 1, amount, amt: x.amt })
     })
@@ -175,6 +179,17 @@ function payout(app, round) {
   return won
 }
 
+// 📣 شريط مكاسب الحظ للكل (هدية محظوظة ×5 أو أكتر، أو مكسب كبير في لعبة حظ)
+const FEED_LG_X = 5
+const FEED_GAME_WIN = 2000, FEED_GAME_X = 5
+function feed(app, f) {
+  try {
+    const r = new Record(app.findCollectionByNameOrId("luck_feed"))
+    for (const k of ["kind", "uid", "name", "room", "gift", "game", "x", "amount"]) if (f[k] != null) r.set(k, f[k])
+    app.save(r)
+  } catch (err) { console.log("luck feed: " + err) }
+}
+
 // الكرون كل دقيقة
 function tick(app) {
   const now = Date.now()
@@ -196,12 +211,12 @@ function state(app, uid) {
     if (!r) { out[kind] = { on: !!c[kind].on, pool: Math.floor(c.carry[kind] || 0), top: [], mine: 0 }; continue }
     let mine = 0
     try { mine = app.findFirstRecordByFilter("jackpot_bets", "jp = {:j} && uid = {:u}", { j: r.id, u: uid }).getInt("amt") } catch (_) {}
-    out[kind] = { on: !!c[kind].on, id: r.id, pool: Math.floor(r.getFloat("pool")), rnd: r.getBool("rnd"), end: r.getBool("rnd") ? 0 : r.getInt("end"), top: top(app, r.id, 5), mine }
+    out[kind] = { on: !!c[kind].on, id: r.id, pool: Math.floor(r.getFloat("pool")), rnd: r.getBool("rnd"), end: r.getBool("rnd") ? 0 : r.getInt("end"), top: top(app, r.id, 5).map(pub), mine }
   }
   const rows = arrayOf(new DynamicModel({ kind: "", uid: "", name: "", rank: 0, amount: 0, created: "" }))
-  app.db().newQuery("SELECT kind, uid, name, rank, amount, created FROM jackpot_wins ORDER BY created DESC LIMIT 10").all(rows)
+  app.db().newQuery("SELECT kind, uid, name, rank, amount, created FROM luck_feed WHERE kind IN ('h', 'd') ORDER BY created DESC LIMIT 10").all(rows)
   out.last = rows.map((r) => ({ kind: r.kind, uid: r.uid, name: r.name, rank: r.rank, amount: r.amount, at: r.created }))
   return out
 }
 
-module.exports = { KINDS, CUT, SPLIT, MIN_AMT, MINS, DEF, readCfg, setCfg, planEnd, ensure, accrue, top, payout, tick, state }
+module.exports = { ANON, FEED_LG_X, FEED_GAME_WIN, FEED_GAME_X, feed, KINDS, CUT, SPLIT, MIN_AMT, MINS, DEF, readCfg, setCfg, planEnd, ensure, accrue, top, payout, tick, state }

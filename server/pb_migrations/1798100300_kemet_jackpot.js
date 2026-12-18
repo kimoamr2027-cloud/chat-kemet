@@ -1,5 +1,5 @@
 /// <reference path="../pb_data/types.d.ts" />
-// ⚡ جاكبوت هدايا الحظ: الجولات (كل فترة + يومي)، مساهمة كل عضو في الجولة، والكسبانين
+// ⚡ جاكبوت هدايا الحظ: الجولات (كل فترة + يومي)، مساهمة كل عضو في الجولة، وشريط مكاسب الحظ
 // + نوع إشعار جديد jackpot
 migrate((app) => {
   const rounds = new Collection({
@@ -38,29 +38,33 @@ migrate((app) => {
     ],
   })
   app.save(bets)
-  const wins = new Collection({
+  const feed = new Collection({
     type: "base",
-    name: "jackpot_wins",
-    // الكسبانين معلنين للكل (علشان شريط المكسب)
+    name: "luck_feed",
+    // شريط مكاسب الحظ (هدية محظوظة كبيرة / لعبة حظ / جاكبوت): معلن للكل
     listRule: "@request.auth.id != ''", viewRule: "@request.auth.id != ''", createRule: null, updateRule: null, deleteRule: null,
     fields: [
-      { name: "jp", type: "text", required: true, max: 20 },
-      { name: "kind", type: "text", max: 2 },
+      { name: "kind", type: "text", max: 6 }, // h / d = جاكبوت، lg = هدية محظوظة، game = لعبة حظ
+      { name: "jp", type: "text", max: 20 },
       { name: "uid", type: "text", max: 40 },
       { name: "name", type: "text", max: 60 },
+      { name: "room", type: "text", max: 40 },
+      { name: "gift", type: "text", max: 30 },
+      { name: "game", type: "text", max: 20 },
+      { name: "x", type: "number" },
       { name: "rank", type: "number", onlyInt: true },
       { name: "amount", type: "number", onlyInt: true },
       { name: "created", type: "autodate", onCreate: true },
     ],
-    indexes: ["CREATE INDEX idx_jpwins_created ON jackpot_wins (created)"],
+    indexes: ["CREATE INDEX idx_luckfeed_created ON luck_feed (created)", "CREATE INDEX idx_luckfeed_kind ON luck_feed (kind, created)"],
   })
-  app.save(wins)
+  app.save(feed)
   const n = app.findCollectionByNameOrId("notifications")
   const f = n.fields.getByName("type")
   if (f.values.indexOf("jackpot") < 0) f.values = f.values.concat(["jackpot"])
   app.save(n)
 }, (app) => {
-  for (const name of ["jackpot_wins", "jackpot_bets", "jackpots"]) {
+  for (const name of ["luck_feed", "jackpot_bets", "jackpots"]) {
     try { app.delete(app.findCollectionByNameOrId(name)) } catch (_) {}
   }
   const n = app.findCollectionByNameOrId("notifications")

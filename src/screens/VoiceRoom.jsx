@@ -53,6 +53,7 @@ import RoomChatRanks, { useRoomChatRanks } from '../components/RoomChatRanks.jsx
 import { VipEntry } from '../components/Vip.jsx'
 import { royalKit, RoyalMicWave, RoyalBubble } from '../components/VipRoyal.jsx'
 import { useWish, useWishDone, SeatGot } from '../components/Wish.jsx'
+import { JackpotPill } from '../components/Jackpot.jsx'
 import { closeParty, renameParty } from '../party.js'
 
 import { useMyCoins } from '../components/Coins.jsx'
@@ -1032,6 +1033,7 @@ function VoiceRoomInner({ id }) {
         return sendGift(id, to, g.id).then(() => true).catch((e) => { showToast(e?.response?.message || 'رصيدك مش مكفي 🪙'); return false })
       }} />
       {!pk.cur && <PkResult pk={pk.last} />}
+      <JackpotPill />
 
 
       {st.status === 'nortc' && (

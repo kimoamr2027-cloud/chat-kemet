@@ -46,6 +46,11 @@ routerAdd("POST", "/api/kemet/luck/play", (e) => {
     M.log(tx, me.id, me.getString("name"), String(b.room || "").slice(0, 40), game, bet, won, { r: res.r, pick: lionBets || b.pick, x })
     out = { r: res.r, x, win: won, coins: w.getInt("coins"), lucky: w.getInt("lucky") }
   })
+  // 📣 مكسب كبير: يتعلن في شريط مكاسب الحظ للكل
+  try {
+    const J = require(`${__hooks}/jackpotlib.js`)
+    if (won >= J.FEED_GAME_WIN && x >= J.FEED_GAME_X) J.feed(e.app, { kind: "game", uid: me.id, name: me.getString("name"), room: String(b.room || "").slice(0, 40), game, x: Math.round(x * 10) / 10, amount: won })
+  } catch (_) {}
   return e.json(200, out)
 }, $apis.requireAuth("users"))
 
