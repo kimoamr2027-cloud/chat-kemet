@@ -5,7 +5,7 @@ import { useUser } from '../dm.js'
 import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
 import { giftOf, useVGifts } from '../gifts.js'
-import ChromaVideo from './ChromaVideo.jsx'
+import { ChromaScene } from './ChromaVideo.jsx'
 // ✦ أسرار كيميت: بيتحمّل بس أول ما حد يبعت واحدة منهم
 
 function Face({ uid, name, size }) {
@@ -92,12 +92,10 @@ function VideoGift({ g, cur, onStart }) {
 }
 
 // 🦁 هدية فيديو شفافة (Chroma Key): فوق الغرفة من غير أي خلفية، والمايكات والشات والزراير شغالين (pointer-events: none)
-// الحجم والمكان من إعدادات الأدمن. لو الجهاز مش قادر يشغّلها: الصورة المصغّرة بحركة الهدايا الكبيرة
+// الحجم والمكان والدخول والسرعة والتغميق من إعدادات الأدمن. الاسم بيظهر في الشريط اللي فوق بس (مش جوه الفيديو)
+// لو الجهاز مش قادر يشغّلها: الصورة المصغّرة بحركة الهدايا الكبيرة
 function ChromaGift({ g, cur, onStart }) {
   const [state, setState] = useState('wait') // wait | on | out | poster
-  const c = g.cfg || {}
-  const ar0 = c.w && c.h ? c.w / c.h : 9 / 16
-  const box = { height: `min(${c.size || 80}vh, ${Math.round(100 / ar0)}vw)`, aspectRatio: `${ar0}`, left: `${50 + (c.x || 0)}%`, top: `${50 + (c.y || 0)}%` }
   const started = useRef(false)
   const go = () => { if (started.current) return; started.current = true; onStart?.(cur.id) }
   if (state === 'poster') {
@@ -108,13 +106,10 @@ function ChromaGift({ g, cur, onStart }) {
   }
   return (
     <div className={`gc ${state}`}>
-      <div className="gc-box" style={box}>
-        <ChromaVideo src={g.video} cfg={c} sound={c.sound !== false}
-          onStart={() => { setState('on'); go() }}
-          onEnd={() => setState('out')}
-          onFail={() => { setState('poster'); go() }} />
-      </div>
-      {state !== 'wait' && <div className="gc-name">{g.name}<small>من {cur.fromName} لـ {cur.tos?.length > 1 ? `${ar(cur.tos.length)} أعضاء` : cur.toName}</small></div>}
+      <ChromaScene src={g.video} cfg={g.cfg} sound={g.cfg?.sound !== false}
+        onStart={() => { setState('on'); go() }}
+        onEnd={() => setState('out')}
+        onFail={() => { setState('poster'); go() }} />
     </div>
   )
 }

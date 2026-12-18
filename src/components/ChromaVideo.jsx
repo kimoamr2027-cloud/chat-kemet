@@ -33,10 +33,19 @@ export default function ChromaVideo({ src, cfg, sound = true, loop = false, forc
       else raf = requestAnimationFrame(draw)
     }
     const onPlaying = () => { if (!started) { started = true; cbs.current.onStart?.(keyer.kind) } }
-    const onEnded = () => { if (!loop) cbs.current.onEnd?.() }
+    // التكرار (loops) من الإعدادات، والمعاينة بتلف على طول (loop)
+    let played = 1
+    const onEnded = () => {
+      if (loop) return
+      if (played < (cfgRef.current.loops || 1)) { played++; try { v.currentTime = 0; v.play().catch(() => {}) } catch { /* */ } return }
+      cbs.current.onEnd?.()
+    }
     const onErr = () => fail('video-error')
     // الإيقاف المؤقت (المعاينة): نرسم الفريم الحالي
     const onSeeked = () => { try { keyer.draw(v, cfgRef.current) } catch { /* */ } }
+    // السرعة بتتغير على طول من المعاينة
+    const onRate = () => { if (v.playbackRate !== (cfgRef.current.rate || 1)) v.playbackRate = cfgRef.current.rate || 1 }
+    v.addEventListener('timeupdate', onRate)
     const onLost = (ev) => { ev.preventDefault(); if (alive && mode !== 'canvas') setMode('canvas') }
     v.addEventListener('playing', onPlaying)
     v.addEventListener('ended', onEnded)
@@ -47,6 +56,7 @@ export default function ChromaVideo({ src, cfg, sound = true, loop = false, forc
     loopOn()
     // بنحاول بالصوت، ولو المتصفح منعه (من غير ضغطة من العضو) نشغّله من غير صوت
     v.muted = !sound
+    v.playbackRate = cfgRef.current.rate || 1
     const p = v.play()
     if (p && p.catch) p.catch(() => { if (!alive) return; v.muted = true; v.play().catch(() => fail('autoplay')) })
     return () => {
@@ -54,7 +64,7 @@ export default function ChromaVideo({ src, cfg, sound = true, loop = false, forc
       cancelAnimationFrame(raf)
       try { if (vfc && v.cancelVideoFrameCallback) v.cancelVideoFrameCallback(vfc) } catch { /* */ }
       v.removeEventListener('playing', onPlaying); v.removeEventListener('ended', onEnded); v.removeEventListener('error', onErr)
-      v.removeEventListener('seeked', onSeeked); v.removeEventListener('loadeddata', onSeeked)
+      v.removeEventListener('seeked', onSeeked); v.removeEventListener('timeupdate', onRate); v.removeEventListener('loadeddata', onSeeked)
       cv.removeEventListener('webglcontextlost', onLost)
       keyer.dispose()
       // نفضّي الفيديو من الذاكرة
@@ -64,8 +74,28 @@ export default function ChromaVideo({ src, cfg, sound = true, loop = false, forc
   }, [src, mode]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <canvas key={mode} ref={cRef} className={`cv-canvas ${className}`} data-mode={mode} />
+      <canvas key={mode} ref={cRef} className={`cv-canvas ${className}`} data-mode={mode}
+        style={{ transform: cfgRef.current.flip ? 'scaleX(-1)' : undefined, opacity: (cfgRef.current.op ?? 100) / 100 }} />
       <video ref={vRef} className="cv-src" src={src} crossOrigin="anonymous" playsInline preload="auto" loop={loop} aria-hidden="true" />
+    </>
+  )
+}
+
+// 🎬 الهدية كاملة: تغميق ورا (اختياري) + الصندوق في مكانه وحجمه + حركة الدخول
+// inStage: جوه المعاينة (النسب من المعاينة مش من الشاشة)
+export function ChromaScene({ src, cfg, sound = true, loop = false, force, inStage = false, onStart, onEnd, onFail }) {
+  const c = { ...DEF_CFG, ...(cfg || {}) }
+  const [on, setOn] = useState(false)
+  const ar0 = c.w && c.h ? c.w / c.h : 9 / 16
+  const height = inStage ? `min(${c.size}%, ${56.25 / ar0}%)` : `min(${c.size}vh, ${100 / ar0}vw)`
+  const box = { height, aspectRatio: `${ar0}`, left: `${50 + c.x}%`, top: `${50 + c.y}%`, '--gc-rate': c.rate || 1 }
+  return (
+    <>
+      {c.dim > 0 && <div className={`gc-dim ${on ? 'on' : ''}`} style={{ background: `rgba(0, 0, 0, ${c.dim / 100})` }} aria-hidden="true" />}
+      <div className={`gc-box ${on ? `gc-in-${c.inA || 'fade'}` : 'gc-hold'}`} style={box}>
+        <ChromaVideo src={src} cfg={c} sound={sound} loop={loop} force={force}
+          onStart={(k) => { setOn(true); onStart?.(k) }} onEnd={onEnd} onFail={onFail} />
+      </div>
     </>
   )
 }

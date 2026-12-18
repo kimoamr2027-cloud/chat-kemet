@@ -16,7 +16,9 @@ function vgCfg(raw) {
   return {
     key, auto: c.auto !== false,
     cut: num(c.cut, 0.2, 1.2, 0.85), soft: num(c.soft, 0.02, 2, 0.95), spill: num(c.spill, 0, 1, 1),
-    size: num(c.size, 20, 140, 80), x: num(c.x, -50, 50, 0), y: num(c.y, -50, 50, 0),
+    size: num(c.size, 20, 140, 80), x: num(c.x, -70, 70, 0), y: num(c.y, -70, 70, 0),
+    inA: ["fade", "zoom", "up", "none"].indexOf(c.inA) >= 0 ? c.inA : "fade", rate: num(c.rate, 0.5, 2, 1), loops: Math.round(num(c.loops, 1, 3, 1)),
+    dim: num(c.dim, 0, 70, 0), flip: c.flip === true, op: num(c.op, 20, 100, 100),
     dur: num(c.dur, 0.5, 60, 6), w: Math.round(num(c.w, 0, 8000, 0)), h: Math.round(num(c.h, 0, 8000, 0)),
     sound: c.sound !== false,
   }

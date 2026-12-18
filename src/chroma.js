@@ -6,7 +6,11 @@
 // - WebGL، ولو مش موجود Canvas 2D (أبطأ، فبنصغّر)، ولو مفيش خالص بنعرض الصورة المصغّرة
 // - لون الخلفية بيتعرف أوتوماتيك من أطراف الفيديو (أخضر أو أزرق، مش لون ثابت)
 
-export const DEF_CFG = { key: [0, 255, 0], auto: true, cut: 0.85, soft: 0.95, spill: 1, size: 80, x: 0, y: 0, sound: true }
+export const DEF_CFG = { key: [0, 255, 0], auto: true, cut: 0.85, soft: 0.95, spill: 1, size: 80, x: 0, y: 0, sound: true,
+  // العرض: دخول (fade/zoom/up/none)، سرعة، عدد مرات، تغميق ورا الهدية %، عكس يمين/شمال، شفافية الهدية %
+  inA: 'fade', rate: 1, loops: 1, dim: 0, flip: false, op: 100 }
+// مدة عرض الهدية كلها (ثانية) بعد السرعة والتكرار
+export const showSec = (c) => ((c.dur || 6) / (c.rate || 1)) * (c.loops || 1)
 
 // القناة الغالبة في لون الخلفية: 1 = أخضر، 2 = أزرق
 const chOf = (k) => (k[2] > k[1] ? 2 : 1)
