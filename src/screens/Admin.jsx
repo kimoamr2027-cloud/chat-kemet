@@ -426,7 +426,7 @@ function DiagLog({ showToast }) {
 
 export default function Admin() {
   const { user, profile, roles } = useAuth()
-  const [tab, setTab] = useState('stats')
+  const [tab, setTab] = useState(() => (new URLSearchParams(window.location.hash.split('?')[1] || '').get('tab') === 'banners' ? 'banners' : 'stats'))
   const [toast, showToast] = useToast()
   if (!roles.loaded) return <main className="screen" />
   if (!isAdminUid(roles, user.uid)) return <Navigate to="/settings" replace />

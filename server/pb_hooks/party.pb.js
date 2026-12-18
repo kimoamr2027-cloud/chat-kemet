@@ -83,8 +83,53 @@ routerAdd("GET", "/api/kemet/banners", (e) => {
   const L = require(`${__hooks}/partylib.js`)
   const all = L.banners(e.app)
   const admin = e.request.url.query().get("all") === "1" && lib.isAdmin(e.app, e.auth.id)
-  return e.json(200, admin ? all : all.filter((b) => !b.until || b.until > Date.now()))
+  if (admin) return e.json(200, all)
+  const now = Date.now()
+  const out = all.filter((b) => !b.until || b.until > now)
+  const crown = L.crownBanner(now)
+  if (crown) out.push(crown)
+  return e.json(200, out)
 }, $apis.requireAuth("users"))
+
+// 🔔 فكّرني: {id, on} — إشعار قبل الحدث بـ10 دقايق
+routerAdd("POST", "/api/kemet/events/remind", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const L = require(`${__hooks}/partylib.js`)
+  if (e.auth.getBool("guest")) lib.forbid("سجّل حسابك الأول")
+  const body = e.requestInfo().body || {}
+  const id = String(body.id || "").slice(0, 20)
+  const b = L.banners(e.app).find((x) => x.id === id)
+  const uid = e.auth.id
+  if (!body.on) {
+    e.app.db().newQuery("DELETE FROM event_reminders WHERE uid = {:u} AND ev = {:ev}").bind({ u: uid, ev: id }).execute()
+    return e.json(200, { on: false })
+  }
+  if (!b || !b.at || b.at <= Date.now()) lib.fail("الحدث ده بدأ أو مش موجود")
+  let rec = null
+  try { rec = e.app.findFirstRecordByFilter("event_reminders", "uid = {:u} && ev = {:ev}", { u: uid, ev: id }) } catch (_) {}
+  if (!rec) {
+    const n = arrayOf(new DynamicModel({ n: 0 }))
+    e.app.db().newQuery("SELECT COUNT(*) AS n FROM event_reminders WHERE uid = {:u} AND sent = 0").bind({ u: uid }).all(n)
+    if (n[0] && n[0].n >= 30) lib.fail("عندك تفكيرات كتير")
+    rec = new Record(e.app.findCollectionByNameOrId("event_reminders"))
+    rec.set("uid", uid); rec.set("ev", id)
+  }
+  rec.set("at", b.at); rec.set("sent", false)
+  e.app.save(rec)
+  return e.json(200, { on: true })
+}, $apis.requireAuth("users"))
+
+// الأحداث اللي أنا طالب أتفكّر بيها
+routerAdd("GET", "/api/kemet/events/mine", (e) => {
+  const rows = arrayOf(new DynamicModel({ ev: "" }))
+  e.app.db().newQuery("SELECT ev FROM event_reminders WHERE uid = {:u} AND sent = 0 LIMIT 100").bind({ u: e.auth.id }).all(rows)
+  return e.json(200, rows.map((r) => r.ev))
+}, $apis.requireAuth("users"))
+
+// كل دقيقة: ابعت إشعارات «فكّرني»
+cronAdd("kemetEventRemind", "* * * * *", () => {
+  try { require(`${__hooks}/partylib.js`).sendReminders($app) } catch (err) { console.log("event remind: " + err) }
+})
 routerAdd("POST", "/api/kemet/banners", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const L = require(`${__hooks}/partylib.js`)
@@ -97,6 +142,14 @@ routerAdd("POST", "/api/kemet/banners", (e) => {
   if (!rec) { rec = new Record(e.app.findCollectionByNameOrId("config")); rec.set("id", "banners") }
   rec.set("data", { list: clean })
   e.app.save(rec)
+  // الأحداث اللي اتشالت: امسح تفكيراتها
+  const ids = clean.map((b) => b.id)
+  try {
+    const params = {}
+    ids.forEach((id, i) => { params["i" + i] = id })
+    const ph = ids.length ? ids.map((_, i) => "{:i" + i + "}").join(",") : "''"
+    e.app.db().newQuery("DELETE FROM event_reminders WHERE ev NOT IN (" + ph + ")").bind(params).execute()
+  } catch (_) {}
   return e.json(200, clean)
 }, $apis.requireAuth("users"))
 

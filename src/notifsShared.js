@@ -5,11 +5,13 @@ export function notifTarget(n) {
   if (n.type === 'sgift' || n.type === 'cgift') return '/me'
   if (n.type === 'friend' || n.type === 'follow') return `/u/${n.from}`
   if (n.type === 'fparty' || n.type === 'flive') return n.roomId || '/rooms'
+  if (n.type === 'event') return n.roomId || '/events'
   if (n.type === 'plike' || n.type === 'pcomment' || n.type === 'pwin' || n.type === 'pnew') return `/p/${n.msgId}`
   return n.type === 'dm' || n.type === 'welcome' ? `/dm/${n.from}` : `/rooms/${n.roomId}`
 }
 
 export function notifAction(n) {
+  if (n.type === 'event') return '🔔 فكّرتك بالحدث'
   if (n.type === 'dm') return 'بعتلك رسالة خاصة'
   if (n.type === 'reply') return `رد على رسالتك في ${n.roomName}`
   if (n.type === 'mention') return `ذكر اسمك في ${n.roomName}`
