@@ -1345,7 +1345,16 @@ button:disabled { opacity: .65; cursor: default; }
   filter: drop-shadow(0 18px 26px rgba(0, 0, 0, .55)) drop-shadow(0 0 26px rgba(255, 210, 120, .55));
   animation: gxIn .9s cubic-bezier(.2, 1.4, .4, 1) both, gxFloat 1.6s .9s ease-in-out infinite alternate, gxLeave .7s 3.8s ease-in forwards; }
 .gx-small .gx-emoji { font-size: 120px; animation: gxIn .8s cubic-bezier(.2, 1.4, .4, 1) both, gxFloat 1.2s .8s ease-in-out infinite alternate, gxLeave .5s 2.4s ease-in forwards; }
-.gx-pic { display: block; width: 1.15em; height: 1.15em; object-fit: contain; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .45)); }
+.gx-pic { display: block; width: 1.15em; height: 1.15em; margin-bottom: 18px; object-fit: contain; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .45)); }
+/* 🏳️ معلم البلد: بيطلع من تحت في عمود نور دهبي، وبيلمع ويطفو، وبعدين يختفي */
+.gx-rise .gx-emoji { font-size: 230px; animation: riseIn 1.3s cubic-bezier(.2, .9, .3, 1.1) both, gxFloat 1.8s 1.3s ease-in-out infinite alternate, gxLeave .7s 3.8s ease-in forwards; }
+@keyframes riseIn { 0% { transform: translateY(70vh) scale(.5); opacity: 0 } 25% { opacity: 1 } 100% { transform: translateY(0) scale(1) } }
+.gx-beam { position: absolute; left: 50%; top: 0; bottom: 0; width: 300px; margin-left: -150px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 215, 120, .28) 30%, rgba(255, 240, 190, .5) 50%, rgba(255, 215, 120, .28) 70%, transparent);
+  -webkit-mask: linear-gradient(180deg, transparent, #000 25%, #000 75%, transparent); mask: linear-gradient(180deg, transparent, #000 25%, #000 75%, transparent);
+  animation: beamIn .9s ease-out both, gxOut .7s 3.7s forwards; }
+@keyframes beamIn { from { transform: scaleX(.1); opacity: 0 } 50% { opacity: 1 } }
+.gx-rise .gx-glass { width: 290px; height: 320px; margin: -170px 0 0 -145px; }
 /* 🏎️ العربية بتدخل بسرعة من اليمين، تقف وتنوّر الفوانيس، وتطلع من الشمال */
 .gx-drive .gx-emoji { animation: carIn 1.1s cubic-bezier(.12, .85, .3, 1.08) both, carIdle .16s 1.1s linear infinite alternate, carOut .75s 3.6s cubic-bezier(.6, 0, .9, .4) forwards; }
 @keyframes carIn { 0% { transform: translateX(110vw) skewX(-10deg) } 80% { transform: translateX(-12px) skewX(3deg) } 100% { transform: translateX(0) skewX(0) } }
