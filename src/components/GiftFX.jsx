@@ -144,6 +144,7 @@ export default function GiftFX({ cur, onStart, backdrop, showRibbon = true }) {
       {/* 🏎️ العربية: خطوط سرعة + دخان · 🛥️ اليخت: موج */}
       {g.anim === 'drive' && <div className="gx-speed" aria-hidden="true" />}
       {g.anim === 'sail' && <div className="gx-waves" aria-hidden="true"><i /><i /></div>}
+      {g.anim === 'rise' && <div className="gx-beam" aria-hidden="true" />}
       <div className="gx-center">
         <span className="gx-emoji" key={cur.bump}>{g.anim === 'drive' && <><i className="gx-lamp" /><i className="gx-puff" /><i className="gx-puff" /><i className="gx-puff" /></>}{g.img ? <img className="gx-pic" src={g.img} alt="" /> : g.e}</span>
         {g.big && <b className="gx-name">{g.name}</b>}
