@@ -12,18 +12,18 @@ import { ar } from '../utils.js'
 import { pb } from '../pb/client.js'
 import { useStars } from '../stars.js'
 
-// التابات: نفس الهدايا ونفس الأسعار، متقسمة بس
+// التابات: نفس الهدايا ونفس الأسعار، متقسمة بس (أسامي قصيرة من غير إيموجي)
 const TABS = [
-  ['pop', '☕ شعبية', ['tea', 'rose1', 'lantern', 'heart']],
-  ['ph', '🏺 فرعونية', ['ankh', 'scarab', 'scale', 'falcon', 'cobra', 'chest']],
-  ['royal', '👑 ملكية', ['army', 'mummy', 'isis', 'anubis', 'mask', 'queen', 'chariot']],
-  ['kemet', '✦ أسرار كيميت', ['k_coffee', 'k_tabla', 'k_lantern', 'k_horus', 'k_ankh', 'k_aroussa', 'k_tuktuk', 'k_khayamiya', 'k_hantour', 'k_map', 'k_saqqara', 'k_mirror', 'k_rams', 'k_pyramid', 'k_rashid']],
-  ['star', '💎 VIP', ['sopdet', 'hathor', 'trophy', 'nefertiti', 'glion', 'horse', 'diamond', 'tiger', 'heli', 'yacht', 'jet']],
-  // ⭐ المشاهير: فاضية لحد ما نجهّز هداياها
-  ['celeb', '⭐ المشاهير', []],
+  ['pop', 'عادي', ['tea', 'rose1', 'lantern', 'heart']],
+  ['ph', 'مميز', ['ankh', 'scarab', 'scale', 'falcon', 'cobra', 'chest']],
+  ['royal', 'فخم', ['army', 'mummy', 'isis', 'anubis', 'mask', 'queen', 'chariot']],
+  ['kemet', 'ماجيك', ['k_coffee', 'k_tabla', 'k_lantern', 'k_horus', 'k_ankh', 'k_aroussa', 'k_tuktuk', 'k_khayamiya', 'k_hantour', 'k_map', 'k_saqqara', 'k_mirror', 'k_rams', 'k_pyramid', 'k_rashid']],
+  ['star', 'VIP', ['sopdet', 'hathor', 'trophy', 'nefertiti', 'glion', 'horse', 'diamond', 'tiger', 'heli', 'yacht', 'jet']],
+  // حصري (المشاهير): مستخبي لحد ما يبقى فيه هدايا
+  ['celeb', 'حصري', []],
 ]
 // 🍀 تبويب «محظوظ»: هدايا الحظ 3D، بتتبعت محظوظة على طول (وبتدخلك الجاكبوت)
-const LUCK_TAB = ['luck', '🍀 محظوظ', LUCKY_GIFTS]
+const LUCK_TAB = ['luck', 'محظوظ', LUCKY_GIFTS]
 const COMBO_MS = 5000
 const tabOf = (id) => (TABS.find((t) => t[2].includes(id)) || TABS[0])[0]
 // 🕘 آخر هدية بعتها + 🔊 الصوت (بيتحفظوا على الموبايل)
@@ -112,7 +112,10 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
   }, [room])
   const hot = (board?.hot || []).filter((id) => giftOf(id)).slice(0, 8)
   const luckTab = lucky && !admin
-  const tabs = [...(luckTab ? [LUCK_TAB] : []), ...(hot.length >= 2 ? [['hot', '🔥 الأكثر', hot]] : []), ...TABS]
+  // الترتيب: عادي · محظوظ · رائج · مميز · فخم · ماجيك · العلاقة · VIP · حصري
+  const T = Object.fromEntries(TABS.map((t) => [t[0], t]))
+  const tabs = [T.pop, ...(luckTab ? [LUCK_TAB] : []), ...(hot.length >= 2 ? [['hot', 'رائج', hot]] : []), T.ph, T.royal, T.kemet,
+    ...(couple ? [['couple', 'العلاقة', []]] : []), T.star, ...(T.celeb[2].length ? [T.celeb] : [])]
   const pick = (id) => { setGiftId(id); if (sound) beep('tick') }
   const [isAnon, setAnon] = useState(false)
   const [isLucky, setLucky] = useState(false)
@@ -216,7 +219,6 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
         {/* التابات */}
         <div className="gp-tabs" role="tablist">
           {tabs.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
-          {couple && <button type="button" role="tab" aria-selected={tab === 'couple'} className={tab === 'couple' ? 'on' : ''} onClick={() => setTab('couple')}>💞 كابلز</button>}
         </div>
         <div className="gp-body">
           {tab === 'couple' ? (
