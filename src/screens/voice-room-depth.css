@@ -76,31 +76,14 @@
 }
 .gp-voice-depth .gp-snd { top: 13px; left: 49px; }
 .gp-voice-depth .gp-body { padding-bottom: 9px; }
-.gp-voice-depth .gp-g {
-  border: 1px solid #b68a535e;
-  background: linear-gradient(153deg, #5e454aa3, #2d233a 51%, #1d1529 90%);
-  box-shadow: inset 0 1px #ffe1a051, 0 3px 0 #171020, 0 4px 8px #04020978;
-}
-.gp-voice-depth .gp-g.on {
-  transform: none; border-color: #f7d48d;
-  background: linear-gradient(150deg, #775432, #483041 55%, #312235);
-  box-shadow: inset 0 1px #fff0b793, 0 3px 0 #3b291f, 0 4px 10px #0a0613a0;
-}
+/* الهدايا من غير كروت تقيلة (زي التطبيقات المشهورة): المختارة بس ليها إطار دهبي */
+.gp-voice-depth .gp-g { border: 1.5px solid transparent; background: none; box-shadow: none; }
+.gp-voice-depth .gp-g.on { transform: none; border-color: #f7d48d; background: rgba(247, 212, 141, .08); box-shadow: 0 0 12px rgba(247, 212, 141, .25); }
 .gp-voice-depth .gp-ic img { filter: drop-shadow(0 3px 4px #09041799); }
-.gp-voice-depth .gp-bar { padding-bottom: calc(10px + var(--safe-bottom)); }
+.gp-voice-depth .gp-bar2 { padding-bottom: calc(8px + var(--safe-bottom)); }
 @media (max-width: 350px) {
   .v-depth .v-top { padding-inline: 6px; gap: 4px; }
   .v-depth .v-top .v-ic { width: 30px; }
-  .gp-voice-depth .gp-bar { padding-inline: 6px; gap: 5px; }
-}
-.gp-voice-total { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px; color: #f6e3c2; font-size: 11px; }
-.gp-voice-total span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.gp-voice-total b { display: inline-flex; align-items: center; gap: 4px; color: #f7d48d; white-space: nowrap; }
-@media (max-width: 390px) {
-  .gp-voice-depth .gp-acts { gap: 3px; }
-  .gp-voice-depth .gp-chip { width: 26px; height: 26px; font-size: 12px; }
-  .gp-voice-depth .gp-n button { padding-inline: 4px; }
-  .gp-voice-depth .gp-send { padding-inline: 8px; }
 }
 .v-depth .v-grid .vs-talk .vs-av {
   border-color: #ffe49a;

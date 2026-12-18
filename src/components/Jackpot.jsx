@@ -100,6 +100,27 @@ export function JackpotSheet({ s, onClose }) {
   )
 }
 
+// 🍀 بانر الجاكبوت فوق لوحة الهدايا (تبويب «محظوظ»): المبلغ + العداد + أعلى ٥، ودوسة بتفتح التفاصيل
+export function JackpotBanner() {
+  const s = useJackpot()
+  const [open, setOpen] = useState(false)
+  const j = s?.h?.on ? s.h : s?.d
+  const now = useTick(!!j?.end)
+  if (!s || (!s.h?.on && !s.d?.on)) return null
+  const top = j?.top || []
+  return (
+    <>
+      <button type="button" className="jp-gb" onClick={() => setOpen(true)} aria-label="تفاصيل الجاكبوت">
+        <span className="jp-gb-t">⏳ {s.h?.on ? 'جاكبوت الحظ' : 'الجاكبوت اليومي'}</span>
+        <b className="jp-gb-pool"><i className="jp-coin" aria-hidden="true" />{fmtCoins(j?.pool || 0)}</b>
+        <span className="jp-gb-time">{j?.end ? clock(j.end - now) : '⚡ أي لحظة'}</span>
+        <span className="jp-tops jp-gb-tops">{[5, 3, 1, 2, 4].map((r) => <Top key={r} rank={r} x={top[r - 1]} />)}</span>
+      </button>
+      {open && <JackpotSheet s={s} onClose={() => setOpen(false)} />}
+    </>
+  )
+}
+
 // 📣 شريط مكاسب الحظ للكل (تحت شريط الهدايا)
 export function LuckRibbon() {
   const { user } = useAuth()
