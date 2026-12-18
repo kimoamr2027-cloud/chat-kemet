@@ -7,7 +7,7 @@ import { CoupleGiftPick } from './CoupleGifts.jsx'
 import { useAuth } from '../auth.jsx'
 import { useAvatar } from '../dm.js'
 import { colorIndex } from '../rooms.js'
-import { GIFT_COMBOS, LUCKY_GIFTS, giftOf, sendGift, giftNonce } from '../gifts.js'
+import { GIFTS, GIFT_COMBOS, LUCKY_GIFTS, giftOf, sendGift, giftNonce } from '../gifts.js'
 import { ar } from '../utils.js'
 import { pb } from '../pb/client.js'
 import { useStars } from '../stars.js'
@@ -104,7 +104,7 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
   const luckTab = lucky && !admin
   // الترتيب: عادي · محظوظ · رائج · مميز · فخم · ماجيك · العلاقة · VIP · حصري
   // برّه الغرفة الصوتية (لايف/كتابة) نفس الهدايا بس من غير حظ، فالتبويب اسمه «الهدايا»
-  const tabs = [luckTab ? LUCK_TAB : ['luck', 'الهدايا', LUCKY_GIFTS], ...(hot.length >= 2 ? [['hot', 'رائج', hot]] : []),
+  const tabs = [luckTab && LUCKY_GIFTS.length ? LUCK_TAB : ['luck', 'الهدايا', LUCKY_GIFTS], ...(hot.length >= 2 ? [['hot', 'رائج', hot]] : []),
     ...(couple ? [['couple', 'العلاقة', []]] : [])]
   const pick = (id) => { setGiftId(id); if (sound) beep('tick') }
   const [isAnon, setAnon] = useState(false)
@@ -215,7 +215,8 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
           ) : (
             <>
             {tab === 'celeb' && <p className="gp-soon">⭐ هدايا المشاهير جاية قريب ✨</p>}
-            {tab === 'luck' && luckTab && <p className="gp-luck-note">🍀 ممكن ترجعلك لحد ×10 كوينز حظ · ⚡ وكل هدية بتدخلك الجاكبوت</p>}
+            {tab === 'luck' && luckTab && LUCKY_GIFTS.length > 0 && <p className="gp-luck-note">🍀 ممكن ترجعلك لحد ×10 كوينز حظ · ⚡ وكل هدية بتدخلك الجاكبوت</p>}
+            {!GIFTS.length && <p className="gp-soon">🎁 هدايا جديدة جاية قريب ✨</p>}
             <div className="gp-grid">
               {(tabs.find((t) => t[0] === tab) || tabs[0])[2].map((id) => giftOf(id)).filter(Boolean).map((x, i) => (
                 <button key={x.id} type="button" className={`gp-g ${giftId === x.id ? 'on' : ''} ${x.vip ? 'gp-g-star' : ''}`} onClick={() => pick(x.id)}>
@@ -256,7 +257,7 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
                   <button type="button" className={GIFT_COMBOS.includes(n) ? '' : 'on'} aria-label="عدد تاني" onClick={() => { setNDraft(GIFT_COMBOS.includes(n) ? '' : String(n)); setTyping(true) }}>{GIFT_COMBOS.includes(n) ? '✏️' : `×${ar(n)}`}</button>
                 </div>
               )}
-              <button type="button" className="gp-send" disabled={busy || !targets.length} onClick={send}>
+              <button type="button" className="gp-send" disabled={busy || !targets.length || !g} onClick={send}>
                 {busy ? '...' : <>ابعت<small>{toName ? `لـ ${toName}` : ''}{!voiceLayout && total ? ` · ${fmtCoins(total)}` : ''}</small></>}
               </button>
             </div>

@@ -333,12 +333,11 @@ cronAdd("kemetVoiceSweep", "* * * * *", () => {
 routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const g = require(`${__hooks}/gamelib.js`)
-  // الهدايا القديمة اتشالت (بقرار صاحب المشروع): المتاح دلوقتي هدايا الحظ 3D بس
+  // مفيش هدايا دلوقتي: كل الهدايا اتشالت بقرار صاحب المشروع، فالسيرفر بيرفض أي هدية
+  // هدية جديدة: سعرها في PRICES واسمها في NAMES (ولو هدية حظ 3D: سعرها كمان في LUCKY_ONLY، بتتبعت محظوظة على طول في الغرفة الصوتية)
   const PRICES = {}, NAMES = {}
-  // 🍀 هدايا الحظ 3D: في الغرفة الصوتية بتتبعت محظوظة على طول
-  const LUCKY_ONLY = { lk_balloon: 20, lk_melon: 20, lk_donut: 50, lk_juice: 50, lk_cat: 100, lk_clover: 100, lk_box: 150, lk_money: 200 }
+  const LUCKY_ONLY = {}
   Object.assign(PRICES, LUCKY_ONLY)
-  Object.assign(NAMES, { lk_balloon: "البالونة المحظوظة", lk_melon: "البطيخة المحظوظة", lk_donut: "الدونات المحظوظة", lk_juice: "العصير المحظوظ", lk_cat: "القطة المحظوظة", lk_clover: "البرسيمة المحظوظة", lk_box: "الصندوق المحظوظ", lk_money: "شنطة الفلوس المحظوظة" })
   const me = e.auth
   const b = e.requestInfo().body || {}
   const gift = String(b.gift || "")

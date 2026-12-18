@@ -8,19 +8,13 @@ export const GIFTS_ON = true
 const BASE = import.meta.env.BASE_URL
 // 🍀 هدايا الحظ 3D (إيموجي Fluent من مايكروسوفت، رخصة MIT): بتتبعت محظوظة على طول في الغرفة الصوتية،
 // وبتطلع كبيرة في نص الشاشة وبعدين تنزل على مايك اللي استلمها
+// eslint-disable-next-line no-unused-vars
 const L = (id, e, name, price) => ({ id, e, name, price, big: true, fx: 'lucky3d', lucky: true, ms: 3200, tag: 'جديد', img: `${BASE}gifts/lucky/${id.slice(3)}.webp` })
-export const LUCKY_GIFTS = ['lk_balloon', 'lk_melon', 'lk_donut', 'lk_juice', 'lk_cat', 'lk_clover', 'lk_box', 'lk_money']
-// 🍀 الهدايا الحالية: هدايا الحظ 3D بس (الهدايا القديمة اتشالت بقرار صاحب المشروع)
+// 🎁 مفيش هدايا دلوقتي: كل الهدايا القديمة وهدايا الحظ اتشالت بقرار صاحب المشروع، والهدايا الجديدة هتتضاف هنا
+// (هدية حظ جديدة: L('lk_xxx', '🎁', 'الاسم', السعر) + صورتها في public/gifts/lucky/xxx.webp + سعرها في LUCKY_ONLY على السيرفر)
 export const GIFTS = [
-  L('lk_balloon', '🎈', 'البالونة المحظوظة', 20),
-  L('lk_melon', '🍉', 'البطيخة المحظوظة', 20),
-  L('lk_donut', '🍩', 'الدونات المحظوظة', 50),
-  L('lk_juice', '🧋', 'العصير المحظوظ', 50),
-  L('lk_cat', '🐱', 'القطة المحظوظة', 100),
-  L('lk_clover', '🍀', 'البرسيمة المحظوظة', 100),
-  L('lk_box', '🎁', 'الصندوق المحظوظ', 150),
-  L('lk_money', '💰', 'شنطة الفلوس المحظوظة', 200),
 ]
+export const LUCKY_GIFTS = GIFTS.filter((g) => g.lucky).map((g) => g.id)
 export const giftOf = (id) => GIFTS.find((g) => g.id === id)
 const giftMs = (id) => { const g = giftOf(id); return g?.ms || (g?.big ? 4600 : 3000) }
 
