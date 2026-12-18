@@ -173,6 +173,11 @@ function autoMute(app, room, me, why) {
 }
 function automod(app, room, me, rec) {
   if (isMod(app, room, me.id)) return
+  // 🛡 وضع الدرع (من مركز القيادة): الحسابات الأجدد من ٧ أيام مايكتبوش في الغرف
+  if (require(`${__hooks}/ownerlib.js`).isOn(app, "shield")) {
+    const born = new Date(me.getString("created").replace(" ", "T")).getTime()
+    if (!(born < Date.now() - 7 * 86400000)) fail("🛡 الشات مقفول مؤقتاً للحسابات الجديدة")
+  }
   const since = (ms) => new Date(Date.now() - ms).toISOString().replace("T", " ")
   if (app.countRecords("messages", $dbx.exp("room = {:r} AND uid = {:u} AND created >= {:t}", { r: room, u: me.id, t: since(10000) })) >= 5) autoMute(app, room, me, "بتبعت رسايل كتير ورا بعض")
   if (rec.getString("kind") !== "text") return

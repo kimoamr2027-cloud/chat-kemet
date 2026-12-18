@@ -333,6 +333,7 @@ cronAdd("kemetVoiceSweep", "* * * * *", () => {
 routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const g = require(`${__hooks}/gamelib.js`)
+  if (require(`${__hooks}/ownerlib.js`).isOn(e.app, "giftsOff")) lib.fail("الهدايا متوقفة مؤقتاً — جرّب كمان شوية")
   // هدايا «عادي» (أسعار معتمدة من صاحب المشروع)
   // هدية جديدة: سعرها في PRICES واسمها في NAMES (ولو هدية حظ 3D: سعرها كمان في LUCKY_ONLY، بتتبعت محظوظة على طول في الغرفة الصوتية)
   const PRICES = { g_rose: 10, g_coffee: 20, g_icecream: 30, g_heart: 50, g_teddy: 100, g_crown: 500, g_car: 2000, g_yacht: 10000 }

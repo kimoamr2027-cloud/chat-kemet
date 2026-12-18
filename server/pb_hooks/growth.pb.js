@@ -99,7 +99,7 @@ cronAdd("kemetNudge", "13 17 * * *", () => {
 routerAdd("GET", "/api/kemet/admin/growth", (e) => {
   const g = require(`${__hooks}/gamelib.js`)
   const lib = require(`${__hooks}/lib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid("للأدمن بس")
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "stats")) lib.forbid("للأدمن بس")
   const DAY = 86400000
   const today = new Date(require(`${__hooks}/cairo.js`).dayStart(g.dayNum())).toISOString().replace("T", " ")
   const c = (coll, where, params) => e.app.countRecords(coll, $dbx.exp(where, params || {}))

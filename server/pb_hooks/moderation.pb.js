@@ -58,12 +58,16 @@ onRecordCreateRequest((e) => {
   const lib = require(`${__hooks}/lib.js`)
   if (e.hasSuperuserAuth()) return e.next()
   const me = e.auth && e.auth.id
-  if (!lib.isAdmin(e.app, me) || lib.isAdmin(e.app, e.record.id)) lib.forbid()
+  const ol = require(`${__hooks}/ownerlib.js`)
+  if (!ol.can(e.app, me, "ban") || lib.isAdmin(e.app, e.record.id) || ol.isOwner(e.app, e.record.id)) lib.forbid()
   e.record.set("by", me)
   e.next()
+  ol.audit(e.app, me, "ban", "حظر " + e.record.getString("name") + " من التطبيق", e.record.id, { reason: e.record.getString("reason") })
 }, "bans")
 onRecordDeleteRequest((e) => {
   const lib = require(`${__hooks}/lib.js`)
-  if (!e.hasSuperuserAuth() && !lib.isAdmin(e.app, e.auth && e.auth.id)) lib.forbid()
+  const ol = require(`${__hooks}/ownerlib.js`)
+  if (!e.hasSuperuserAuth() && !ol.can(e.app, e.auth && e.auth.id, "ban")) lib.forbid()
   e.next()
+  if (e.auth) ol.audit(e.app, e.auth.id, "ban", "فك حظر " + e.record.getString("name"), e.record.id, {})
 }, "bans")

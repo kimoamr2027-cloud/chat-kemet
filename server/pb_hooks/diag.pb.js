@@ -16,7 +16,7 @@ onRecordCreateRequest((e) => {
 // الأدمن: آخر الأخطاء
 routerAdd("GET", "/api/kemet/diag", (e) => {
   const lib = require(`${__hooks}/lib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid("للأدمن بس")
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "diag")) lib.forbid("للأدمن بس")
   const list = e.app.findRecordsByFilter("diag", "id != ''", "-created", 100, 0).map((r) => ({
     id: r.id, uid: r.getString("uid"), name: r.getString("name"), where: r.getString("where"), msg: r.getString("msg"),
     info: r.getString("info"), ua: r.getString("ua"), ver: r.getString("ver"), created: r.getString("created"),
@@ -27,7 +27,7 @@ routerAdd("GET", "/api/kemet/diag", (e) => {
 // الأدمن: مسح السجل
 routerAdd("DELETE", "/api/kemet/diag", (e) => {
   const lib = require(`${__hooks}/lib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid("للأدمن بس")
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "diag")) lib.forbid("للأدمن بس")
   e.app.db().newQuery("DELETE FROM diag").execute()
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))

@@ -291,7 +291,7 @@ onRecordCreateRequest((e) => {
 
 routerAdd("GET", "/api/kemet/reports", (e) => {
   const lib = require(`${__hooks}/lib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "reports")) lib.forbid()
   const list = e.app.findRecordsByFilter("reports", "id != ''", "-created", 200, 0)
   return e.json(200, list.map((r) => ({
     id: r.id, reporter: r.getString("reporter"), reported: r.getString("reported"), reportedName: r.getString("reportedName"),
@@ -301,7 +301,7 @@ routerAdd("GET", "/api/kemet/reports", (e) => {
 
 routerAdd("DELETE", "/api/kemet/reports/{id}", (e) => {
   const lib = require(`${__hooks}/lib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "reports")) lib.forbid()
   e.app.delete(e.app.findRecordById("reports", e.request.pathValue("id")))
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))

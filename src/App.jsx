@@ -36,6 +36,7 @@ const Notifications = lazy(() => import('./screens/Notifications.jsx'))
 const Settings = lazy(() => import('./screens/Settings.jsx'))
 const VoiceRoom = lazy(() => import('./screens/VoiceRoom.jsx'))
 const Admin = lazy(() => import('./screens/Admin.jsx'))
+const Owner = lazy(() => import('./screens/Owner.jsx'))
 const UserProfile = lazy(() => import('./screens/UserProfile.jsx'))
 const Games = lazy(() => import('./screens/Games.jsx'))
 const LudoTable = lazy(() => import('./screens/LudoTable.jsx'))
@@ -45,6 +46,8 @@ const CarromTable = lazy(() => import('./screens/CarromTable.jsx'))
 const CardsTable = lazy(() => import('./screens/CardsTable.jsx'))
 const PoolTable = lazy(() => import('./screens/PoolTable.jsx'))
 import { AuthProvider, useAuth } from './auth.jsx'
+import { useMyStaff, useSwitches } from './staff.js'
+import { isAdminUid } from './rolesShared.js'
 import pyramids from './assets/pyramids.png'
 import NotifBanner from './components/NotifBanner.jsx'
 import UpdateBar from './components/UpdateBar.jsx'
@@ -75,9 +78,24 @@ function Private({ children }) {
   return children
 }
 
+// 🔧 وضع الصيانة (من مركز القيادة): الأعضاء يشوفوا رسالة، والأدمن والفريق يدخلوا عادي
+function Maintenance() {
+  return (
+    <main className="screen splash">
+      <img src={pyramids} alt="" />
+      <p>🔧 شات كيمت في صيانة سريعة</p>
+      <p style={{ fontSize: 14, opacity: 0.8 }}>راجعين حالاً — جرّب كمان شوية</p>
+    </main>
+  )
+}
+
 function AppRoutes() {
   const { pathname } = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  const sw = useSwitches()
+  const { user, roles } = useAuth()
+  const staff = useMyStaff(user?.uid)
+  if (sw.maintenance && !['/login', '/app-login', '/cc'].includes(pathname) && !(user && roles.loaded && isAdminUid(roles, user.uid)) && !staff.perms.length) return <Maintenance />
   return (
     <Suspense fallback={<main className="screen" />}>
     <Routes>
@@ -105,6 +123,7 @@ function AppRoutes() {
       <Route path="/notifications" element={<Private><Notifications /></Private>} />
       <Route path="/settings" element={<Private><Settings /></Private>} />
       <Route path="/admin" element={<Private><Admin /></Private>} />
+      <Route path="/cc" element={<Private><Owner /></Private>} />
       <Route path="/games" element={<Private><Games /></Private>} />
       <Route path="/ludo/:id" element={<Private><LudoTable /></Private>} />
       <Route path="/snakes/:id" element={<Private><SnakesTable /></Private>} />

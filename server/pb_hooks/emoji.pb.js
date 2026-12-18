@@ -5,7 +5,7 @@
 routerAdd("GET", "/api/kemet/emoji/all", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const { emojiRec } = require(`${__hooks}/emojilib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
   const rows = e.app.findRecordsByFilter("emojis", "sid > 0", "sid", 2000, 0)
   return e.json(200, rows.map((r) => ({ id: r.id, sid: r.getInt("sid"), status: r.getString("status"), cats: lib.readJSON(r, "cats") || [], anim: lib.readJSON(r, "anim") || null, name: r.getString("name"), file: r.getString("file"), src: r.getString("src"), col: r.collection().id })))
 }, $apis.requireAuth("users"))
@@ -14,7 +14,7 @@ routerAdd("GET", "/api/kemet/emoji/all", (e) => {
 routerAdd("POST", "/api/kemet/emoji/upload", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const { emojiRec } = require(`${__hooks}/emojilib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
   let files = []
   try { files = e.findUploadedFiles("files") || [] } catch (_) {}
   if (!files.length) lib.fail("مفيش صور")
@@ -39,7 +39,7 @@ routerAdd("POST", "/api/kemet/emoji/upload", (e) => {
 routerAdd("POST", "/api/kemet/emoji/update", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const { emojiRec } = require(`${__hooks}/emojilib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
   const b = e.requestInfo().body || {}
   const sids = (Array.isArray(b.sids) ? b.sids : [b.sid]).map((x) => parseInt(x, 10)).filter((x) => x > 0).slice(0, 500)
   if (!sids.length) lib.fail("اختار إيموشن")
@@ -63,7 +63,7 @@ routerAdd("POST", "/api/kemet/emoji/update", (e) => {
 routerAdd("POST", "/api/kemet/emoji/replace", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const { emojiRec } = require(`${__hooks}/emojilib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
   const b = e.requestInfo().body || {}
   const sid = parseInt(b.sid, 10)
   let files = []
@@ -83,7 +83,7 @@ routerAdd("POST", "/api/kemet/emoji/replace", (e) => {
 routerAdd("POST", "/api/kemet/emoji/restore", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const { emojiRec } = require(`${__hooks}/emojilib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
   const sid = parseInt((e.requestInfo().body || {}).sid, 10)
   const r = emojiRec(e.app, sid)
   if (!r) return e.json(200, { ok: true })

@@ -6,6 +6,7 @@ import { PushSetting } from '../components/PushPrompt.jsx'
 import { useSettings, SKINS, skinOf } from '../store.js'
 import { signOutUser, useAuth, updatePrivacy, unblockUser, deleteMyAccount } from '../auth.jsx'
 import { isAdminUid } from '../roles.js'
+import { useMyStaff } from '../staff.js'
 import { Crown, WhatsAppIcon, WHATSAPP_URL, WHATSAPP_NUMBER } from '../components/ui.jsx'
 import { isAndroid, isIOS, isApk, isStandalone } from '../browser.js'
 import InstallRow from '../components/InstallPrompt.jsx'
@@ -28,6 +29,7 @@ export default function Settings() {
   const [delText, setDelText] = useState('')
   const [delBusy, setDelBusy] = useState(false)
   const iAdminHere = isAdminUid(roles, user.uid)
+  const staff = useMyStaff(user.uid)
   const flip = (k) => update({ on: { ...s.on, [k]: s.on[k] === false } })
   // إعدادات الخصوصية بتتحفظ على السيرفر علشان تتطبق بجد
   const savePrivacy = (patch) => updatePrivacy(user.uid, patch).catch(() => showToast('مقدرناش نحفظ، جرب تاني'))
@@ -61,7 +63,7 @@ export default function Settings() {
             <div className="set-card"><SongEditor uid={user.uid} showToast={showToast} /></div>
           </section>
         )}
-        {isAdminUid(roles, user.uid) && (
+        {(isAdminUid(roles, user.uid) || staff.perms.length > 0) && (
           <section>
             <h2>الأدمن</h2>
             <div className="set-card">

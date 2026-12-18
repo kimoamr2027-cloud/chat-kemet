@@ -5,7 +5,7 @@
 routerAdd("GET", "/api/kemet/vgift/all", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const { VG_CATS, vgOut, vgCfg } = require(`${__hooks}/vgiftlib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
   const rows = e.app.findRecordsByFilter("vgifts", "id != ''", "sort,created", 500, 0)
   return e.json(200, rows.map(vgOut))
 }, $apis.requireAuth("users"))
@@ -14,7 +14,7 @@ routerAdd("GET", "/api/kemet/vgift/all", (e) => {
 routerAdd("POST", "/api/kemet/vgift/upload", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const { VG_CATS, vgOut, vgCfg } = require(`${__hooks}/vgiftlib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
   let video = [], poster = []
   try { video = e.findUploadedFiles("video") || [] } catch (_) {}
   try { poster = e.findUploadedFiles("poster") || [] } catch (_) {}
@@ -37,7 +37,7 @@ routerAdd("POST", "/api/kemet/vgift/upload", (e) => {
 routerAdd("POST", "/api/kemet/vgift/update", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const { VG_CATS, vgOut, vgCfg } = require(`${__hooks}/vgiftlib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
   const b = e.requestInfo().body || {}
   let r
   try { r = e.app.findRecordById("vgifts", String(b.id || "")) } catch (_) { lib.fail("الهدية مش موجودة") }
@@ -64,7 +64,7 @@ routerAdd("POST", "/api/kemet/vgift/update", (e) => {
 routerAdd("POST", "/api/kemet/vgift/delete", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const { VG_CATS, vgOut, vgCfg } = require(`${__hooks}/vgiftlib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
   const b = e.requestInfo().body || {}
   let r
   try { r = e.app.findRecordById("vgifts", String(b.id || "")) } catch (_) { lib.fail("الهدية مش موجودة") }
