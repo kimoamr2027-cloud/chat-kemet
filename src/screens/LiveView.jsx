@@ -15,7 +15,7 @@ import { isAdminUid } from '../roles.js'
 import { useLive, useLives, joinLive, takeJoin, endLive, reportLive, liveGuestAct } from '../live.js'
 import { FILTERS, savedFilter, saveFilter, savedFilterStrength, saveFilterStrength, makeFilterProcessor } from '../liveFilters.js'
 import { makeBeautyProcessor, webglOk } from '../beauty/engine.js'
-import { savedBeauty, saveBeauty, beautyActive, AUTO_CYCLE } from '../beauty/looks.js'
+import { savedBeauty, saveBeauty, beautyActive, AUTO_CYCLE, savedFx, saveFx, FX_DEFAULT } from '../beauty/looks.js'
 import BeautyPanel from '../components/BeautyPanel.jsx'
 import { useLivePk, livePkAct, pkRose, PUNISH_MS } from '../pk.js'
 import { PkBar, PkResult, getQuickGift } from '../components/Pk.jsx'
@@ -180,15 +180,22 @@ export default function LiveView() {
   const beautyRef = useRef(beauty)
   const [power, setPower] = useState(0) // 0 عادي · 1 · 2 موفّر (الموبايل تقيل)
   const [autoCycle, setAutoCycle] = useState(false)
+  // 🎭 الملامح والميكب والمؤثرات والخلفية
+  const [fx, setFxState] = useState(savedFx)
+  const fxRef = useRef(fx)
+  const [fxError, setFxError] = useState(false)
+  const [gameScore, setGameScore] = useState(0)
+  const fxActive = (f) => Object.keys(FX_DEFAULT).some((k) => f[k] && f[k] !== FX_DEFAULT[k] && !['lipC', 'shadowC'].includes(k))
   const applyFilter = async (mode, room = roomRef.current) => {
     try {
       const { Track } = await import('livekit-client')
       const t = room?.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack
       if (!t) return
-      const need = mode !== 'none' || (GL && beautyActive(beautyRef.current))
+      const need = mode !== 'none' || (GL && (beautyActive(beautyRef.current) || fxActive(fxRef.current)))
       if (!need) { if (procRef.current) { await t.stopProcessor(); procRef.current = null } return }
-      if (procRef.current) { procRef.current.setMode(mode); procRef.current.setBeauty?.(beautyRef.current); return }
-      const p = makeBeautyProcessor(mode, strengthRef.current, beautyRef.current, setPower) || makeFilterProcessor(mode, strengthRef.current)
+      if (procRef.current) { procRef.current.setMode(mode); procRef.current.setBeauty?.(beautyRef.current); procRef.current.setFx?.(fxRef.current); return }
+      const onPower = (lv, err) => { if (err === 'nofx') setFxError(true); else setPower(lv) }
+      const p = makeBeautyProcessor(mode, strengthRef.current, beautyRef.current, onPower, fxRef.current) || makeFilterProcessor(mode, strengthRef.current)
       await t.setProcessor(p)
       procRef.current = p
     } catch (e) { logDiag('live.filter', e); showToast('الفلاتر مش شغالة على الموبايل ده') }
@@ -199,6 +206,21 @@ export default function LiveView() {
     if (procRef.current?.setBeauty) procRef.current.setBeauty(b)
     else applyFilter(filter)
   }
+  const setFx = (f) => {
+    fxRef.current = f; setFxState(f); saveFx(f); setFxError(false)
+    if (procRef.current?.setFx) procRef.current.setFx(f)
+    else applyFilter(filter)
+  }
+  const pickBgImage = async (file) => {
+    const img = await createImageBitmap(file)
+    if (!procRef.current?.setBgImage) await applyFilter(filter)
+    procRef.current?.setBgImage?.(img)
+  }
+  useEffect(() => {
+    if (!fx.game) return
+    const t = setInterval(() => setGameScore(procRef.current?.score?.() || 0), 500)
+    return () => clearInterval(t)
+  }, [fx.game])
   // 🔁 فلتر تلقائي: بيتبدّل كل 6 ثواني
   useEffect(() => {
     if (!autoCycle) return
@@ -575,9 +597,9 @@ export default function LiveView() {
         : <div className="live-comments">{comments.map((c) => <p key={c.id} className={c.mine ? 'mine' : ''}><b>{c.name}</b> {c.text}</p>)}</div>}
 
       {st.host && filtersOpen && !ended && GL && (
-        <BeautyPanel beauty={beauty} setBeauty={setBeauty} filter={filter} strength={filterStrength} power={power}
-          autoCycle={autoCycle} setAutoCycle={setAutoCycle}
-          onLoad={(p) => { if (p.beauty) setBeauty(p.beauty); if (p.filter) pickFilter(p.filter); if (typeof p.strength === 'number') changeFilterStrength(p.strength) }} />
+        <BeautyPanel beauty={beauty} setBeauty={setBeauty} fx={fx} setFx={setFx} onBgImage={pickBgImage} fxError={fxError} score={gameScore}
+          filter={filter} strength={filterStrength} power={power} autoCycle={autoCycle} setAutoCycle={setAutoCycle}
+          onLoad={(p) => { if (p.beauty) setBeauty(p.beauty); if (p.fx) setFx({ ...FX_DEFAULT, ...p.fx }); if (p.filter) pickFilter(p.filter); if (typeof p.strength === 'number') changeFilterStrength(p.strength) }} />
       )}
       {st.host && filtersOpen && !ended && (
         <div className="live-filters" role="listbox" aria-label="فلاتر الوش">

@@ -4597,3 +4597,14 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .bp-preset button:disabled { opacity: .4; }
 .bp-note { margin: 2px 0 0; font-size: 11.5px; opacity: .75; }
 .lf-soft, .lf-dark, .lf-yellow, .lf-sun, .lf-neon, .lf-film, .lf-vintage, .lf-cartoon, .lf-anime, .lf-pencil, .lf-water, .lf-comic { font-size: 24px; }
+.bp-h { font-size: 12px; font-weight: 900; opacity: .9; margin-top: 4px; }
+.bp-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.bp-chips::-webkit-scrollbar { display: none; }
+.bp-chips button { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 58px; padding: 6px 6px 5px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .06); color: #fff; font: inherit; font-size: 11px; font-weight: 800; }
+.bp-chips button i { font-style: normal; font-size: 20px; line-height: 1; }
+.bp-chips button.on { border-color: #F2C14E; background: rgba(138, 90, 28, .6); box-shadow: 0 0 10px rgba(242, 193, 78, .5); }
+.bp-colors { display: flex; gap: 8px; }
+.bp-colors button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .4); }
+.bp-colors button.on { border-color: #fff; box-shadow: 0 0 0 2px #F2C14E; }
+.bp-reset { align-self: flex-start; height: 30px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .25); background: rgba(255, 80, 80, .15); color: #fff; font: inherit; font-size: 12px; font-weight: 800; }
+.bp-warn { color: #FFD98A; }

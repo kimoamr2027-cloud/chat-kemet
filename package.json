@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",
+    "@mediapipe/tasks-vision": "1.2.3",
     "firebase": "^13.4.0",
     "livekit-client": "^2.9.5",
     "pocketbase": "^0.26.9",

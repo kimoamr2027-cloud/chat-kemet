@@ -55,3 +55,30 @@ export const GRADES = {
 }
 // الفلاتر اللي بتتبدّل لوحدها لما «تلقائي» يكون شغال (من غير الستايلات التقيلة)
 export const AUTO_CYCLE = ['soft', 'bright', 'rose', 'warm', 'cool', 'cinema', 'neon', 'vintage']
+
+// 🙂 الملامح والميكب والمؤثرات (كل قيمة من 0 لـ 100)
+export const SHAPE_KEYS = [
+  ['slim', 'تنحيف الوش'], ['jaw', 'تحديد الفك'], ['chin', 'تصغير الدقن'], ['nose', 'تصغير الأنف'],
+  ['cheek', 'رفع الخدود'], ['fore', 'تصغير الجبهة'], ['eyes', 'تكبير العينين'],
+  ['dark', 'شيل الهالات'], ['eyeW', 'تفتيح العينين'], ['teeth', 'تبييض الأسنان'],
+]
+export const MAKEUP_KEYS = [['lip', 'روج'], ['blush', 'بلاشر'], ['liner', 'كحل ورموش'], ['shadow', 'ظل العين'], ['brow', 'حواجب']]
+export const LIP_COLORS = [['nude', '#C98B7B', 'نود'], ['pink', '#E36A8E', 'بينك'], ['red', '#C8142C', 'أحمر'], ['berry', '#8E1F4F', 'توتي'], ['coral', '#F2694F', 'مرجاني']]
+export const SHADOW_COLORS = [['brown', '#8A5A3C', 'بني'], ['pink', '#D98BA6', 'وردي'], ['smoky', '#3A3440', 'سموكي'], ['gold', '#C9A04A', 'ذهبي']]
+export const LOOKS = [
+  ['none', '⭕', 'من غير', { lip: 0, blush: 0, liner: 0, shadow: 0, brow: 0 }],
+  ['natural', '🌿', 'طبيعي', { lip: 25, lipC: 'nude', blush: 20, liner: 15, shadow: 0, brow: 15 }],
+  ['evening', '🌙', 'سهرة', { lip: 60, lipC: 'red', blush: 30, liner: 50, shadow: 40, shadowC: 'brown', brow: 35 }],
+  ['soft', '🌸', 'ناعم', { lip: 35, lipC: 'pink', blush: 35, liner: 10, shadow: 20, shadowC: 'pink', brow: 15 }],
+  ['bold', '🔥', 'جريء', { lip: 75, lipC: 'berry', blush: 25, liner: 70, shadow: 55, shadowC: 'smoky', brow: 45 }],
+]
+export const FUNNY = [['', '⭕', 'من غير'], ['bigface', '🤯', 'وش كبير'], ['bigeyes', '👀', 'عيون كبيرة'], ['small', '🤏', 'وش صغير'], ['mirror', '🪞', 'مراية']]
+export const BG_MODES = [['', '⭕', 'من غير'], ['blur', '🌫', 'تغبيش'], ['image', '🖼', 'صورة من الموبايل'], ['gradient', '🌈', 'ألوان'], ['sea', '🌊', 'بحر'], ['rain', '🌧', 'مطر'], ['city', '🌃', 'مدينة بالليل'], ['space', '🪐', 'فضا']]
+export const FX_DEFAULT = {
+  slim: 0, jaw: 0, chin: 0, nose: 0, cheek: 0, fore: 0, eyes: 0, dark: 0, eyeW: 0, teeth: 0,
+  lip: 0, lipC: 'pink', blush: 0, liner: 0, shadow: 0, shadowC: 'brown', brow: 0,
+  sticker: '', triggers: false, hands: false, weather: '', frame: '', funny: '', bg: '', game: false,
+}
+const FKEY = 'kemet-live-fx'
+export const savedFx = () => ({ ...FX_DEFAULT, ...read(FKEY, {}), game: false, bg: (read(FKEY, {}).bg === 'image' ? '' : read(FKEY, {}).bg || '') })
+export const saveFx = (f) => write(FKEY, { ...f, game: false })
