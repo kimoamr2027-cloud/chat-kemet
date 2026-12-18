@@ -14,6 +14,9 @@ import { followUser, useFollowStats } from '../follow.js'
 import { isAdminUid } from '../roles.js'
 import { useLive, useLives, joinLive, takeJoin, endLive, reportLive, liveGuestAct } from '../live.js'
 import { FILTERS, savedFilter, saveFilter, savedFilterStrength, saveFilterStrength, makeFilterProcessor } from '../liveFilters.js'
+import { makeBeautyProcessor, webglOk } from '../beauty/engine.js'
+import { savedBeauty, saveBeauty, beautyActive, AUTO_CYCLE } from '../beauty/looks.js'
+import BeautyPanel from '../components/BeautyPanel.jsx'
 import { useLivePk, livePkAct, pkRose, PUNISH_MS } from '../pk.js'
 import { PkBar, PkResult, getQuickGift } from '../components/Pk.jsx'
 import { sendGift, useGiftFeed, useGiftQueue } from '../gifts.js'
@@ -29,9 +32,11 @@ const REPORTS = ['محتوى مش لايق 🔞', 'شتيمة أو إهانة', 
 
 const LIVE_VOLUME = 2.2
 
+const GL = typeof document !== 'undefined' && webglOk()
 function currentCameraFilter() {
   const mode = savedFilter()
-  return !LIVE_PRO && FILTERS.some((filter) => filter.id === mode && filter.pro) ? 'smooth' : mode
+  const f = FILTERS.find((x) => x.id === mode)
+  return (!LIVE_PRO && f?.pro) || (!GL && f?.gl) ? 'smooth' : mode
 }
 
 // أندرويد بيحط دايرة رمادية فيها ▶ مكان أي فيديو لسه مابدأش — صورة شفافة بتلغيها
@@ -170,19 +175,37 @@ export default function LiveView() {
     updateFilterStrength(filterStrength, !compareNatural)
   }
   const procRef = useRef(null)
+  // 💄 التجميل (محرك WebGL): بيشتغل مع الفلتر في نفس الوقت، ومحفوظ على الموبايل فبيرجع لوحده في كل لايف
+  const [beauty, setBeautyState] = useState(savedBeauty)
+  const beautyRef = useRef(beauty)
+  const [power, setPower] = useState(0) // 0 عادي · 1 · 2 موفّر (الموبايل تقيل)
+  const [autoCycle, setAutoCycle] = useState(false)
   const applyFilter = async (mode, room = roomRef.current) => {
     try {
       const { Track } = await import('livekit-client')
       const t = room?.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack
       if (!t) return
-      if (mode === 'none') { if (procRef.current) { await t.stopProcessor(); procRef.current = null } return }
-      if (procRef.current) { procRef.current.setMode(mode); return }
-      const p = makeFilterProcessor(mode, strengthRef.current)
+      const need = mode !== 'none' || (GL && beautyActive(beautyRef.current))
+      if (!need) { if (procRef.current) { await t.stopProcessor(); procRef.current = null } return }
+      if (procRef.current) { procRef.current.setMode(mode); procRef.current.setBeauty?.(beautyRef.current); return }
+      const p = makeBeautyProcessor(mode, strengthRef.current, beautyRef.current, setPower) || makeFilterProcessor(mode, strengthRef.current)
       await t.setProcessor(p)
       procRef.current = p
     } catch (e) { logDiag('live.filter', e); showToast('الفلاتر مش شغالة على الموبايل ده') }
   }
   const pickFilter = (id) => { setFilter(id); saveFilter(id); applyFilter(id) }
+  const setBeauty = (b) => {
+    beautyRef.current = b; setBeautyState(b); saveBeauty(b)
+    if (procRef.current?.setBeauty) procRef.current.setBeauty(b)
+    else applyFilter(filter)
+  }
+  // 🔁 فلتر تلقائي: بيتبدّل كل 6 ثواني
+  useEffect(() => {
+    if (!autoCycle) return
+    let i = Math.max(0, AUTO_CYCLE.indexOf(filter))
+    const t = setInterval(() => { i = (i + 1) % AUTO_CYCLE.length; const m = AUTO_CYCLE[i]; setFilter(m); applyFilter(m) }, 6000)
+    return () => clearInterval(t)
+  }, [autoCycle]) // eslint-disable-line react-hooks/exhaustive-deps
   const words = useFilter()
   const gq = useGiftQueue()
   useEffect(() => gq.clear, [id]) // الغرفة اتغيرت/اتقفلت: الهدايا القديمة تتشال
@@ -551,10 +574,15 @@ export default function LiveView() {
         onModerate={st.host || admin ? (row) => { setModerating(row); setSheet('comment-tools') } : undefined} />
         : <div className="live-comments">{comments.map((c) => <p key={c.id} className={c.mine ? 'mine' : ''}><b>{c.name}</b> {c.text}</p>)}</div>}
 
+      {st.host && filtersOpen && !ended && GL && (
+        <BeautyPanel beauty={beauty} setBeauty={setBeauty} filter={filter} strength={filterStrength} power={power}
+          autoCycle={autoCycle} setAutoCycle={setAutoCycle}
+          onLoad={(p) => { if (p.beauty) setBeauty(p.beauty); if (p.filter) pickFilter(p.filter); if (typeof p.strength === 'number') changeFilterStrength(p.strength) }} />
+      )}
       {st.host && filtersOpen && !ended && (
         <div className="live-filters" role="listbox" aria-label="فلاتر الوش">
-          {FILTERS.filter((f) => LIVE_PRO || !f.pro).map((f) => (
-            <button key={f.id} type="button" role="option" aria-selected={filter === f.id} className={`lf ${filter === f.id ? 'on' : ''}`} onClick={() => pickFilter(f.id)}>
+          {FILTERS.filter((f) => (LIVE_PRO || !f.pro) && (GL || !f.gl)).map((f) => (
+            <button key={f.id} type="button" role="option" aria-selected={filter === f.id} className={`lf ${filter === f.id ? 'on' : ''}`} onClick={() => { setAutoCycle(false); pickFilter(f.id) }}>
               <span className={`lf-ic lf-${f.id}`}>{f.e}</span><small>{f.name}</small>
             </button>
           ))}
