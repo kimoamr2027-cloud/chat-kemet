@@ -4546,3 +4546,9 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .vgs-fields label:first-child { grid-column: 1 / -1; }
 .vgs-fields input, .vgs-fields select { padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(247, 220, 140, .3); background: rgba(255, 255, 255, .06); color: inherit; font: inherit; }
 .vgs-actions { margin-top: 4px; }
+
+/* 👑 شارة فريق الإدارة (المالك بيختار تظهر ولا لأ من مركز القيادة) */
+.staff-chip { display: inline-flex; align-items: center; font-size: 10px; font-weight: 800; line-height: 1; padding: 3px 7px; border-radius: 10px; margin-inline-start: 4px; white-space: nowrap; color: #fff; background: linear-gradient(135deg, #5aa2ff, #2f6fd6); vertical-align: middle; }
+.staff-chip.sc-manager { background: linear-gradient(135deg, #b794f4, #7c4ddb); }
+.staff-chip.sc-mod { background: linear-gradient(135deg, #4fd08a, #23935a); }
+.staff-chip.sc-support { background: linear-gradient(135deg, #f49ab8, #d2577f); }

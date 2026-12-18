@@ -455,7 +455,7 @@ function DiagLog({ showToast }) {
 
 // التابات اللي ينفع تتدي لفريق الإدارة من مركز القيادة (الباقي للأدمن الكامل بس)
 const ALL_TABS = [['stats', 'الإحصائيات'], ['topups', '💳 الشحن'], ['reports', 'البلاغات'], ['rooms', 'الغرف'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['jackpot', '⚡ الجاكبوت'], ['framecat', '👑 الإطارات'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 هدايا الفيديو'], ['mods', 'المشرفين'], ['words', 'الكلمات الممنوعة'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
-const TAB_PERM = { stats: 'stats', topups: 'topup', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', diag: 'diag' }
+const TAB_PERM = { stats: 'stats', topups: 'topup', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', diag: 'diag', live: 'live', stars: 'stars', banners: 'banners', words: 'words' }
 
 export default function Admin() {
   const { user, profile, roles } = useAuth()

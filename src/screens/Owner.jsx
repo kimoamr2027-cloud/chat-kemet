@@ -198,6 +198,9 @@ function Home({ call, go }) {
 }
 
 const ROLE_CLS = { manager: 'r1', admin: 'r2', mod: 'r3', support: 'r4', custom: 'r5' }
+// ترتيب الصلاحيات في الفورم والمصفوفة (السيرفر بيرجعها مترتبة أبجدياً)
+const PERM_ORDER = ['stats', 'topup', 'finance', 'reports', 'ban', 'live', 'stars', 'banners', 'words', 'content', 'diag']
+const permList = (perms) => [...PERM_ORDER.filter((k) => perms[k]), ...Object.keys(perms).filter((k) => !PERM_ORDER.includes(k))].map((k) => [k, perms[k]])
 function Team({ call, say }) {
   const [d, load, err] = useLoad(call, 'staff')
   const [edit, setEdit] = useState(null)
@@ -216,12 +219,13 @@ function Team({ call, say }) {
               return (
                 <div key={s.id} className={`oc-trow ${s.suspended || expired ? 'dim' : ''}`}>
                   <div className="who"><b>{s.name || '—'}</b><small>ID {s.num || '—'}</small></div>
-                  <span className={`oc-rb ${ROLE_CLS[s.role]}`}>{d.roles[s.role]?.name}</span>
-                  <span className="perms">{s.perms.map((p) => d.perms[p]).join('، ') || 'ولا صلاحية'}</span>
+                  <span className={`oc-rb ${ROLE_CLS[s.role]}`}>{d.roles[s.role]?.name} {s.badge ? '👁' : '🙈'}</span>
+                  <span className="perms">{permList(d.perms).filter(([k]) => s.perms.includes(k)).map(([, t]) => t).join('، ') || 'ولا صلاحية'}</span>
                   <span className="meta">{s.suspended ? '⏸ متوقف' : expired ? '⌛ خلصت مدته' : s.until ? `لحد ${new Date(s.until).toLocaleDateString('ar-EG')}` : 'دايم'}</span>
                   <span className="meta">{n(s.actions7)} حركة/أسبوع · {s.lastAt ? when(s.lastAt) : 'مالوش نشاط'}</span>
                   <span className="acts">
                     <button type="button" className="oc-btn gh sm" onClick={() => setEdit(s)}>تعديل</button>
+                    <button type="button" className="oc-btn gh sm" onClick={() => save({ ...s, badge: !s.badge })}>{s.badge ? '🙈 اخفي الشارة' : '👁 اظهر الشارة'}</button>
                     <button type="button" className="oc-btn gh sm" onClick={() => save({ ...s, suspended: !s.suspended })}>{s.suspended ? 'رجّعه' : 'وقّفه'}</button>
                     <button type="button" className="oc-btn gh sm red" onClick={() => remove(s)}>شيل</button>
                   </span>
@@ -248,9 +252,10 @@ function StaffForm({ d, init, onSave, onClose }) {
   const [perms, setPerms] = useState(init.perms || d.roles.admin.perms)
   const [until, setUntil] = useState(init.until ? new Date(init.until).toISOString().slice(0, 10) : '')
   const [note, setNote] = useState(init.note || '')
+  const [badge, setBadge] = useState(!!init.badge)
   const pickRole = (r) => { setRole(r); if (r !== 'custom') setPerms(d.roles[r].perms) }
   const tog = (p) => { setRole('custom'); setPerms(perms.includes(p) ? perms.filter((x) => x !== p) : [...perms, p]) }
-  const submit = () => onSave({ uid: init.uid, num: init.uid ? undefined : num, role, perms, until: until ? new Date(until + 'T23:59:59').getTime() : 0, note, suspended: !!init.suspended })
+  const submit = () => onSave({ uid: init.uid, num: init.uid ? undefined : num, role, perms, until: until ? new Date(until + 'T23:59:59').getTime() : 0, note, badge, suspended: !!init.suspended })
   return (
     <div className="oc-modal" onClick={onClose}>
       <div className="oc-card oc-form" onClick={(e) => e.stopPropagation()}>
@@ -259,10 +264,13 @@ function StaffForm({ d, init, onSave, onClose }) {
         <label>الرتبة</label>
         <div className="oc-chips">{Object.entries(d.roles).map(([k, r]) => <button type="button" key={k} className={role === k ? 'on' : ''} onClick={() => pickRole(k)}>{r.name}</button>)}</div>
         <label>الصلاحيات</label>
-        {Object.entries(d.perms).map(([k, t]) => (
+        {permList(d.perms).map(([k, t]) => (
           <div key={k} className="oc-row" onClick={() => tog(k)}><span>{t}</span><span className={`oc-tg ${perms.includes(k) ? 'on' : ''}`} /></div>
         ))}
+        <div className="oc-row locked"><span>الغرف، المشرفين، الإطارات، الجاكبوت</span><span className="oc-mu">⚙️ للأدمن الكامل</span></div>
         <div className="oc-row locked"><span>تغيير الأسعار وقوانين الألعاب والطوارئ والفريق</span><span className="oc-mu">🔒 المالك بس</span></div>
+        <label>شارة الرتبة للناس</label>
+        <div className="oc-row" onClick={() => setBadge(!badge)}><span>{badge ? `👁 ظاهرة: الناس هتشوف «${d.roles[role]?.name || ''}» جنب اسمه` : '🙈 مخفية: محدش هيعرف إنه في الفريق غيرك'}</span><span className={`oc-tg ${badge ? 'on' : ''}`} /></div>
         <label>لحد امتى؟ (فاضي = دايم)<input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
         <label>ملاحظة سرية (انت بس اللي تشوفها)<input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} /></label>
         <div className="oc-acts"><button type="button" className="oc-btn" onClick={submit} disabled={!init.uid && !num}>💾 حفظ (هيتسجل)</button><button type="button" className="oc-btn gh" onClick={onClose}>إلغاء</button></div>
@@ -280,7 +288,7 @@ function Perms({ call }) {
       <h3>🧩 مصفوفة الصلاحيات <i>القوالب الجاهزة · تقدر تعدّل لكل شخص من «الفريق»</i></h3>
       <div className="oc-mx">
         <div className="hd"><span>الصلاحية</span>{roles.map(([k, r]) => <span key={k}><b className={`oc-rb ${ROLE_CLS[k]}`}>{r.name}</b></span>)}</div>
-        {Object.entries(d.perms).map(([p, t]) => (
+        {permList(d.perms).map(([p, t]) => (
           <div key={p}><span>{t}</span>{roles.map(([k, r]) => <span key={k} className={r.perms.includes(p) ? 'ok' : 'no'}>{r.perms.includes(p) ? '✔' : '—'}</span>)}</div>
         ))}
         {['تغيير الأسعار وقوانين الألعاب', 'تعيين وتعديل الفريق', 'وضع الدرع ومفاتيح الطوارئ', 'سجل التدقيق'].map((t) => (
