@@ -1324,6 +1324,13 @@ button:disabled { opacity: .65; cursor: default; }
 /* ===== الهدايا (زي التطبيقات) ===== */
 .gx { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
 .gx-dim { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, transparent 35%, rgba(5, 3, 14, .28) 85%); animation: gxFade .35s both, gxOut .6s 3.9s forwards; }
+/* 🧊 كارت قزاز شفاف وواضح (من غير تغبيش) ورا الهدية */
+.gx-glass { position: absolute; left: 50%; top: 40%; width: 250px; height: 280px; margin: -150px 0 0 -125px; border-radius: 34px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .03) 45%, rgba(255, 255, 255, .02) 70%, rgba(255, 255, 255, .1));
+  border: 1.5px solid rgba(255, 255, 255, .4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 0 22px rgba(255, 255, 255, .08), 0 10px 26px rgba(0, 0, 0, .18);
+  animation: gxGlass .45s cubic-bezier(.2, 1.3, .4, 1) both, gxOut .6s 3.8s forwards; }
+.gx-small .gx-glass { top: 48%; width: 170px; height: 170px; margin: -85px 0 0 -85px; border-radius: 28px; animation: gxGlass .4s cubic-bezier(.2, 1.3, .4, 1) both, gxOut .5s 2.4s forwards; }
+@keyframes gxGlass { from { opacity: 0; transform: scale(.7) } }
 .gx-rays { position: absolute; left: 50%; top: 40%; width: 760px; height: 760px; margin: -380px 0 0 -380px; border-radius: 50%;
   background: repeating-conic-gradient(from 0deg, rgba(255, 215, 120, .22) 0 6deg, transparent 6deg 18deg);
   -webkit-mask: radial-gradient(circle, #000 16%, transparent 60%); mask: radial-gradient(circle, #000 16%, transparent 60%);

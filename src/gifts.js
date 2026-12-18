@@ -20,6 +20,7 @@ const L = (id, e, name, price) => ({ id, e, name, price, cat: 'luck', big: true,
 // eslint-disable-next-line no-unused-vars
 const F = (id, e, name, price, x = {}) => ({ id, e, name, price, cat: 'flag', big: true, img: `${BASE}gifts/flags/${id}.webp`, ...x })
 export const GIFTS = [
+  L('lk_balloon', '🎈', 'البالونة المحظوظة', 20),
 ]
 export const LUCKY_GIFTS = GIFTS.filter((g) => g.lucky).map((g) => g.id)
 export const giftsIn = (cat) => GIFTS.filter((g) => g.cat === cat).map((g) => g.id)

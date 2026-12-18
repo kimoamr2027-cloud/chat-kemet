@@ -336,7 +336,8 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   // مفيش هدايا دلوقتي: كل الهدايا اتشالت بقرار صاحب المشروع، فالسيرفر بيرفض أي هدية
   // هدية جديدة: سعرها في PRICES واسمها في NAMES (ولو هدية حظ 3D: سعرها كمان في LUCKY_ONLY، بتتبعت محظوظة على طول في الغرفة الصوتية)
   const PRICES = {}, NAMES = {}
-  const LUCKY_ONLY = {}
+  const LUCKY_ONLY = { lk_balloon: 20 }
+  Object.assign(NAMES, { lk_balloon: "البالونة المحظوظة" })
   Object.assign(PRICES, LUCKY_ONLY)
   const me = e.auth
   const b = e.requestInfo().body || {}
