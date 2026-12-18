@@ -41,6 +41,7 @@ jobs:
         run: npm run build
         env:
           VITE_BACKEND: pb
+          VITE_LIVE_PRO: '1'
           VITE_BASE: /
       - name: عمل المشروع (أول مرة بس)
         if: env.SKIP != '1'

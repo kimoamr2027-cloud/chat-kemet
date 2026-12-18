@@ -26,17 +26,21 @@ routerAdd("POST", "/api/kemet/live/start", (e) => {
   const cat = CATS.indexOf((e.requestInfo().body || {}).cat) >= 0 ? (e.requestInfo().body || {}).cat : "chat"
   if (title && !lib.clean(e.app, title)) lib.fail("العنوان فيه كلمة ممنوعة")
   let rec = null
-  try { rec = e.app.findFirstRecordByFilter("lives", "host = {:u} && status = 'live'", { u: me.id }) } catch (_) {}
-  if (!rec) {
-    if (e.app.countRecords("lives", $dbx.hashExp({ status: "live" })) >= KEMET_LIVE_MAX) lib.fail("فيه " + KEMET_LIVE_MAX + " لايفات شغالين دلوقتي، استنى شوية")
-    rec = new Record(e.app.findCollectionByNameOrId("lives"))
-    rec.set("host", me.id); rec.set("hostName", me.getString("name")); rec.set("title", title || ("لايف " + me.getString("name")))
-    rec.set("cat", cat); rec.set("fresh", e.app.countRecords("lives", $dbx.hashExp({ host: me.id })) < 3)
-    rec.set("status", "live"); rec.set("viewers", 0); rec.set("startAt", Date.now()); rec.set("endAt", 0); rec.set("seenAt", Date.now())
-    e.app.save(rec)
-  }
+  let created = false
+  e.app.runInTransaction((tx) => {
+    try { rec = tx.findFirstRecordByFilter("lives", "host = {:u} && status = 'live'", { u: me.id }) } catch (_) {}
+    if (!rec) {
+      if (tx.countRecords("lives", $dbx.hashExp({ status: "live" })) >= KEMET_LIVE_MAX) lib.fail("فيه " + KEMET_LIVE_MAX + " لايفات شغالين دلوقتي، استنى شوية")
+      rec = new Record(tx.findCollectionByNameOrId("lives"))
+      rec.set("host", me.id); rec.set("hostName", me.getString("name")); rec.set("title", title || ("لايف " + me.getString("name")))
+      rec.set("cat", cat); rec.set("fresh", tx.countRecords("lives", $dbx.hashExp({ host: me.id })) < 3)
+      rec.set("status", "live"); rec.set("viewers", 0); rec.set("startAt", Date.now()); rec.set("endAt", 0); rec.set("seenAt", Date.now())
+      tx.save(rec)
+      created = true
+    }
+  })
   // 👥 المتابعين: «فلان بدأ لايف»
-  try { require(`${__hooks}/followlib.js`).notify(e.app, [me.id], me.id, me.getString("name"), "flive", "ادخل اتفرج دلوقتي", "/live/" + rec.id, "🔴 " + me.getString("name") + " بدأ لايف") } catch (err) { console.log("follow notify: " + err) }
+  if (created) try { require(`${__hooks}/followlib.js`).notify(e.app, [me.id], me.id, me.getString("name"), "flive", "ادخل اتفرج دلوقتي", "/live/" + rec.id, "🔴 " + me.getString("name") + " بدأ لايف") } catch (err) { console.log("follow notify: " + err) }
   return e.json(200, { id: rec.id, url: vl.publicUrl(), token: vl.token(me.id, me.getString("name"), "live_" + rec.id, true) })
 }, $apis.requireAuth("users"))
 
@@ -51,8 +55,8 @@ routerAdd("POST", "/api/kemet/live/join", (e) => {
   if (rec.getString("status") !== "live") lib.fail("اللايف خلص")
   if (!vl.secret() || !vl.publicUrl()) return e.json(503, { message: "اللايف لسه بيتجهّز على السيرفر" })
   const host = rec.getString("host") === me.id
-  const guest = (lib.readJSON(rec, "guests") || []).some((g) => g.uid === me.id)
-  return e.json(200, { id: rec.id, host, guest, hostId: rec.getString("host"), url: vl.publicUrl(), token: vl.token(me.id, me.getString("name"), "live_" + rec.id, host || guest) })
+  const guest = (lib.readJSON(rec, "guests") || []).find((g) => g.uid === me.id)
+  return e.json(200, { id: rec.id, host, guest: !!guest, hostId: rec.getString("host"), url: vl.publicUrl(), token: vl.token(me.id, me.getString("name"), "live_" + rec.id, host || !!guest, !host && guest?.mode === "audio" ? ["microphone"] : undefined) })
 }, $apis.requireAuth("users"))
 
 // 🙋 ضيوف اللايف
@@ -64,55 +68,62 @@ routerAdd("POST", "/api/kemet/live/guest", (e) => {
   const me = e.app.findRecordById("users", e.auth.id)
   const b = e.requestInfo().body || {}
   const action = String(b.action || "")
-  let rec
-  try { rec = e.app.findRecordById("lives", String(b.id || "")) } catch (_) { lib.fail("اللايف مش موجود") }
-  if (rec.getString("status") !== "live") lib.fail("اللايف خلص")
-  const host = rec.getString("host")
-  const iHost = host === me.id
-  const admin = lib.isAdmin(e.app, me.id)
-  let guests = lib.readJSON(rec, "guests") || []
-  const asks = lib.readJSON(rec, "asks") || {}
-  const room = "live_" + rec.id
+  if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
+  let rec, guests, asks, room
   const after = []
-  if (action === "ask") {
-    if (iHost) lib.fail("انت صاحب اللايف 😄")
-    if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
-    if (me.getBool("guest")) lib.forbid("سجّل حسابك الأول علشان تطلع لايف")
-    if (!(me.getInt("age") >= 18)) lib.forbid("الطلوع في اللايف لـ 18 سنة وفوق (اكتب سنك في بياناتك من حسابي)")
-    if (me.getFloat("liveBan") > Date.now()) lib.forbid("انت ممنوع من اللايف")
-    if (guests.some((g) => g.uid === me.id)) lib.fail("انت طالع فعلًا")
-    try { if (require(`${__hooks}/pklib.js`).activeLive(e.app, rec.id)) lib.fail("فيه تحدي شغال دلوقتي، اطلب بعد ما يخلص") } catch (err) { if (String(err).indexOf("تحدي") >= 0) throw err }
-    if (guests.length >= GUESTS_MAX) lib.fail("الأماكن مليانة (" + GUESTS_MAX + " ضيوف) — استنى حد ينزل")
-    if (Object.keys(asks).length >= 30 && !asks[me.id]) lib.fail("فيه طلبات كتير، جرب كمان شوية")
-    asks[me.id] = { name: me.getString("name"), at: Date.now() }
-  } else if (action === "cancel") {
-    delete asks[me.id]
-  } else if (action === "leave") {
-    guests = guests.filter((g) => g.uid !== me.id)
-    after.push([me.id, false])
-  } else {
-    const target = String(b.uid || "")
-    if (action === "kick") {
-      if (!iHost && !admin) lib.forbid()
-      guests = guests.filter((g) => g.uid !== target)
-      after.push([target, false])
+  e.app.runInTransaction((tx) => {
+    try { rec = tx.findRecordById("lives", String(b.id || "")) } catch (_) { lib.fail("اللايف مش موجود") }
+    if (rec.getString("status") !== "live") lib.fail("اللايف خلص")
+    const host = rec.getString("host")
+    const iHost = host === me.id
+    const admin = lib.isAdmin(tx, me.id)
+    guests = lib.readJSON(rec, "guests") || []
+    asks = lib.readJSON(rec, "asks") || {}
+    room = "live_" + rec.id
+    if (action === "ask") {
+      if (iHost) lib.fail("انت صاحب اللايف 😄")
+      if (me.getBool("guest")) lib.forbid("سجّل حسابك الأول علشان تطلع لايف")
+      if (!(me.getInt("age") >= 18)) lib.forbid("الطلوع في اللايف لـ 18 سنة وفوق (اكتب سنك في بياناتك من حسابي)")
+      if (me.getFloat("liveBan") > Date.now()) lib.forbid("انت ممنوع من اللايف")
+      if (guests.some((g) => g.uid === me.id)) lib.fail("انت طالع فعلًا")
+      try { if (require(`${__hooks}/pklib.js`).activeLive(tx, rec.id)) lib.fail("فيه تحدي شغال دلوقتي، اطلب بعد ما يخلص") } catch (err) { if (String(err).indexOf("تحدي") >= 0) throw err }
+      if (guests.length >= GUESTS_MAX) lib.fail("الأماكن مليانة (" + GUESTS_MAX + " ضيوف) — استنى حد ينزل")
+      if (Object.keys(asks).length >= 30 && !asks[me.id]) lib.fail("فيه طلبات كتير، جرب كمان شوية")
+      if (b.mode !== undefined && !["audio", "video"].includes(b.mode)) lib.fail("نوع الطلب غير صالح")
+      asks[me.id] = { name: me.getString("name"), at: Date.now(), mode: b.mode === "audio" ? "audio" : "video" }
+    } else if (action === "cancel") {
+      delete asks[me.id]
+    } else if (action === "leave") {
+      if (!guests.some((g) => g.uid === me.id)) return
+      guests = guests.filter((g) => g.uid !== me.id)
+      after.push([me.id, false])
     } else {
-      if (!iHost) lib.forbid("للمضيف بس")
-      if (action === "accept") {
-        if (!asks[target]) lib.fail("الطلب ده اتلغى")
-        if (guests.length >= GUESTS_MAX) lib.fail("عندك " + GUESTS_MAX + " ضيوف، نزّل حد الأول")
-        try { if (require(`${__hooks}/pklib.js`).activeLive(e.app, rec.id)) lib.fail("فيه تحدي شغال دلوقتي") } catch (err) { if (String(err).indexOf("تحدي") >= 0) throw err }
-        guests.push({ uid: target, name: asks[target].name, at: Date.now() })
-        delete asks[target]
-        after.push([target, true])
-      } else if (action === "reject") {
-        delete asks[target]
-      } else lib.fail("حركة غلط")
+      const target = String(b.uid || "")
+      if (action === "kick") {
+        if (!iHost && !admin) lib.forbid()
+        if (!guests.some((g) => g.uid === target)) lib.fail("العضو مش ضيف في اللايف")
+        guests = guests.filter((g) => g.uid !== target)
+        after.push([target, false])
+      } else {
+        if (!iHost) lib.forbid("للمضيف بس")
+        if (action === "accept") {
+          if (!asks[target]) lib.fail("الطلب ده اتلغى")
+          if (guests.length >= GUESTS_MAX) lib.fail("عندك " + GUESTS_MAX + " ضيوف، نزّل حد الأول")
+          try { if (require(`${__hooks}/pklib.js`).activeLive(tx, rec.id)) lib.fail("فيه تحدي شغال دلوقتي") } catch (err) { if (String(err).indexOf("تحدي") >= 0) throw err }
+          if (lib.appBanned(tx, target)) lib.forbid("الحساب محظور")
+          const mode = asks[target].mode === "audio" ? "audio" : "video"
+          guests.push({ uid: target, name: asks[target].name, at: Date.now(), mode })
+          delete asks[target]
+          after.push([target, true, mode === "audio" ? [2] : undefined])
+        } else if (action === "reject") {
+          delete asks[target]
+        } else lib.fail("حركة غلط")
+      }
     }
-  }
-  rec.set("guests", guests); rec.set("asks", asks)
-  e.app.save(rec)
-  for (const [uid, on] of after) { try { vl.setPublish(room, uid, on) } catch (_) {} }
+    rec.set("guests", guests); rec.set("asks", asks)
+    tx.save(rec)
+  })
+  for (const [uid, on, sources] of after) { try { vl.setPublish(room, uid, on, sources) } catch (_) {} }
   return e.json(200, { ok: true, guests, asks })
 }, $apis.requireAuth("users"))
 
@@ -193,17 +204,88 @@ routerAdd("POST", "/api/kemet/live/report", (e) => {
 cronAdd("kemetLives", "* * * * *", () => {
   try {
     const vl = require(`${__hooks}/voicelib.js`)
-    for (const r of $app.findRecordsByFilter("lives", "status = 'live'", "", 20, 0)) {
-      const ids = vl.participants("live_" + r.id)
-      if (ids === null) continue // LiveKit مش بيرد: نسيبه
-      const hostIn = ids.indexOf(r.getString("host")) >= 0
-      if (hostIn) r.set("seenAt", Date.now())
-      r.set("viewers", Math.max(0, ids.length - (hostIn ? 1 : 0)))
-      if (!hostIn && Date.now() - r.getInt("seenAt") > 2 * 60000) {
-        r.set("status", "ended"); r.set("endAt", Date.now()); r.set("endedBy", "auto"); vl.call("DeleteRoom", { room: "live_" + r.id })
-        try { const K = require(`${__hooks}/pklib.js`); const p = K.activeLive($app, r.id); if (p && p.getString("status") === "live") K.finish($app, p) } catch (_) {}
+    const lib = require(`${__hooks}/lib.js`)
+    const audience = require(`${__hooks}/liveaudiencelib.js`)
+    for (const active of $app.findRecordsByFilter("lives", "status = 'live'", "", 20, 0)) {
+      const room = "live_" + active.id
+      const result = vl.call("ListParticipants", { room })
+      if (!result) continue
+      const participants = result.participants || []
+      let ended = false
+      $app.runInTransaction((tx) => {
+        const r = tx.findRecordById("lives", active.id)
+        if (r.getString("status") !== "live") return
+        const now = Date.now()
+        const host = r.getString("host")
+        const hostIn = participants.some((participant) => participant.identity === host)
+        if (hostIn) r.set("seenAt", now)
+        const sample = audience.measure(lib.readJSON(r, "audienceStats"), participants, host, lib.readJSON(r, "guests") || [], now)
+        r.set("viewers", sample.audience)
+        r.set("audienceStats", sample.stats)
+        if (!hostIn && now - r.getInt("seenAt") > 120000) {
+          r.set("status", "ended")
+          r.set("endAt", now)
+          r.set("endedBy", "auto")
+          ended = true
+        }
+        tx.save(r)
+      })
+      if (ended) {
+        vl.call("DeleteRoom", { room })
+        try { const K = require(`${__hooks}/pklib.js`); const p = K.activeLive($app, active.id); if (p && p.getString("status") === "live") K.finish($app, p) } catch (_) {}
       }
-      $app.save(r)
     }
   } catch (err) { console.log("lives cron failed: " + err) }
 })
+
+routerAdd("POST", "/api/kemet/live/goal", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const stats = require(`${__hooks}/livestatslib.js`)
+  if (lib.appBanned(e.app, e.auth.id)) lib.forbid("حسابك محظور")
+  const body = e.requestInfo().body || {}
+  const id = String(body.id || "")
+  const clear = body.clear === true
+  const name = String(body.name || "").trim()
+  const target = body.target
+  const type = body.type
+  if (!clear && (!name || name.length > 60 || !lib.clean(e.app, name) || !Number.isInteger(target) || target < 1 || target > 100000000 || !["gifts", "points"].includes(type))) lib.fail("راجع بيانات هدف الدعم")
+  e.app.runInTransaction((tx) => {
+    let rec
+    try { rec = tx.findRecordById("lives", id) } catch (_) { lib.fail("اللايف مش موجود") }
+    if (rec.getString("host") !== e.auth.id) lib.forbid("المضيف بس يقدر يغيّر الهدف")
+    if (rec.getString("status") !== "live") lib.fail("اللايف خلص")
+    const goal = clear ? null : { name, target, type, baseline: stats.totals(tx, rec)[type], revision: $security.randomString(16) }
+    rec.set("supportGoal", goal)
+    tx.save(rec)
+  })
+  return e.json(200, { ok: true })
+}, $apis.requireAuth("users"))
+
+routerAdd("GET", "/api/kemet/live/stats", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const stats = require(`${__hooks}/livestatslib.js`)
+  if (lib.appBanned(e.app, e.auth.id)) lib.forbid("حسابك محظور")
+  let rec
+  try { rec = e.app.findRecordById("lives", e.request.url.query().get("id")) } catch (_) { lib.fail("اللايف مش موجود") }
+  const goal = lib.readJSON(rec, "supportGoal")
+  const isHost = rec.getString("host") === e.auth.id
+  const ended = rec.getString("status") === "ended"
+  const totals = goal || (ended && isHost) ? stats.totals(e.app, rec) : null
+  const progress = goal ? { revision: goal.revision, current: Math.max(0, totals[goal.type] - goal.baseline) } : null
+  const sampled = lib.readJSON(rec, "audienceStats")
+  const summary = ended && isHost ? {
+    ...totals,
+    duration: Math.max(0, rec.getInt("endAt") - rec.getInt("startAt")),
+    audience: sampled?.samples ? { peak: sampled.peak, average: sampled.total / sampled.samples, samples: sampled.samples } : null,
+  } : null
+  return e.json(200, { progress, summary })
+}, $apis.requireAuth("users"))
+
+routerAdd("GET", "/api/kemet/live/levels", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const uid = e.auth.id
+  if (lib.appBanned(e.app, uid)) lib.forbid("حسابك محظور")
+  const host = String(e.request.url.query().get("host") || uid)
+  if (lib.settingsOf(e.app, host).blocked[uid] || lib.settingsOf(e.app, uid).blocked[host]) lib.forbid("المستوى غير متاح")
+  return e.json(200, require(`${__hooks}/liveaudiencelib.js`).levels(e.app, host, uid))
+}, $apis.requireAuth("users"))

@@ -32,7 +32,13 @@ function addPoints(app, room, to, from, fromName, pts) {
 }
 // نقط في تحدي لايف (الهدية في لايف للمضيف بتاعه)
 function addLivePoints(app, liveId, to, from, fromName, pts) {
-  try { return addToPk(app, activeLive(app, liveId), to, from, fromName, pts) } catch (_) { return false }
+  let applied = false
+  try {
+    app.runInTransaction((tx) => {
+      applied = addToPk(tx, activeLive(tx, liveId), to, from, fromName, pts)
+    })
+  } catch (_) { return false }
+  return applied
 }
 function addToPk(app, p, to, from, fromName, pts) {
   try {

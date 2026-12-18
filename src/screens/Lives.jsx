@@ -11,6 +11,10 @@ import { useLives, startLive, LIVE_CATS, LIVE_RULES } from '../live.js'
 import { isGuest } from '../auth.jsx'
 import { useLiveTop } from '../party.js'
 import { PkBoard } from '../components/Pk.jsx'
+import LiveHistory from './LiveHistory.jsx'
+import LivePreparation from './LivePreparation.jsx'
+import { LIVE_PRO } from '../livePro.js'
+import './live-pro.css'
 import { ar } from '../utils.js'
 
 // مربع اللايف: صورة المضيف كبيرة، ونوعه، وعدد المتفرجين، و«جديد» أو «🔥 الأعلى»
@@ -35,27 +39,31 @@ export function LivesPanel({ showToast }) {
   const navigate = useNavigate()
   const lives = useLives()
   const [open, setOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState(false)
   const [cat, setCat] = useState('chat')
   const [filter, setFilter] = useState('')
   const top = useLiveTop()
   const topId = Object.entries(top).sort((a, b) => b[1] - a[1])[0]?.[0]
-  const shown = (lives || []).filter((l) => !filter || (l.cat || 'chat') === filter).sort((a, b) => (b.id === topId) - (a.id === topId) || (b.viewers || 0) - (a.viewers || 0))
+  const [search, setSearch] = useState('')
+  const shown = (lives || []).filter((l) => (!filter || (l.cat || 'chat') === filter) && (!LIVE_PRO || [l.title, l.hostName].some((value) => String(value || '').toLowerCase().includes(search.trim().toLowerCase())))).sort((a, b) => (b.id === topId) - (a.id === topId) || (b.viewers || 0) - (a.viewers || 0))
   const admin = isAdminUid(roles, user.uid)
   const canHost = !isGuest(user, profile)
   const [rules, setRules] = useState(false)
   const [agreed, setAgreed] = useState(false)
   const begin = () => (admin || profile?.livePledge || agreed ? setOpen(true) : setRules(true))
-  const go = () => {
+  const go = (capture) => {
     setBusy(true)
-    startLive(title.trim(), cat, agreed).then((r) => navigate(`/live/${r.id}`)).catch((e) => showToast(e?.response?.message || 'مقدرناش نبدأ اللايف')).finally(() => setBusy(false))
+    startLive(title.trim(), cat, agreed).then((r) => navigate(`/live/${r.id}`, { state: capture ? { liveCapture: capture } : null })).catch((e) => showToast(e?.response?.message || 'مقدرناش نبدأ اللايف')).finally(() => setBusy(false))
   }
   return (
     <>
         {canHost
           ? <button type="button" className="card my-room-cta" onClick={begin}>🎥 ابدأ لايف دلوقتي</button>
           : <p className="online-foot">سجّل حسابك علشان تقدر تفتح لايف 🎥</p>}
+        {LIVE_PRO && canHost && <button type="button" className="pill-btn" onClick={() => setHistoryOpen(true)}>سجل بثّي</button>}
+        {LIVE_PRO && lives?.length > 0 && <input type="search" className="input" aria-label="ابحث عن بث أو مضيف" placeholder="ابحث عن بث أو مضيف" value={search} onChange={(e) => setSearch(e.target.value)} />}
         {lives?.length > 0 && (
           <div className="tabs lv-cats">
             {[['', 'الكل'], ...Object.entries(LIVE_CATS)].map(([k, lbl]) => <button key={k} type="button" className={`tab ${filter === k ? 'tab-on' : ''}`} onClick={() => setFilter(k)}>{lbl}</button>)}
@@ -75,7 +83,9 @@ export function LivesPanel({ showToast }) {
           <button type="button" className="btn-primary" onClick={() => { setAgreed(true); setRules(false); setOpen(true) }}>✅ موافق، يلا نبدأ</button>
         </Sheet>
       )}
-      {open && (
+      {LIVE_PRO && historyOpen && <LiveHistory onClose={() => setHistoryOpen(false)} />}
+      {open && LIVE_PRO && <LivePreparation title={title} setTitle={setTitle} cat={cat} setCat={setCat} busy={busy} onClose={() => setOpen(false)} onStart={go} />}
+      {open && !LIVE_PRO && (
         <Sheet onClose={() => setOpen(false)}>
           <span className="grabber" aria-hidden="true" />
           <h2 className="sheet-title">🎥 ابدأ لايف</h2>
@@ -99,7 +109,7 @@ export default function Lives() {
         <Link to="/rooms" aria-label="رجوع" className="icon-btn"><Back /></Link>
         <h1 className="h-mid">🔴 لايف</h1>
       </header>
-      <div className="kemet-bg list list-tight">
+      <div className={LIVE_PRO ? "live-pro-surface list list-tight" : "kemet-bg list list-tight"}>
         <LivesPanel showToast={showToast} />
       </div>
       {toast}

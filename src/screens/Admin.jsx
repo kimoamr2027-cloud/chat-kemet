@@ -17,6 +17,7 @@ import { loadStats } from '../stats.js'
 import RoomPhotoButton from '../components/RoomPhotoButton.jsx'
 import { ar } from '../utils.js'
 import { pb } from '../pb/client.js'
+import { LIVE_PRO } from '../livePro.js'
 import { useLives, liveBanned, endLive, setLiveBan } from '../live.js'
 import { useStars, setStar } from '../stars.js'
 const EmojiStudio = lazy(() => import('../components/EmojiStudio.jsx'))
@@ -262,6 +263,30 @@ function Rooms({ showToast }) {
 }
 
 // 🔴 اللايفات الشغالة (تقفل أي واحد) + المضيفين المعتمدين
+function LiveOpsHistory() {
+  const [recent, setRecent] = useState(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let active = true
+    const refresh = () => pb.send('/api/kemet/live/operations', { requestKey: null })
+      .then(({ recent }) => { if (active) { setRecent(recent); setFailed(false) } })
+      .catch(() => { if (active) setFailed(true) })
+    refresh()
+    const timer = setInterval(() => { if (!document.hidden) refresh() }, 30000)
+    return () => { active = false; clearInterval(timer) }
+  }, [])
+  return <section>
+    <h3 className="admin-sub">آخر البثوث المنتهية</h3>
+    {failed && <p role="alert">تعذّر تحميل سجل البثوث</p>}
+    {!failed && recent?.length === 0 && <p className="empty">مفيش بثوث منتهية</p>}
+    {recent?.map((session) => <article className="card admin-card" key={session.id}>
+      <b><bdi>{session.title}</bdi> · <bdi>{session.hostName}</bdi></b>
+      <p>{new Date(session.endAt).toLocaleString('ar-EG')} · {Math.floor(session.duration / 60000)} دقيقة</p>
+      <small>{session.reason === 'reports' ? 'انتهى بعد بلاغات' : session.reason === 'auto' ? 'انتهى بعد انقطاع المضيف' : session.reason === 'host' ? 'أنهاه المضيف' : 'انتهى'} · {session.reports} بلاغ{session.peak !== null && ` · أعلى عدد مرصود ${session.peak}`}</small>
+    </article>)}
+  </section>
+}
+
 function LiveAdmin({ showToast }) {
   const lives = useLives()
   const [hosts, setHosts] = useState(null)
@@ -283,6 +308,7 @@ function LiveAdmin({ showToast }) {
           </div>
         </div>
       ))}
+      {LIVE_PRO && <LiveOpsHistory />}
       <h3 className="admin-sub">⛔ الممنوعين من اللايف</h3>
       {hosts?.length === 0 && <p className="empty">مفيش حد ممنوع</p>}
       {hosts?.map((h) => (

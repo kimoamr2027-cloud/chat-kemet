@@ -28,10 +28,11 @@ jobs:
       - run: npm run build
         env:
           VITE_BACKEND: pb
+          VITE_LIVE_PRO: '1'
           VITE_BASE: /chat-kemet/
       - run: cp dist/index.html dist/404.html
       # النسخة التجريبية على سيرفر PocketBase: /chat-kemet/pb/
-      - run: VITE_BACKEND=pb npx vite build --outDir dist/pb --emptyOutDir false
+      - run: VITE_LIVE_PRO=1 VITE_BACKEND=pb npx vite build --outDir dist/pb --emptyOutDir false
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

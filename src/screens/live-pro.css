@@ -1,0 +1,87 @@
+.live-pro-surface,.live-pro-setup {
+  color-scheme: light dark;
+  color: light-dark(#211b29,#faf4ff);
+  background: light-dark(#f9f5ff,#19151f);
+  --live-pro-gradient: linear-gradient(110deg,#9333a4,#6541c4,#2559b5);
+}
+.live-pro-surface .my-room-cta,.live-pro-start {
+  background: var(--live-pro-gradient);
+  color: #fff;
+  border: 0;
+}
+.live-pro-setup {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  overflow: auto;
+  padding: max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
+}
+.live-pro-setup header,.live-pro-controls { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.live-pro-setup video { width:100%; display:block; object-fit:contain; background:#110d16; max-height:46dvh; min-height:140px; border-radius:16px; }
+.live-pro-setup form,.live-pro-setup label { display:grid; gap:8px; }
+.live-pro-setup form { margin: 16px auto; max-width:36rem; }
+.live-pro-setup button,.live-pro-setup select,.live-pro-setup input { min-height:44px; border-radius:10px; padding:8px 12px; font:inherit; }
+.live-pro-setup button[aria-pressed=true] { outline: 2px solid #9665df; }
+
+.live-pro-watch { background:#111018; color:#fff; }
+.live-pro-watch .live-top {
+  padding-block-start: max(10px,env(safe-area-inset-top));
+  background: linear-gradient(#111018cb,transparent);
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.live-pro-watch .live-host { min-width: 0; }
+.live-pro-watch .live-badge { background:#a63282; color:#fff; font-weight:750; letter-spacing:.05em; }
+.live-pro-host-avatar { width:32px; height:32px; flex:none; object-fit:cover; border-radius:50%; }
+.live-pro-clean-toggle,.live-pro-retry { border:1px solid #fff7; background:#252033e6; color:#fff; padding:8px 10px; border-radius:999px; font:inherit; }
+.live-pro-clean-toggle[aria-pressed=true] { background:#6741c0; }
+.live-pro-watch .live-bar { background:linear-gradient(transparent,#111018e6); padding-bottom:max(10px,env(safe-area-inset-bottom)); }
+.live-pro-clean .live-comments,.live-pro-clean .live-hearts,.live-pro-clean .live-inp,.live-pro-clean .live-pk { display:none; }
+.live-pro-retry,.live-pro-quality { position:absolute; z-index:5; inset-inline-start:12px; top:24%; }
+.live-pro-quality { background:#252033e6; padding:6px 10px; border-radius:8px; }
+
+.live-pro-goal {
+  position: absolute;
+  z-index: 4;
+  inset-inline-end: 12px;
+  bottom: max(64px,calc(env(safe-area-inset-bottom) + 58px));
+  display: grid;
+  gap: 4px;
+  width: min(210px,44%);
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #21172cdb;
+  color: #fff;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+.live-pro-goal progress { width: 100%; accent-color: #c682ed; }
+.live-pro-goal strong { color: #efc4ff; }
+.live-pro-summary { display:grid; grid-template-columns:1fr auto; gap: 8px 16px; margin: 8px 0; }
+.live-pro-summary dd { margin: 0; }
+
+.live-pro-watch .live-pro-shared-screen { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#14101b; }
+.live-pro-watch .live-pro-shared-screen[hidden] { display:none; }
+.live-pro-watch .live-half:has(.live-pro-shared-screen:not([hidden])) > .live-video:first-child { visibility:hidden; }
+.live-pro-screen-label { position:absolute; top:22%; inset-inline-start:12px; padding:6px 10px; border-radius:8px; background:#21172ce8; color:#fff; pointer-events:none; }
+
+.live-pro-pinned { background:#332449e0; }
+.live-pro-comment-menu { border:0; color:inherit; background:transparent; padding:2px 6px; font:inherit; pointer-events:auto; }
+
+.live-pro-filter-settings {
+  position:absolute;
+  z-index:5;
+  inset-inline:12px;
+  bottom:calc(var(--safe-bottom) + 155px);
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  padding:8px 10px;
+  border-radius:12px;
+  background:#21172ce8;
+  color:#fff;
+}
+.live-pro-filter-settings label { display:grid; gap:4px; flex:1 0 100%; }
+.live-pro-filter-settings input { width:100%; accent-color:#c682ed; }
+.live-pro-filter-settings button { border:1px solid #fff7; border-radius:9px; color:inherit; background:#3a254ae8; padding:7px 9px; font:inherit; }
