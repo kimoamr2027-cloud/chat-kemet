@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Sheet, useToast } from '../components/ui.jsx'
 import GiftFX from '../components/GiftFX.jsx'
 import { LiveGoal, LiveGoalEditor, LiveSummary } from './LiveSupport.jsx'
+import LiveFanClub from './LiveFanClub.jsx'
 import GiftPanel from '../components/GiftPanel.jsx'
 import { useAuth } from '../auth.jsx'
 import { followUser, useFollowStats } from '../follow.js'
@@ -424,6 +425,7 @@ export default function LiveView() {
         {LIVE_PRO && !st.host && !ended && st.status === 'on' && document.pictureInPictureEnabled && typeof HTMLVideoElement.prototype.requestPictureInPicture === 'function' && <button type="button" className="live-x" aria-label={label('نافذة عائمة', 'Picture-in-picture')} onClick={pictureInPicture}>▣</button>}
         {LIVE_PRO && !ended && rec?.host && rec.host !== user.uid && <LiveFollow key={rec.host} uid={rec.host} label={label} showToast={showToast} />}
         {LIVE_PRO && !ended && (navigator.share || navigator.clipboard?.writeText) && <button type="button" className="live-x" aria-label={label('شارك رابط البث', 'Share live link')} onClick={shareLive}>↗</button>}
+        {LIVE_PRO && !ended && rec?.host && <button type="button" className="live-x" aria-label={label('نادي المعجبين', 'Fan club')} onClick={() => setSheet('fan-club')}>✦</button>}
         <span className="live-views">👁 {ar(Math.max(st.viewers, rec?.viewers || 0))}</span>
         {!st.host && rec?.host && rec.host !== user.uid && <button type="button" className="live-x live-flag" aria-label="بلّغ عن اللايف" onClick={() => {
           if (!window.confirm('تبلّغ عن اللايف ده؟ (لو 3 بلّغوا بيتقفل)')) return
@@ -510,6 +512,7 @@ export default function LiveView() {
       )}
 
       {LIVE_PRO && sheet === 'goal' && st.host && !ended && <LiveGoalEditor id={id} active={rec?.supportGoal} label={label} onClose={() => setSheet(null)} />}
+      {LIVE_PRO && sheet === 'fan-club' && rec?.host && <LiveFanClub key={rec.host} host={rec.host} own={rec.host === user.uid} label={label} onClose={() => setSheet(null)} />}
       {sheet === 'gift' && rec && (
         <GiftPanel room={id} fixedTo={{ uid: rec.host, name: rec.hostName }} anon onClose={() => setSheet(null)} showToast={showToast} />
       )}
