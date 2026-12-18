@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { pb } from '../pb/client.js'
 import { Sheet } from './ui.jsx'
-import ChromaVideo from './ChromaVideo.jsx'
-import { DEF_CFG, detectKey, posterOf } from '../chroma.js'
+import { ChromaScene } from './ChromaVideo.jsx'
+import { DEF_CFG, detectKey, posterOf, showSec } from '../chroma.js'
 import { GIFT_TABS, loadVGifts } from '../gifts.js'
 import { ar } from '../utils.js'
 
@@ -25,31 +25,41 @@ function Slider({ label, hint, v, min, max, step, onChange, fmt = (x) => x }) {
 }
 
 // المعاينة فوق غرفة شبه الحقيقية (مايكات + شات) علشان تشوف الحجم والمكان
-function Stage({ src, cfg, bg, sound, force, onMode, replay }) {
+// ✋ اسحب بصباعك جوه المعاينة علشان تحرّك الهدية (فوق/تحت/يمين/شمال)
+function Stage({ src, cfg, bg, sound, force, onMode, replay, onMove }) {
   const [mode, setMode] = useState('')
-  const c = { ...DEF_CFG, ...cfg }
-  const ar0 = c.w && c.h ? c.w / c.h : 9 / 16
-  const box = { height: `min(${c.size}%, ${(100 * 9) / 16 / ar0}%)`, aspectRatio: `${ar0}`, left: `${50 + c.x}%`, top: `${50 + c.y}%` }
+  const drag = useRef(null)
+  const move = (e) => {
+    if (!drag.current) return
+    const r = drag.current.getBoundingClientRect()
+    const x = Math.round(((e.clientX - r.left) / r.width) * 100 - 50), y = Math.round(((e.clientY - r.top) / r.height) * 100 - 50)
+    onMove?.(Math.max(-70, Math.min(70, x)), Math.max(-70, Math.min(70, y)))
+  }
   return (
-    <div className={`vgs-stage vgs-bg-${bg}`}>
+    <div className={`vgs-stage vgs-bg-${bg}`} ref={drag} style={{ touchAction: 'none' }}
+      onPointerDown={(e) => { drag.current = e.currentTarget; e.currentTarget.setPointerCapture?.(e.pointerId); e.currentTarget.dataset.drag = '1'; move(e) }}
+      onPointerMove={(e) => { if (e.currentTarget.dataset.drag === '1') move(e) }}
+      onPointerUp={(e) => { e.currentTarget.dataset.drag = '' }} onPointerCancel={(e) => { e.currentTarget.dataset.drag = '' }}>
       {bg === 'room' && <div className="vgs-room" aria-hidden="true">
         <div className="vgs-seats">{Array.from({ length: 8 }, (_, i) => <i key={i}>{i === 2 ? '🎙️' : '+'}</i>)}</div>
-        <div className="vgs-chat"><p><b>أحمد:</b> منورين يا جماعة</p><p><b>سارة:</b> 🔥🔥</p><p><b>كريم:</b> الأسد جامد</p></div>
+        <div className="vgs-chat"><p><b>أحمد:</b> منورين يا جماعة</p><p><b>سارة:</b> 🔥🔥</p><p><b>كريم:</b> الهدية جامدة</p></div>
       </div>}
-      <div className="gc-box" style={box}>
-        <ChromaVideo key={`${src}|${force}|${replay}`} src={src} cfg={c} sound={sound} loop force={force}
-          onStart={(k) => { setMode(k); onMode?.(k) }} onFail={(w) => { setMode(`فشل: ${w}`); onMode?.('fail') }} />
-      </div>
+      <ChromaScene key={`${src}|${force}|${replay}`} src={src} cfg={cfg} sound={sound} loop force={force} inStage
+        onStart={(k) => { setMode(k); onMode?.(k) }} onFail={(w) => { setMode(`فشل: ${w}`); onMode?.('fail') }} />
       {mode && <span className="vgs-mode">{mode === 'webgl' ? '⚡ WebGL' : mode === 'canvas' ? '🐢 Canvas (البديل)' : mode}</span>}
+      <span className="vgs-hint">✋ اسحب لتحريك الهدية</span>
     </div>
   )
 }
+
+const POS = [['⬆️ فوق', { y: -22 }], ['⏺️ النص', { y: 0, x: 0 }], ['⬇️ تحت', { y: 22 }], ['📱 ملء الشاشة', { size: 100, x: 0, y: 0 }]]
+const INS = [['fade', 'ظهور هادي'], ['zoom', 'تكبير'], ['up', 'طالعة من تحت'], ['none', 'من غير حركة']]
 
 function Editor({ item, file, onClose, onSaved, showToast }) {
   const isNew = !item
   const src = useRef(file ? URL.createObjectURL(file) : fileUrl(item, item.video)).current
   const [cfg, setCfg] = useState(() => ({ ...DEF_CFG, ...(item?.cfg || {}) }))
-  const [name, setName] = useState(item?.name || (file ? file.name.replace(/\.[^.]+$/, '').slice(0, 40) : ''))
+  const [name, setName] = useState(item?.name || '')
   const [price, setPrice] = useState(item?.price || '')
   const [cat, setCat] = useState(item?.cat || 'star')
   const [bg, setBg] = useState('room')
@@ -127,7 +137,7 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
       <h2 className="sheet-title">{isNew ? '🦁 هدية فيديو جديدة' : name} {item && <small className="es-st" style={{ background: ST[item.status][1] }}>{ST[item.status][0]}</small>}</h2>
       <div className="vgs-ed">
         <div className="vgs-col">
-          <Stage src={src} cfg={cfg} bg={bg} sound={sound} force={force} replay={replay} />
+          <Stage src={src} cfg={cfg} bg={bg} sound={sound} force={force} replay={replay} onMove={(x, y) => setCfg((c) => ({ ...c, x, y }))} />
           <div className="vgs-row">
             {BGS.map(([k, l]) => <button key={k} type="button" className={`es-chip ${bg === k ? 'on' : ''}`} onClick={() => setBg(k)}>{l}</button>)}
           </div>
@@ -152,11 +162,21 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
           <Slider label="نعومة الحواف والنور" hint="أكتر = النار والشعر أنعم" v={cfg.soft} min={0.1} max={1.6} step={0.01} onChange={(x) => set('soft', x)} />
           <Slider label="إزالة الانعكاس الأخضر" v={cfg.spill} min={0} max={1} step={0.05} onChange={(x) => set('spill', x)} fmt={(x) => `${Math.round(x * 100)}%`} />
           <Slider label="الحجم" v={cfg.size} min={30} max={130} step={1} onChange={(x) => set('size', x)} fmt={(x) => `${x}%`} />
-          <Slider label="يمين / شمال" v={cfg.x} min={-40} max={40} step={1} onChange={(x) => set('x', x)} />
-          <Slider label="فوق / تحت" v={cfg.y} min={-40} max={40} step={1} onChange={(x) => set('y', x)} />
+          <div className="vgs-row">{POS.map(([l, v]) => <button key={l} type="button" className="es-chip" onClick={() => setCfg((c) => ({ ...c, ...v }))}>{l}</button>)}</div>
+          <Slider label="فوق / تحت" hint="سالب = فوق" v={cfg.y} min={-70} max={70} step={1} onChange={(x) => set('y', x)} />
+          <Slider label="يمين / شمال" v={cfg.x} min={-70} max={70} step={1} onChange={(x) => set('x', x)} />
+          <span className="vgs-lbl">حركة الدخول</span>
+          <div className="vgs-row">{INS.map(([k, l]) => <button key={k} type="button" className={`es-chip ${(cfg.inA || 'fade') === k ? 'on' : ''}`} onClick={() => { set('inA', k); setReplay((x) => x + 1) }}>{l}</button>)}</div>
+          <Slider label="السرعة" v={cfg.rate ?? 1} min={0.5} max={2} step={0.05} onChange={(x) => set('rate', x)} fmt={(x) => `${x}×`} />
+          <span className="vgs-lbl">عدد مرات التشغيل</span>
+          <div className="vgs-row">{[1, 2, 3].map((n) => <button key={n} type="button" className={`es-chip ${(cfg.loops || 1) === n ? 'on' : ''}`} onClick={() => set('loops', n)}>{n === 1 ? 'مرة' : n === 2 ? 'مرتين' : '٣ مرات'}</button>)}</div>
+          <Slider label="تغميق الغرفة ورا الهدية" v={cfg.dim ?? 0} min={0} max={70} step={5} onChange={(x) => set('dim', x)} fmt={(x) => `${x}%`} />
+          <Slider label="شفافية الهدية" v={cfg.op ?? 100} min={20} max={100} step={5} onChange={(x) => set('op', x)} fmt={(x) => `${x}%`} />
+          <label className="vgs-chk"><input type="checkbox" checked={!!cfg.flip} onChange={(e) => set('flip', e.target.checked)} /> اعكس الفيديو (يمين ↔ شمال)</label>
+          <p className="vgs-info">⏱️ مدة العرض: {ar(Math.round(showSec(cfg) * 10) / 10)} ثانية</p>
           <label className="vgs-chk"><input type="checkbox" checked={cfg.sound !== false} onChange={(e) => set('sound', e.target.checked)} /> تشغيل صوت الهدية عند الأعضاء</label>
           <div className="vgs-fields">
-            <label>الاسم<input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} /></label>
+            <label>اسم الهدية (بيظهر في خانة الهدية بس)<input value={name} maxLength={40} placeholder="مثلاً: الأسد الذهبي" onChange={(e) => setName(e.target.value)} /></label>
             <label>السعر (كوينز)<input inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, '').slice(0, 7))} placeholder="مثلاً 10000" /></label>
             <label>التاب<select value={cat} onChange={(e) => setCat(e.target.value)}>{GIFT_TABS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
           </div>
