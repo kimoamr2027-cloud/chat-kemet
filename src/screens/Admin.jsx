@@ -462,6 +462,8 @@ export default function Admin() {
   const staff = useMyStaff(user?.uid)
   const [tab, setTab] = useState(() => (new URLSearchParams(window.location.hash.split('?')[1] || '').get('tab') === 'banners' ? 'banners' : 'stats'))
   const [toast, showToast] = useToast()
+  // على الكمبيوتر: اللوحة بتتفرد على عرض الشاشة (الكلاس بيتشال لما تخرج منها)
+  useEffect(() => { document.body.classList.add('admin-wide'); return () => document.body.classList.remove('admin-wide') }, [])
   const full = roles.loaded && isAdminUid(roles, user.uid)
   if (!roles.loaded || (!full && !staff.loaded)) return <main className="screen" />
   const tabs = full ? ALL_TABS : ALL_TABS.filter(([k]) => staff.perms.includes(TAB_PERM[k]))
@@ -469,7 +471,7 @@ export default function Admin() {
   if (!tabs.some(([k]) => k === tab)) { setTimeout(() => setTab(tabs[0][0])); return <main className="screen" /> }
 
   return (
-    <main className="screen">
+    <main className="screen admin-screen">
       <header className="head head-col head-tight">
         <div className="head-row">
           <Link to="/settings" aria-label="رجوع" className="icon-btn"><Back /></Link>
@@ -479,7 +481,7 @@ export default function Admin() {
           <Tabs tabs={tabs} value={tab} onChange={setTab} />
         </div>
       </header>
-      <div className="kemet-bg list list-tight">
+      <div className="kemet-bg list list-tight admin-main">
         {tab === 'stats' && <Stats roles={roles} full={full} perms={staff.perms} />}
         {tab === 'topups' && <TopupAdmin showToast={showToast} />}
         {tab === 'reports' && <Reports me={user.uid} showToast={showToast} />}

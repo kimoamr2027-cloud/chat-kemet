@@ -4552,3 +4552,17 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .staff-chip.sc-manager { background: linear-gradient(135deg, #b794f4, #7c4ddb); }
 .staff-chip.sc-mod { background: linear-gradient(135deg, #4fd08a, #23935a); }
 .staff-chip.sc-support { background: linear-gradient(135deg, #f49ab8, #d2577f); }
+
+/* لوحة الأدمن على الكمبيوتر: الأقسام في عمود جانبي والمحتوى عريض */
+@media (min-width: 900px) {
+  body.admin-wide .app { max-width: 1320px; }
+  .admin-screen { display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .admin-screen > .head { display: contents; }
+  .admin-screen > .head > .head-row { grid-column: 1 / -1; background: var(--card); border-bottom: 1px solid var(--line); padding: 14px 20px; }
+  .admin-screen > .head > .tabs-pad { grid-column: 1; grid-row: 2; overflow-y: auto; padding: 14px 12px; background: var(--card); border-inline-end: 1px solid var(--line); }
+  .admin-screen .tabs { flex-direction: column; overflow: visible; gap: 6px; }
+  .admin-screen .tab { width: 100%; height: 42px; border-radius: 12px; text-align: start; padding: 0 14px; font-size: 15px; }
+  .admin-screen > .admin-main { grid-column: 2; grid-row: 2; padding: 20px 28px 32px; gap: 12px; }
+  .admin-screen > .admin-main > * { width: 100%; max-width: 1040px; margin-inline: auto; box-sizing: border-box; }
+  .admin-screen .stat-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+}
