@@ -622,3 +622,5 @@
 .up-last-active::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #9aa5a8; }
 .up-last-active.on::before { background: #35d07f; box-shadow: 0 0 6px #35d07f; }
 .up-last-active-low { top: calc(var(--up-header-controls-top) + 52px); }
+/* 📌 البروفايل ثابت: داخل في الشاشة كله، فمفيش سكرول ولا هزّة لما تسحب */
+.up-full.up-split > .up-in.up-in-fixed { overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }
