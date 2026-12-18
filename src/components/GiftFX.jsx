@@ -1,12 +1,11 @@
 // عرض الهدايا زي التطبيقات: انفجار نور وكونفيتي ودهب، الهدية بتلف وتظهر، وشريط على الجنب فيه مين بعت لمين وعدّاد
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Avatar } from './ui.jsx'
 import { useUser } from '../dm.js'
 import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
 import { giftOf } from '../gifts.js'
 // ✦ أسرار كيميت: بيتحمّل بس أول ما حد يبعت واحدة منهم
-const KemetFX = lazy(() => import('./KemetFX.jsx'))
 
 function Face({ uid, name, size }) {
   const u = useUser(uid)
@@ -220,7 +219,7 @@ export default function GiftFX({ cur, onStart, backdrop, showRibbon = true }) {
   return (
     <div className={`gx ${g.fx ? `gx-${g.fx}` : g.big ? 'gx-big' : 'gx-small'} ${g.vip ? 'gx-celeb' : ''}`} key={cur.id}>
       {backdrop && g.big && g.fx !== 'lucky3d' && <div className="gx-dim" aria-hidden="true" style={{ backgroundImage: `url("${backdrop}")`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: .35 }} />}
-      {g.fx === 'lucky3d' ? <LuckyDrop g={g} cur={cur} /> : g.fx === 'kemet' ? <Suspense fallback={null}><KemetFX g={g} cur={cur} Face={Face} /></Suspense> : g.fx === 'video' ? <VideoGift g={g} cur={cur} onStart={onStart} /> : g.fx === 'heart' ? <RoseHeart g={g} cur={cur} /> : <>
+      {g.fx === 'lucky3d' ? <LuckyDrop g={g} cur={cur} /> : g.fx === 'video' ? <VideoGift g={g} cur={cur} onStart={onStart} /> : g.fx === 'heart' ? <RoseHeart g={g} cur={cur} /> : <>
       {g.vip && <><div className="gx-spot gx-spot-l" /><div className="gx-spot gx-spot-r" /><div className="gx-stars" /></>}
       <Burst seed={cur.bump} big={g.big} />
       <div className="gx-center">
