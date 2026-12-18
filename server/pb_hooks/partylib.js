@@ -43,10 +43,61 @@ function cleanBanner(app, x) {
   const lib = require(`${__hooks}/lib.js`)
   const s = (v, n) => String(v || "").trim().slice(0, n)
   const b = { id: s(x.id, 20) || String(Date.now()), title: s(x.title, 40), sub: s(x.sub, 90), e: s(x.e, 8), color: BANNER_COLORS.indexOf(x.color) >= 0 ? x.color : "gold", link: s(x.link, 80), until: parseInt(x.until, 10) || 0 }
+  // حدث بميعاد: at = بيبدأ، end = بيخلص، winner = الفايز بعد ما يخلص (البانر بيفضل يوم بعده)
+  const at = parseInt(x.at, 10) || 0
+  if (at) {
+    const end = Math.max(at + 15 * 60000, parseInt(x.end, 10) || 0)
+    if (end - at > 30 * 86400000) lib.fail("الحدث أطول من 30 يوم")
+    b.at = at; b.end = end; b.until = end + 86400000
+    b.winner = s(x.winner, 40)
+  }
   if (!b.title) lib.fail("اكتب عنوان البانر")
   if (b.link && !/^\/[\w\/-]*$/.test(b.link)) lib.fail("اللينك لازم يبدأ بـ / (صفحة جوه الشات)")
-  if (!lib.clean(app, b.title + " " + b.sub)) lib.fail("فيه كلمة ممنوعة")
+  if (!lib.clean(app, b.title + " " + b.sub + " " + (b.winner || ""))) lib.fail("فيه كلمة ممنوعة")
   return b
+}
+
+// 👑 بانر تلقائي: آخر 24 ساعة قبل تتويج ملك الأسبوع (بداية الأسبوع الجاي بتوقيت مصر)
+function crownBanner(now) {
+  const C = require(`${__hooks}/cairo.js`)
+  const next = C.weekStart(C.weekStart(now) + 8 * C.DAY)
+  if (next - now > C.DAY) return null
+  return { id: "auto-crown", auto: true, title: "تتويج ملك الأسبوع", sub: "مين هياخد التاج؟ شوف ترتيبك", e: "👑", color: "gold", link: "/honor", at: next, end: next, until: next, crown: true }
+}
+
+// 🔔 إشعارات «فكّرني»: قبل الحدث بـ10 دقايق
+const REMIND_BEFORE = 10 * 60000
+function sendReminders(app) {
+  const list = banners(app)
+  const byId = {}
+  for (const b of list) byId[b.id] = b
+  const now = Date.now()
+  const rows = arrayOf(new DynamicModel({ id: "", uid: "", ev: "" }))
+  app.db().newQuery("SELECT id, uid, ev FROM event_reminders WHERE sent = 0 AND at <= {:t} LIMIT 3000").bind({ t: now + REMIND_BEFORE }).all(rows)
+  if (!rows.length) return 0
+  const col = app.findCollectionByNameOrId("notifications")
+  const push = require(`${__hooks}/pushlib.js`)
+  let n = 0
+  for (const r of rows) {
+    const b = byId[r.ev]
+    // الحدث اتشال أو اتأجل أو خلص: مفيش إشعار
+    if (!b || !b.at) { app.db().newQuery("DELETE FROM event_reminders WHERE id = {:id}").bind({ id: r.id }).execute(); continue }
+    if (b.at - now > REMIND_BEFORE) { app.db().newQuery("UPDATE event_reminders SET at = {:at} WHERE id = {:id}").bind({ id: r.id, at: b.at }).execute(); continue }
+    app.db().newQuery("UPDATE event_reminders SET sent = 1 WHERE id = {:id}").bind({ id: r.id }).execute()
+    if (now > b.end) continue
+    const mins = Math.max(0, Math.round((b.at - now) / 60000))
+    const text = (b.e ? b.e + " " : "") + b.title + (mins > 0 ? " هيبدأ بعد " + (mins === 1 ? "دقيقة" : mins === 2 ? "دقيقتين" : mins <= 10 ? mins + " دقايق" : mins + " دقيقة") : " بدأ دلوقتي")
+    const link = b.link || "/events"
+    try {
+      const x = new Record(col)
+      x.set("owner", r.uid); x.set("type", "event"); x.set("from", "kemetbot"); x.set("fromName", "كيمت")
+      x.set("text", text); x.set("roomId", link); x.set("roomName", ""); x.set("msgId", b.id); x.set("emoji", b.e || "")
+      app.save(x)
+      n++
+    } catch (_) {}
+    try { push.send(app, r.uid, { title: "🔔 فكّرتك", body: text, url: "#" + link, tag: "event" + b.id }) } catch (_) {}
+  }
+  return n
 }
 
 // الأكتر هدايا في اللايفات الشغالة في آخر ساعة
@@ -59,4 +110,4 @@ function liveTop(app) {
   return out
 }
 
-module.exports = { iso, BOTS, PARTY_MAX, PARTY_IDLE_DAYS, PARTY_MIN_DAYS, BANNER_COLORS, dayStart, since, liveRooms, honor, banners, cleanBanner, liveTop }
+module.exports = { iso, BOTS, PARTY_MAX, PARTY_IDLE_DAYS, PARTY_MIN_DAYS, BANNER_COLORS, dayStart, since, liveRooms, honor, banners, cleanBanner, liveTop, crownBanner, sendReminders, REMIND_BEFORE }
