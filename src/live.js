@@ -34,3 +34,6 @@ export const setLiveBan = (uid, on) => pb.send('/api/kemet/live/ban', { method: 
 export const liveBanned = () => pb.send('/api/kemet/live/banned', { method: 'GET' })
 export const reportLive = (id) => pb.send('/api/kemet/live/report', { method: 'POST', body: { id } })
 export const LIVE_RULES = ['🚫 ممنوع العُري أو أي حاجة خادشة', '🚫 ممنوع الشتيمة والتحرش والتنمّر', '🚫 ممنوع أرقام التليفونات واللينكات وطلب فلوس برّه الشات', '🚫 ممنوع اللايف لحد تحت 18 سنة', '🚩 لو 3 أعضاء بلّغوا عن اللايف بيتقفل لوحده وتتمنع من اللايف يوم، والأدمن ممكن يمنعك على طول']
+
+export const setLiveGoal = (id, data) => pb.send('/api/kemet/live/goal', { method: 'POST', body: { ...data, id } })
+export const getLiveStats = (id) => pb.send('/api/kemet/live/stats', { query: { id }, requestKey: null })

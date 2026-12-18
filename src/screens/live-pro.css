@@ -39,3 +39,23 @@
 .live-pro-clean .live-comments,.live-pro-clean .live-hearts,.live-pro-clean .live-inp,.live-pro-clean .live-pk { display:none; }
 .live-pro-retry,.live-pro-quality { position:absolute; z-index:5; inset-inline-start:12px; top:24%; }
 .live-pro-quality { background:#252033e6; padding:6px 10px; border-radius:8px; }
+
+.live-pro-goal {
+  position: absolute;
+  z-index: 4;
+  inset-inline-end: 12px;
+  bottom: max(64px,calc(env(safe-area-inset-bottom) + 58px));
+  display: grid;
+  gap: 4px;
+  width: min(210px,44%);
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #21172cdb;
+  color: #fff;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+.live-pro-goal progress { width: 100%; accent-color: #c682ed; }
+.live-pro-goal strong { color: #efc4ff; }
+.live-pro-summary { display:grid; grid-template-columns:1fr auto; gap: 8px 16px; margin: 8px 0; }
+.live-pro-summary dd { margin: 0; }

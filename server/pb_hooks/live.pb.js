@@ -211,3 +211,41 @@ cronAdd("kemetLives", "* * * * *", () => {
     }
   } catch (err) { console.log("lives cron failed: " + err) }
 })
+
+routerAdd("POST", "/api/kemet/live/goal", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const stats = require(`${__hooks}/livestatslib.js`)
+  if (lib.appBanned(e.app, e.auth.id)) lib.forbid("حسابك محظور")
+  const body = e.requestInfo().body || {}
+  const id = String(body.id || "")
+  const clear = body.clear === true
+  const name = String(body.name || "").trim()
+  const target = body.target
+  const type = body.type
+  if (!clear && (!name || name.length > 60 || !lib.clean(e.app, name) || !Number.isInteger(target) || target < 1 || target > 100000000 || !["gifts", "points"].includes(type))) lib.fail("راجع بيانات هدف الدعم")
+  e.app.runInTransaction((tx) => {
+    let rec
+    try { rec = tx.findRecordById("lives", id) } catch (_) { lib.fail("اللايف مش موجود") }
+    if (rec.getString("host") !== e.auth.id) lib.forbid("المضيف بس يقدر يغيّر الهدف")
+    if (rec.getString("status") !== "live") lib.fail("اللايف خلص")
+    const goal = clear ? null : { name, target, type, baseline: stats.totals(tx, rec)[type], revision: $security.randomString(16) }
+    rec.set("supportGoal", goal)
+    tx.save(rec)
+  })
+  return e.json(200, { ok: true })
+}, $apis.requireAuth("users"))
+
+routerAdd("GET", "/api/kemet/live/stats", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const stats = require(`${__hooks}/livestatslib.js`)
+  if (lib.appBanned(e.app, e.auth.id)) lib.forbid("حسابك محظور")
+  let rec
+  try { rec = e.app.findRecordById("lives", e.request.url.query().get("id")) } catch (_) { lib.fail("اللايف مش موجود") }
+  const goal = lib.readJSON(rec, "supportGoal")
+  const isHost = rec.getString("host") === e.auth.id
+  const ended = rec.getString("status") === "ended"
+  const totals = goal || (ended && isHost) ? stats.totals(e.app, rec) : null
+  const progress = goal ? { revision: goal.revision, current: Math.max(0, totals[goal.type] - goal.baseline) } : null
+  const summary = ended && isHost ? { ...totals, duration: Math.max(0, rec.getInt("endAt") - rec.getInt("startAt")) } : null
+  return e.json(200, { progress, summary })
+}, $apis.requireAuth("users"))

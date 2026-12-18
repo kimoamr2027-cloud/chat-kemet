@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Sheet, useToast } from '../components/ui.jsx'
 import GiftFX from '../components/GiftFX.jsx'
+import { LiveGoal, LiveGoalEditor, LiveSummary } from './LiveSupport.jsx'
 import GiftPanel from '../components/GiftPanel.jsx'
 import { useAuth } from '../auth.jsx'
 import { isAdminUid } from '../roles.js'
@@ -273,7 +274,10 @@ export default function LiveView() {
     const t = roomRef.current?.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack
     t?.restartTrack({ facingMode: facing.current }).catch(() => showToast('مقدرناش نقلب الكاميرا'))
   }
-  const stop = () => endLive(id).then(() => navigate('/live')).catch(() => showToast('حصلت مشكلة'))
+  const stop = () => endLive(id).then(() => {
+    if (LIVE_PRO && rec?.host === user.uid) setSt((s) => ({ ...s, status: 'ended' }))
+    else navigate('/live')
+  }).catch(() => showToast('حصلت مشكلة'))
 
   const ended = st.status === 'ended' || rec?.status === 'ended' || rec === null
   return (
@@ -314,6 +318,7 @@ export default function LiveView() {
         }}>🚩</button>}
       </header>
 
+      {LIVE_PRO && !clean && !ended && rec?.supportGoal && <LiveGoal id={id} goal={rec.supportGoal} label={label} />}
       <div className="live-pk">
         <PkBar pk={pk.cur} me={user.uid} royal={admin || st.host} showToast={showToast} act={livePkAct} onSupport={st.host ? undefined : (side) => {
           // في اللايف: الدعم لمضيف اللايف ده بس (الهدية بتروح لصاحب اللايف)
@@ -333,6 +338,7 @@ export default function LiveView() {
       {ended && (
         <div className="live-end">
           <b>اللايف خلص 👋</b>
+          {LIVE_PRO && rec?.host === user.uid && <LiveSummary id={id} label={label} />}
           <button type="button" className="btn-primary" onClick={() => navigate('/live')}>شوف لايفات تانية</button>
         </div>
       )}
@@ -367,6 +373,7 @@ export default function LiveView() {
               <button type="button" className={`live-btn ${filtersOpen ? 'live-btn-on' : ''}`} aria-label="فلاتر الوش" onClick={() => setFiltersOpen((x) => !x)}>✨</button>
               <button type="button" className="live-btn" aria-label="اقلب الكاميرا" onClick={flip}>🔄</button>
               <button type="button" className="live-btn live-btn-badge" aria-label="طلبات الطلوع" onClick={() => setSheet('guests')}>🙋{askList.length > 0 && <i>{ar(askList.length)}</i>}</button>
+              {LIVE_PRO && <button type="button" className="live-btn" aria-label={label('هدف الدعم', 'Support goal')} onClick={() => setSheet('goal')}>◎</button>}
               {!pk.cur && <button type="button" className="live-btn" aria-label="تحدي" onClick={() => setSheet('pk')}>⚔️</button>}
               <button type="button" className="live-btn live-stop" onClick={() => (sureEnd ? stop() : setSureEnd(true))}>{sureEnd ? 'متأكد؟' : '⏹'}</button>
             </>
@@ -388,6 +395,7 @@ export default function LiveView() {
         </footer>
       )}
 
+      {LIVE_PRO && sheet === 'goal' && st.host && !ended && <LiveGoalEditor id={id} active={rec?.supportGoal} label={label} onClose={() => setSheet(null)} />}
       {sheet === 'gift' && rec && (
         <GiftPanel room={id} fixedTo={{ uid: rec.host, name: rec.hostName }} anon onClose={() => setSheet(null)} showToast={showToast} />
       )}
