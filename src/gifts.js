@@ -6,15 +6,23 @@ import { pb, live } from './pb/client.js'
 export const GIFTS_ON = true
 
 const BASE = import.meta.env.BASE_URL
-// 🍀 هدايا الحظ 3D (إيموجي Fluent من مايكروسوفت، رخصة MIT): بتتبعت محظوظة على طول في الغرفة الصوتية،
-// وبتطلع كبيرة في نص الشاشة وبعدين تنزل على مايك اللي استلمها
+// 🎁 تبويبات الهدايا (زي التطبيقات المشهورة، من غير طابع فرعوني): كل هدية ليها cat
+//   pop = عادي · luck = محظوظ · flag = البلد  (والعلاقة من couplegifts.js)
+// التبويب الفاضي مش بيظهر للأعضاء لحد ما يبقى فيه هدايا
+export const GIFT_TABS = [['pop', 'عادي'], ['luck', 'محظوظ'], ['flag', 'البلد']]
+// هدية عادية: صورة (أو فيديو لو big)
 // eslint-disable-next-line no-unused-vars
-const L = (id, e, name, price) => ({ id, e, name, price, big: true, fx: 'lucky3d', lucky: true, ms: 3200, tag: 'جديد', img: `${BASE}gifts/lucky/${id.slice(3)}.webp` })
-// 🎁 مفيش هدايا دلوقتي: كل الهدايا القديمة وهدايا الحظ اتشالت بقرار صاحب المشروع، والهدايا الجديدة هتتضاف هنا
-// (هدية حظ جديدة: L('lk_xxx', '🎁', 'الاسم', السعر) + صورتها في public/gifts/lucky/xxx.webp + سعرها في LUCKY_ONLY على السيرفر)
+const N = (id, e, name, price, x = {}) => ({ id, e, name, price, cat: 'pop', img: `${BASE}gifts/${id}.webp`, ...x })
+// 🍀 هدية حظ 3D: بتتبعت محظوظة على طول في الغرفة الصوتية، وبتطلع كبيرة في نص الشاشة وبعدين تنزل على مايك اللي استلمها
+// eslint-disable-next-line no-unused-vars
+const L = (id, e, name, price) => ({ id, e, name, price, cat: 'luck', big: true, fx: 'lucky3d', lucky: true, ms: 3200, tag: 'جديد', img: `${BASE}gifts/lucky/${id.slice(3)}.webp` })
+// 🏳️ البلد: علم (5,000) أو معلم البلد (20,000)
+// eslint-disable-next-line no-unused-vars
+const F = (id, e, name, price, x = {}) => ({ id, e, name, price, cat: 'flag', big: true, img: `${BASE}gifts/flags/${id}.webp`, ...x })
 export const GIFTS = [
 ]
 export const LUCKY_GIFTS = GIFTS.filter((g) => g.lucky).map((g) => g.id)
+export const giftsIn = (cat) => GIFTS.filter((g) => g.cat === cat).map((g) => g.id)
 export const giftOf = (id) => GIFTS.find((g) => g.id === id)
 const giftMs = (id) => { const g = giftOf(id); return g?.ms || (g?.big ? 4600 : 3000) }
 

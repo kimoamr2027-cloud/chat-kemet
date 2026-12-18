@@ -7,14 +7,13 @@ import { CoupleGiftPick } from './CoupleGifts.jsx'
 import { useAuth } from '../auth.jsx'
 import { useAvatar } from '../dm.js'
 import { colorIndex } from '../rooms.js'
-import { GIFTS, GIFT_COMBOS, LUCKY_GIFTS, giftOf, sendGift, giftNonce } from '../gifts.js'
+import { GIFTS, GIFT_COMBOS, GIFT_TABS, giftsIn, giftOf, sendGift, giftNonce } from '../gifts.js'
 import { ar } from '../utils.js'
 import { pb } from '../pb/client.js'
 import { useStars } from '../stars.js'
 
-// التابات: نفس الهدايا ونفس الأسعار، متقسمة بس (أسامي قصيرة من غير إيموجي)
-// كل الهدايا دلوقتي هدايا الحظ 3D (الهدايا القديمة اتشالت)
-const LUCK_TAB = ['luck', 'محظوظ', LUCKY_GIFTS]
+// التابات: عادي · محظوظ · البلد (من GIFT_TABS) + رائج + العلاقة، والفاضي مستخبي
+const CAT_TABS = GIFT_TABS.map(([k, l]) => [k, l, giftsIn(k)]).filter((t) => t[2].length)
 const COMBO_MS = 5000
 // 🕘 آخر هدية بعتها + 🔊 الصوت (بيتحفظوا على الموبايل)
 const LAST_KEY = 'kemet.lastGift'
@@ -89,8 +88,8 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
   const [all, setAll] = useState(false) // false | 'all' | 'seats'
   const last0 = giftOf(load(LAST_KEY, '')) ? load(LAST_KEY, '') : ''
   const [last, setLast] = useState(last0)
-  const [tab, setTab] = useState('luck')
-  const [giftId, setGiftId] = useState(last0 || LUCKY_GIFTS[0])
+  const [tab, setTab] = useState(() => (last0 && giftOf(last0)?.cat) || CAT_TABS[0]?.[0] || 'none')
+  const [giftId, setGiftId] = useState(last0 || CAT_TABS[0]?.[2][0] || '')
   const [n, setN] = useState(1)
   const [typing, setTyping] = useState(false) // ✏️ عدد مخصص
   const [nDraft, setNDraft] = useState('')
@@ -102,9 +101,9 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
   }, [room])
   const hot = (board?.hot || []).filter((id) => giftOf(id)).slice(0, 8)
   const luckTab = lucky && !admin
-  // الترتيب: عادي · محظوظ · رائج · مميز · فخم · ماجيك · العلاقة · VIP · حصري
-  // برّه الغرفة الصوتية (لايف/كتابة) نفس الهدايا بس من غير حظ، فالتبويب اسمه «الهدايا»
-  const tabs = [luckTab && LUCKY_GIFTS.length ? LUCK_TAB : ['luck', 'الهدايا', LUCKY_GIFTS], ...(hot.length >= 2 ? [['hot', 'رائج', hot]] : []),
+  // الترتيب: عادي · محظوظ · رائج · البلد · العلاقة (ولو مفيش هدايا خالص: «الهدايا» فاضي ومكتوب جاية قريب)
+  const cats = CAT_TABS.length ? CAT_TABS : [['none', 'الهدايا', []]]
+  const tabs = [...cats.slice(0, 2), ...(hot.length >= 2 ? [['hot', 'رائج', hot]] : []), ...cats.slice(2),
     ...(couple ? [['couple', 'العلاقة', []]] : [])]
   const pick = (id) => { setGiftId(id); if (sound) beep('tick') }
   const [isAnon, setAnon] = useState(false)
@@ -214,7 +213,7 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
             <CoupleGiftPick room={room} to={!all && target && target !== user?.uid ? target : ''} toName={people.find((p) => p.uid === target)?.name || ''} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} onSent={onClose} />
           ) : (
             <>
-            {tab === 'luck' && luckTab && LUCKY_GIFTS.length > 0 && <p className="gp-luck-note">🍀 ممكن ترجعلك لحد ×10 كوينز حظ · ⚡ وكل هدية بتدخلك الجاكبوت</p>}
+            {tab === 'luck' && luckTab && <p className="gp-luck-note">🍀 ممكن ترجعلك لحد ×10 كوينز حظ · ⚡ وكل هدية بتدخلك الجاكبوت</p>}
             {!GIFTS.length && <p className="gp-soon">🎁 هدايا جديدة جاية قريب ✨</p>}
             <div className="gp-grid">
               {(tabs.find((t) => t[0] === tab) || tabs[0])[2].map((id) => giftOf(id)).filter(Boolean).map((x, i) => (
