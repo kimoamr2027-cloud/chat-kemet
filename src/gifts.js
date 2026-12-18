@@ -67,8 +67,7 @@ export function useGiftQueue() {
       return
     }
     const item = { ...r, key, combo: r.n || 1, last: r.n || 1, bump: Date.now(), ...(lk3 ? { tos: [r.to] } : {}) }
-    // 🧟 اللعنة بتشتغل على طول (علشان الفيديو يبقى متزامن مع الكراسي عند الكل)
-    if (!c || giftOf(r.gift)?.curse) return show(item)
+    if (!c) return show(item)
     const last = q.current[q.current.length - 1]
     if (last && last.key === key) { last.combo += r.n || 1; last.last = last.combo; if (lk3 && !last.tos.includes(r.to)) last.tos.push(r.to) }
     else q.current.push(item)
@@ -76,44 +75,4 @@ export function useGiftQueue() {
   // الغرفة اتقفلت/اتغيرت: نفضّي الطابور ونشيل الهدية اللي شغالة
   const clear = () => { clearTimeout(timer.current); q.current = []; curRef.current = null; setCur(null) }
   return { cur, push, started, clear }
-}
-
-// 🧟 لعنات الكراسي (لعنة المومياء + جيش أنوبيس): التوقيت من لحظة وصول الهدية (نفس اللحظة عند كل اللي في الغرفة)
-// video: الفيديو الرئيسي · fly: المؤثر بيطير للكراسي المشغولة · face: صور الأعضاء بتتغيّر، وبعدها ترجع لوحدها
-// آخر لعنة بتتبعت هي اللي بتشتغل (مفيش اتنين فوق بعض)
-export const CURSE = { video: 10000, fly: 2600, face: 30000 }
-export const CURSE_GIFTS = ['mummy', 'army']
-const CURSE_ALL = CURSE.video + CURSE.fly + CURSE.face
-export function cursePhase(at, now) {
-  const t = now - at
-  if (!at || t < 0 || t >= CURSE_ALL) return null
-  return t < CURSE.video ? 'video' : t < CURSE.video + CURSE.fly ? 'fly' : 'face'
-}
-export function useCurse(room) {
-  const [cur, setCur] = useState({ gift: '', at: 0 })
-  const [now, setNow] = useState(() => Date.now())
-  const at = cur.at
-  // اللي دخل الغرفة واللعنة شغالة: يلحق الباقي منها
-  useEffect(() => {
-    if (!room) return
-    const since = new Date(Date.now() - CURSE_ALL).toISOString().replace('T', ' ')
-    const gf = CURSE_GIFTS.map((g) => `gift='${g}'`).join(' || ')
-    pb.collection('gifts').getList(1, 1, { filter: `room='${room.replace(/'/g, '')}' && (${gf}) && created>='${since}'`, sort: '-created', requestKey: null })
-      .then((r) => {
-        const x = r.items[0]; if (!x) return
-        const t = Math.min(Date.now(), Date.parse(String(x.created).replace(' ', 'T')))
-        setCur((c) => (t > c.at ? { gift: x.gift, at: t } : c))
-      })
-      .catch(() => {})
-  }, [room])
-  useEffect(() => {
-    if (!at) return
-    const tick = () => setNow(Date.now())
-    tick()
-    const h = setInterval(tick, 250)
-    const off = setTimeout(() => { clearInterval(h); tick() }, Math.max(0, at + CURSE_ALL - Date.now() + 50))
-    return () => { clearInterval(h); clearTimeout(off) }
-  }, [at])
-  const phase = cursePhase(at, now)
-  return { gift: phase ? cur.gift : '', at, phase, trigger: (gift) => setCur({ gift, at: Date.now() }) }
 }

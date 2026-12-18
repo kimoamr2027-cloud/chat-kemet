@@ -90,90 +90,6 @@ function VideoGift({ g, cur, onStart }) {
   )
 }
 
-// قلب الورد: وردات حقيقية بتطير وتتجمع قلب بيدق، وبتلات بتنزل، وكارت مين لمين
-const HEART = (() => {
-  const pts = []
-  for (let k = 0; k < 28; k++) { const t = (k / 28) * Math.PI * 2; pts.push([16 * Math.sin(t) ** 3, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)), 52]) }
-  for (const [x, y] of [[-6, -4], [0, -2], [6, -4], [-9, -1], [9, -1], [-3, 2], [3, 2], [0, 6], [-6, 3], [6, 3], [0, -6.5], [-11, -5.5], [11, -5.5]]) pts.push([x, y, 56])
-  return pts.map(([x, y, f], i) => {
-    const ang = Math.atan2(y, x) + (i % 2 ? 0.4 : -0.4)
-    return { x: x * 9.4 - f / 2, y: y * 9.4 - f * 0.44, f, z: (y * 10 + 200) | 0, fx: (Math.cos(ang) * 520) | 0, fy: (Math.sin(ang) * 620) | 0, fr: (i * 97) % 360, rr: (x * 5 + ((i % 3) - 1) * 12) | 0, d: (0.15 + (i % 14) * 0.07).toFixed(2) }
-  })
-})()
-
-function Petals({ seed }) {
-  const ref = useRef(null)
-  useEffect(() => {
-    const cv = ref.current
-    if (!cv) return
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
-    const W = cv.clientWidth, H = cv.clientHeight
-    cv.width = W * dpr; cv.height = H * dpr
-    const ctx = cv.getContext('2d')
-    ctx.scale(dpr, dpr)
-    const cx = W / 2, cy = H * 0.34
-    const ps = []
-    let raf = 0
-    const t0 = performance.now()
-    const frame = (t) => {
-      const el = (t - t0) / 1000
-      if (el > 1.3 && el < 4.4) {
-        if (Math.random() < 0.5) ps.push({ k: 'p', x: Math.random() * W, y: -20, vx: (Math.random() - 0.5) * 0.8, vy: 1.2 + Math.random() * 1.4, r: 5 + Math.random() * 5, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.12, life: 1 })
-        for (let i = 0; i < 2; i++) { const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 60; ps.push({ k: 'g', x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d * 0.9, vx: 0, vy: -0.3, r: 1 + Math.random() * 2.2, life: 1 }) }
-        if (Math.random() < 0.25) ps.push({ k: 's', x: W * 0.1 + Math.random() * W * 0.8, y: H * 0.14 + Math.random() * H * 0.45, vx: 0, vy: 0, r: 2 + Math.random() * 3, life: 1 })
-      }
-      ctx.clearRect(0, 0, W, H)
-      for (let i = ps.length - 1; i >= 0; i--) {
-        const p = ps[i]
-        p.x += p.vx + (p.k === 'p' ? Math.sin(el * 3 + p.a) * 0.6 : 0); p.y += p.vy; p.life -= p.k === 'p' ? 0.004 : 0.016
-        if (p.life <= 0 || p.y > H + 20) { ps.splice(i, 1); continue }
-        ctx.globalAlpha = Math.min(1, p.life * 1.4)
-        if (p.k === 'p') {
-          p.a += p.va
-          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.scale(1, 0.55 + 0.45 * Math.abs(Math.sin(p.a * 2)))
-          const g = ctx.createRadialGradient(-p.r * 0.3, -p.r * 0.3, 0, 0, 0, p.r * 1.2)
-          g.addColorStop(0, '#FF5A7A'); g.addColorStop(0.6, '#D0103A'); g.addColorStop(1, '#6E0018')
-          ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * 0.7, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore()
-        } else if (p.k === 's') {
-          ctx.fillStyle = '#FFE08A'; ctx.beginPath()
-          for (let k = 0; k < 8; k++) { const rr = k % 2 ? p.r * 0.35 : p.r * 1.6; ctx.lineTo(p.x + Math.cos(k * Math.PI / 4) * rr, p.y + Math.sin(k * Math.PI / 4) * rr) }
-          ctx.fill()
-        } else {
-          const gr = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2.2)
-          gr.addColorStop(0, 'rgba(255,225,140,1)'); gr.addColorStop(1, 'rgba(255,190,70,0)')
-          ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 2.2, 0, Math.PI * 2); ctx.fill()
-        }
-      }
-      if (el < 5.6) raf = requestAnimationFrame(frame)
-    }
-    raf = requestAnimationFrame(frame)
-    return () => cancelAnimationFrame(raf)
-  }, [seed])
-  return <canvas ref={ref} className="gx-canvas" />
-}
-
-function RoseHeart({ g, cur }) {
-  return (
-    <>
-      <div className="gh-dim" />
-      <div className="gh-glow" />
-      <div className="gh-heart">
-        {HEART.map((p, i) => (
-          <img key={i} className="gh-r" src={g.img} alt="" style={{ left: `calc(50% + ${p.x}px)`, top: `calc(34% + ${p.y}px)`, width: p.f, zIndex: p.z, '--fx': `${p.fx}px`, '--fy': `${p.fy}px`, '--fr': `${p.fr}deg`, '--rr': `${p.rr}deg`, animationDelay: `${p.d}s` }} />
-        ))}
-      </div>
-      <Petals seed={cur.id} />
-      <div className="gh-tag">💝 {g.name}</div>
-      <div className="gh-card">
-        <Face uid={cur.from} name={cur.fromName} size={46} />
-        <div className="gh-mid"><b>{cur.fromName} 💝 {cur.toName}</b><small>أهدى {g.name} 🌹</small></div>
-        <Face uid={cur.to} name={cur.toName} size={46} />
-        {cur.combo > 1 && <span className="gx-combo gh-combo" key={cur.bump}>x{ar(cur.combo)}</span>}
-      </div>
-    </>
-  )
-}
-
 // 🍀 هدية الحظ 3D: بتطلع كبيرة في نص الشاشة وتتهز، وبعدين تنزل على مايك اللي استلمها (وكل دوسة كومبو = واحدة جديدة)
 const seatOf = (uid) => { try { const el = uid && document.querySelector(`.vs[data-uid="${CSS.escape(uid)}"] .vs-av`); if (!el) return null; const r = el.getBoundingClientRect(); return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null } catch { return null } }
 function LuckyDrop({ g, cur }) {
@@ -219,7 +135,7 @@ export default function GiftFX({ cur, onStart, backdrop, showRibbon = true }) {
   return (
     <div className={`gx ${g.fx ? `gx-${g.fx}` : g.big ? 'gx-big' : 'gx-small'} ${g.vip ? 'gx-celeb' : ''}`} key={cur.id}>
       {backdrop && g.big && g.fx !== 'lucky3d' && <div className="gx-dim" aria-hidden="true" style={{ backgroundImage: `url("${backdrop}")`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: .35 }} />}
-      {g.fx === 'lucky3d' ? <LuckyDrop g={g} cur={cur} /> : g.fx === 'video' ? <VideoGift g={g} cur={cur} onStart={onStart} /> : g.fx === 'heart' ? <RoseHeart g={g} cur={cur} /> : <>
+      {g.fx === 'lucky3d' ? <LuckyDrop g={g} cur={cur} /> : g.fx === 'video' ? <VideoGift g={g} cur={cur} onStart={onStart} /> : <>
       {g.vip && <><div className="gx-spot gx-spot-l" /><div className="gx-spot gx-spot-r" /><div className="gx-stars" /></>}
       <Burst seed={cur.bump} big={g.big} />
       <div className="gx-center">
@@ -228,11 +144,7 @@ export default function GiftFX({ cur, onStart, backdrop, showRibbon = true }) {
       </div>
       </>}
       {/* الشريط اللي على الجنب: مين بعت لمين + العدّاد (قلب الورد ليه كارت لوحده) */}
-      {/* ✦ أسرار كيميت: نفس شريط الإشعار الفرعوني (أزرق للعادية، بنفسجي بجعارين من ٥٠٠ وطالع) */}
-      {showRibbon && (g.fx === 'kemet' ? <div className={`biggift gx-rib ${g.price >= 500 ? '' : 'biggift-sm'}`} key={`rib-${cur.id}`}>
-        <span className="biggift-ic"><img src={g.img} alt="" /></span>
-        <span className="biggift-t"><b>{cur.fromName}</b> أهدى {g.name}{cur.combo > 1 ? <i className="biggift-n"> ×{ar(cur.combo)}</i> : null} لـ <b>{cur.toName}</b></span>
-      </div> : g.fx !== 'heart' && <div className="gx-banner">
+      {showRibbon && (<div className="gx-banner">
         <Face uid={cur.from} name={cur.fromName} size={38} />
         <span className="gx-who"><b>{cur.fromName}</b><small>أهدى {g.name} لـ {cur.tos?.length > 1 ? `${ar(cur.tos.length)} أعضاء` : cur.toName}</small></span>
         <span className="gx-mini">{g.img ? <img src={g.img} alt="" /> : g.e}</span>

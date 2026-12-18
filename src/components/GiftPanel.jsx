@@ -214,7 +214,6 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
             <CoupleGiftPick room={room} to={!all && target && target !== user?.uid ? target : ''} toName={people.find((p) => p.uid === target)?.name || ''} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} onSent={onClose} />
           ) : (
             <>
-            {tab === 'celeb' && <p className="gp-soon">⭐ هدايا المشاهير جاية قريب ✨</p>}
             {tab === 'luck' && luckTab && LUCKY_GIFTS.length > 0 && <p className="gp-luck-note">🍀 ممكن ترجعلك لحد ×10 كوينز حظ · ⚡ وكل هدية بتدخلك الجاكبوت</p>}
             {!GIFTS.length && <p className="gp-soon">🎁 هدايا جديدة جاية قريب ✨</p>}
             <div className="gp-grid">
