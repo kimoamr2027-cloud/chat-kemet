@@ -115,6 +115,8 @@ function LuckyDrop({ g, cur }) {
   }, [cur.bump]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="lk3" aria-hidden="true">
+      {/* كارت قزاز شفاف (من غير تغبيش) ورا الهدية وهي في النص */}
+      <div className="lk3-glass" key={`q${cur.bump}`} />
       {waves.map((w) => (
         <span key={w.k}>
           <img className="lk3-hero" src={g.img} alt="" />
@@ -138,6 +140,7 @@ export default function GiftFX({ cur, onStart, backdrop, showRibbon = true }) {
       {g.fx === 'lucky3d' ? <LuckyDrop g={g} cur={cur} /> : g.fx === 'video' ? <VideoGift g={g} cur={cur} onStart={onStart} /> : <>
       {g.vip && <><div className="gx-spot gx-spot-l" /><div className="gx-spot gx-spot-r" /><div className="gx-stars" /></>}
       <Burst seed={cur.bump} big={g.big} />
+      <div className="gx-glass" aria-hidden="true" />
       <div className="gx-center">
         <span className="gx-emoji" key={cur.bump}>{g.e}</span>
         {g.big && <b className="gx-name">{g.name}</b>}
