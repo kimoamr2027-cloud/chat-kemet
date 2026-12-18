@@ -21,6 +21,13 @@ const L = (id, e, name, price) => ({ id, e, name, price, cat: 'luck', big: true,
 const F = (id, e, name, price, x = {}) => ({ id, e, name, price, cat: 'flag', big: true, img: `${BASE}gifts/flags/${id}.webp`, ...x })
 export const GIFTS = [
   L('lk_balloon', '🎈', 'البالونة المحظوظة', 20),
+  L('lk_melon', '🍉', 'البطيخة المحظوظة', 20),
+  L('lk_donut', '🍩', 'الدونات المحظوظة', 50),
+  L('lk_juice', '🧋', 'العصير المحظوظ', 50),
+  L('lk_cat', '🐱', 'القطة المحظوظة', 100),
+  L('lk_clover', '🍀', 'البرسيمة المحظوظة', 100),
+  L('lk_box', '🎁', 'الصندوق المحظوظ', 150),
+  L('lk_money', '💰', 'شنطة الفلوس', 200),
 ]
 export const LUCKY_GIFTS = GIFTS.filter((g) => g.lucky).map((g) => g.id)
 export const giftsIn = (cat) => GIFTS.filter((g) => g.cat === cat).map((g) => g.id)
