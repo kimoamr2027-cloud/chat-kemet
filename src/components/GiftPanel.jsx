@@ -10,6 +10,7 @@ import { colorIndex } from '../rooms.js'
 import { GIFTS, GIFT_COMBOS, GIFT_TABS, giftsIn, giftOf, sendGift, giftNonce } from '../gifts.js'
 import { ar } from '../utils.js'
 import { pb } from '../pb/client.js'
+import { JackpotBanner } from './Jackpot.jsx'
 import { useStars } from '../stars.js'
 
 // التابات: عادي · محظوظ · البلد (من GIFT_TABS) + رائج + العلاقة، والفاضي مستخبي
@@ -92,6 +93,7 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
   const [giftId, setGiftId] = useState(last0 || CAT_TABS[0]?.[2][0] || '')
   const [n, setN] = useState(1)
   const [typing, setTyping] = useState(false) // ✏️ عدد مخصص
+  const [menu, setMenu] = useState(false) // قايمة العدد
   const [nDraft, setNDraft] = useState('')
   const [sound, setSound] = useState(load(SND_KEY, '1') === '1')
   const [board, setBoard] = useState(null) // { top, hot }
@@ -177,6 +179,7 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
     <>
     <div className="gp-back" onClick={onClose}>
       <div className={`gp${voiceLayout ? ' gp-voice-depth' : ''}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="ابعت هدية">
+        {tab === 'luck' && luckTab && <div className="gp-jp"><JackpotBanner /></div>}
         <span className="gp-grab" aria-hidden="true" />
         {voiceLayout && (
           <div className="gp-voice-head">
@@ -213,7 +216,6 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
             <CoupleGiftPick room={room} to={!all && target && target !== user?.uid ? target : ''} toName={people.find((p) => p.uid === target)?.name || ''} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} onSent={onClose} />
           ) : (
             <>
-            {tab === 'luck' && luckTab && <p className="gp-luck-note">🍀 ممكن ترجعلك لحد ×10 كوينز حظ · ⚡ وكل هدية بتدخلك الجاكبوت</p>}
             {!GIFTS.length && <p className="gp-soon">🎁 هدايا جديدة جاية قريب ✨</p>}
             <div className="gp-grid">
               {(tabs.find((t) => t[0] === tab) || tabs[0])[2].map((id) => giftOf(id)).filter(Boolean).map((x, i) => (
@@ -229,35 +231,27 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
             </>
           )}
         </div>
-        {voiceLayout && tab !== 'couple' && tab !== 'celeb' && (
-          <div className="gp-voice-total">
-            <span>{toName ? `إرسال إلى ${toName}` : 'اختار المستلم'}</span>
-            <b>الإجمالي <Coin size="sm" /> {fmtCoins(targets.length ? total : 0)}</b>
-          </div>
-        )}
-        {/* الشريط الثابت */}
+        {/* الشريط الثابت: سطر واحد — الرصيد · إعادة الشحن · (🎭) · [العدد ⌃ | إرسال] */}
         {tab !== 'couple' && tab !== 'celeb' && (
-          <div className="gp-bar">
-            <div className="gp-bal">
-              {admin ? <span>👑 ببلاش</span> : <span><Coin size="sm" /> {fmtCoins(wallet?.coins)}{wallet?.lucky > 0 && <em> · 🍀 {fmtCoins(wallet.lucky)}</em>}</span>}
-              {!admin && <button type="button" className="gp-top" onClick={() => setTopup(true)}>اشحن ›</button>}
-            </div>
-            <div className="gp-acts">
-              {anon && <button type="button" className={`gp-chip ${isAnon ? 'on' : ''}`} aria-pressed={isAnon} title="ابعتها سرية" onClick={() => setAnon((x) => !x)}>🎭</button>}
+          <div className="gp-bar2">
+            <span className="gp-bal2" title={wallet?.lucky > 0 ? `🍀 ${fmtCoins(wallet.lucky)} كوينز حظ` : undefined}>{admin ? '👑 ببلاش' : <><Coin size="sm" /> {fmtCoins(balance)}</>}</span>
+            {!admin && <button type="button" className="gp-top2" onClick={() => setTopup(true)}>إعادة الشحن</button>}
+            {anon && <button type="button" className={`gp-anon2 ${isAnon ? 'on' : ''}`} aria-pressed={isAnon} title="ابعتها سرية" onClick={() => setAnon((x) => !x)}>🎭</button>}
+            <div className="gp-sendbox">
               {typing ? (
-                <form className="gp-n gp-n-in" onSubmit={(e) => { e.preventDefault(); const v = parseInt(nDraft, 10); if (v >= 1 && v <= 999) { setN(v); setTyping(false) } else showToast('اكتب عدد من 1 لـ 999') }}>
-                  <input type="number" inputMode="numeric" min="1" max="999" autoFocus placeholder="العدد" value={nDraft} onChange={(e) => setNDraft(e.target.value.replace(/\D/g, '').slice(0, 3))} />
-                  <button type="submit" className="on">تم</button>
+                <form className="gp-cnt gp-cnt-in" onSubmit={(e) => { e.preventDefault(); const v = parseInt(nDraft, 10); if (v >= 1 && v <= 999) { setN(v); setTyping(false) } else showToast('اكتب عدد من 1 لـ 999') }}>
+                  <input type="number" inputMode="numeric" min="1" max="999" autoFocus placeholder="العدد" value={nDraft} onChange={(e) => setNDraft(e.target.value.replace(/\D/g, '').slice(0, 3))} onBlur={() => setTyping(false)} />
                 </form>
               ) : (
-                <div className="gp-n">
-                  {GIFT_COMBOS.map((c) => <button key={c} type="button" className={n === c ? 'on' : ''} onClick={() => setN(c)}>×{ar(c)}</button>)}
-                  <button type="button" className={GIFT_COMBOS.includes(n) ? '' : 'on'} aria-label="عدد تاني" onClick={() => { setNDraft(GIFT_COMBOS.includes(n) ? '' : String(n)); setTyping(true) }}>{GIFT_COMBOS.includes(n) ? '✏️' : `×${ar(n)}`}</button>
-                </div>
+                <button type="button" className="gp-cnt" aria-haspopup="listbox" aria-expanded={menu} aria-label="العدد" onClick={() => setMenu((x) => !x)}>{ar(n)}<i aria-hidden="true">{menu ? '⌄' : '⌃'}</i></button>
               )}
-              <button type="button" className="gp-send" disabled={busy || !targets.length || !g} onClick={send}>
-                {busy ? '...' : <>ابعت<small>{toName ? `لـ ${toName}` : ''}{!voiceLayout && total ? ` · ${fmtCoins(total)}` : ''}</small></>}
-              </button>
+              <button type="button" className="gp-send2" disabled={busy || !targets.length || !g} onClick={send} title={toName ? `لـ ${toName}${total ? ` · ${fmtCoins(total)}` : ''}` : ''}>{busy ? '...' : 'إرسال'}</button>
+              {menu && (
+                <ul className="gp-cnt-menu" role="listbox" aria-label="العدد">
+                  {GIFT_COMBOS.map((c) => <li key={c}><button type="button" role="option" aria-selected={n === c} className={n === c ? 'on' : ''} onClick={() => { setN(c); setMenu(false) }}>{ar(c)}</button></li>)}
+                  <li><button type="button" onClick={() => { setNDraft(''); setTyping(true); setMenu(false) }}>✏️</button></li>
+                </ul>
+              )}
             </div>
           </div>
         )}
