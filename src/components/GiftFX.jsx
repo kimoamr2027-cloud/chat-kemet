@@ -142,7 +142,7 @@ export default function GiftFX({ cur, onStart, backdrop, showRibbon = true }) {
       <Burst seed={cur.bump} big={g.big} />
       <div className="gx-glass" aria-hidden="true" />
       <div className="gx-center">
-        <span className="gx-emoji" key={cur.bump}>{g.e}</span>
+        <span className="gx-emoji" key={cur.bump}>{g.img ? <img className="gx-pic" src={g.img} alt="" /> : g.e}</span>
         {g.big && <b className="gx-name">{g.name}</b>}
       </div>
       </>}

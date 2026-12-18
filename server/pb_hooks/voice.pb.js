@@ -333,9 +333,10 @@ cronAdd("kemetVoiceSweep", "* * * * *", () => {
 routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const g = require(`${__hooks}/gamelib.js`)
-  // مفيش هدايا دلوقتي: كل الهدايا اتشالت بقرار صاحب المشروع، فالسيرفر بيرفض أي هدية
+  // هدايا «عادي» (أسعار معتمدة من صاحب المشروع)
   // هدية جديدة: سعرها في PRICES واسمها في NAMES (ولو هدية حظ 3D: سعرها كمان في LUCKY_ONLY، بتتبعت محظوظة على طول في الغرفة الصوتية)
-  const PRICES = {}, NAMES = {}
+  const PRICES = { g_rose: 10, g_coffee: 20, g_icecream: 30, g_heart: 50, g_teddy: 100, g_crown: 500, g_car: 2000, g_yacht: 10000 }
+  const NAMES = { g_rose: "وردة", g_coffee: "قهوة", g_icecream: "آيس كريم", g_heart: "قلب", g_teddy: "دبدوب", g_crown: "تاج", g_car: "عربية سبور", g_yacht: "يخت" }
   const LUCKY_ONLY = { lk_balloon: 20, lk_melon: 20, lk_donut: 50, lk_juice: 50, lk_cat: 100, lk_clover: 100, lk_box: 150, lk_money: 200 }
   Object.assign(NAMES, { lk_balloon: "البالونة المحظوظة", lk_melon: "البطيخة المحظوظة", lk_donut: "الدونات المحظوظة", lk_juice: "العصير المحظوظ", lk_cat: "القطة المحظوظة", lk_clover: "البرسيمة المحظوظة", lk_box: "الصندوق المحظوظ", lk_money: "شنطة الفلوس" })
   Object.assign(PRICES, LUCKY_ONLY)

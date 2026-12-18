@@ -1345,6 +1345,7 @@ button:disabled { opacity: .65; cursor: default; }
   filter: drop-shadow(0 18px 26px rgba(0, 0, 0, .55)) drop-shadow(0 0 26px rgba(255, 210, 120, .55));
   animation: gxIn .9s cubic-bezier(.2, 1.4, .4, 1) both, gxFloat 1.6s .9s ease-in-out infinite alternate, gxLeave .7s 3.8s ease-in forwards; }
 .gx-small .gx-emoji { font-size: 120px; animation: gxIn .8s cubic-bezier(.2, 1.4, .4, 1) both, gxFloat 1.2s .8s ease-in-out infinite alternate, gxLeave .5s 2.4s ease-in forwards; }
+.gx-pic { display: block; width: 1.15em; height: 1.15em; object-fit: contain; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .45)); }
 .gx-shine { position: absolute; inset: -10%; border-radius: 40%; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .75) 48%, transparent 60%);
   mix-blend-mode: overlay; animation: gxShine 1.4s .7s ease-in-out both; pointer-events: none; }
 .gx-name { margin-top: 6px; font-size: 26px; font-weight: 900; color: #FFE9A8; text-shadow: 0 2px 0 #8A5A1C, 0 0 18px rgba(247, 220, 140, .9); animation: gxName .6s .5s cubic-bezier(.2, 1.4, .4, 1) both, gxOut .6s 3.8s forwards; }
