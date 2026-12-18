@@ -135,14 +135,17 @@ export default function GiftFX({ cur, onStart, backdrop, showRibbon = true }) {
   const g = giftOf(cur.gift)
   if (!g) return null
   return (
-    <div className={`gx ${g.fx ? `gx-${g.fx}` : g.big ? 'gx-big' : 'gx-small'} ${g.vip ? 'gx-celeb' : ''}`} key={cur.id}>
+    <div className={`gx ${g.fx ? `gx-${g.fx}` : g.big ? 'gx-big' : 'gx-small'} ${g.vip ? 'gx-celeb' : ''} ${g.anim ? `gx-${g.anim}` : ''}`} key={cur.id}>
       {backdrop && g.big && g.fx !== 'lucky3d' && <div className="gx-dim" aria-hidden="true" style={{ backgroundImage: `url("${backdrop}")`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: .35 }} />}
       {g.fx === 'lucky3d' ? <LuckyDrop g={g} cur={cur} /> : g.fx === 'video' ? <VideoGift g={g} cur={cur} onStart={onStart} /> : <>
       {g.vip && <><div className="gx-spot gx-spot-l" /><div className="gx-spot gx-spot-r" /><div className="gx-stars" /></>}
       <Burst seed={cur.bump} big={g.big} />
       <div className="gx-glass" aria-hidden="true" />
+      {/* 🏎️ العربية: خطوط سرعة + دخان · 🛥️ اليخت: موج */}
+      {g.anim === 'drive' && <div className="gx-speed" aria-hidden="true" />}
+      {g.anim === 'sail' && <div className="gx-waves" aria-hidden="true"><i /><i /></div>}
       <div className="gx-center">
-        <span className="gx-emoji" key={cur.bump}>{g.img ? <img className="gx-pic" src={g.img} alt="" /> : g.e}</span>
+        <span className="gx-emoji" key={cur.bump}>{g.anim === 'drive' && <><i className="gx-lamp" /><i className="gx-puff" /><i className="gx-puff" /><i className="gx-puff" /></>}{g.img ? <img className="gx-pic" src={g.img} alt="" /> : g.e}</span>
         {g.big && <b className="gx-name">{g.name}</b>}
       </div>
       </>}
