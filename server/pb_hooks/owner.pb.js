@@ -104,7 +104,7 @@ routerAdd("GET", "/api/kemet/oc/staff", (e) => {
     try { perms = JSON.parse(r.getString("perms") || "[]") } catch (_) {}
     return {
       id: r.id, uid, name: u ? u.getString("name") : "", num: u ? u.getInt("num") : 0,
-      role: r.getString("role"), perms, until: r.getInt("until"), suspended: r.getBool("suspended"), note: r.getString("note"),
+      role: r.getString("role"), perms, until: r.getInt("until"), suspended: r.getBool("suspended"), note: r.getString("note"), badge: r.getBool("badge"),
       actions7: app.countRecords("audit", $dbx.exp("actor = {:u} AND created >= {:t}", { u: uid, t: new Date(Date.now() - 7 * 86400000).toISOString().replace("T", " ") })),
       lastAt: last.length ? last[0].getString("created") : "", created: r.getString("created"),
     }
@@ -141,9 +141,9 @@ routerAdd("POST", "/api/kemet/oc/staff/save", (e) => {
   const before = r ? { role: r.getString("role"), perms: r.getString("perms"), suspended: r.getBool("suspended"), until: r.getInt("until") } : null
   if (!r) { r = new Record(app.findCollectionByNameOrId("staff")); r.set("uid", uid); r.set("by", me) }
   r.set("role", role); r.set("perms", perms); r.set("until", until)
-  r.set("suspended", !!b.suspended); r.set("note", String(b.note || "").slice(0, 300))
+  r.set("suspended", !!b.suspended); r.set("note", String(b.note || "").slice(0, 300)); r.set("badge", !!b.badge)
   app.save(r)
-  ol.audit(app, me, "team", (isNew ? "عيّن " : "عدّل صلاحيات ") + u.getString("name") + " (" + ol.ROLES[role].name + ")", "ID " + u.getInt("num"), { before, perms, until, suspended: !!b.suspended })
+  ol.audit(app, me, "team", (isNew ? "عيّن " : "عدّل صلاحيات ") + u.getString("name") + " (" + ol.ROLES[role].name + ")" + (b.badge ? " · الشارة ظاهرة" : " · الشارة مخفية"), "ID " + u.getInt("num"), { before, perms, until, suspended: !!b.suspended, badge: !!b.badge })
   if (isNew) {
     try { require(`${__hooks}/pushlib.js`).send(app, uid, { title: "👑 اتعيّنت في فريق الإدارة", body: "رتبتك: " + ol.ROLES[role].name + " — افتح لوحة الأدمن", url: "#/admin", tag: "staff" }) } catch (_) {}
   }
@@ -312,4 +312,17 @@ routerAdd("GET", "/api/kemet/me/staff", (e) => {
   const full = lib.isAdmin(e.app, uid) || ol.isOwner(e.app, uid)
   const r = ol.staffRec(e.app, uid)
   return e.json(200, { full, perms: full ? Object.keys(ol.PERMS) : ol.permsOf(e.app, uid), role: r ? r.getString("role") : "", owner: ol.isOwner(e.app, uid) })
+}, $apis.requireAuth("users"))
+
+// شارات الفريق الظاهرة (المالك هو اللي بيختار مين شارته تظهر). المخفي مابيطلعش هنا خالص
+routerAdd("GET", "/api/kemet/staff/badges", (e) => {
+  const ol = require(`${__hooks}/ownerlib.js`)
+  const out = {}
+  for (const r of e.app.findRecordsByFilter("staff", "badge = true && suspended = false", "", 500, 0)) {
+    const until = r.getInt("until")
+    if (until && until < Date.now()) continue
+    const role = r.getString("role")
+    out[r.getString("uid")] = role === "custom" ? "admin" : role
+  }
+  return e.json(200, out)
 }, $apis.requireAuth("users"))

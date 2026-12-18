@@ -133,7 +133,7 @@ cronAdd("kemetEventRemind", "* * * * *", () => {
 routerAdd("POST", "/api/kemet/banners", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const L = require(`${__hooks}/partylib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "banners")) lib.forbid()
   const list = (e.requestInfo().body || {}).list
   if (!Array.isArray(list) || list.length > 10) lib.fail("بانرات غلط (10 بالكتير)")
   const clean = list.map((x) => L.cleanBanner(e.app, x || {}))

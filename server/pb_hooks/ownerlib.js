@@ -10,10 +10,14 @@ const PERMS = {
   ban: "الحظر من التطبيق وفكّه",
   content: "هدايا الفيديو والإيموشنات",
   diag: "سجل الأخطاء",
+  live: "اللايف: إنهاء ومنع",
+  stars: "المشاهير",
+  banners: "البانرات",
+  words: "الكلمات الممنوعة",
 }
 // قوالب الرتب (المالك يقدر يعدّل عليها لكل شخص)
 const ROLES = {
-  manager: { name: "مدير عام", perms: ["stats", "topup", "finance", "reports", "ban", "content", "diag"] },
+  manager: { name: "مدير عام", perms: ["stats", "topup", "finance", "reports", "ban", "content", "diag", "live", "stars", "banners", "words"] },
   admin: { name: "أدمن", perms: ["stats", "topup", "reports", "ban"] },
   mod: { name: "مشرف", perms: ["reports"] },
   support: { name: "دعم فني", perms: ["reports"] },

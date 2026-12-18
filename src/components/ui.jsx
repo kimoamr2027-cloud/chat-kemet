@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useStaffBadge, STAFF_ROLE_NAME } from '../staff.js'
 import { useWeekTop, WeekChip } from '../weektop.jsx'
 import { LvChip } from '../levels.jsx'
 import { useVips, vipLevelOf, vipPieceOn, vipVars, vipInfo } from '../vip.js'
@@ -151,6 +152,8 @@ export function UserName({ name, role, color, badge = true, uid }) {
   const couple = useCouple(uid)
   const paidColor = useNameColor(uid)
   const ring = couple && badge ? <RingChip couple={couple} /> : null
+  const staffRole = useStaffBadge(uid)
+  const staffChip = badge && staffRole && role !== 'mod' ? <span className={`staff-chip sc-${staffRole}`}>{STAFF_ROLE_NAME[staffRole] || 'الإدارة'}</span> : null
   if (role === 'admin') {
     return (
       <span className="name-admin-wrap">
@@ -183,6 +186,7 @@ export function UserName({ name, role, color, badge = true, uid }) {
       {supChip}
       {streakChip}
       {role === 'mod' && badge && <span className="mod-chip">مشرف</span>}
+      {staffChip}
       {vipBadge && <VipChip level={vip} />}
       {badge && <TitleChip title={title} />}
       {badge && isChamp && <ChampChip />}

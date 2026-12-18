@@ -28,3 +28,22 @@ export function useSwitches() {
   }, [])
   return s
 }
+
+// شارات الفريق الظاهرة للناس (المالك بيختار من مركز القيادة) — بتتجاب مرة كل ٥ دقايق لكل التطبيق
+export const STAFF_ROLE_NAME = { manager: 'مدير عام', admin: 'أدمن', mod: 'مشرف', support: 'دعم فني' }
+let badges = {}
+let badgesAt = 0
+let loading = null
+const subs = new Set()
+function loadBadges() {
+  if (loading || (badgesAt && Date.now() - badgesAt < 300000) || !pb.authStore.isValid) return
+  loading = pb.send('/api/kemet/staff/badges', { method: 'GET', requestKey: null })
+    .then((r) => { badges = r || {}; badgesAt = Date.now(); subs.forEach((f) => f(badges)) })
+    .catch(() => { badgesAt = Date.now() })
+    .finally(() => { loading = null })
+}
+export function useStaffBadge(uid) {
+  const [m, setM] = useState(badges)
+  useEffect(() => { subs.add(setM); loadBadges(); return () => subs.delete(setM) }, [])
+  return uid ? m[uid] || null : null
+}

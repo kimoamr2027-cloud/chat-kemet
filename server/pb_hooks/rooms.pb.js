@@ -146,7 +146,9 @@ onRecordCreateRequest((e) => {
 onRecordUpdateRequest((e) => {
   const lib = require(`${__hooks}/lib.js`)
   if (e.hasSuperuserAuth()) return e.next()
-  if (!lib.isAdmin(e.app, e.auth && e.auth.id)) lib.forbid()
+  const uid = e.auth && e.auth.id
+  // الكلمات الممنوعة: الأدمن أو اللي واخد صلاحيتها من مركز القيادة. باقي الإعدادات (زي الأدوار): الأدمن الكامل بس
+  if (!lib.isAdmin(e.app, uid) && !(e.record.id === "filter" && require(`${__hooks}/ownerlib.js`).can(e.app, uid, "words"))) lib.forbid()
   const d = lib.readJSON(e.record, "data") || {}
   if (e.record.id === "roles") {
     // الأدمن مايقدرش يشيل نفسه بالغلط، ولا يضيف أدمن جديد (ده من السيرفر بس)

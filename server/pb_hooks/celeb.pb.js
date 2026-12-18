@@ -17,7 +17,7 @@ routerAdd("GET", "/api/kemet/stars", (e) => {
 routerAdd("POST", "/api/kemet/stars", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const CL = require(`${__hooks}/celeblib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "stars")) lib.forbid()
   const b = e.requestInfo().body || {}
   let u = null
   if (b.uid) { try { u = e.app.findRecordById("users", String(b.uid)) } catch (_) {} }

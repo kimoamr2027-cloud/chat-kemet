@@ -133,7 +133,7 @@ routerAdd("POST", "/api/kemet/live/end", (e) => {
   const vl = require(`${__hooks}/voicelib.js`)
   let rec
   try { rec = e.app.findRecordById("lives", String((e.requestInfo().body || {}).id || "")) } catch (_) { lib.fail("اللايف مش موجود") }
-  const admin = lib.isAdmin(e.app, e.auth.id) || require(`${__hooks}/voicelib.js`).isRoyal(e.app, e.auth.id)
+  const admin = lib.isAdmin(e.app, e.auth.id) || require(`${__hooks}/voicelib.js`).isRoyal(e.app, e.auth.id) || require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "live")
   if (rec.getString("host") !== e.auth.id && !admin) lib.forbid()
   if (rec.getString("status") === "live") {
     rec.set("status", "ended"); rec.set("endAt", Date.now()); rec.set("endedBy", e.auth.id)
@@ -148,7 +148,7 @@ routerAdd("POST", "/api/kemet/live/end", (e) => {
 // الأدمن: يمنع عضو من اللايف (على طول) أو يرجّعهوله
 routerAdd("POST", "/api/kemet/live/ban", (e) => {
   const lib = require(`${__hooks}/lib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid("للأدمن بس")
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "live")) lib.forbid("للأدمن بس")
   const b = e.requestInfo().body || {}
   const u = e.app.findRecordById("users", String(b.uid || ""))
   u.set("liveBan", b.on ? 9e15 : 0); e.app.saveNoValidate(u)
@@ -164,7 +164,7 @@ routerAdd("POST", "/api/kemet/live/ban", (e) => {
 // الممنوعين من اللايف دلوقتي
 routerAdd("GET", "/api/kemet/live/banned", (e) => {
   const lib = require(`${__hooks}/lib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid("للأدمن بس")
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "live")) lib.forbid("للأدمن بس")
   return e.json(200, e.app.findRecordsByFilter("users", "liveBan > {:n}", "name", 200, 0, { n: Date.now() }).map((u) => ({ uid: u.id, name: u.getString("name"), until: u.getFloat("liveBan") })))
 }, $apis.requireAuth("users"))
 
