@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Sheet, useToast } from '../components/ui.jsx'
 import GiftFX from '../components/GiftFX.jsx'
 import { LiveGoal, LiveGoalEditor, LiveSummary } from './LiveSupport.jsx'
+import LiveMusic from './LiveMusic.jsx'
 import LiveFanClub from './LiveFanClub.jsx'
 import GiftPanel from '../components/GiftPanel.jsx'
 import { useAuth } from '../auth.jsx'
@@ -187,7 +188,7 @@ export default function LiveView() {
               if (participant?.identity && participant.identity !== hostIdRef.current) setGuestVideos((m) => ({ ...m, [participant.identity]: track }))
               else if (videoRef.current) track.attach(videoRef.current)
             }
-            if (track.kind === Track.Kind.Audio) { audioBox.current?.appendChild(track.attach()); boost(track) }
+            if (track.kind === Track.Kind.Audio) { audioBox.current?.appendChild(track.attach()); if (pub.trackName !== 'kemet_live_music') boost(track) }
           })
           .on(RoomEvent.TrackUnsubscribed, (track, pub, participant) => {
             if (LIVE_PRO && pub.source === Track.Source.ScreenShare) {
@@ -490,6 +491,7 @@ export default function LiveView() {
               <button type="button" className={`live-btn ${filtersOpen ? 'live-btn-on' : ''}`} aria-label="فلاتر الوش" onClick={() => setFiltersOpen((x) => !x)}>✨</button>
               <button type="button" className="live-btn" aria-label="اقلب الكاميرا" onClick={flip}>🔄</button>
               <button type="button" className="live-btn live-btn-badge" aria-label="طلبات الطلوع" onClick={() => setSheet('guests')}>🙋{askList.length > 0 && <i>{ar(askList.length)}</i>}</button>
+              {LIVE_PRO && typeof AudioContext === 'function' && <button type="button" className="live-btn" aria-label={label('موسيقى البث', 'Stream music')} disabled={st.status !== 'on'} onClick={() => setSheet('music')}>♫</button>}
               {LIVE_PRO && typeof navigator.mediaDevices?.getDisplayMedia === 'function' && <button type="button" className="live-btn" aria-pressed={screenShared} aria-label={screenShared ? label('إيقاف مشاركة الشاشة', 'Stop screen sharing') : label('مشاركة الشاشة', 'Share screen')} disabled={sharingBusy || st.status !== 'on'} onClick={toggleScreenShare}>▤</button>}
               {LIVE_PRO && <button type="button" className="live-btn" aria-label={label('هدف الدعم', 'Support goal')} onClick={() => setSheet('goal')}>◎</button>}
               {!pk.cur && <button type="button" className="live-btn" aria-label="تحدي" onClick={() => setSheet('pk')}>⚔️</button>}
@@ -514,6 +516,7 @@ export default function LiveView() {
       )}
 
       {LIVE_PRO && sheet === 'goal' && st.host && !ended && <LiveGoalEditor id={id} active={rec?.supportGoal} label={label} onClose={() => setSheet(null)} />}
+      {LIVE_PRO && st.host && !ended && typeof AudioContext === 'function' && <LiveMusic key={`${id}:${attempt}`} room={roomRef.current} open={sheet === 'music'} label={label} onClose={() => setSheet(null)} />}
       {LIVE_PRO && sheet === 'request-guest' && !iGuest && !iAsked && <Sheet onClose={() => setSheet(null)}>
         <h2 className="sheet-title">{label('تطلب الانضمام بإيه؟', 'How do you want to join?')}</h2>
         <button type="button" className="btn-primary" onClick={() => { setSheet(null); gAct('ask', '', label('طلب المايك وصل للمضيف', 'Microphone request sent'), 'audio') }}>{label('مايك فقط', 'Microphone only')}</button>
