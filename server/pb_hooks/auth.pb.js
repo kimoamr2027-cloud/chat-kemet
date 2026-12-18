@@ -31,6 +31,8 @@ routerAdd("POST", "/api/kemet/auth", (e) => {
       }
     }
   } catch (_) {
+    // 👑 مركز القيادة: قفل التسجيل الجديد مؤقتاً
+    if (require(`${__hooks}/ownerlib.js`).isOn($app, "regOff")) throw new ForbiddenError("التسجيل الجديد متوقف مؤقتاً — جرّب كمان شوية")
     rec = new Record($app.findCollectionByNameOrId("users"))
     rec.set("id", u.localId)
     rec.set("email", u.email || (u.localId.toLowerCase() + "@users.kemet.local"))

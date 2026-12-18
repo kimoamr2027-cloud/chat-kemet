@@ -28,6 +28,7 @@ routerAdd("POST", "/api/kemet/topup", (e) => {
   const PACKS = [[10, 500], [25, 1375], [50, 2875], [100, 6000], [200, 12500]]
   const me = e.auth
   if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
+  if (require(`${__hooks}/ownerlib.js`).isOn(e.app, "topupOff")) lib.fail("الشحن متوقف مؤقتاً — جرّب كمان شوية")
   const b = e.requestInfo().body || {}
   const p = PACKS[parseInt(b.pack, 10)]
   if (!p) lib.fail("باقة غلط")
@@ -60,7 +61,7 @@ routerAdd("POST", "/api/kemet/topup", (e) => {
 // الأدمن: الطلبات (المستنية بصورها + آخر اللي اتراجعوا)
 routerAdd("GET", "/api/kemet/topups", (e) => {
   const lib = require(`${__hooks}/lib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid("للأدمن بس")
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "topup")) lib.forbid("للأدمن بس")
   const row = (r, withProof) => ({ id: r.id, owner: r.getString("owner"), name: r.getString("name"), egp: r.getInt("egp"), coins: r.getInt("coins"), sender: r.getString("sender"),
     status: r.getString("status"), note: r.getString("note"), created: r.getString("created"), decided: r.getInt("decided"), proof: withProof ? r.getString("proof") : "" })
   const pending = e.app.findRecordsByFilter("topups", "status = 'pending'", "created", 100, 0).map((r) => row(r, true))
@@ -72,7 +73,7 @@ routerAdd("GET", "/api/kemet/topups", (e) => {
 routerAdd("POST", "/api/kemet/topup/decide", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const g = require(`${__hooks}/gamelib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid("للأدمن بس")
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "topup")) lib.forbid("للأدمن بس")
   const b = e.requestInfo().body || {}
   const ok = !!b.ok
   let r
@@ -84,6 +85,7 @@ routerAdd("POST", "/api/kemet/topup/decide", (e) => {
     tx.save(r)
     if (ok) g.addCoins(tx, r.getString("owner"), r.getInt("coins"), "topup", "شحن " + r.getInt("egp") + " جنيه بفودافون كاش")
   })
+  require(`${__hooks}/ownerlib.js`).audit(e.app, e.auth.id, "money", (ok ? "قبل شحن " : "رفض شحن ") + r.getInt("egp") + " ج (" + r.getInt("coins") + " كوين) لـ " + r.getString("name"), r.getString("owner"), { id: r.id, note: r.getString("note") })
   const push = require(`${__hooks}/pushlib.js`)
   try {
     push.send(e.app, r.getString("owner"), ok
@@ -96,7 +98,7 @@ routerAdd("POST", "/api/kemet/topup/decide", (e) => {
 // الأدمن: مكسب الشات (من الشحن) + الناس بتصرف الكوينز على إيه
 routerAdd("GET", "/api/kemet/earnings", (e) => {
   const lib = require(`${__hooks}/lib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid("للأدمن بس")
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "finance")) lib.forbid("للأدمن بس")
   const CT = require(`${__hooks}/cairo.js`) // توقيت مصر بالصيفي
   const DAY = 86400000
   const tn = CT.dayNum()

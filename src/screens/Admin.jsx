@@ -13,6 +13,7 @@ import { ago } from '../notifs.js'
 import FrameCatAdmin from '../components/FrameCatAdmin.jsx'
 import { isAdminUid, useAdminList, appBan, appUnban, deleteReport, setMod } from '../roles.js'
 import { useFilter, saveFilter, hasBadWord } from '../filter.js'
+import { useMyStaff } from '../staff.js'
 import { loadStats } from '../stats.js'
 import RoomPhotoButton from '../components/RoomPhotoButton.jsx'
 import { ar } from '../utils.js'
@@ -30,7 +31,7 @@ function Name({ uid, fallback }) {
 
 const n = (x) => (x == null ? '—' : ar(x))
 
-function Stats({ roles }) {
+function Stats({ roles, full, perms = [] }) {
   const { rooms } = useRooms()
   const [data, setData] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -54,8 +55,8 @@ function Stats({ roles }) {
 
   return (
     <>
-      <Earnings />
-      <ServerAdmin />
+      {(full || perms.includes('finance')) && <Earnings />}
+      {full && <ServerAdmin />}
       <div className="stat-grid">
         <div className="card stat"><span className="stat-label">الكل (أعضاء وزوار)</span><b className="stat-num">{n(data.members)}</b>
           <span className="stat-sub">{n(data.newToday)} جديد النهارده · {n(data.newWeek)} الأسبوع ده</span></div>
@@ -426,12 +427,20 @@ function DiagLog({ showToast }) {
   )
 }
 
+// التابات اللي ينفع تتدي لفريق الإدارة من مركز القيادة (الباقي للأدمن الكامل بس)
+const ALL_TABS = [['stats', 'الإحصائيات'], ['topups', '💳 الشحن'], ['reports', 'البلاغات'], ['rooms', 'الغرف'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['jackpot', '⚡ الجاكبوت'], ['framecat', '👑 الإطارات'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 هدايا الفيديو'], ['mods', 'المشرفين'], ['words', 'الكلمات الممنوعة'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
+const TAB_PERM = { stats: 'stats', topups: 'topup', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', diag: 'diag' }
+
 export default function Admin() {
   const { user, profile, roles } = useAuth()
+  const staff = useMyStaff(user?.uid)
   const [tab, setTab] = useState(() => (new URLSearchParams(window.location.hash.split('?')[1] || '').get('tab') === 'banners' ? 'banners' : 'stats'))
   const [toast, showToast] = useToast()
-  if (!roles.loaded) return <main className="screen" />
-  if (!isAdminUid(roles, user.uid)) return <Navigate to="/settings" replace />
+  const full = roles.loaded && isAdminUid(roles, user.uid)
+  if (!roles.loaded || (!full && !staff.loaded)) return <main className="screen" />
+  const tabs = full ? ALL_TABS : ALL_TABS.filter(([k]) => staff.perms.includes(TAB_PERM[k]))
+  if (!tabs.length) return <Navigate to="/settings" replace />
+  if (!tabs.some(([k]) => k === tab)) { setTimeout(() => setTab(tabs[0][0])); return <main className="screen" /> }
 
   return (
     <main className="screen">
@@ -441,11 +450,11 @@ export default function Admin() {
           <h1 className="h-mid admin-title"><Crown size={22} />لوحة الأدمن</h1>
         </div>
         <div className="tabs-pad">
-          <Tabs tabs={[['stats', 'الإحصائيات'], ['topups', '💳 الشحن'], ['reports', 'البلاغات'], ['rooms', 'الغرف'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['jackpot', '⚡ الجاكبوت'], ['framecat', '👑 الإطارات'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 هدايا الفيديو'], ['mods', 'المشرفين'], ['words', 'الكلمات الممنوعة'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]} value={tab} onChange={setTab} />
+          <Tabs tabs={tabs} value={tab} onChange={setTab} />
         </div>
       </header>
       <div className="kemet-bg list list-tight">
-        {tab === 'stats' && <Stats roles={roles} />}
+        {tab === 'stats' && <Stats roles={roles} full={full} perms={staff.perms} />}
         {tab === 'topups' && <TopupAdmin showToast={showToast} />}
         {tab === 'reports' && <Reports me={user.uid} showToast={showToast} />}
         {tab === 'framecat' && <FrameCatAdmin showToast={showToast} />}
