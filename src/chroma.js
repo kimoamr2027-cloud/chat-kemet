@@ -53,6 +53,9 @@ void main(){
   float dG = c.g - max(c.r, c.b), dB = c.b - max(c.r, c.g);
   float t = mix(dG, dB, blue) / kd;
   float a = clamp((cut - t) / soft, 0., 1.);
+  // حواف الفريم بتختفي بنعومة (النور اللي واصل لآخر الفيديو مايتقطعش بخط مستقيم)
+  vec2 e = smoothstep(0., .06, uv) * smoothstep(0., .06, 1. - uv);
+  a *= e.x * e.y;
   vec3 pm = clamp(c - (1. - a) * key, 0., 1.);
   float over = mix(max(0., pm.g - max(pm.r, pm.b)), max(0., pm.b - max(pm.r, pm.g)), blue);
   pm -= vec3(0., over * spill * (1. - blue), over * spill * blue);
@@ -102,6 +105,8 @@ function glKeyer(cv) {
   }
 }
 
+const ss = (x) => { const k = Math.min(1, Math.max(0, x / 0.06)); return k * k * (3 - 2 * k) }
+
 // البديل: Canvas 2D (نفس المعادلة) على نسخة أصغر علشان الأجهزة الضعيفة
 function cpuKeyer(cv) {
   const ctx = cv.getContext('2d', { willReadFrequently: true })
@@ -119,7 +124,8 @@ function cpuKeyer(cv) {
       for (let i = 0; i < px.length; i += 4) {
         const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255
         const t = (bl ? b - Math.max(r, g) : g - Math.max(r, b)) / kd
-        const a = Math.min(1, Math.max(0, (cut - t) / soft)), m = 1 - a
+        const q = i >> 2, ux = (q % w) / w, uy = Math.floor(q / w) / h
+        const a = Math.min(1, Math.max(0, (cut - t) / soft)) * ss(ux) * ss(1 - ux) * ss(uy) * ss(1 - uy), m = 1 - a
         const pr = Math.min(1, Math.max(0, r - m * k[0]))
         let pg = Math.min(1, Math.max(0, g - m * k[1])), pb = Math.min(1, Math.max(0, b - m * k[2]))
         if (bl) { pb -= Math.max(0, pb - Math.max(pr, pg)) * spill; pb = Math.max(pb, Math.min(pr, pg)) } else { pg -= Math.max(0, pg - Math.max(pr, pb)) * spill; pg = Math.max(pg, Math.min(pr, pb)) }
