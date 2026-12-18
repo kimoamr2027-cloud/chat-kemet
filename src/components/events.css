@@ -37,6 +37,52 @@
 .evb-empty .evb-t b { text-shadow: none; }
 .evb-empty .evb-btn { background: var(--accent, #b88a35); color: #fff; }
 
+/* ===== 3D: إطار دهبي بارز + عمق + لمعة + أيقونة مجسّمة ===== */
+.evb-slide { padding: 4px 4px 24px; }
+.evb-wrap > .evb-track > .evb-slide > .evb {
+  min-height: 100px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, .5),
+    inset 0 -5px 0 rgba(0, 0, 0, .22),
+    0 0 0 2px #f6d78b,
+    0 0 0 3.5px #8a5a16,
+    0 7px 0 1.5px #4a2c08,
+    0 16px 18px -6px rgba(0, 0, 0, .65);
+  transition: transform .12s;
+}
+.evb-wrap > .evb-track > .evb-slide > .evb:active { transform: translateY(3px); }
+/* لمعة زجاج فوق */
+.evb-wrap > .evb-track > .evb-slide > .evb::before { content: ''; position: absolute; inset: 0 0 52% 0; border-radius: 20px 20px 50% 50% / 20px 20px 18px 18px; background: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .04)); pointer-events: none; }
+/* الأيقونة مجسّمة */
+.evb-wrap .evb .evb-e {
+  width: 56px; height: 56px; font-size: 32px; border-radius: 17px;
+  background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, .55), rgba(255, 255, 255, .12) 55%, rgba(0, 0, 0, .12));
+  box-shadow: inset 0 2px 1px rgba(255, 255, 255, .7), inset 0 -4px 6px rgba(0, 0, 0, .3), 0 0 0 1.5px rgba(246, 215, 139, .9), 0 6px 10px rgba(0, 0, 0, .4);
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .35));
+  animation: evb-spin3d 3.2s ease-in-out infinite;
+}
+@keyframes evb-spin3d {
+  0%, 100% { transform: perspective(300px) translateY(0) rotateY(0) rotateX(0) }
+  50% { transform: perspective(300px) translateY(-4px) rotateY(-22deg) rotateX(10deg) }
+}
+/* كلام بارز */
+.evb-wrap .evb .evb-t b { font-size: 16.5px; text-shadow: 0 1px 0 rgba(0, 0, 0, .28), 0 2px 0 rgba(0, 0, 0, .2), 0 4px 8px rgba(0, 0, 0, .45); }
+.evb-wrap .evb .evb-t small { text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+.evb-wrap .evb .evb-cd i { box-shadow: inset 0 2px 3px rgba(0, 0, 0, .35), 0 1px 0 rgba(255, 255, 255, .25); }
+/* زراير بتتداس */
+.evb-wrap .evb .evb-btn { background: linear-gradient(#fff, #f3e2bb); box-shadow: inset 0 1px 0 #fff, 0 3px 0 #b07c2c, 0 5px 8px rgba(0, 0, 0, .35); }
+.evb-wrap .evb .evb-btn.ghost { background: linear-gradient(rgba(255, 255, 255, .28), rgba(255, 255, 255, .1)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 3px 0 rgba(0, 0, 0, .3); }
+.evb-wrap .evb .evb-btn.on { background: linear-gradient(#f4fff7, #cfeedd); color: #1f6b3f; box-shadow: inset 0 1px 0 #fff, 0 3px 0 #2E8B57, 0 5px 8px rgba(0, 0, 0, .35); }
+.evb-wrap .evb .evb-btn:active { transform: translateY(3px); box-shadow: inset 0 1px 0 #fff, 0 0 0 #b07c2c; }
+.evb-wrap .evb .evb-live, .evb-wrap .evb .evb-auto { top: 8px; left: 12px; z-index: 1; }
+.evb-dots { bottom: 3px; }
+/* مكان الأدمن الفاضي يفضل مسطح */
+.evb-empty .evb, .evb-empty .evb .evb-e { transform: none !important; animation: none !important; box-shadow: none !important; filter: none !important; }
+.evb-empty .evb::before { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .evb-wrap .evb .evb-e { animation: none; }
+}
+
 /* ===== 📅 صفحة الأحداث ===== */
 .ev-sect { font-weight: 900; font-size: 15px; color: var(--accent-text); margin: 14px 4px 8px; }
 .ev-row { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1.5px solid var(--line, rgba(184, 138, 53, .35)); border-radius: 16px; padding: 9px 10px; margin-bottom: 8px; cursor: pointer; }
