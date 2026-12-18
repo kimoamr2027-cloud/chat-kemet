@@ -53,6 +53,7 @@ import { PerksKeeper } from './components/Perks.jsx'
 import { CoinKeeper } from './components/Coins.jsx'
 import { InviteKeeper } from './components/Invite.jsx'
 import { BigGiftBanner } from './components/Wish.jsx'
+import { LuckRibbon } from './components/Jackpot.jsx'
 import { CoupleGiftKeeper } from './components/CoupleGifts.jsx'
 import CallKeeper from './components/CallKeeper.jsx'
 import { VoiceProvider } from './voiceSession.jsx'
@@ -132,6 +133,7 @@ export default function App() {
         <CoinKeeper />
         <InviteKeeper />
         <BigGiftBanner />
+        <LuckRibbon />
         <CoupleGiftKeeper />
         <CallKeeper />
         </VoiceProvider>

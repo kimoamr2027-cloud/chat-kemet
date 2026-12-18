@@ -333,14 +333,11 @@ cronAdd("kemetVoiceSweep", "* * * * *", () => {
 routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const g = require(`${__hooks}/gamelib.js`)
-  const PRICES = { tea: 10, rose1: 20, lantern: 30, heart: 50, ankh: 80, scarab: 100, scale: 150, falcon: 200, cobra: 300, chest: 400, isis: 500, anubis: 700, mask: 900, queen: 1200, chariot: 2000, mummy: 2500, army: 3000 }
-  const NAMES = { tea: "شاي بالنعناع", rose1: "وردة", lantern: "فانوس", heart: "قلب الورد", ankh: "مفتاح الحياة", scarab: "جعران الشمس", scale: "ميزان ماعت", falcon: "صقر حورس", cobra: "كوبرا التاج", chest: "كنز الفرعون", isis: "إيزيس", anubis: "أنوبيس", mask: "قناع الفرعون", queen: "عرش الملكة", chariot: "عربة الفرعون", mummy: "لعنة المومياء", army: "جيش أنوبيس" }
-  // ⭐ هدايا المشاهير
-  const CL = require(`${__hooks}/celeblib.js`)
-  // 𓂀 أسرار كيميت (نفس سلّم الأسعار الموجود)
-  Object.assign(PRICES, { k_coffee: 10, k_tabla: 20, k_lantern: 30, k_horus: 50, k_ankh: 80, k_aroussa: 100, k_tuktuk: 150, k_khayamiya: 200, k_hantour: 300, k_map: 400, k_saqqara: 500, k_mirror: 700, k_rams: 900, k_pyramid: 1200, k_rashid: 2000 })
-  Object.assign(NAMES, { k_coffee: "قهوة على النيل", k_tabla: "طبلة المولد", k_lantern: "فانوس خان الخليلي", k_horus: "نبضة حورس", k_ankh: "مفتاح الحياة", k_aroussa: "عروسة المولد", k_tuktuk: "توك توك فرعوني", k_khayamiya: "ستارة الخيامية", k_hantour: "حنطور القاهرة", k_map: "خريطة كيميت", k_saqqara: "نجوم سقارة", k_mirror: "المرآة الزمنية", k_rams: "موكب الكباش", k_pyramid: "هرم بيتفتح", k_rashid: "كنز رشيد" })
-  Object.assign(PRICES, CL.GIFTS); Object.assign(NAMES, CL.NAMES)
+  // مفيش هدايا دلوقتي: كل الهدايا اتشالت بقرار صاحب المشروع، فالسيرفر بيرفض أي هدية
+  // هدية جديدة: سعرها في PRICES واسمها في NAMES (ولو هدية حظ 3D: سعرها كمان في LUCKY_ONLY، بتتبعت محظوظة على طول في الغرفة الصوتية)
+  const PRICES = {}, NAMES = {}
+  const LUCKY_ONLY = {}
+  Object.assign(PRICES, LUCKY_ONLY)
   const me = e.auth
   const b = e.requestInfo().body || {}
   const gift = String(b.gift || "")
@@ -389,8 +386,9 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   let id = ""
   // 🍀 الهدية المحظوظة (في الغرفة الصوتية بس): بترجعلك مضاعف عشوائي من تمنها كوينز حظ
   const LK = require(`${__hooks}/lucklib.js`)
-  const luckyOn = !!b.lucky && kind === "voice" && !admin
-  if (luckyOn && LK.lgiftToday(e.app, me.id) >= LK.LGIFT_DAY) lib.fail("خلّصت الهدايا المحظوظة النهارده 🍀 ابعتها عادي")
+  let luckyOn = (!!b.lucky || !!LUCKY_ONLY[gift]) && kind === "voice" && !admin
+  // خلّص حد الحظ النهارده: الهدية بتتبعت عادي (من غير حظ) بدل ما تترفض، علشان مفيش هدايا غيرها
+  if (luckyOn && LK.lgiftToday(e.app, me.id) >= LK.LGIFT_DAY) luckyOn = false
   let lx = 0, lwin = 0, lk = 0
   try {
     e.app.runInTransaction((tx) => {
@@ -407,6 +405,8 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
         lwin = Math.floor(price * lx)
         if (lwin > 0) LK.win(tx, me.id, lwin)
         require(`${__hooks}/minilib.js`).log(tx, me.id, me.getString("name"), room, "lgift", 0, lwin, { gift, n: count, x: lx })
+        // ⚡ الجاكبوت: نسبة من تمن هدية الحظ + مساهمة العضو في الجولة
+        require(`${__hooks}/jackpotlib.js`).accrue(tx, me.id, anon ? require(`${__hooks}/jackpotlib.js`).ANON : me.getString("name"), price)
       }
       const r = new Record(tx.findCollectionByNameOrId("gifts"))
       r.set("room", room); r.set("gift", gift); r.set("price", price); r.set("n", count); r.set("kind", kind); r.set("lk", lk)
@@ -420,6 +420,11 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
     const d = nonce && dupOf()
     if (d) return e.json(200, { ok: true, id: d.id, dup: true, wish: null, lucky: null })
     throw err
+  }
+  // 📣 مكسب كبير من الهدية المحظوظة: يتعلن في شريط مكاسب الحظ للكل
+  if (luckyOn && lwin > 0) {
+    const J = require(`${__hooks}/jackpotlib.js`)
+    if (lx >= J.FEED_LG_X) J.feed(e.app, { kind: "lg", uid: anon ? "" : me.id, name: anon ? "مجهول 🎭" : me.getString("name"), room, gift, x: lx, amount: lwin })
   }
   // ⚔️ لو فيه تحدي شغال (في الغرفة الصوتية أو بين لايفين) واللي استلم الهدية واحد من الاتنين: النقط بقيمة الهدية
   try {

@@ -1,0 +1,113 @@
+/* ⚡ الجاكبوت + شريط مكاسب الحظ — شكل النيون (سماوي + بينك) */
+.jp-coin { display: inline-block; width: 1em; height: 1em; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 30%, #fff, #00e5ff 60%, #006b80); box-shadow: 0 0 8px #00e5ff; }
+
+/* الشريط الصغير في الغرفة */
+.jp-pill { display: flex; align-items: center; gap: 8px; margin: 6px auto 4px; width: min(360px, calc(100% - 24px)); padding: 5px 10px 5px 8px; border-radius: 18px; font-family: inherit; color: #fff; cursor: pointer;
+  background: linear-gradient(90deg, rgba(0, 229, 255, .12), rgba(255, 0, 170, .14)); border: 1.5px solid #00e5ff; box-shadow: 0 0 0 1.5px rgba(255, 0, 170, .55), 0 0 14px rgba(0, 229, 255, .45), inset 0 0 12px rgba(255, 0, 170, .2); animation: jp-glow 2.4s ease-in-out infinite; }
+.jp-pill-t { font-size: 12px; font-weight: 900; color: #00e5ff; text-shadow: 0 0 6px #00e5ff; }
+.jp-pill b { display: flex; align-items: center; gap: 5px; font-size: 16px; font-weight: 900; direction: ltr; text-shadow: 0 0 6px #ff00aa, 0 0 14px #ff00aa; }
+.jp-pill-time { margin-inline-start: auto; font-size: 12px; font-weight: 900; color: #7CFFB2; text-shadow: 0 0 6px #7CFFB2; direction: ltr; }
+.jp-pill-go { font-size: 18px; color: #00e5ff; }
+@keyframes jp-glow { 0%, 100% { box-shadow: 0 0 0 1.5px rgba(255, 0, 170, .55), 0 0 12px rgba(0, 229, 255, .4), inset 0 0 12px rgba(255, 0, 170, .2) } 50% { box-shadow: 0 0 0 1.5px rgba(255, 0, 170, .8), 0 0 22px rgba(0, 229, 255, .7), inset 0 0 16px rgba(255, 0, 170, .35) } }
+
+/* التفاصيل */
+.jp-back { position: fixed; inset: 0; z-index: 80; background: rgba(2, 4, 12, .72); display: flex; align-items: flex-end; justify-content: center; }
+.jp-sheet { position: relative; width: min(460px, 100%); max-height: 92vh; overflow-y: auto; padding: 26px 14px calc(18px + var(--safe-bottom, 0px)); border-radius: 26px 26px 0 0; color: #fff;
+  background: radial-gradient(circle at 50% 0, #0d2240, #05060f 75%); border-top: 1.5px solid #00e5ff; box-shadow: 0 -6px 30px rgba(0, 229, 255, .35); animation: jp-up .3s ease-out; }
+@keyframes jp-up { from { transform: translateY(40px); opacity: 0 } to { transform: none; opacity: 1 } }
+.jp-x { position: absolute; top: 8px; left: 10px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #2a4a7a; background: rgba(0, 0, 0, .4); color: #8fb8ff; font-size: 14px; cursor: pointer; }
+.jp-card { position: relative; text-align: center; border-radius: 22px; padding: 12px 8px 10px; background: linear-gradient(160deg, rgba(0, 229, 255, .08), rgba(255, 0, 170, .08));
+  border: 2px solid #00e5ff; box-shadow: 0 0 0 2px rgba(255, 0, 170, .6), 0 0 22px rgba(0, 229, 255, .55), inset 0 0 22px rgba(255, 0, 170, .25); }
+.jp-spark { position: absolute; font-size: 15px; animation: jp-tw 1.8s ease-in-out infinite; }
+.jp-spark.s1 { top: 8px; right: 12px; } .jp-spark.s2 { bottom: 64px; left: 10px; animation-delay: .9s; }
+@keyframes jp-tw { 0%, 100% { opacity: .3; transform: scale(.8) } 50% { opacity: 1; transform: scale(1.15) } }
+.jp-title { display: inline-block; font-weight: 900; font-size: 13px; padding: 1px 16px; border-radius: 10px; color: #00e5ff; border: 1.5px solid #00e5ff; text-shadow: 0 0 8px #00e5ff; box-shadow: 0 0 10px rgba(0, 229, 255, .6); }
+.jp-pool { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 8px auto 0; width: max-content; padding: 2px 18px; border-radius: 14px; font-size: 30px; font-weight: 900; direction: ltr;
+  color: #fff; text-shadow: 0 0 6px #ff00aa, 0 0 18px #ff00aa; border: 2px solid #ff00aa; background: rgba(0, 0, 0, .5); box-shadow: 0 0 16px rgba(255, 0, 170, .6); }
+.jp-time { margin: 6px auto 0; width: max-content; font-size: 12px; font-weight: 900; padding: 0 10px; border-radius: 8px; color: #7CFFB2; text-shadow: 0 0 8px #7CFFB2; background: rgba(0, 0, 0, .5); direction: ltr; }
+.jp-tops { display: flex; justify-content: center; gap: 4px; margin-top: 10px; align-items: flex-end; }
+.jp-t { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 72px; min-width: 0; }
+.jp-f { width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 2px solid #00e5ff; background: #0a1228; box-shadow: 0 0 10px rgba(0, 229, 255, .6); }
+.jp-t.one .jp-f { width: 62px; height: 62px; border-color: #ff00aa; box-shadow: 0 0 18px #ff00aa; }
+.jp-f .avatar, .jp-f img { border-radius: 50% !important; }
+.jp-empty, .jp-anon { font-size: 20px; color: #2a4a7a; } .jp-anon { color: #fff; }
+.jp-rank { font-size: 10px; font-weight: 900; padding: 0 8px; border-radius: 6px; background: #ff00aa; color: #fff; box-shadow: 0 0 8px #ff00aa; direction: ltr; }
+.jp-t small { font-size: 10.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jp-t em { font-style: normal; font-size: 10px; color: #8fb8ff; }
+.jp-tabs { display: flex; gap: 6px; justify-content: center; margin-top: 10px; }
+.jp-tabs button { font-family: inherit; font-size: 12px; font-weight: 800; padding: 2px 14px; border-radius: 9px; border: 1px solid #2a4a7a; background: transparent; color: #8fb8ff; cursor: pointer; }
+.jp-tabs button.on { background: #00e5ff; color: #001a20; box-shadow: 0 0 10px #00e5ff; border-color: #00e5ff; }
+.jp-mine { margin: 12px 4px 4px; font-size: 12.5px; color: #cfe3ff; text-align: center; }
+.jp-mine b { color: #ff7ad1; }
+.jp-rules { margin: 8px 4px; padding: 10px 12px; list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: #a9c4ee; border: 1px solid #1b3358; border-radius: 14px; background: rgba(0, 0, 0, .3); }
+.jp-last { margin: 6px 4px 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.jp-last > b { color: #00e5ff; font-size: 12.5px; }
+.jp-last div { display: flex; justify-content: space-between; gap: 8px; padding: 4px 10px; border-radius: 10px; background: rgba(255, 255, 255, .04); }
+.jp-last em { font-style: normal; color: #ff7ad1; }
+
+/* 📣 شريط مكاسب الحظ (تحت شريط الهدايا) */
+.luckrib { position: fixed; z-index: 59; top: calc(var(--safe-top, 0px) + 62px); left: 50%; transform: translateX(-50%); width: min(460px, calc(100% - 20px));
+  display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; border-radius: 22px; font-family: inherit; color: #fff; text-align: start; cursor: pointer;
+  background: rgba(4, 6, 18, .88); border: 1.5px solid #ff00aa; box-shadow: 0 0 14px rgba(255, 0, 170, .6), inset 0 0 10px rgba(0, 229, 255, .25); animation: luckrib-in .4s cubic-bezier(.2, 1.4, .4, 1); }
+.luckrib-ic { flex: none; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 18px; border: 2px solid #00e5ff; background: #0a1228; box-shadow: 0 0 8px rgba(0, 229, 255, .6); }
+.luckrib-ic img { width: 100%; height: 100%; object-fit: cover; }
+.luckrib-t { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.45; }
+.luckrib-t b { color: #7fefff; }
+.luckrib-t i { font-style: normal; font-weight: 900; color: #ff7ad1; text-shadow: 0 0 6px #ff00aa; }
+.luckrib-go { flex: none; font-size: 12px; font-weight: 900; padding: 3px 10px; border-radius: 12px; background: #00e5ff; color: #001a20; box-shadow: 0 0 10px #00e5ff; }
+@keyframes luckrib-in { from { transform: translate(-50%, -20px) scale(.85); opacity: 0 } to { transform: translate(-50%, 0) scale(1); opacity: 1 } }
+
+/* 🍀 ملاحظة تبويب «محظوظ» */
+.gp-luck-note { margin: 2px 8px 6px; padding: 5px 10px; border-radius: 10px; font-size: 11.5px; font-weight: 700; text-align: center; color: #bff7d0; background: rgba(40, 160, 90, .14); border: 1px solid rgba(120, 230, 160, .35); }
+
+/* ⚙️ الأدمن */
+.jpa { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 20px; }
+.jpa-note { font-size: 13px; color: var(--sub); margin: 0; }
+.jpa-box { border: 1px solid var(--line, rgba(255, 255, 255, .12)); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.jpa-box h3 { margin: 0; font-size: 15px; }
+.jpa-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
+.jpa-row select { font-family: inherit; padding: 4px 8px; border-radius: 8px; }
+.jpa-row input[type=checkbox] { width: 20px; height: 20px; }
+.jpa-cur { color: var(--sub); }
+.jpa-log { display: flex; flex-direction: column; font-size: 12.5px; padding: 6px 0; border-top: 1px dashed var(--line, rgba(255, 255, 255, .12)); }
+.jpa-log small { color: var(--sub); }
+
+@media (prefers-reduced-motion: reduce) { .jp-pill, .jp-spark, .jp-sheet, .luckrib { animation: none; } }
+
+/* 🍀 هدية الحظ 3D: نص الشاشة ← المايك */
+.lk3 { position: absolute; inset: 0; pointer-events: none; }
+.lk3-glow { position: absolute; left: 50%; top: 42%; width: 260px; height: 260px; margin: -130px 0 0 -130px; border-radius: 50%;
+  background: radial-gradient(rgba(255, 215, 106, .45), rgba(255, 0, 170, .14) 55%, transparent 70%); animation: lk3-glow 2.2s ease-out forwards; }
+@keyframes lk3-glow { 0% { transform: scale(.3); opacity: 0 } 20% { transform: scale(1.1); opacity: 1 } 60% { opacity: .9 } 100% { transform: scale(1.3); opacity: 0 } }
+.lk3-hero { position: absolute; left: 50%; top: 42%; width: 170px; height: 170px; margin: -85px 0 0 -85px; opacity: 0;
+  filter: drop-shadow(0 14px 14px rgba(0, 0, 0, .55)) drop-shadow(0 0 16px rgba(255, 215, 106, .55)); animation: lk3-hero 2.6s ease-out forwards; }
+@keyframes lk3-hero {
+  0% { transform: scale(.2) rotate(-20deg); opacity: 0 } 12% { transform: scale(1.18) rotate(6deg); opacity: 1 } 20% { transform: scale(.96) rotate(-3deg) }
+  28% { transform: scale(1.04) rotate(2deg); opacity: 1 } 36% { transform: scale(1.35); opacity: 0 } 100% { opacity: 0 } }
+/* النسخ: بتتجمّع كوم في النص، وبعدين كل واحدة تطير على مايك */
+.lk3-copy { position: absolute; left: 50%; top: 42%; opacity: 0; will-change: transform, opacity; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .5)) drop-shadow(0 0 8px rgba(255, 215, 106, .45));
+  animation: lk3-copy 2.6s cubic-bezier(.3, .7, .4, 1) forwards; }
+@keyframes lk3-copy {
+  0%, 28% { transform: translate(0, 0) scale(.1); opacity: 0 }
+  38% { transform: translate(var(--gx), var(--gy)) scale(1.12); opacity: 1 }
+  44% { transform: translate(var(--gx), calc(var(--gy) - 4px)) scale(.96) }
+  52% { transform: translate(var(--gx), var(--gy)) scale(1) }
+  78% { transform: translate(var(--dx), var(--dy)) scale(.62); opacity: 1 }
+  86% { transform: translate(var(--dx), calc(var(--dy) - 10px)) scale(.72) }
+  93% { transform: translate(var(--dx), var(--dy)) scale(.6); opacity: 1 }
+  100% { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0 }
+}
+.lk3-x { position: absolute; left: 18px; bottom: 26%; font-size: 40px; font-weight: 900; font-style: italic; color: #ffe58a; direction: ltr;
+  text-shadow: 0 0 6px #ff00aa, 0 0 18px #ff00aa, 0 3px 2px #000; animation: lk3-xpop .4s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes lk3-xpop { from { transform: scale(1.8); opacity: .3 } to { transform: scale(1); opacity: 1 } }
+.lk3-land { position: absolute; width: 0; height: 0; font-style: normal; }
+.lk3-land::before { content: ""; position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; border-radius: 50%; border: 3px solid #ffd76a;
+  box-shadow: 0 0 14px #ffd76a, inset 0 0 10px rgba(255, 0, 170, .5); opacity: 0; animation: lk3-ring .7s 2.05s ease-out forwards; }
+.lk3-land b { position: absolute; left: -10px; top: -10px; font-size: 18px; opacity: 0; animation: lk3-spark .8s 2.1s ease-out forwards; }
+.lk3-land b:nth-child(1) { --sx: -30px; --sy: -26px; } .lk3-land b:nth-child(2) { --sx: 0px; --sy: -40px; animation-delay: 2.15s; } .lk3-land b:nth-child(3) { --sx: 30px; --sy: -24px; animation-delay: 2.2s; }
+@keyframes lk3-ring { 0% { transform: scale(.3); opacity: 1 } 100% { transform: scale(1.5); opacity: 0 } }
+@keyframes lk3-spark { 0% { transform: translate(0, 0) scale(.4); opacity: 1 } 100% { transform: translate(var(--sx), var(--sy)) scale(1); opacity: 0 } }
+.lk3-name { position: absolute; left: 50%; top: calc(42% + 92px); transform: translateX(-50%); white-space: nowrap; font-size: 17px; font-weight: 900; color: #fff;
+  text-shadow: 0 0 6px #ff00aa, 0 0 16px #ff00aa, 0 2px 2px #000; animation: lk3-name 2.6s ease-out forwards; }
+@keyframes lk3-name { 0%, 8% { opacity: 0; transform: translate(-50%, 8px) } 18%, 48% { opacity: 1; transform: translate(-50%, 0) } 62%, 100% { opacity: 0; transform: translate(-50%, -6px) } }
+@media (prefers-reduced-motion: reduce) { .lk3-hero, .lk3-copy, .lk3-x { animation-duration: .01s; } .lk3-glow, .lk3-land::before, .lk3-land b { animation: none; } }
