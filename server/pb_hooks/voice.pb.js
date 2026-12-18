@@ -341,6 +341,10 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   Object.assign(PRICES, { k_coffee: 10, k_tabla: 20, k_lantern: 30, k_horus: 50, k_ankh: 80, k_aroussa: 100, k_tuktuk: 150, k_khayamiya: 200, k_hantour: 300, k_map: 400, k_saqqara: 500, k_mirror: 700, k_rams: 900, k_pyramid: 1200, k_rashid: 2000 })
   Object.assign(NAMES, { k_coffee: "قهوة على النيل", k_tabla: "طبلة المولد", k_lantern: "فانوس خان الخليلي", k_horus: "نبضة حورس", k_ankh: "مفتاح الحياة", k_aroussa: "عروسة المولد", k_tuktuk: "توك توك فرعوني", k_khayamiya: "ستارة الخيامية", k_hantour: "حنطور القاهرة", k_map: "خريطة كيميت", k_saqqara: "نجوم سقارة", k_mirror: "المرآة الزمنية", k_rams: "موكب الكباش", k_pyramid: "هرم بيتفتح", k_rashid: "كنز رشيد" })
   Object.assign(PRICES, CL.GIFTS); Object.assign(NAMES, CL.NAMES)
+  // 🍀 هدايا الحظ 3D: في الغرفة الصوتية بتتبعت محظوظة على طول
+  const LUCKY_ONLY = { lk_balloon: 20, lk_melon: 20, lk_donut: 50, lk_juice: 50, lk_cat: 100, lk_clover: 100, lk_box: 150, lk_money: 200 }
+  Object.assign(PRICES, LUCKY_ONLY)
+  Object.assign(NAMES, { lk_balloon: "البالونة المحظوظة", lk_melon: "البطيخة المحظوظة", lk_donut: "الدونات المحظوظة", lk_juice: "العصير المحظوظ", lk_cat: "القطة المحظوظة", lk_clover: "البرسيمة المحظوظة", lk_box: "الصندوق المحظوظ", lk_money: "شنطة الفلوس المحظوظة" })
   const me = e.auth
   const b = e.requestInfo().body || {}
   const gift = String(b.gift || "")
@@ -389,8 +393,8 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   let id = ""
   // 🍀 الهدية المحظوظة (في الغرفة الصوتية بس): بترجعلك مضاعف عشوائي من تمنها كوينز حظ
   const LK = require(`${__hooks}/lucklib.js`)
-  const luckyOn = !!b.lucky && kind === "voice" && !admin
-  if (luckyOn && LK.lgiftToday(e.app, me.id) >= LK.LGIFT_DAY) lib.fail("خلّصت الهدايا المحظوظة النهارده 🍀 ابعتها عادي")
+  const luckyOn = (!!b.lucky || !!LUCKY_ONLY[gift]) && kind === "voice" && !admin
+  if (luckyOn && LK.lgiftToday(e.app, me.id) >= LK.LGIFT_DAY) lib.fail(LUCKY_ONLY[gift] ? "خلّصت هدايا الحظ النهارده 🍀 تعالى بكرة" : "خلّصت الهدايا المحظوظة النهارده 🍀 ابعتها عادي")
   let lx = 0, lwin = 0, lk = 0
   try {
     e.app.runInTransaction((tx) => {

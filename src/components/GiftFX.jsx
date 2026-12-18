@@ -175,14 +175,53 @@ function RoseHeart({ g, cur }) {
   )
 }
 
+// 🍀 هدية الحظ 3D: بتطلع كبيرة في نص الشاشة وتتهز، وبعدين تنزل على مايك اللي استلمها (وكل دوسة كومبو = واحدة جديدة)
+const seatOf = (uid) => { try { const el = uid && document.querySelector(`.vs[data-uid="${CSS.escape(uid)}"] .vs-av`); if (!el) return null; const r = el.getBoundingClientRect(); return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null } catch { return null } }
+function LuckyDrop({ g, cur }) {
+  const [waves, setWaves] = useState([])
+  const seen = useRef([])
+  useEffect(() => {
+    const W = window.innerWidth, H = window.innerHeight
+    const cx = W / 2, cy = H * 0.42
+    // الهدية وصلت لحد جديد (الكل/الكراسي): النسخ تروح له هو بس. نفس الناس تاني (كومبو): تروح للكل
+    const all = cur.tos || [cur.to]
+    const fresh = all.filter((u) => !seen.current.includes(u))
+    seen.current = all
+    const spots = (fresh.length ? fresh : all).map(seatOf).filter(Boolean)
+    // عدد النسخ = العدد اللي اتبعت (×١٠ = ١٠ نسخ)، وعلى الأقل نسخة لكل مايك، و٢٤ بالكتير
+    const n = Math.min(24, Math.max(cur.last || 1, spots.length || 1))
+    const cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols), gap = Math.min(54, (W - 40) / cols)
+    const copies = Array.from({ length: n }, (_, i) => {
+      const gx = (i % cols - (cols - 1) / 2) * gap, gy = (Math.floor(i / cols) - (rows - 1) / 2) * gap
+      const t = spots.length ? spots[i % spots.length] : { x: cx + gx * 0.3, y: H + 80 }
+      return { gx, gy, dx: t.x - cx, dy: t.y - cy, d: i * 22 }
+    })
+    setWaves((x) => [...x.slice(-3), { k: cur.bump, copies, spots, big: n === 1 ? 96 : 60 }])
+  }, [cur.bump]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="lk3" aria-hidden="true">
+      <div className="lk3-glow" key={`g${cur.id}`} />
+      {waves.map((w) => (
+        <span key={w.k}>
+          <img className="lk3-hero" src={g.img} alt="" />
+          {w.copies.map((c, i) => <img key={i} className="lk3-copy" src={g.img} alt="" style={{ width: w.big, height: w.big, margin: `${-w.big / 2}px 0 0 ${-w.big / 2}px`, '--gx': `${c.gx}px`, '--gy': `${c.gy}px`, '--dx': `${c.dx}px`, '--dy': `${c.dy}px`, animationDelay: `${c.d}ms` }} />)}
+          {w.spots.map((p, i) => <i key={`l${i}`} className="lk3-land" style={{ left: p.x, top: p.y }}><b>🪙</b><b>✨</b><b>🪙</b></i>)}
+        </span>
+      ))}
+      <b className="lk3-name" key={`n${cur.id}`}>{g.name}</b>
+      {cur.combo > 1 && <b className="lk3-x" key={`x${cur.bump}`}>x{ar(cur.combo)}</b>}
+    </div>
+  )
+}
+
 export default function GiftFX({ cur, onStart, backdrop, showRibbon = true }) {
   if (!cur) return null
   const g = giftOf(cur.gift)
   if (!g) return null
   return (
     <div className={`gx ${g.fx ? `gx-${g.fx}` : g.big ? 'gx-big' : 'gx-small'} ${g.vip ? 'gx-celeb' : ''}`} key={cur.id}>
-      {backdrop && g.big && <div className="gx-dim" aria-hidden="true" style={{ backgroundImage: `linear-gradient(#0008, #0008), url("${backdrop}")`, backgroundSize: 'cover', backgroundPosition: 'center' }} />}
-      {g.fx === 'kemet' ? <Suspense fallback={null}><KemetFX g={g} cur={cur} Face={Face} /></Suspense> : g.fx === 'video' ? <VideoGift g={g} cur={cur} onStart={onStart} /> : g.fx === 'heart' ? <RoseHeart g={g} cur={cur} /> : <>
+      {backdrop && g.big && g.fx !== 'lucky3d' && <div className="gx-dim" aria-hidden="true" style={{ backgroundImage: `linear-gradient(#0008, #0008), url("${backdrop}")`, backgroundSize: 'cover', backgroundPosition: 'center' }} />}
+      {g.fx === 'lucky3d' ? <LuckyDrop g={g} cur={cur} /> : g.fx === 'kemet' ? <Suspense fallback={null}><KemetFX g={g} cur={cur} Face={Face} /></Suspense> : g.fx === 'video' ? <VideoGift g={g} cur={cur} onStart={onStart} /> : g.fx === 'heart' ? <RoseHeart g={g} cur={cur} /> : <>
       {g.big && !backdrop && <div className="gx-dim" />}
       {g.big && <div className="gx-rays" />}
       {g.vip && <><div className="gx-spot gx-spot-l" /><div className="gx-spot gx-spot-r" /><div className="gx-stars" /></>}
@@ -200,7 +239,7 @@ export default function GiftFX({ cur, onStart, backdrop, showRibbon = true }) {
         <span className="biggift-t"><b>{cur.fromName}</b> أهدى {g.name}{cur.combo > 1 ? <i className="biggift-n"> ×{ar(cur.combo)}</i> : null} لـ <b>{cur.toName}</b></span>
       </div> : g.fx !== 'heart' && <div className="gx-banner">
         <Face uid={cur.from} name={cur.fromName} size={38} />
-        <span className="gx-who"><b>{cur.fromName}</b><small>أهدى {g.name} لـ {cur.toName}</small></span>
+        <span className="gx-who"><b>{cur.fromName}</b><small>أهدى {g.name} لـ {cur.tos?.length > 1 ? `${ar(cur.tos.length)} أعضاء` : cur.toName}</small></span>
         <span className="gx-mini">{g.img ? <img src={g.img} alt="" /> : g.e}</span>
         <span className="gx-combo" key={cur.bump}>x{ar(cur.combo)}</span>
       </div>)}

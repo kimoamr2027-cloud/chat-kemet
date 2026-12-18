@@ -7,7 +7,7 @@ import { CoupleGiftPick } from './CoupleGifts.jsx'
 import { useAuth } from '../auth.jsx'
 import { useAvatar } from '../dm.js'
 import { colorIndex } from '../rooms.js'
-import { GIFT_COMBOS, giftOf, sendGift, giftNonce } from '../gifts.js'
+import { GIFT_COMBOS, LUCKY_GIFTS, giftOf, sendGift, giftNonce } from '../gifts.js'
 import { ar } from '../utils.js'
 import { pb } from '../pb/client.js'
 import { useStars } from '../stars.js'
@@ -22,8 +22,8 @@ const TABS = [
   // ⭐ المشاهير: فاضية لحد ما نجهّز هداياها
   ['celeb', '⭐ المشاهير', []],
 ]
-// 🍀 تبويب «محظوظ»: نفس الهدايا ونفس الأسعار، بس بتتبعت محظوظة على طول (وبتدخلك الجاكبوت)
-const LUCK_TAB = ['luck', '🍀 محظوظ', ['tea', 'rose1', 'lantern', 'heart', 'ankh', 'scarab', 'scale', 'falcon', 'k_coffee', 'k_tabla', 'k_horus', 'k_aroussa']]
+// 🍀 تبويب «محظوظ»: هدايا الحظ 3D، بتتبعت محظوظة على طول (وبتدخلك الجاكبوت)
+const LUCK_TAB = ['luck', '🍀 محظوظ', LUCKY_GIFTS]
 const COMBO_MS = 5000
 const tabOf = (id) => (TABS.find((t) => t[2].includes(id)) || TABS[0])[0]
 // 🕘 آخر هدية بعتها + 🔊 الصوت (بيتحفظوا على الموبايل)
@@ -153,7 +153,7 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
   async function send() {
     if (busy) return
     const list = targets
-    const lk = !!(lucky && !admin && (isLucky || tab === 'luck'))
+    const lk = !!(lucky && !admin && (isLucky || tab === 'luck' || giftOf(giftId)?.lucky))
     if (await fire(giftId, n, list, lk)) {
       save(LAST_KEY, giftId); setLast(giftId)
       if (sound) beep('send')

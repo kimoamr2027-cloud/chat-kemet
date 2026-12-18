@@ -11,6 +11,10 @@ const BASE = import.meta.env.BASE_URL
 const V = (id, name, price) => ({ id, name, price, big: true, fx: 'video', tall: true, ms: 6200, img: `${BASE}gifts/${id}.jpg`, video: `${BASE}gifts/${id}.mp4` })
 // ✦ أسرار كيميت: حركة بالكود (KemetFX.jsx)، الأيقونة SVG، والسعر من نفس سلّم الأسعار الموجود
 const K = (id, e, name, price, anim) => ({ id, e, name, price, big: true, fx: 'kemet', anim, ms: 5800, kemet: true, tag: 'جديد', img: kemetIcon(id) })
+// 🍀 هدايا الحظ 3D (إيموجي Fluent من مايكروسوفت، رخصة MIT): بتتبعت محظوظة على طول في الغرفة الصوتية،
+// وبتطلع كبيرة في نص الشاشة وبعدين تنزل على مايك اللي استلمها
+const L = (id, e, name, price) => ({ id, e, name, price, big: true, fx: 'lucky3d', lucky: true, ms: 3200, tag: 'جديد', img: `${BASE}gifts/lucky/${id.slice(3)}.webp` })
+export const LUCKY_GIFTS = ['lk_balloon', 'lk_melon', 'lk_donut', 'lk_juice', 'lk_cat', 'lk_clover', 'lk_box', 'lk_money']
 export const GIFTS = [
   { id: 'tea', e: '☕', name: 'شاي بالنعناع', price: 10 },
   { id: 'rose1', e: '🌹', name: 'وردة', price: 20 },
@@ -46,6 +50,14 @@ export const GIFTS = [
   { id: 'yacht', e: '🛥️', name: 'اليخت الملكي', price: 20000, big: true, vip: true, fx: 'video', tall: true, ms: 6200, tag: 'جديد', img: `${BASE}gifts/yacht.webp`, video: `${BASE}gifts/yacht.mp4` },
   { id: 'tiger', e: '🐅', name: 'النمر الأبيض', price: 12000, big: true, vip: true, fx: 'video', tall: true, ms: 6200, tag: 'جديد', img: `${BASE}gifts/tiger.webp`, video: `${BASE}gifts/tiger.mp4` },
   { id: 'jet', e: '✈️', name: 'الطيارة الخاصة', price: 25000, big: true, vip: true, fx: 'video', tall: true, ms: 6200, tag: 'جديد', img: `${BASE}gifts/jet.webp`, video: `${BASE}gifts/jet.mp4` },
+  L('lk_balloon', '🎈', 'البالونة المحظوظة', 20),
+  L('lk_melon', '🍉', 'البطيخة المحظوظة', 20),
+  L('lk_donut', '🍩', 'الدونات المحظوظة', 50),
+  L('lk_juice', '🧋', 'العصير المحظوظ', 50),
+  L('lk_cat', '🐱', 'القطة المحظوظة', 100),
+  L('lk_clover', '🍀', 'البرسيمة المحظوظة', 100),
+  L('lk_box', '🎁', 'الصندوق المحظوظ', 150),
+  L('lk_money', '💰', 'شنطة الفلوس المحظوظة', 200),
   K('k_coffee', '☕', 'قهوة على النيل', 10, 'coffee'),
   K('k_tabla', '🥁', 'طبلة المولد', 20, 'tabla'),
   K('k_lantern', '🏮', 'فانوس خان الخليلي', 30, 'lantern'),
@@ -100,21 +112,24 @@ export function useGiftQueue() {
   const started = (id) => { if (curRef.current?.id === id) arm(giftMs(curRef.current.gift)) }
   useEffect(() => () => clearTimeout(timer.current), [])
   const push = (r) => {
-    const key = `${r.from}|${r.gift}|${r.to}`
+    // 🍀 هدايا الحظ 3D: نفس الهدية من نفس الشخص لأكتر من حد (الكل/الكراسي) = عرض واحد، والنسخ بتتوزع على المايكات
+    const lk3 = giftOf(r.gift)?.fx === 'lucky3d'
+    const key = lk3 ? `${r.from}|${r.gift}|*` : `${r.from}|${r.gift}|${r.to}`
     const c = curRef.current
+    const addTo = (x) => (lk3 && r.to && !(x.tos || []).includes(r.to) ? { tos: [...(x.tos || []), r.to] } : {})
     // نفس الهدية شغالة دلوقتي: نزوّد العدّاد، ولو قربت تخلص نطوّلها شوية
     if (c && c.key === key) {
-      const g = { ...c, combo: c.combo + (r.n || 1), bump: Date.now() }
+      const g = { ...c, ...addTo(c), combo: c.combo + (r.n || 1), last: r.n || 1, bump: Date.now() }
       curRef.current = g
       setCur(g)
       if (endAt.current - Date.now() < 2200) arm(2200)
       return
     }
-    const item = { ...r, key, combo: r.n || 1, bump: Date.now() }
+    const item = { ...r, key, combo: r.n || 1, last: r.n || 1, bump: Date.now(), ...(lk3 ? { tos: [r.to] } : {}) }
     // 🧟 اللعنة بتشتغل على طول (علشان الفيديو يبقى متزامن مع الكراسي عند الكل)
     if (!c || giftOf(r.gift)?.curse) return show(item)
     const last = q.current[q.current.length - 1]
-    if (last && last.key === key) last.combo += r.n || 1
+    if (last && last.key === key) { last.combo += r.n || 1; last.last = last.combo; if (lk3 && !last.tos.includes(r.to)) last.tos.push(r.to) }
     else q.current.push(item)
   }
   // الغرفة اتقفلت/اتغيرت: نفضّي الطابور ونشيل الهدية اللي شغالة
