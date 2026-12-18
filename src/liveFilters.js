@@ -12,6 +12,19 @@ export const FILTERS = [
   { id: 'cinema', e: '🎬', name: 'سينمائي', pro: true },
   { id: 'warm', e: '🌤', name: 'دافئ', pro: true },
   { id: 'studio', e: '💡', name: 'إضاءة الاستوديو', pro: true },
+  // فلاتر محرك WebGL الجديد (على الموبايلات اللي مافيهاش WebGL مش بتظهر)
+  { id: 'soft', e: '🤍', name: 'ناعم', gl: true },
+  { id: 'dark', e: '🌙', name: 'أوضة ضلمة', gl: true },
+  { id: 'yellow', e: '💛', name: 'إضاءة صفرا', gl: true },
+  { id: 'sun', e: '🌞', name: 'شمس', gl: true },
+  { id: 'neon', e: '🟣', name: 'نيون', gl: true },
+  { id: 'film', e: '📽', name: 'فيلم قديم', gl: true },
+  { id: 'vintage', e: '🍂', name: 'فينتاج', gl: true },
+  { id: 'cartoon', e: '🎨', name: 'كرتون', gl: true },
+  { id: 'anime', e: '🌟', name: 'أنمي', gl: true },
+  { id: 'pencil', e: '✏️', name: 'رصاص', gl: true },
+  { id: 'water', e: '🖌', name: 'ألوان مائية', gl: true },
+  { id: 'comic', e: '💥', name: 'كوميكس', gl: true },
 ]
 const KEY = 'kemet-live-filter'
 const STRENGTH_KEY = 'kemet-live-filter-strength'
