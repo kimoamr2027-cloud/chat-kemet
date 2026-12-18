@@ -422,10 +422,18 @@ export default function LiveView() {
       if (error?.name !== 'AbortError') showToast(label('تعذّرت مشاركة الرابط', 'Could not share the link'))
     }
   }
-  const stop = () => endLive(id).then(() => {
-    if (LIVE_PRO && rec?.host === user.uid) setSt((s) => ({ ...s, status: 'ended' }))
-    else navigate('/live')
-  }).catch(() => showToast('حصلت مشكلة'))
+  const [ending, setEnding] = useState(false)
+  const stop = async () => {
+    if (ending) return
+    setEnding(true)
+    try {
+      await endLive(id)
+      if (LIVE_PRO && rec?.host === user.uid) setSt((s) => ({ ...s, status: 'ended' }))
+      else navigate('/live')
+    } catch {
+      showToast(label('اللايف ما اتقفلش. جرّب تاني.', 'The stream is still open. Try again.'))
+    } finally { setEnding(false) }
+  }
 
   const ended = st.status === 'ended' || rec?.status === 'ended' || rec === null
   return (
@@ -456,7 +464,12 @@ export default function LiveView() {
       <div className="live-shade" />
 
       <header className="live-top">
-        <button type="button" className="live-x" aria-label="خروج" onClick={() => navigate('/live')}>✕</button>
+        <button type="button" className="live-x" aria-label={rec?.host === user.uid && !ended ? label('إنهاء البث', 'End stream') : label('خروج', 'Leave')} disabled={ending}
+          onClick={() => {
+            if (rec?.host === user.uid && !ended) {
+              if (window.confirm(label('تنهي البث لكل المشاهدين؟', 'End the stream for all viewers?'))) void stop()
+            } else navigate('/live')
+          }}>✕</button>
         {LIVE_PRO && hostAvatar && <img className="live-pro-host-avatar" src={hostAvatar} alt="" />}
         <div className="live-host"><b>{rec?.hostName || '...'}</b><small>{rec?.title}</small></div>
         <span className="live-badge">{LIVE_PRO ? 'LIVE' : '🔴 لايف'}</span>
@@ -540,7 +553,7 @@ export default function LiveView() {
               {LIVE_PRO && typeof navigator.mediaDevices?.getDisplayMedia === 'function' && <button type="button" className="live-btn" aria-pressed={screenShared} aria-label={screenShared ? label('إيقاف مشاركة الشاشة', 'Stop screen sharing') : label('مشاركة الشاشة', 'Share screen')} disabled={sharingBusy || st.status !== 'on'} onClick={toggleScreenShare}>▤</button>}
               {LIVE_PRO && <button type="button" className="live-btn" aria-label={label('هدف الدعم', 'Support goal')} onClick={() => setSheet('goal')}>◎</button>}
               {!pk.cur && <button type="button" className="live-btn" aria-label="تحدي" onClick={() => setSheet('pk')}>⚔️</button>}
-              <button type="button" className="live-btn live-stop" onClick={() => (sureEnd ? stop() : setSureEnd(true))}>{sureEnd ? 'متأكد؟' : '⏹'}</button>
+              <button type="button" className="live-btn live-stop" disabled={ending} onClick={() => (sureEnd ? stop() : setSureEnd(true))}>{sureEnd ? 'متأكد؟' : '⏹'}</button>
             </>
           ) : (
             <>
@@ -556,7 +569,7 @@ export default function LiveView() {
               <button type="button" className="live-btn" aria-label="بلّغ" onClick={() => setSheet('report')}>🚩</button>
             </>
           )}
-          {admin && !st.host && <button type="button" className="live-btn live-stop" onClick={() => (sureEnd ? stop() : setSureEnd(true))}>{sureEnd ? 'اقفله؟' : '⛔'}</button>}
+          {admin && !st.host && <button type="button" className="live-btn live-stop" disabled={ending} onClick={() => (sureEnd ? stop() : setSureEnd(true))}>{sureEnd ? 'اقفله؟' : '⛔'}</button>}
         </footer>
       )}
 

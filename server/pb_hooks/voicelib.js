@@ -46,6 +46,9 @@ function call(method, body) {
       url: apiUrl() + "/twirp/livekit.RoomService/" + method, method: "POST", timeout: 5,
       body: JSON.stringify(body), headers: { "content-type": "application/json", authorization: "Bearer " + admin },
     })
+    if (res.statusCode === 404 && method === "ListParticipants" && body.room?.startsWith("live_") && res.json?.code === "not_found") {
+      return { participants: [] }
+    }
     return res.statusCode === 200 ? res.json : null
   } catch (_) { return null }
 }
