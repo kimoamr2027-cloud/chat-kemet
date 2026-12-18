@@ -9,8 +9,19 @@ export const FILTERS = [
   { id: 'gold', e: '🏺', name: 'فرعوني' },
   { id: 'cool', e: '❄️', name: 'ساقع' },
   { id: 'bw', e: '🎞', name: 'أبيض وأسود' },
+  { id: 'cinema', e: '🎬', name: 'سينمائي', pro: true },
+  { id: 'warm', e: '🌤', name: 'دافئ', pro: true },
+  { id: 'studio', e: '💡', name: 'إضاءة الاستوديو', pro: true },
 ]
 const KEY = 'kemet-live-filter'
+const STRENGTH_KEY = 'kemet-live-filter-strength'
+const clampStrength = (value) => Math.min(100, Math.max(0, Number.isFinite(value) ? value : 100))
+export const savedFilterStrength = () => {
+  try { return clampStrength(Number(localStorage.getItem(STRENGTH_KEY) ?? '100')) } catch { return 100 }
+}
+export const saveFilterStrength = (value) => {
+  try { localStorage.setItem(STRENGTH_KEY, String(clampStrength(value))) } catch { /* storage may be disabled */ }
+}
 export const savedFilter = () => { try { return localStorage.getItem(KEY) || 'smooth' } catch { return 'smooth' } }
 export const saveFilter = (id) => { try { localStorage.setItem(KEY, id) } catch { /* مش مهم */ } }
 
@@ -29,13 +40,28 @@ const CSS = {
   gold: 'sepia(0.35) saturate(1.35) brightness(1.06) contrast(1.05)',
   cool: 'brightness(1.06) saturate(0.9) contrast(1.06) hue-rotate(10deg)',
   bw: 'grayscale(1) contrast(1.12) brightness(1.04)',
+  cinema: 'contrast(1.16) saturate(0.82) brightness(0.96)',
+  warm: 'sepia(0.21) saturate(1.14) brightness(1.05)',
+  studio: 'brightness(1.19) contrast(1.08) saturate(1.03)',
 }
 const TINT = { rose: 'rgba(255, 120, 165, 0.26)', gold: 'rgba(230, 170, 60, 0.16)', cool: 'rgba(80, 140, 255, 0.24)' }
-const SOFT = { smooth: 0.42, bright: 0.25, rose: 0.3, gold: 0.2, cool: 0.2, bw: 0 }
+const SOFT = { smooth: 0.42, bright: 0.25, rose: 0.3, gold: 0.2, cool: 0.2, bw: 0, studio: 0.12 }
+
+export function interpolateFilter(mode, strength) {
+  const fraction = clampStrength(strength) / 100
+  if (!fraction || !CSS[mode]) return 'none'
+  return CSS[mode].replace(/([a-z-]+)\((-?\d+(?:\.\d+)?)(deg)?\)/g, (_, effect, number, unit = '') => {
+    const base = ['brightness', 'contrast', 'saturate'].includes(effect) ? 1 : 0
+    const value = base + (Number(number) - base) * fraction
+    return `${effect}(${Number(value.toFixed(4))}${unit})`
+  })
+}
 
 // Processor بالشكل اللي LiveKit مستنيه (setProcessor)
-export function makeFilterProcessor(initial) {
+export function makeFilterProcessor(initial, initialStrength = 100) {
   let mode = initial
+  let strength = clampStrength(initialStrength)
+  let filter = interpolateFilter(mode, strength)
   let video = null
   let canvas = null
   let ctx = null
@@ -71,10 +97,10 @@ export function makeFilterProcessor(initial) {
     const f = canFilter()
     ctx.globalAlpha = 1
     ctx.globalCompositeOperation = 'source-over'
-    ctx.filter = f ? (CSS[mode] || 'none') : 'none'
+    ctx.filter = f ? filter : 'none'
     ctx.drawImage(video, 0, 0, w, h)
     // التنعيم: الصورة الصغيرة متكبّرة = ناعمة
-    const soft = SOFT[mode] || 0
+    const soft = (SOFT[mode] || 0) * strength / 100
     if (soft) {
       sctx.drawImage(video, 0, 0, small.width, small.height)
       // الطبقة الناعمة من غير filter تاني (الـ filter مرتين كان بيقلّل الفريمات للنص)
@@ -85,17 +111,21 @@ export function makeFilterProcessor(initial) {
       ctx.globalAlpha = 1
     }
     ctx.filter = 'none'
-    if (TINT[mode]) {
+    if (strength && TINT[mode]) {
+      ctx.globalAlpha = strength / 100
       ctx.globalCompositeOperation = 'soft-light'
       ctx.fillStyle = TINT[mode]
       ctx.fillRect(0, 0, w, h)
+      ctx.globalAlpha = 1
       ctx.globalCompositeOperation = 'source-over'
     }
     // من غير ctx.filter: الأبيض والأسود بالـ composite
-    if (!f && mode === 'bw') {
+    if (!f && mode === 'bw' && strength) {
+      ctx.globalAlpha = strength / 100
       ctx.globalCompositeOperation = 'saturation'
       ctx.fillStyle = '#808080'
       ctx.fillRect(0, 0, w, h)
+      ctx.globalAlpha = 1
       ctx.globalCompositeOperation = 'source-over'
     }
   }
@@ -120,7 +150,8 @@ export function makeFilterProcessor(initial) {
     init: async (opts) => start(opts),
     restart: async (opts) => { stop(); start(opts) },
     destroy: async () => stop(),
-    setMode: (m) => { mode = m },
+    setMode: (m) => { mode = m; filter = interpolateFilter(mode, strength) },
+    setStrength: (value) => { strength = clampStrength(value); filter = interpolateFilter(mode, strength) },
   }
   return proc
 }

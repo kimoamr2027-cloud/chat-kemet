@@ -13,7 +13,7 @@ import { useAuth } from '../auth.jsx'
 import { followUser, useFollowStats } from '../follow.js'
 import { isAdminUid } from '../roles.js'
 import { useLive, useLives, joinLive, endLive, reportLive, liveGuestAct } from '../live.js'
-import { FILTERS, savedFilter, saveFilter, makeFilterProcessor } from '../liveFilters.js'
+import { FILTERS, savedFilter, saveFilter, savedFilterStrength, saveFilterStrength, makeFilterProcessor } from '../liveFilters.js'
 import { useLivePk, livePkAct, pkRose, PUNISH_MS } from '../pk.js'
 import { PkBar, PkResult, getQuickGift } from '../components/Pk.jsx'
 import { sendGift, useGiftFeed, useGiftQueue } from '../gifts.js'
@@ -28,6 +28,11 @@ import { ar } from '../utils.js'
 const REPORTS = ['محتوى مش لايق 🔞', 'شتيمة أو إهانة', 'سن صغير', 'حاجة تانية']
 
 const LIVE_VOLUME = 2.2
+
+function currentCameraFilter() {
+  const mode = savedFilter()
+  return !LIVE_PRO && FILTERS.some((filter) => filter.id === mode && filter.pro) ? 'smooth' : mode
+}
 
 // 🙋 مربع ضيف في اللايف (فيديو صغير + اسمه)
 function GuestTile({ track, name, mirror, onTap }) {
@@ -134,8 +139,24 @@ export default function LiveView() {
   const iAsked = !!asks[user.uid]
   const gAct = (action, uid, ok, mode) => liveGuestAct(id, action, uid, mode).then(() => ok && showToast(ok)).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
   // ✨ فلتر الوش (للمضيف)
-  const [filter, setFilter] = useState(savedFilter)
+  const [filter, setFilter] = useState(currentCameraFilter)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [filterStrength, setFilterStrength] = useState(savedFilterStrength)
+  const [compareNatural, setCompareNatural] = useState(false)
+  const strengthRef = useRef(LIVE_PRO ? filterStrength : 100)
+  const updateFilterStrength = (value, compare = compareNatural) => {
+    strengthRef.current = compare ? 0 : value
+    procRef.current?.setStrength(strengthRef.current)
+  }
+  const changeFilterStrength = (value) => {
+    setFilterStrength(value)
+    saveFilterStrength(value)
+    updateFilterStrength(value)
+  }
+  const compareFilter = () => {
+    setCompareNatural(!compareNatural)
+    updateFilterStrength(filterStrength, !compareNatural)
+  }
   const procRef = useRef(null)
   const applyFilter = async (mode, room = roomRef.current) => {
     try {
@@ -144,7 +165,7 @@ export default function LiveView() {
       if (!t) return
       if (mode === 'none') { if (procRef.current) { await t.stopProcessor(); procRef.current = null } return }
       if (procRef.current) { procRef.current.setMode(mode); return }
-      const p = makeFilterProcessor(mode)
+      const p = makeFilterProcessor(mode, strengthRef.current)
       await t.setProcessor(p)
       procRef.current = p
     } catch (e) { logDiag('live.filter', e); showToast('الفلاتر مش شغالة على الموبايل ده') }
@@ -238,7 +259,7 @@ export default function LiveView() {
           await room.localParticipant.setCameraEnabled(true, { facingMode: facing.current })
           if (micWanted.current) await room.localParticipant.setMicrophoneEnabled(true)
           room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack?.attach(videoRef.current)
-          applyFilter(savedFilter(), room)
+          applyFilter(currentCameraFilter(), room)
         }
         setSt((s) => ({ ...s, status: 'on', host: j.host, mic: j.host ? room.localParticipant.isMicrophoneEnabled : s.mic }))
         count()
@@ -329,7 +350,7 @@ export default function LiveView() {
             if (dead) return
             setMyCam(room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack || null)
             setSt((s) => ({ ...s, mic: true }))
-            applyFilter(savedFilter(), room)
+            applyFilter(currentCameraFilter(), room)
             showToast('🎉 انت طالع لايف دلوقتي')
             return
           } catch (e) {
@@ -487,13 +508,20 @@ export default function LiveView() {
 
       {st.host && filtersOpen && !ended && (
         <div className="live-filters" role="listbox" aria-label="فلاتر الوش">
-          {FILTERS.map((f) => (
+          {FILTERS.filter((f) => LIVE_PRO || !f.pro).map((f) => (
             <button key={f.id} type="button" role="option" aria-selected={filter === f.id} className={`lf ${filter === f.id ? 'on' : ''}`} onClick={() => pickFilter(f.id)}>
               <span className={`lf-ic lf-${f.id}`}>{f.e}</span><small>{f.name}</small>
             </button>
           ))}
         </div>
       )}
+      {LIVE_PRO && st.host && filtersOpen && !ended && filter !== 'none' && <div className="live-pro-filter-settings">
+        <label>{label('شدة الفلتر', 'Filter intensity')} · {filterStrength}%
+          <input type="range" min="0" max="100" value={filterStrength} onChange={(e) => changeFilterStrength(Number(e.target.value))} />
+        </label>
+        <button type="button" aria-pressed={compareNatural} onClick={compareFilter}>{compareNatural ? label('رجّع الفلتر للبث', 'Restore filter in stream') : label('اعرض البث طبيعي للمقارنة', 'Broadcast natural view to compare')}</button>
+        <button type="button" onClick={() => { setCompareNatural(false); setFilterStrength(100); saveFilterStrength(100); updateFilterStrength(100, false) }}>{label('إعادة ضبط الشدة', 'Reset intensity')}</button>
+      </div>}
       {!ended && (
         <footer className="live-bar">
           <form className="live-inp" onSubmit={(e) => { e.preventDefault(); say() }}>

@@ -67,3 +67,21 @@
 
 .live-pro-pinned { background:#332449e0; }
 .live-pro-comment-menu { border:0; color:inherit; background:transparent; padding:2px 6px; font:inherit; pointer-events:auto; }
+
+.live-pro-filter-settings {
+  position:absolute;
+  z-index:5;
+  inset-inline:12px;
+  bottom:calc(var(--safe-bottom) + 155px);
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  padding:8px 10px;
+  border-radius:12px;
+  background:#21172ce8;
+  color:#fff;
+}
+.live-pro-filter-settings label { display:grid; gap:4px; flex:1 0 100%; }
+.live-pro-filter-settings input { width:100%; accent-color:#c682ed; }
+.live-pro-filter-settings button { border:1px solid #fff7; border-radius:9px; color:inherit; background:#3a254ae8; padding:7px 9px; font:inherit; }
