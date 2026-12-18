@@ -22,6 +22,7 @@ import { useRoomsLive, useParties } from '../party.js'
 import { useFollowedParties } from '../follow.js'
 import { SkinHero, GoldIcon } from '../components/SkinArt.jsx'
 import { ar } from '../utils.js'
+import { LIVE_PRO } from '../livePro.js'
 import { useLives } from '../live.js'
 
 const LivesPanel = lazy(() => import('./Lives.jsx').then((m) => ({ default: m.LivesPanel })))
@@ -186,7 +187,7 @@ export default function Rooms() {
         </div>
       )}
       {sec === 'live' && (
-        <div className="kemet-bg list list-tight">
+        <div className={LIVE_PRO ? 'live-pro-surface list list-tight' : 'kemet-bg list list-tight'}>
           <Suspense fallback={<p className="empty">بيحمّل...</p>}><LivesPanel showToast={showToast} /></Suspense>
         </div>
       )}

@@ -26,17 +26,21 @@ routerAdd("POST", "/api/kemet/live/start", (e) => {
   const cat = CATS.indexOf((e.requestInfo().body || {}).cat) >= 0 ? (e.requestInfo().body || {}).cat : "chat"
   if (title && !lib.clean(e.app, title)) lib.fail("العنوان فيه كلمة ممنوعة")
   let rec = null
-  try { rec = e.app.findFirstRecordByFilter("lives", "host = {:u} && status = 'live'", { u: me.id }) } catch (_) {}
-  if (!rec) {
-    if (e.app.countRecords("lives", $dbx.hashExp({ status: "live" })) >= KEMET_LIVE_MAX) lib.fail("فيه " + KEMET_LIVE_MAX + " لايفات شغالين دلوقتي، استنى شوية")
-    rec = new Record(e.app.findCollectionByNameOrId("lives"))
-    rec.set("host", me.id); rec.set("hostName", me.getString("name")); rec.set("title", title || ("لايف " + me.getString("name")))
-    rec.set("cat", cat); rec.set("fresh", e.app.countRecords("lives", $dbx.hashExp({ host: me.id })) < 3)
-    rec.set("status", "live"); rec.set("viewers", 0); rec.set("startAt", Date.now()); rec.set("endAt", 0); rec.set("seenAt", Date.now())
-    e.app.save(rec)
-  }
+  let created = false
+  e.app.runInTransaction((tx) => {
+    try { rec = tx.findFirstRecordByFilter("lives", "host = {:u} && status = 'live'", { u: me.id }) } catch (_) {}
+    if (!rec) {
+      if (tx.countRecords("lives", $dbx.hashExp({ status: "live" })) >= KEMET_LIVE_MAX) lib.fail("فيه " + KEMET_LIVE_MAX + " لايفات شغالين دلوقتي، استنى شوية")
+      rec = new Record(tx.findCollectionByNameOrId("lives"))
+      rec.set("host", me.id); rec.set("hostName", me.getString("name")); rec.set("title", title || ("لايف " + me.getString("name")))
+      rec.set("cat", cat); rec.set("fresh", tx.countRecords("lives", $dbx.hashExp({ host: me.id })) < 3)
+      rec.set("status", "live"); rec.set("viewers", 0); rec.set("startAt", Date.now()); rec.set("endAt", 0); rec.set("seenAt", Date.now())
+      tx.save(rec)
+      created = true
+    }
+  })
   // 👥 المتابعين: «فلان بدأ لايف»
-  try { require(`${__hooks}/followlib.js`).notify(e.app, [me.id], me.id, me.getString("name"), "flive", "ادخل اتفرج دلوقتي", "/live/" + rec.id, "🔴 " + me.getString("name") + " بدأ لايف") } catch (err) { console.log("follow notify: " + err) }
+  if (created) try { require(`${__hooks}/followlib.js`).notify(e.app, [me.id], me.id, me.getString("name"), "flive", "ادخل اتفرج دلوقتي", "/live/" + rec.id, "🔴 " + me.getString("name") + " بدأ لايف") } catch (err) { console.log("follow notify: " + err) }
   return e.json(200, { id: rec.id, url: vl.publicUrl(), token: vl.token(me.id, me.getString("name"), "live_" + rec.id, true) })
 }, $apis.requireAuth("users"))
 

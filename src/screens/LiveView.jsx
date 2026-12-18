@@ -1,6 +1,6 @@
 // 🔴 شاشة اللايف: المضيف بيبث بالكاميرا، والمتفرجين بيعلّقوا ويبعتوا قلوب وهدايا
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Sheet, useToast } from '../components/ui.jsx'
 import GiftFX from '../components/GiftFX.jsx'
 import GiftPanel from '../components/GiftPanel.jsx'
@@ -40,6 +40,7 @@ function GuestTile({ track, name, mirror, onTap }) {
 
 export default function LiveView() {
   const { id } = useParams()
+  const capture = useLocation().state?.liveCapture
   const navigate = useNavigate()
   const { user, profile, roles } = useAuth()
   const admin = isAdminUid(roles, user.uid)
@@ -154,12 +155,12 @@ export default function LiveView() {
         await room.connect(j.url, j.token)
         if (dead) { room.disconnect(); return }
         if (j.host) {
-          await room.localParticipant.setCameraEnabled(true, { facingMode: 'user' })
-          await room.localParticipant.setMicrophoneEnabled(true)
+          await room.localParticipant.setCameraEnabled(true, { facingMode: capture?.facing === 'environment' ? 'environment' : 'user' })
+          if (capture?.mic !== false) await room.localParticipant.setMicrophoneEnabled(true)
           room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack?.attach(videoRef.current)
           applyFilter(savedFilter(), room)
         }
-        setSt((s) => ({ ...s, status: 'on', host: j.host }))
+        setSt((s) => ({ ...s, status: 'on', host: j.host, mic: j.host ? room.localParticipant.isMicrophoneEnabled : s.mic }))
         count()
       } catch (e) {
         if (dead) return
