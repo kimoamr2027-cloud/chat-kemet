@@ -11,6 +11,7 @@ import { useLives, startLive, LIVE_CATS, LIVE_RULES } from '../live.js'
 import { isGuest } from '../auth.jsx'
 import { useLiveTop } from '../party.js'
 import { PkBoard } from '../components/Pk.jsx'
+import LiveHistory from './LiveHistory.jsx'
 import LivePreparation from './LivePreparation.jsx'
 import { LIVE_PRO } from '../livePro.js'
 import './live-pro.css'
@@ -38,6 +39,7 @@ export function LivesPanel({ showToast }) {
   const navigate = useNavigate()
   const lives = useLives()
   const [open, setOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState(false)
   const [cat, setCat] = useState('chat')
@@ -60,6 +62,7 @@ export function LivesPanel({ showToast }) {
         {canHost
           ? <button type="button" className="card my-room-cta" onClick={begin}>🎥 ابدأ لايف دلوقتي</button>
           : <p className="online-foot">سجّل حسابك علشان تقدر تفتح لايف 🎥</p>}
+        {LIVE_PRO && canHost && <button type="button" className="pill-btn" onClick={() => setHistoryOpen(true)}>سجل بثّي</button>}
         {LIVE_PRO && lives?.length > 0 && <input type="search" className="input" aria-label="ابحث عن بث أو مضيف" placeholder="ابحث عن بث أو مضيف" value={search} onChange={(e) => setSearch(e.target.value)} />}
         {lives?.length > 0 && (
           <div className="tabs lv-cats">
@@ -80,6 +83,7 @@ export function LivesPanel({ showToast }) {
           <button type="button" className="btn-primary" onClick={() => { setAgreed(true); setRules(false); setOpen(true) }}>✅ موافق، يلا نبدأ</button>
         </Sheet>
       )}
+      {LIVE_PRO && historyOpen && <LiveHistory onClose={() => setHistoryOpen(false)} />}
       {open && LIVE_PRO && <LivePreparation title={title} setTitle={setTitle} cat={cat} setCat={setCat} busy={busy} onClose={() => setOpen(false)} onStart={go} />}
       {open && !LIVE_PRO && (
         <Sheet onClose={() => setOpen(false)}>

@@ -204,17 +204,36 @@ routerAdd("POST", "/api/kemet/live/report", (e) => {
 cronAdd("kemetLives", "* * * * *", () => {
   try {
     const vl = require(`${__hooks}/voicelib.js`)
-    for (const r of $app.findRecordsByFilter("lives", "status = 'live'", "", 20, 0)) {
-      const ids = vl.participants("live_" + r.id)
-      if (ids === null) continue // LiveKit مش بيرد: نسيبه
-      const hostIn = ids.indexOf(r.getString("host")) >= 0
-      if (hostIn) r.set("seenAt", Date.now())
-      r.set("viewers", Math.max(0, ids.length - (hostIn ? 1 : 0)))
-      if (!hostIn && Date.now() - r.getInt("seenAt") > 2 * 60000) {
-        r.set("status", "ended"); r.set("endAt", Date.now()); r.set("endedBy", "auto"); vl.call("DeleteRoom", { room: "live_" + r.id })
-        try { const K = require(`${__hooks}/pklib.js`); const p = K.activeLive($app, r.id); if (p && p.getString("status") === "live") K.finish($app, p) } catch (_) {}
+    const lib = require(`${__hooks}/lib.js`)
+    const audience = require(`${__hooks}/liveaudiencelib.js`)
+    for (const active of $app.findRecordsByFilter("lives", "status = 'live'", "", 20, 0)) {
+      const room = "live_" + active.id
+      const result = vl.call("ListParticipants", { room })
+      if (!result) continue
+      const participants = result.participants || []
+      let ended = false
+      $app.runInTransaction((tx) => {
+        const r = tx.findRecordById("lives", active.id)
+        if (r.getString("status") !== "live") return
+        const now = Date.now()
+        const host = r.getString("host")
+        const hostIn = participants.some((participant) => participant.identity === host)
+        if (hostIn) r.set("seenAt", now)
+        const sample = audience.measure(lib.readJSON(r, "audienceStats"), participants, host, lib.readJSON(r, "guests") || [], now)
+        r.set("viewers", sample.audience)
+        r.set("audienceStats", sample.stats)
+        if (!hostIn && now - r.getInt("seenAt") > 120000) {
+          r.set("status", "ended")
+          r.set("endAt", now)
+          r.set("endedBy", "auto")
+          ended = true
+        }
+        tx.save(r)
+      })
+      if (ended) {
+        vl.call("DeleteRoom", { room })
+        try { const K = require(`${__hooks}/pklib.js`); const p = K.activeLive($app, active.id); if (p && p.getString("status") === "live") K.finish($app, p) } catch (_) {}
       }
-      $app.save(r)
     }
   } catch (err) { console.log("lives cron failed: " + err) }
 })
@@ -253,6 +272,20 @@ routerAdd("GET", "/api/kemet/live/stats", (e) => {
   const ended = rec.getString("status") === "ended"
   const totals = goal || (ended && isHost) ? stats.totals(e.app, rec) : null
   const progress = goal ? { revision: goal.revision, current: Math.max(0, totals[goal.type] - goal.baseline) } : null
-  const summary = ended && isHost ? { ...totals, duration: Math.max(0, rec.getInt("endAt") - rec.getInt("startAt")) } : null
+  const sampled = lib.readJSON(rec, "audienceStats")
+  const summary = ended && isHost ? {
+    ...totals,
+    duration: Math.max(0, rec.getInt("endAt") - rec.getInt("startAt")),
+    audience: sampled?.samples ? { peak: sampled.peak, average: sampled.total / sampled.samples, samples: sampled.samples } : null,
+  } : null
   return e.json(200, { progress, summary })
+}, $apis.requireAuth("users"))
+
+routerAdd("GET", "/api/kemet/live/levels", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const uid = e.auth.id
+  if (lib.appBanned(e.app, uid)) lib.forbid("حسابك محظور")
+  const host = String(e.request.url.query().get("host") || uid)
+  if (lib.settingsOf(e.app, host).blocked[uid] || lib.settingsOf(e.app, uid).blocked[host]) lib.forbid("المستوى غير متاح")
+  return e.json(200, require(`${__hooks}/liveaudiencelib.js`).levels(e.app, host, uid))
 }, $apis.requireAuth("users"))

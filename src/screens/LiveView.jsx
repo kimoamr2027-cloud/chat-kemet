@@ -5,6 +5,7 @@ import { Sheet, useToast } from '../components/ui.jsx'
 import GiftFX from '../components/GiftFX.jsx'
 import { LiveGoal, LiveGoalEditor, LiveSummary } from './LiveSupport.jsx'
 import { LiveChatFeed, LiveChatModeration, liveComment } from './LiveChat.jsx'
+import LiveLevels from './LiveLevels.jsx'
 import LiveMusic from './LiveMusic.jsx'
 import LiveFanClub from './LiveFanClub.jsx'
 import GiftPanel from '../components/GiftPanel.jsx'
@@ -444,6 +445,7 @@ export default function LiveView() {
         {LIVE_PRO && !ended && (navigator.share || navigator.clipboard?.writeText) && <button type="button" className="live-x" aria-label={label('شارك رابط البث', 'Share live link')} onClick={shareLive}>↗</button>}
         {LIVE_PRO && !ended && rec?.host && <button type="button" className="live-x" aria-label={label('نادي المعجبين', 'Fan club')} onClick={() => setSheet('fan-club')}>✦</button>}
         {LIVE_PRO && !ended && (st.host || admin) && <button type="button" className="live-x" aria-label={label('إعدادات التعليقات', 'Chat settings')} onClick={() => { setModerating(null); setSheet('comment-tools') }}>⋯</button>}
+        {LIVE_PRO && !ended && rec?.host && <button type="button" className="live-x" aria-label={label('مستويات اللايف', 'Live levels')} onClick={() => setSheet('live-levels')}>◇</button>}
         <span className="live-views">👁 {ar(Math.max(st.viewers, rec?.viewers || 0))}</span>
         {!st.host && rec?.host && rec.host !== user.uid && <button type="button" className="live-x live-flag" aria-label="بلّغ عن اللايف" onClick={() => {
           if (!window.confirm('تبلّغ عن اللايف ده؟ (لو 3 بلّغوا بيتقفل)')) return
@@ -538,6 +540,7 @@ export default function LiveView() {
         <button type="button" className="btn-primary" onClick={() => { setSheet(null); gAct('ask', '', label('طلب المايك وصل للمضيف', 'Microphone request sent'), 'audio') }}>{label('مايك فقط', 'Microphone only')}</button>
         <button type="button" className="btn-primary" onClick={() => { setSheet(null); gAct('ask', '', label('طلب الكاميرا وصل للمضيف', 'Camera request sent'), 'video') }}>{label('مايك وكاميرا', 'Microphone and camera')}</button>
       </Sheet>}
+      {LIVE_PRO && sheet === 'live-levels' && rec?.host && <LiveLevels key={rec.host} host={rec.host} label={label} onClose={() => setSheet(null)} />}
       {LIVE_PRO && sheet === 'fan-club' && rec?.host && <LiveFanClub key={rec.host} host={rec.host} own={rec.host === user.uid} label={label} onClose={() => setSheet(null)} />}
       {sheet === 'gift' && rec && (
         <GiftPanel room={id} fixedTo={{ uid: rec.host, name: rec.hostName }} anon onClose={() => setSheet(null)} showToast={showToast} />

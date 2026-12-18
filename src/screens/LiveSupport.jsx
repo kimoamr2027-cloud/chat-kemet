@@ -75,5 +75,9 @@ export function LiveSummary({ id, label }) {
     <dt>{label('مدة البث', 'Stream duration')}</dt><dd>{Math.floor(summary.duration / 60000)}:{String(Math.floor(summary.duration / 1000) % 60).padStart(2, '0')}</dd>
     <dt>{label('الهدايا المستلمة', 'Gifts received')}</dt><dd>{summary.gifts.toLocaleString()}</dd>
     <dt>{label('نقاط الدعم', 'Support points')}</dt><dd>{summary.points.toLocaleString()}</dd>
+    {summary.audience && <>
+      <dt>{label('أعلى عدد مشاهدين مرصود', 'Peak sampled viewers')}</dt><dd>{summary.audience.peak.toLocaleString()}</dd>
+      <dt>{label('متوسط المشاهدين المرصود', 'Average sampled viewers')}</dt><dd>{summary.audience.average.toLocaleString(undefined, { maximumFractionDigits: 1 })}</dd>
+    </>}
   </dl>
 }
