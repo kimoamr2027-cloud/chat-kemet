@@ -11,6 +11,7 @@ import { tint, ar } from '../utils.js'
 import { createPortal } from 'react-dom'
 
 const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
+const B = import.meta.env.BASE_URL
 const errMsg = (e) => e?.response?.message || 'حصلت مشكلة، جرب تاني'
 // الهدايا اللي اشتغلت خلاص جوه غرفة — علشان ماتشتغلش تاني للي اتبعتتله
 const shown = new Set()
@@ -27,10 +28,13 @@ function Face({ p, side }) {
   const [bg, fg] = tint(colorIndex(p?.uid || ''))
   return (
     <span className={`cg2-p cg2-${side}`}>
-      <span className="cg2-face" style={{ background: p?.avatar ? undefined : bg, color: fg }}>
-        {p?.avatar ? <img src={p.avatar} alt="" /> : String(p?.name || '؟').charAt(0)}
+      <span className="cg2-fr">
+        <span className="cg2-face" style={{ background: p?.avatar ? undefined : bg, color: fg }}>
+          {p?.avatar ? <img src={p.avatar} alt="" /> : String(p?.name || '؟').charAt(0)}
+        </span>
+        <img className="cg2-ring" src={`${B}cgifts/new/frame.webp`} alt="" />
       </span>
-      <b>{String(p?.name || '').slice(0, 14)}</b>
+      <b className="cg2-plate" style={{ backgroundImage: `url("${B}cgifts/new/plate.webp")` }}>{String(p?.name || '').slice(0, 14)}</b>
     </span>
   )
 }
@@ -52,7 +56,7 @@ export function CoupleVideo({ id, people, onDone }) {
       <div className="cg2-hearts" aria-hidden="true">{HEARTS.map((h, i) => <i key={i} style={{ left: `${h.x}%`, fontSize: h.s, animationDelay: `${h.d}ms` }}>{h.e}</i>)}</div>
       <div className="cg2-row">
         <Face p={people[0]} side="l" />
-        <span className="cg2-link" aria-hidden="true"><i>💞</i></span>
+        <span className="cg2-link" aria-hidden="true"><img src={`${B}cgifts/new/heart-wings.webp`} alt="" /></span>
         <Face p={people[1]} side="r" />
       </div>
       <div className="cg2-card"><img src={g.img} alt="" /></div>
