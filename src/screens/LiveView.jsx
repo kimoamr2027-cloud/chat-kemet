@@ -6,6 +6,7 @@ import GiftFX from '../components/GiftFX.jsx'
 import { LiveGoal, LiveGoalEditor, LiveSummary } from './LiveSupport.jsx'
 import GiftPanel from '../components/GiftPanel.jsx'
 import { useAuth } from '../auth.jsx'
+import { followUser, useFollowStats } from '../follow.js'
 import { isAdminUid } from '../roles.js'
 import { useLive, useLives, joinLive, endLive, reportLive, liveGuestAct } from '../live.js'
 import { FILTERS, savedFilter, saveFilter, makeFilterProcessor } from '../liveFilters.js'
@@ -41,6 +42,25 @@ function GuestTile({ track, name, mirror, onTap }) {
   )
 }
 
+function LiveFollow({ uid, label, showToast }) {
+  const [stats, setStats] = useFollowStats({ u: uid })
+  const [sending, setSending] = useState(false)
+  if (!stats) return null
+  async function toggle() {
+    const on = !stats.me
+    setSending(true)
+    try {
+      await followUser(uid, on)
+      setStats((current) => current && { ...current, me: on })
+    } catch {
+      showToast(label('متابعة المضيف ما تمّتش', 'Could not update the follow'))
+    } finally { setSending(false) }
+  }
+  return <button type="button" className="live-pro-clean-toggle" aria-pressed={stats.me} onClick={toggle} disabled={sending}>
+    {stats.me ? label('متابَع', 'Following') : label('تابع', 'Follow')}
+  </button>
+}
+
 export default function LiveView() {
   const { id } = useParams()
   const capture = useLocation().state?.liveCapture
@@ -64,6 +84,25 @@ export default function LiveView() {
   const [sheet, setSheet] = useState(null)
   const [sureEnd, setSureEnd] = useState(false)
   const videoRef = useRef(null)
+  const screenRef = useRef(null)
+  const screenTrack = useRef(null)
+  const sharePending = useRef(false)
+  const [screenShared, setScreenShared] = useState(false)
+  const [sharingBusy, setSharingBusy] = useState(false)
+  const showScreen = (track) => {
+    const video = screenRef.current
+    if (!video || !track) return
+    if (screenTrack.current && screenTrack.current !== track) screenTrack.current.detach(video)
+    screenTrack.current = track
+    track.attach(video)
+    setScreenShared(true)
+  }
+  const hideScreen = (track) => {
+    if (track && screenTrack.current !== track) return
+    if (screenRef.current) screenTrack.current?.detach(screenRef.current)
+    screenTrack.current = null
+    setScreenShared(false)
+  }
   const peerRef = useRef(null)
   const [, tick] = useState(0)
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t) }, [])
@@ -136,7 +175,11 @@ export default function LiveView() {
         hostIdRef.current = j.hostId || ''
         const count = () => setSt((s) => ({ ...s, viewers: Math.max(0, room.remoteParticipants.size - (j.host ? 0 : 1)), canPlay: room.canPlaybackAudio }))
         room
-          .on(RoomEvent.TrackSubscribed, (track, _pub, participant) => {
+          .on(RoomEvent.TrackSubscribed, (track, pub, participant) => {
+            if (LIVE_PRO && pub.source === Track.Source.ScreenShare) {
+              if (participant.identity === hostIdRef.current) showScreen(track)
+              return
+            }
             if (track.kind === Track.Kind.Video) {
               // فيديو صاحب اللايف = الشاشة الكبيرة، وأي حد تاني = ضيف (مربع صغير)
               if (participant?.identity && participant.identity !== hostIdRef.current) setGuestVideos((m) => ({ ...m, [participant.identity]: track }))
@@ -144,12 +187,19 @@ export default function LiveView() {
             }
             if (track.kind === Track.Kind.Audio) { audioBox.current?.appendChild(track.attach()); boost(track) }
           })
-          .on(RoomEvent.TrackUnsubscribed, (track, _pub, participant) => {
+          .on(RoomEvent.TrackUnsubscribed, (track, pub, participant) => {
+            if (LIVE_PRO && pub.source === Track.Source.ScreenShare) {
+              hideScreen(track)
+              return
+            }
             if (track.kind === Track.Kind.Video && participant?.identity && participant.identity !== hostIdRef.current) {
               setGuestVideos((m) => { const n = { ...m }; delete n[participant.identity]; return n })
               return
             }
             track.detach().forEach((el) => { if (el !== videoRef.current) el.remove() })
+          })
+          .on(RoomEvent.LocalTrackUnpublished, (pub) => {
+            if (LIVE_PRO && pub.source === Track.Source.ScreenShare) hideScreen(pub.videoTrack)
           })
           .on(RoomEvent.ParticipantConnected, count)
           .on(RoomEvent.ParticipantDisconnected, count)
@@ -170,7 +220,11 @@ export default function LiveView() {
             setSt((s) => ({ ...s, status: 'on' }))
             count()
           })
-          .on(RoomEvent.Disconnected, () => { if (!dead) setSt((s) => ({ ...s, status: 'off' })) })
+          .on(RoomEvent.Disconnected, () => {
+            if (dead) return
+            if (LIVE_PRO) hideScreen()
+            setSt((s) => ({ ...s, status: 'off' }))
+          })
         await room.connect(j.url, j.token)
         if (dead) { room.disconnect(); return }
         if (j.host) {
@@ -195,7 +249,13 @@ export default function LiveView() {
         if (!dead) setSt((s) => ({ ...s, status: 'error', err: e?.response?.message || (e?.name === 'NotAllowedError' ? 'اسمح للشات يستخدم الكاميرا والمايك من إعدادات الموبايل' : 'مقدرناش نوصل للايف') }))
       }
     })()
-    return () => { dead = true; room?.disconnect(); procRef.current = null }
+    return () => {
+      dead = true
+      if (LIVE_PRO) hideScreen()
+      if (roomRef.current === room) roomRef.current = null
+      room?.disconnect()
+      procRef.current = null
+    }
   }, [id, attempt])
 
   // ⚔️ وقت التحدي: بنتفرج على لايف المنافس كمان (فيديو وصوت)
@@ -209,7 +269,8 @@ export default function LiveView() {
         if (dead) return
         room = new Room({ adaptiveStream: true, webAudioMix: true })
         room
-          .on(RoomEvent.TrackSubscribed, (track) => {
+          .on(RoomEvent.TrackSubscribed, (track, pub) => {
+            if (LIVE_PRO && pub.source === Track.Source.ScreenShare) return
             if (track.kind === Track.Kind.Video && peerRef.current) track.attach(peerRef.current)
             if (track.kind === Track.Kind.Audio) { audioBox.current?.appendChild(track.attach()); boost(track) }
           })
@@ -274,6 +335,53 @@ export default function LiveView() {
     const t = roomRef.current?.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack
     t?.restartTrack({ facingMode: facing.current }).catch(() => showToast('مقدرناش نقلب الكاميرا'))
   }
+  const toggleScreenShare = async () => {
+    const room = roomRef.current
+    if (!st.host || !room || room.state !== 'connected' || sharePending.current) return
+    sharePending.current = true
+    setSharingBusy(true)
+    try {
+      const wasSharing = room.localParticipant.isScreenShareEnabled
+      const publication = await room.localParticipant.setScreenShareEnabled(!wasSharing, { audio: false })
+      if (roomRef.current !== room) {
+        if (!wasSharing && publication) await room.localParticipant.setScreenShareEnabled(false)
+        return
+      }
+      if (wasSharing) hideScreen()
+      else showScreen(publication?.videoTrack)
+    } catch (error) {
+      if (roomRef.current === room && error?.name !== 'NotAllowedError') showToast(label('تعذّرت مشاركة الشاشة', 'Could not share your screen'))
+    } finally {
+      sharePending.current = false
+      setSharingBusy(false)
+    }
+  }
+  const pictureInPicture = async () => {
+    const video = screenShared ? screenRef.current : videoRef.current
+    if (!video?.videoWidth) {
+      showToast(label('استنى لحد ما الفيديو يظهر', 'Wait for the video to load'))
+      return
+    }
+    try {
+      if (document.pictureInPictureElement === video) await document.exitPictureInPicture()
+      else await video.requestPictureInPicture()
+    } catch {
+      showToast(label('النافذة العائمة مش متاحة دلوقتي', 'Picture-in-picture is unavailable'))
+    }
+  }
+  const shareLive = async () => {
+    const url = new URL(import.meta.env.BASE_URL, window.location.origin)
+    url.hash = `/live/${encodeURIComponent(id)}`
+    try {
+      if (navigator.share) await navigator.share({ title: rec?.title || 'Chat Kemet Live', url: url.href })
+      else {
+        await navigator.clipboard.writeText(url.href)
+        showToast(label('لينك اللايف اتنسخ', 'Live link copied'))
+      }
+    } catch (error) {
+      if (error?.name !== 'AbortError') showToast(label('تعذّرت مشاركة الرابط', 'Could not share the link'))
+    }
+  }
   const stop = () => endLive(id).then(() => {
     if (LIVE_PRO && rec?.host === user.uid) setSt((s) => ({ ...s, status: 'ended' }))
     else navigate('/live')
@@ -286,6 +394,8 @@ export default function LiveView() {
         {/* اللي بدأ التحدي (الأحمر) يمين، والتاني (الأزرق) شمال — زي الشريط */}
         <div className={`live-half ${iAmB ? 'live-second' : ''}`}>
           <video ref={videoRef} className={`live-video ${st.host && facing.current === 'user' ? 'live-mirror' : ''}`} autoPlay playsInline muted={st.host} />
+          {LIVE_PRO && <video ref={screenRef} className="live-video live-pro-shared-screen" hidden={!screenShared} autoPlay playsInline muted={st.host} />}
+          {LIVE_PRO && screenShared && <span className="live-pro-screen-label" role="status">{label('مشاركة شاشة', 'Screen sharing')}</span>}
           {peerId && <span className={`live-tag ${iAmB ? 'live-tag-b' : ''}`}>{rec?.hostName}</span>}
         </div>
         {peerId && <div className="live-half"><video ref={peerRef} className="live-video" autoPlay playsInline /><span className={`live-tag ${iAmB ? '' : 'live-tag-b'}`}>{peerName}</span></div>}
@@ -311,6 +421,9 @@ export default function LiveView() {
         <div className="live-host"><b>{rec?.hostName || '...'}</b><small>{rec?.title}</small></div>
         <span className="live-badge">{LIVE_PRO ? 'LIVE' : '🔴 لايف'}</span>
         {LIVE_PRO && !ended && <button type="button" className="live-pro-clean-toggle" aria-pressed={clean} onClick={() => { if (!clean) gq.clear(); setClean(!clean) }}>{clean ? label('إظهار التفاعل', 'Show activity') : label('مشاهدة صافية', 'Clean view')}</button>}
+        {LIVE_PRO && !st.host && !ended && st.status === 'on' && document.pictureInPictureEnabled && typeof HTMLVideoElement.prototype.requestPictureInPicture === 'function' && <button type="button" className="live-x" aria-label={label('نافذة عائمة', 'Picture-in-picture')} onClick={pictureInPicture}>▣</button>}
+        {LIVE_PRO && !ended && rec?.host && rec.host !== user.uid && <LiveFollow key={rec.host} uid={rec.host} label={label} showToast={showToast} />}
+        {LIVE_PRO && !ended && (navigator.share || navigator.clipboard?.writeText) && <button type="button" className="live-x" aria-label={label('شارك رابط البث', 'Share live link')} onClick={shareLive}>↗</button>}
         <span className="live-views">👁 {ar(Math.max(st.viewers, rec?.viewers || 0))}</span>
         {!st.host && rec?.host && rec.host !== user.uid && <button type="button" className="live-x live-flag" aria-label="بلّغ عن اللايف" onClick={() => {
           if (!window.confirm('تبلّغ عن اللايف ده؟ (لو 3 بلّغوا بيتقفل)')) return
@@ -373,6 +486,7 @@ export default function LiveView() {
               <button type="button" className={`live-btn ${filtersOpen ? 'live-btn-on' : ''}`} aria-label="فلاتر الوش" onClick={() => setFiltersOpen((x) => !x)}>✨</button>
               <button type="button" className="live-btn" aria-label="اقلب الكاميرا" onClick={flip}>🔄</button>
               <button type="button" className="live-btn live-btn-badge" aria-label="طلبات الطلوع" onClick={() => setSheet('guests')}>🙋{askList.length > 0 && <i>{ar(askList.length)}</i>}</button>
+              {LIVE_PRO && typeof navigator.mediaDevices?.getDisplayMedia === 'function' && <button type="button" className="live-btn" aria-pressed={screenShared} aria-label={screenShared ? label('إيقاف مشاركة الشاشة', 'Stop screen sharing') : label('مشاركة الشاشة', 'Share screen')} disabled={sharingBusy || st.status !== 'on'} onClick={toggleScreenShare}>▤</button>}
               {LIVE_PRO && <button type="button" className="live-btn" aria-label={label('هدف الدعم', 'Support goal')} onClick={() => setSheet('goal')}>◎</button>}
               {!pk.cur && <button type="button" className="live-btn" aria-label="تحدي" onClick={() => setSheet('pk')}>⚔️</button>}
               <button type="button" className="live-btn live-stop" onClick={() => (sureEnd ? stop() : setSureEnd(true))}>{sureEnd ? 'متأكد؟' : '⏹'}</button>
