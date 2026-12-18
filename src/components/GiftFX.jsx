@@ -4,7 +4,8 @@ import { Avatar } from './ui.jsx'
 import { useUser } from '../dm.js'
 import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
-import { giftOf } from '../gifts.js'
+import { giftOf, useVGifts } from '../gifts.js'
+import ChromaVideo from './ChromaVideo.jsx'
 // ✦ أسرار كيميت: بيتحمّل بس أول ما حد يبعت واحدة منهم
 
 function Face({ uid, name, size }) {
@@ -90,6 +91,34 @@ function VideoGift({ g, cur, onStart }) {
   )
 }
 
+// 🦁 هدية فيديو شفافة (Chroma Key): فوق الغرفة من غير أي خلفية، والمايكات والشات والزراير شغالين (pointer-events: none)
+// الحجم والمكان من إعدادات الأدمن. لو الجهاز مش قادر يشغّلها: الصورة المصغّرة بحركة الهدايا الكبيرة
+function ChromaGift({ g, cur, onStart }) {
+  const [state, setState] = useState('wait') // wait | on | out | poster
+  const c = g.cfg || {}
+  const ar0 = c.w && c.h ? c.w / c.h : 9 / 16
+  const box = { height: `min(${c.size || 80}vh, ${Math.round(100 / ar0)}vw)`, aspectRatio: `${ar0}`, left: `${50 + (c.x || 0)}%`, top: `${50 + (c.y || 0)}%` }
+  const started = useRef(false)
+  const go = () => { if (started.current) return; started.current = true; onStart?.(cur.id) }
+  if (state === 'poster') {
+    return (<>
+      <Burst seed={cur.bump} big />
+      <div className="gx-center"><span className="gx-emoji" key={cur.bump}>{g.img ? <img className="gx-pic" src={g.img} alt="" /> : g.e}</span><b className="gx-name">{g.name}</b></div>
+    </>)
+  }
+  return (
+    <div className={`gc ${state}`}>
+      <div className="gc-box" style={box}>
+        <ChromaVideo src={g.video} cfg={c} sound={c.sound !== false}
+          onStart={() => { setState('on'); go() }}
+          onEnd={() => setState('out')}
+          onFail={() => { setState('poster'); go() }} />
+      </div>
+      {state !== 'wait' && <div className="gc-name">{g.name}<small>من {cur.fromName} لـ {cur.tos?.length > 1 ? `${ar(cur.tos.length)} أعضاء` : cur.toName}</small></div>}
+    </div>
+  )
+}
+
 // 🍀 هدية الحظ 3D: بتطلع كبيرة في نص الشاشة وتتهز، وبعدين تنزل على مايك اللي استلمها (وكل دوسة كومبو = واحدة جديدة)
 const seatOf = (uid) => { try { const el = uid && document.querySelector(`.vs[data-uid="${CSS.escape(uid)}"] .vs-av`); if (!el) return null; const r = el.getBoundingClientRect(); return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null } catch { return null } }
 function LuckyDrop({ g, cur }) {
@@ -131,13 +160,14 @@ function LuckyDrop({ g, cur }) {
 }
 
 export default function GiftFX({ cur, onStart, backdrop, showRibbon = true }) {
+  useVGifts()
   if (!cur) return null
   const g = giftOf(cur.gift)
   if (!g) return null
   return (
     <div className={`gx ${g.fx ? `gx-${g.fx}` : g.big ? 'gx-big' : 'gx-small'} ${g.vip ? 'gx-celeb' : ''} ${g.anim ? `gx-${g.anim}` : ''}`} key={cur.id}>
-      {backdrop && g.big && g.fx !== 'lucky3d' && <div className="gx-dim" aria-hidden="true" style={{ backgroundImage: `url("${backdrop}")`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: .35 }} />}
-      {g.fx === 'lucky3d' ? <LuckyDrop g={g} cur={cur} /> : g.fx === 'video' ? <VideoGift g={g} cur={cur} onStart={onStart} /> : <>
+      {backdrop && g.big && g.fx !== 'lucky3d' && g.fx !== 'chroma' && <div className="gx-dim" aria-hidden="true" style={{ backgroundImage: `url("${backdrop}")`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: .35 }} />}
+      {g.fx === 'lucky3d' ? <LuckyDrop g={g} cur={cur} /> : g.fx === 'chroma' ? <ChromaGift g={g} cur={cur} onStart={onStart} /> : g.fx === 'video' ? <VideoGift g={g} cur={cur} onStart={onStart} /> : <>
       {g.vip && <><div className="gx-spot gx-spot-l" /><div className="gx-spot gx-spot-r" /><div className="gx-stars" /></>}
       <Burst seed={cur.bump} big={g.big} />
       <div className="gx-glass" aria-hidden="true" />

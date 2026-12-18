@@ -7,9 +7,9 @@ export const GIFTS_ON = true
 
 const BASE = import.meta.env.BASE_URL
 // 🎁 تبويبات الهدايا (زي التطبيقات المشهورة، من غير طابع فرعوني): كل هدية ليها cat
-//   pop = عادي · luck = محظوظ · flag = البلد  (والعلاقة من couplegifts.js)
+//   pop = عادي · luck = محظوظ · flag = البلد · star = مميز (هدايا الفيديو الشفافة من لوحة الإدارة)  (والعلاقة من couplegifts.js)
 // التبويب الفاضي مش بيظهر للأعضاء لحد ما يبقى فيه هدايا
-export const GIFT_TABS = [['pop', 'عادي'], ['luck', 'محظوظ'], ['flag', 'البلد']]
+export const GIFT_TABS = [['pop', 'عادي'], ['luck', 'محظوظ'], ['flag', 'البلد'], ['star', 'مميز']]
 // هدية عادية: صورة (أو فيديو لو big)
 // eslint-disable-next-line no-unused-vars
 const N = (id, e, name, price, x = {}) => ({ id, e, name, price, cat: 'pop', img: `${BASE}gifts/${id}.webp`, ...x })
@@ -47,7 +47,7 @@ export const GIFTS = [
   L('lk_money', '💰', 'شنطة الفلوس', 200),
 ]
 export const LUCKY_GIFTS = GIFTS.filter((g) => g.lucky).map((g) => g.id)
-export const giftsIn = (cat) => GIFTS.filter((g) => g.cat === cat).map((g) => g.id)
+export const giftsIn = (cat) => GIFTS.filter((g) => g.cat === cat && !g.off).map((g) => g.id)
 export const giftOf = (id) => GIFTS.find((g) => g.id === id)
 const giftMs = (id) => { const g = giftOf(id); return g?.ms || (g?.big ? 4600 : 3000) }
 
@@ -57,13 +57,45 @@ export const sendGift = (room, to, gift, n = 1, anon = false, lucky = false, non
 // العدد: قايمة بتفتح لفوق (زي التطبيقات المشهورة)، أو اكتب أي رقم لحد ٩٩٩
 export const GIFT_COMBOS = [1, 3, 10, 50, 100, 500, 999]
 
+// 🦁 هدايا الفيديو الشفافة (من لوحة الإدارة، جدول vgifts): بتتحمّل مرة وبتنضاف لـ GIFTS
+// المخفية (off) بتفضل معروفة لحائط الهدايا والسجل، بس مابتظهرش في اللوحة. السعر الحقيقي على السيرفر
+const vgSubs = new Set()
+let vgLoad = null, vgAt = 0
+export const vgiftOf = (r) => {
+  const f = (name) => (name ? pb.files.getURL(r, name) : '')
+  const cfg = r.cfg || {}
+  return { id: r.gid, e: '🎁', name: r.name, price: r.price, cat: r.cat || 'star', big: true, fx: 'chroma', video: f(r.video), img: f(r.poster), cfg, ms: Math.round(((cfg.dur || 6) + 0.4) * 1000), off: r.status !== 'published', tag: 'فيديو' }
+}
+export function loadVGifts(force = false) {
+  if (import.meta.env.VITE_BACKEND !== 'pb') return Promise.resolve()
+  if (vgLoad && (!force || Date.now() - vgAt < 4000)) return vgLoad
+  vgAt = Date.now()
+  vgLoad = pb.collection('vgifts').getFullList({ sort: 'sort,created', requestKey: null }).then((rows) => {
+    for (let i = GIFTS.length - 1; i >= 0; i--) if (GIFTS[i].fx === 'chroma') GIFTS.splice(i, 1)
+    for (const r of rows) GIFTS.push(vgiftOf(r))
+    vgSubs.forEach((f) => f())
+  }).catch(() => { vgLoad = null })
+  return vgLoad
+}
+// أي شاشة بتعرض هدايا: بتترسم تاني أول ما الفيديوهات تتحمّل
+export function useVGifts() {
+  const [v, setV] = useState(0)
+  useEffect(() => { const f = () => setV((x) => x + 1); vgSubs.add(f); loadVGifts(); return () => { vgSubs.delete(f) } }, [])
+  return v
+}
+
 // الهدايا اللي بتتبعت دلوقتي في الغرفة (من بعد ما دخلت)
 export function useGiftFeed(room, onGift) {
   const cb = useRef(onGift)
   cb.current = onGift
   useEffect(() => {
     if (!room) return
-    return live('gifts', '*', (ev) => { if (ev.action === 'create') cb.current?.(ev.record) }, { filter: `room='${room.replace(/'/g, '')}'` })
+    return live('gifts', '*', (ev) => {
+      if (ev.action !== 'create') return
+      // هدية فيديو جديدة لسه مانعرفهاش: نحمّل القايمة الأول
+      if (/^v_/.test(ev.record.gift) && !giftOf(ev.record.gift)) loadVGifts(true).then(() => cb.current?.(ev.record))
+      else cb.current?.(ev.record)
+    }, { filter: `room='${room.replace(/'/g, '')}'` })
   }, [room])
 }
 

@@ -1,20 +1,21 @@
 // 🎁 لوحة الهدايا (واحدة لكل الغرف: الصوتية والحفلات والكتابة واللايف)
 // نص الشاشة من تحت · صف «لمين» فوق · تابات · شبكة ٤ · شريط ثابت (رصيدك، اشحن، العدد، ابعت) · كومبو بعد الإرسال
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar } from './ui.jsx'
 import { Coin, fmtCoins, useMyCoins, WalletSheet } from './Coins.jsx'
 import { CoupleGiftPick } from './CoupleGifts.jsx'
 import { useAuth } from '../auth.jsx'
 import { useAvatar } from '../dm.js'
 import { colorIndex } from '../rooms.js'
-import { GIFTS, GIFT_COMBOS, GIFT_TABS, giftsIn, giftOf, sendGift, giftNonce } from '../gifts.js'
+import { GIFTS, GIFT_COMBOS, GIFT_TABS, giftsIn, giftOf, sendGift, giftNonce, useVGifts } from '../gifts.js'
 import { ar } from '../utils.js'
 import { pb } from '../pb/client.js'
 import { JackpotBanner } from './Jackpot.jsx'
 import { useStars } from '../stars.js'
 
 // التابات: عادي · محظوظ · البلد (من GIFT_TABS) + رائج + العلاقة، والفاضي مستخبي
-const CAT_TABS = GIFT_TABS.map(([k, l]) => [k, l, giftsIn(k)]).filter((t) => t[2].length)
+const catTabs = () => GIFT_TABS.map(([k, l]) => [k, l, giftsIn(k)]).filter((t) => t[2].length)
+const CAT_TABS = catTabs()
 const COMBO_MS = 5000
 // 🕘 آخر هدية بعتها + 🔊 الصوت (بيتحفظوا على الموبايل)
 const LAST_KEY = 'kemet.lastGift'
@@ -101,10 +102,13 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
     pb.send(`/api/kemet/gifts/board?room=${encodeURIComponent(room || '')}`, { method: 'GET', requestKey: null })
       .then((r) => setBoard(r)).catch(() => setBoard({ top: [], hot: [] }))
   }, [room])
-  const hot = (board?.hot || []).filter((id) => giftOf(id)).slice(0, 8)
+  const hot = (board?.hot || []).filter((id) => giftOf(id) && !giftOf(id).off).slice(0, 8)
   const luckTab = lucky && !admin
   // الترتيب: عادي · محظوظ · رائج · البلد · العلاقة (ولو مفيش هدايا خالص: «الهدايا» فاضي ومكتوب جاية قريب)
-  const cats = CAT_TABS.length ? CAT_TABS : [['none', 'الهدايا', []]]
+  // 🦁 تاب «مميز» بيظهر أول ما هدايا الفيديو تتحمّل
+  const vgv = useVGifts()
+  const live0 = useMemo(() => catTabs(), [vgv]) // eslint-disable-line react-hooks/exhaustive-deps
+  const cats = live0.length ? live0 : [['none', 'الهدايا', []]]
   const tabs = [...cats.slice(0, 2), ...(hot.length >= 2 ? [['hot', 'رائج', hot]] : []), ...cats.slice(2),
     ...(couple ? [['couple', 'العلاقة', []]] : [])]
   const pick = (id) => { setGiftId(id); if (sound) beep('tick') }
