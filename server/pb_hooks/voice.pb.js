@@ -338,8 +338,8 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   const PRICES = { g_rose: 10, g_coffee: 20, g_icecream: 30, g_heart: 50, g_teddy: 100, g_crown: 500, g_car: 2000, g_yacht: 10000 }
   const NAMES = { g_rose: "وردة", g_coffee: "قهوة", g_icecream: "آيس كريم", g_heart: "قلب", g_teddy: "دبدوب", g_crown: "تاج", g_car: "عربية سبور", g_yacht: "يخت" }
   // 🏳️ البلد: علم 5,000 ومعلم 20,000 (أسعار معتمدة)
-  Object.assign(PRICES, { fl_eg: 5000, fl_sa: 5000, fl_ae: 5000, fl_kw: 5000, fl_ma: 5000, lm_eg: 20000, lm_sa: 20000, lm_ae: 20000, lm_kw: 20000, lm_ma: 20000 })
-  Object.assign(NAMES, { fl_eg: "علم مصر", fl_sa: "علم السعودية", fl_ae: "علم الإمارات", fl_kw: "علم الكويت", fl_ma: "علم المغرب", lm_eg: "الأهرامات", lm_sa: "برج المملكة", lm_ae: "المركب الإماراتي", lm_kw: "أبراج الكويت", lm_ma: "الباب المغربي" })
+  Object.assign(PRICES, { fl_eg: 5000, fl_sa: 5000, fl_ae: 5000, fl_kw: 5000, fl_ma: 5000, lm_eg: 20000, lm_sa: 20000, lm_kw: 20000, lm_ma: 20000 })
+  Object.assign(NAMES, { fl_eg: "علم مصر", fl_sa: "علم السعودية", fl_ae: "علم الإمارات", fl_kw: "علم الكويت", fl_ma: "علم المغرب", lm_eg: "الأهرامات", lm_sa: "برج المملكة", lm_kw: "أبراج الكويت", lm_ma: "الباب المغربي" })
   const LUCKY_ONLY = { lk_balloon: 20, lk_melon: 20, lk_donut: 50, lk_juice: 50, lk_cat: 100, lk_clover: 100, lk_box: 150, lk_money: 200 }
   Object.assign(NAMES, { lk_balloon: "البالونة المحظوظة", lk_melon: "البطيخة المحظوظة", lk_donut: "الدونات المحظوظة", lk_juice: "العصير المحظوظ", lk_cat: "القطة المحظوظة", lk_clover: "البرسيمة المحظوظة", lk_box: "الصندوق المحظوظ", lk_money: "شنطة الفلوس" })
   Object.assign(PRICES, LUCKY_ONLY)
