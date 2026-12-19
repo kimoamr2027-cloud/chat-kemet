@@ -16,7 +16,6 @@ export default function WelcomeAdmin({ showToast }) {
   const [d, setD] = useState(null)
   const [cfg, setCfg] = useState(null)
   const [busy, setBusy] = useState(false)
-  const [add, setAdd] = useState({ kind: 'frame', id: '', days: 3 })
   const [newUid, setNewUid] = useState('')
   const load = () => pb.send('/api/kemet/rewards/admin', { method: 'GET' })
     .then((r) => { setD(r); setCfg(r.config) }).catch((e) => showToast?.(err(e)))
@@ -24,19 +23,12 @@ export default function WelcomeAdmin({ showToast }) {
   if (!d || !cfg) return <p className="empty">بيحمّل...</p>
 
   const cat = d.catalog || {}
-  const nameOf = (it) => (cat[it.kind] || []).find((x) => x.id === it.id)?.name || it.id
   const setBox = (p) => setCfg((c) => ({ ...c, box: { ...c.box, ...p } }))
   const setQ = (uid, n) => setCfg((c) => ({ ...c, quotas: { ...c.quotas, [uid]: n } }))
   const people = [...d.staff]
   for (const uid in cfg.quotas) if (!people.some((p) => p.uid === uid)) people.push({ uid, name: '', role: '' })
   const stat = Object.fromEntries((d.stats || []).map((s) => [s.by, s]))
 
-  const addItem = () => {
-    const id = add.id || cat[add.kind]?.[0]?.id
-    if (!id) return
-    if (cfg.box.items.length >= 8) return showToast?.('أقصى حاجة ٨ قطع في الصندوق')
-    setBox({ items: [...cfg.box.items.filter((x) => x.kind !== add.kind || x.id !== id), { kind: add.kind, id, days: add.days }] })
-  }
   const save = async () => {
     setBusy(true)
     try {
@@ -61,28 +53,7 @@ export default function WelcomeAdmin({ showToast }) {
           <input type="number" min="1" max="30" value={cfg.box.newDays} onChange={(e) => setBox({ newDays: +e.target.value })} />
           <span>يوم</span>
         </label>
-        <div className="wa-items">
-          {!cfg.box.items.length && <p className="wa-hint">الصندوق فاضي — ضيف قطعة علشان المشرفين يقدروا يهدوه.</p>}
-          {cfg.box.items.map((it, i) => (
-            <div key={it.kind + it.id} className="wa-item">
-              <b>{KN[it.kind]}</b><span>«{nameOf(it)}»</span>
-              <input type="number" min="1" max="30" value={it.days} aria-label="عدد الأيام"
-                onChange={(e) => setBox({ items: cfg.box.items.map((x, j) => (j === i ? { ...x, days: +e.target.value } : x)) })} />
-              <small>يوم</small>
-              <button type="button" className="pill-btn" onClick={() => setBox({ items: cfg.box.items.filter((_, j) => j !== i) })}>شيل</button>
-            </div>
-          ))}
-        </div>
-        <div className="wa-add">
-          <select value={add.kind} onChange={(e) => setAdd({ ...add, kind: e.target.value, id: '' })}>
-            {KINDS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
-          </select>
-          <select value={add.id} onChange={(e) => setAdd({ ...add, id: e.target.value })}>
-            {(cat[add.kind] || []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-          </select>
-          <input type="number" min="1" max="30" value={add.days} aria-label="عدد الأيام" onChange={(e) => setAdd({ ...add, days: +e.target.value })} />
-          <button type="button" className="pill-btn pill-gold" onClick={addItem}>+ ضيف</button>
-        </div>
+        <ItemsEditor cat={cat} items={cfg.box.items} onChange={(items) => setBox({ items })} showToast={showToast} empty="الصندوق فاضي — ضيف قطعة علشان المشرفين يقدروا يهدوه." />
       </section>
 
       <section className="wa-card">
@@ -122,6 +93,27 @@ export default function WelcomeAdmin({ showToast }) {
         </label>
       </section>
 
+      <section className="wa-card">
+        <h3>🔥 أيام الدخول ورا بعض</h3>
+        <p className="wa-hint">العضو اللي يفتح التطبيق كام يوم ورا بعض ياخد القطع دي. بعد آخر خطوة بتبدأ من الأول.</p>
+        <label className="wa-row"><input type="checkbox" checked={!!cfg.streak.on} onChange={(e) => setCfg({ ...cfg, streak: { ...cfg.streak, on: e.target.checked } })} /><span>شغالة</span></label>
+        <StepsEditor cat={cat} steps={cfg.streak.steps} unit="يوم" lo={1} hi={60} onChange={(steps) => setCfg((c) => ({ ...c, streak: { ...c.streak, steps } }))} showToast={showToast} />
+      </section>
+
+      <section className="wa-card">
+        <h3>⭐ مكافآت المستوى</h3>
+        <p className="wa-hint">لما العضو يوصل للمستوى ده ياخد القطع مرة واحدة.</p>
+        <label className="wa-row"><input type="checkbox" checked={!!cfg.levels.on} onChange={(e) => setCfg({ ...cfg, levels: { ...cfg.levels, on: e.target.checked } })} /><span>شغالة</span></label>
+        <StepsEditor cat={cat} steps={cfg.levels.steps} unit="مستوى" lo={2} hi={99} onChange={(steps) => setCfg((c) => ({ ...c, levels: { ...c.levels, steps } }))} showToast={showToast} />
+      </section>
+
+      <section className="wa-card">
+        <h3>🎡 عجلة الحظ اليومية</h3>
+        <p className="wa-hint">لفّة مجانية كل يوم، وكل خانة فيها قطعة لأيام. «الفرصة» = قد إيه الخانة دي بتطلع (رقم أكبر = بتطلع أكتر).</p>
+        <label className="wa-row"><input type="checkbox" checked={!!cfg.wheel.on} onChange={(e) => setCfg({ ...cfg, wheel: { ...cfg.wheel, on: e.target.checked } })} /><span>شغالة</span></label>
+        <ItemsEditor cat={cat} items={cfg.wheel.slots} weight onChange={(slots) => setCfg((c) => ({ ...c, wheel: { ...c.wheel, slots } }))} showToast={showToast} empty="العجلة فاضية — ضيف خانتين على الأقل." />
+      </section>
+
       <button type="button" className="btn-primary wa-save" disabled={busy} onClick={save}>{busy ? 'بيحفظ...' : 'احفظ الإعدادات'}</button>
 
       <section className="wa-card">
@@ -134,6 +126,66 @@ export default function WelcomeAdmin({ showToast }) {
           </div>
         ))}
       </section>
+    </div>
+  )
+}
+
+// قايمة قطع (نوع + قطعة + أيام) — ومع العجلة كمان «الفرصة»
+function ItemsEditor({ cat, items, onChange, showToast, empty, weight = false }) {
+  const [add, setAdd] = useState({ kind: 'frame', id: '', days: 3 })
+  const nameOf = (it) => (cat[it.kind] || []).find((x) => x.id === it.id)?.name || it.id
+  const set = (i, p) => onChange(items.map((x, j) => (j === i ? { ...x, ...p } : x)))
+  const addItem = () => {
+    const id = add.id || cat[add.kind]?.[0]?.id
+    if (!id) return
+    if (items.length >= 8) return showToast?.('أقصى حاجة ٨ قطع')
+    onChange([...items.filter((x) => x.kind !== add.kind || x.id !== id), { kind: add.kind, id, days: add.days, ...(weight ? { w: 10 } : {}) }])
+  }
+  return (
+    <>
+      <div className="wa-items">
+        {!items.length && <p className="wa-hint">{empty}</p>}
+        {items.map((it, i) => (
+          <div key={it.kind + it.id} className="wa-item">
+            <b>{KN[it.kind]}</b><span>«{nameOf(it)}»</span>
+            <input type="number" min="1" max="30" value={it.days} aria-label="عدد الأيام" onChange={(e) => set(i, { days: +e.target.value })} />
+            <small>يوم</small>
+            {weight && <><input type="number" min="1" max="100" value={it.w || 10} aria-label="الفرصة" onChange={(e) => set(i, { w: +e.target.value })} /><small>فرصة</small></>}
+            <button type="button" className="pill-btn" onClick={() => onChange(items.filter((_, j) => j !== i))}>شيل</button>
+          </div>
+        ))}
+      </div>
+      <div className="wa-add">
+        <select value={add.kind} onChange={(e) => setAdd({ ...add, kind: e.target.value, id: '' })}>
+          {KINDS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+        </select>
+        <select value={add.id} onChange={(e) => setAdd({ ...add, id: e.target.value })}>
+          {(cat[add.kind] || []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </select>
+        <input type="number" min="1" max="30" value={add.days} aria-label="عدد الأيام" onChange={(e) => setAdd({ ...add, days: +e.target.value })} />
+        <button type="button" className="pill-btn pill-gold" onClick={addItem}>+ ضيف</button>
+      </div>
+    </>
+  )
+}
+
+// خطوات (يوم ٣ / ٧ / ١٤ أو مستوى ٥ / ١٠ / ٢٠) وكل خطوة ليها قطعها
+function StepsEditor({ cat, steps, unit, lo, hi, onChange, showToast }) {
+  const set = (i, p) => onChange(steps.map((x, j) => (j === i ? { ...x, ...p } : x)))
+  const last = steps.length ? steps[steps.length - 1].at : 0
+  return (
+    <div className="wa-steps">
+      {steps.map((st, i) => (
+        <div key={i} className="wa-step">
+          <div className="wa-row">
+            <b>{unit}</b>
+            <input type="number" min={lo} max={hi} value={st.at} aria-label={unit} onChange={(e) => set(i, { at: +e.target.value })} />
+            <button type="button" className="pill-btn" onClick={() => onChange(steps.filter((_, j) => j !== i))}>شيل الخطوة</button>
+          </div>
+          <ItemsEditor cat={cat} items={st.items} onChange={(items) => set(i, { items })} showToast={showToast} empty="مفيش قطع — الخطوة دي مش هتدي حاجة." />
+        </div>
+      ))}
+      {steps.length < 6 && <button type="button" className="pill-btn" onClick={() => onChange([...steps, { at: Math.min(hi, Math.max(lo, last + 1)), items: [] }])}>+ خطوة جديدة</button>}
     </div>
   )
 }

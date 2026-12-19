@@ -34,6 +34,7 @@ import { useWeekTop } from '../weektop.jsx'
 import { useAuth } from '../auth.jsx'
 import RoomDMNotice from '../components/RoomDMNotice.jsx'
 import { useUser } from '../dm.js'
+import NewbieTag from '../components/welcome/NewbieTag.jsx'
 import { colorIndex } from '../rooms.js'
 import { hasBadWord, useFilter } from '../filter.js'
 import { logDiag } from '../diag.js'
@@ -1087,6 +1088,7 @@ function VoiceRoomInner({ id }) {
           return <div key={line.id} className={`v-cm${line.sys ? ' v-sys' : ''}${swan ? ' swan-vip-message' : ''}${swan && royal ? ' royal-vip-message' : ''}${redDragon ? ' vip6-chat-message' : ''}${animated ? ' v-activity-animated' : ''}`}>
             {line.sys ? <>
               {ar(line.text ?? '')}
+              {line.join && line.uid && <NewbieTag uid={line.uid} />}
               {line.join && line.uid !== me && <button type="button" className="v-welcome" onClick={() => { mention(line.join); setDraft((text) => text.includes('نورت') ? text : text + 'نورت 🌹') }}>👋 رحّب بيه</button>}
             </> : <>
               <span className="room-chat-sender">

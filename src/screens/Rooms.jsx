@@ -17,6 +17,7 @@ import AppUpdate from '../components/AppUpdate.jsx'
 import VoiceCard from '../components/VoiceCard.jsx'
 import { Faces, PartyCard, OpenPartySheet } from '../components/Party.jsx'
 import KemetStrip from '../components/KemetStrip.jsx'
+import RewardsPill from '../components/welcome/RewardsPill.jsx'
 import EventBanners from '../components/EventBanners.jsx'
 import { useRoomsLive, useParties } from '../party.js'
 import { useFollowedParties } from '../follow.js'
@@ -165,6 +166,7 @@ export default function Rooms() {
       {sec === 'party' && (
         <div className="kemet-bg list">
           <EventBanners parties={parties} showToast={showToast} admin={iAdmin} />
+          <RewardsPill />
           <VoiceCard />
           <section className="party-sec">
             <div className="party-head"><h3>🎉 حفلات الأعضاء</h3>
