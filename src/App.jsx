@@ -68,6 +68,7 @@ import { BigGiftBanner } from './components/Wish.jsx'
 import { LuckRibbon } from './components/Jackpot.jsx'
 import { CoupleGiftKeeper } from './components/CoupleGifts.jsx'
 import CallKeeper from './components/CallKeeper.jsx'
+import { ForceUpdate, AfterUpdate } from './components/AppUpdate.jsx'
 import { VoiceProvider } from './voiceSession.jsx'
 
 function Splash() {
@@ -144,6 +145,7 @@ function AppRoutes() {
       <Route path="/u/:uid" element={<Private><UserProfile /></Private>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    {sw.forceUpdate && <ForceUpdate />}
     </Suspense>
   )
 }
@@ -165,6 +167,7 @@ export default function App() {
         <LuckRibbon />
         <CoupleGiftKeeper />
         <CallKeeper />
+        <AfterUpdate />
         </VoiceProvider>
       </AuthProvider>
     </div>

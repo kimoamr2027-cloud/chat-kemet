@@ -4655,6 +4655,8 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .uc-btn { display: block; width: 100%; padding: 13px; border: 0; border-radius: 99px; color: #fff; font-weight: 800; font-size: 16px; text-decoration: none; background: linear-gradient(135deg, #b44cf0, #e0409c 55%, #ff7a59); box-shadow: 0 6px 20px rgba(224, 64, 156, .45); }
 .uc-later { display: block; margin: 8px auto 0; border: 0; background: none; color: #c9b2e6; font-size: 14px; padding: 6px 12px; }
 .uc-s { margin: 6px 0 0; font-size: 12px; color: #c9b2e6; }
+.uc-back.uc-force { z-index: 2100; background: rgba(10, 4, 22, .9); }
+.uc-why { margin: 0 0 12px; font-size: 13.5px; line-height: 1.6; color: #ffd27a; }
 @keyframes ucFade { from { opacity: 0 } }
 @keyframes ucUp { from { transform: translateY(40px) scale(.92); opacity: 0 } }
 @keyframes ucFloat { 50% { transform: translateY(-8px) } }
