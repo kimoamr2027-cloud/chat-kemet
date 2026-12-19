@@ -8,7 +8,6 @@ import { royalKit, royalArt, RoyalFrame, RoyalBanner } from '../VipRoyal.jsx'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Avatar, Sheet } from '../ui.jsx'
-import { Camera } from '../Icons.jsx'
 import { useAndroidRelease } from '../../androidRelease.js'
 import UpdateCard from '../UpdateCard.jsx'
 import { needsUpdate } from '../AppUpdate.jsx'
@@ -48,7 +47,6 @@ import { useIsGuest, SignupSheet } from '../Signup.jsx'
 import { GiftWall } from './GiftWall.jsx'
 import { ProfileExtras } from './ProfileExtras.jsx'
 import { AdminTools } from './AdminTools.jsx'
-import { CoverEditor, supportsProfileCover } from './CoverEditor.jsx'
 import { A, coverStyle, coverUrl, coverVideoUrl, hasCover } from './assets.js'
 import { CoverMedia } from './CoverMedia.jsx'
 import './unified-profile.css'
@@ -182,7 +180,6 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
         <div className="up-profile-top" style={fit.z < 1 ? { zoom: fit.z } : undefined}>
           <ProfileHeader royalCover={hasWallpaper ? '' : royalCover} uid={uid} points={levelTracks.points} person={person} mine={mine} embedded={embedded} admin={admin} cover={hasWallpaper} pearl={pearl}
             onSignup={guest ? () => setSheet('signup') : undefined}
-            onEditCover={supportsProfileCover && mine && !embedded ? () => setSheet(guest ? 'signup' : 'cover') : undefined}
             showToast={showToast} />
           {!embedded && activity}
           {bio}
@@ -243,12 +240,6 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
       {(sheet === 'followers' || sheet === 'following') && <FollowListSheet uid={uid} kind={sheet} name={name} onClose={() => setSheet(null)} />}
       {sheet === 'level' && mine && !guest && <LevelTracks person={person} {...levelTracks} onClose={() => setSheet(null)} />}
       {sheet === 'my-vip' && mine && !guest && <MyVip uid={uid} person={person} onClose={() => setSheet(null)} onRenew={() => { setSheet(null); openWallet('vip') }} />}
-      {sheet === 'cover' && mine && !embedded && !guest && (
-        <Sheet onClose={() => setSheet(null)}>
-          <span className="grabber" aria-hidden="true" />
-          <CoverEditor uid={uid} person={person} showToast={showToast} />
-        </Sheet>
-      )}
       {sheet === 'gifts' && <Sheet onClose={() => setSheet(null)}><span className="grabber" aria-hidden="true" /><GiftWall uid={uid} name={name} mine={mine} /></Sheet>}
       {sheet === 'sups' && <Sheet onClose={() => setSheet(null)}><span className="grabber" aria-hidden="true" /><h2 className="sheet-title">👑 الداعمين</h2><div className="pv3-card pv3-sups"><SupPodium uid={uid} mine={mine} /></div></Sheet>}
       {sheet === 'signup' && <SignupSheet onClose={() => setSheet(null)} showToast={showToast} icon="🔒" title="سجّل حسابك ببلاش" why="علشان تشتري من المتجر، وتلبس إطارات، وتاخد ID، وتتابع الناس" />}
@@ -333,7 +324,7 @@ function VoiceFollowButton({ uid, showToast }) {
   </button>
 }
 
-function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pearl, onSignup, onEditCover, showToast, royalCover }) {
+function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pearl, onSignup, showToast, royalCover }) {
   const name = person?.name || '...'
   const memberships = useVips()
   const vip = vipLevelOf(memberships, uid)
@@ -351,15 +342,9 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
     <header className={`up-head ${cover || royalCover ? 'up-head-cover' : ''}${royalCover || royalName ? ' up-head-royal' : ''}`}>
       {royalCover && <img className="up-royal-cover" src={royalCover} alt="" aria-hidden="true" />}
       {!embedded && (presence.online || presence.at > 0) && (
-        <span className={`up-last-active${onEditCover ? ' up-last-active-low' : ''}${presence.online ? ' on' : ''}`}>
+        <span className={`up-last-active${presence.online ? ' on' : ''}`}>
           {presence.online ? 'نشط الآن' : `نشط منذ: ${activeSince(presence.at)}`}
         </span>
-      )}
-      {onEditCover && (
-        <button type="button" className="up-avatar-edit up-cover-edit" aria-label={cover ? 'تغيير صورة الغلاف' : 'إضافة صورة غلاف'}
-          aria-haspopup="dialog" onClick={onEditCover}>
-          <Camera />
-        </button>
       )}
       {/* جوه الغرفة الصوتية مفيش ترس: الإعدادات صفحة تانية وتطلّعه من الغرفة */}
       {mine && !embedded && (
