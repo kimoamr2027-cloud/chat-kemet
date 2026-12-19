@@ -9,8 +9,10 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { Link, useNavigate } from 'react-router-dom'
 import { Avatar, Sheet } from '../ui.jsx'
 import { Camera } from '../Icons.jsx'
-import { APK_URL } from '../../browser.js'
 import { useAndroidRelease } from '../../androidRelease.js'
+import UpdateCard from '../UpdateCard.jsx'
+import { needsUpdate } from '../AppUpdate.jsx'
+import { nativeApp } from '../../native.js'
 import { colorIndex } from '../../rooms.js'
 // أرقام لاتيني زي التصميم المرجعي (ID والإحصائيات والمستوى)
 const ar = (n) => String(n)
@@ -124,6 +126,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const song = useProfileSong(uid, !embedded)
   const mine = own && !publicView
   const androidRelease = useAndroidRelease(mine && !embedded)
+  const [updateCard, setUpdateCard] = useState(false) // 🚀 كارت التحميل/التحديث
   const fetched = useUser(own ? null : uid)
   const person = own ? profile : fetched
   const [localToast, setLocalToast] = useState(null)
@@ -223,13 +226,15 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
           <div className={`up-pair up-pair-btn${embedded ? '' : ' up-profile-download-row'}`}>
             <button type="button" className="up-btn up-btn-gifts" onClick={() => setSheet('gifts')}><span>الهدايا</span></button>
             {!embedded && (
-              <a className="up-btn up-btn-apk" href={APK_URL} aria-label="حمّل تطبيق شات كيمت للأندرويد">
+              <button type="button" className="up-btn up-btn-apk" aria-label="حمّل تطبيق شات كيمت للأندرويد" onClick={() => setUpdateCard(true)}>
                 <span aria-hidden="true">📲</span><span>حمّل التطبيق{androidRelease && <small>أندرويد · <bdi>v{androidRelease.version}</bdi></small>}</span>
-              </a>
+              </button>
             )}
             <button type="button" className="up-btn up-btn-sups" onClick={() => setSheet('sups')}><span>الداعمين</span></button>
           </div>
 
+          {updateCard && <UpdateCard release={androidRelease} onClose={() => setUpdateCard(false)}
+            mode={androidRelease && needsUpdate(androidRelease.versionCode) ? 'update' : nativeApp() ? 'latest' : 'download'} />}
           <ProfileExtras uid={uid} mine={mine} onPhoto={(src) => setSheet({ photo: src })} />
           <i className="up-gap up-gap-end" aria-hidden="true" />
         </div>
