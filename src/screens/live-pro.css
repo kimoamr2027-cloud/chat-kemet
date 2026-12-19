@@ -85,3 +85,7 @@
 .live-pro-filter-settings label { display:grid; gap:4px; flex:1 0 100%; }
 .live-pro-filter-settings input { width:100%; accent-color:#c682ed; }
 .live-pro-filter-settings button { border:1px solid #fff7; border-radius:9px; color:inherit; background:#3a254ae8; padding:7px 9px; font:inherit; }
+
+.live-pro-camera-stage { position:relative; }
+.live-pro-camera-stage .live-pro-camera-filter { position:absolute; inset:0; height:100%; opacity:0; pointer-events:none; }
+.live-pro-camera-stage .live-pro-camera-filter.on { opacity:1; }

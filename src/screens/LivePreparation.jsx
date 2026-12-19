@@ -1,9 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { FILTERS, savedFilter, saveFilter, savedFilterStrength, saveFilterStrength, makeFilterProcessor } from '../liveFilters.js'
 import { LIVE_CATS } from '../live.js'
 
 export default function LivePreparation({ title, setTitle, cat, setCat, onClose, onStart, busy }) {
   const video = useRef(null)
+  const preview = useRef(null)
+  const previewProcessor = useRef(null)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [previewPlaying, setPreviewPlaying] = useState(false)
+  const [previewError, setPreviewError] = useState(false)
+  const [previewGL, setPreviewGL] = useState(false)
+  const [previewMode, setPreviewMode] = useState(savedFilter)
+  const [previewStrength, setPreviewStrength] = useState(savedFilterStrength)
+  const [natural, setNatural] = useState(false)
+  const settings = useRef(null)
+  settings.current = { mode: previewMode, strength: natural ? 0 : previewStrength }
   const [facing, setFacing] = useState('user')
   const [mic, setMic] = useState(true)
   const [camera, setCamera] = useState(true)
@@ -93,6 +105,51 @@ export default function LivePreparation({ title, setTitle, cat, setCat, onClose,
     }
     return () => { dead = true; clearInterval(lt); cancelAnimationFrame(raf); ctx?.close().catch(() => {}); setCheck({ net: '', light: '', mic: '' }) }
   }, [ready])
+  useEffect(() => {
+    const output = preview.current
+    if (!ready || !camera || busy || !previewOpen || !output) return
+    let active = true
+    let processor
+    const source = video.current
+    setPreviewError(false)
+    ;(async () => {
+      try {
+        const [{ makeBeautyProcessor, webglOk }, { savedBeauty, savedFx }] = await Promise.all([import('../beauty/engine.js'), import('../beauty/looks.js')])
+        if (!active) return
+        const { mode, strength } = settings.current
+        setPreviewGL(webglOk())
+        processor = makeBeautyProcessor(mode, strength, savedBeauty(), undefined, savedFx()) || makeFilterProcessor(mode, strength)
+        previewProcessor.current = processor
+        await processor.init({ element: source })
+        if (!active) return
+        processor.setMode(settings.current.mode)
+        processor.setStrength(settings.current.strength)
+        output.srcObject = new MediaStream([processor.processedTrack])
+        await output.play()
+        if (active) setPreviewPlaying(true)
+      } catch {
+        if (active) {
+          previewProcessor.current = null
+          output.srcObject = null
+          if (processor) void processor.destroy().catch(() => {})
+          processor = null
+          setPreviewError(true)
+        }
+      }
+    })()
+    return () => {
+      active = false
+      previewProcessor.current = null
+      output.srcObject = null
+      setPreviewPlaying(false)
+      if (processor) void processor.destroy().catch(() => {})
+    }
+  }, [ready, camera, busy, previewOpen, facing, mic, attempt])
+  useEffect(() => {
+    previewProcessor.current?.setMode(previewMode)
+    previewProcessor.current?.setStrength(natural ? 0 : previewStrength)
+  }, [previewMode, previewStrength, natural])
+
   const start = useRef(onStart)
   start.current = onStart
   useEffect(() => {
@@ -111,7 +168,25 @@ export default function LivePreparation({ title, setTitle, cat, setCat, onClose,
   return createPortal(
     <section className="live-pro-setup" dir={en ? 'ltr' : 'rtl'} role="dialog" aria-modal="true" aria-labelledby="live-pro-setup-title">
       <header><h2 id="live-pro-setup-title">{label('تجهيز البث', 'Go live')}</h2><button type="button" disabled={busy} onClick={onClose}>{label('إغلاق', 'Close')}</button></header>
-      <video ref={video} autoPlay muted playsInline aria-label={label('معاينة الكاميرا', 'Camera preview')} />
+      <div className="live-pro-camera-stage">
+        <video ref={video} autoPlay muted playsInline aria-label={label('معاينة الكاميرا', 'Camera preview')} />
+        <video ref={preview} autoPlay muted playsInline className={`live-pro-camera-filter${previewPlaying && !natural ? ' on' : ''}`} aria-hidden={!previewPlaying || natural} />
+      </div>
+      {ready && camera && <div className="live-pro-controls">
+        <button type="button" disabled={locked} aria-expanded={previewOpen} onClick={() => setPreviewOpen(!previewOpen)}>{label('معاينة الفلاتر', 'Preview filters')}</button>
+        {previewOpen && <>
+          {previewError && <p role="alert">{label('الفلتر مش متاح على الجهاز ده. الكاميرا شغالة.', 'This filter is unavailable. Camera preview is still on.')}</p>}
+          <label>{label('الفلتر', 'Filter')}
+            <select value={previewMode} disabled={locked} onChange={(event) => { setPreviewMode(event.target.value); saveFilter(event.target.value) }}>
+              {FILTERS.filter((filter) => !filter.gl || previewGL).map((filter) => <option key={filter.id} value={filter.id}>{en ? filter.id : filter.name}</option>)}
+            </select>
+          </label>
+          <label>{label('الشدة', 'Intensity')} · {previewStrength}%
+            <input type="range" min={0} max={100} value={previewStrength} disabled={locked} onChange={(event) => { const value = Number(event.target.value); setPreviewStrength(value); saveFilterStrength(value) }} />
+          </label>
+          <button type="button" disabled={locked} aria-pressed={natural} onClick={() => setNatural(!natural)}>{natural ? label('عرض الفلتر', 'Show filter') : label('مقارنة بالطبيعي', 'Compare with natural') }</button>
+        </>}
+      </div>}
       {ready && (
         <ul className="live-check" aria-label={label('فحص قبل البث', 'Pre-live check')}>
           <li className={check.net === 'ok' ? 'ok' : check.net ? 'warn' : ''}>{!check.net ? label('📶 بنقيس النت…', '📶 Checking network…') : check.net === 'ok' ? label('📶 النت كويس', '📶 Network is good') : check.net === 'mid' ? label('📶 النت متوسط، الصورة ممكن تقل شوية', '📶 Network is average') : label('📶 النت ضعيف، قرّب من الراوتر أو شغّل واي فاي', '📶 Weak network, move closer to Wi‑Fi')}</li>
