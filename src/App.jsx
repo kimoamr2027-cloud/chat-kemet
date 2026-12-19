@@ -68,6 +68,7 @@ import { BigGiftBanner } from './components/Wish.jsx'
 import { LuckRibbon } from './components/Jackpot.jsx'
 import { CoupleGiftKeeper } from './components/CoupleGifts.jsx'
 import CallKeeper from './components/CallKeeper.jsx'
+import WelcomeKeeper from './components/welcome/WelcomeKeeper.jsx'
 import { ForceUpdate, AfterUpdate } from './components/AppUpdate.jsx'
 import { VoiceProvider } from './voiceSession.jsx'
 
@@ -168,6 +169,7 @@ export default function App() {
         <CoupleGiftKeeper />
         <CallKeeper />
         <AfterUpdate />
+        <WelcomeKeeper />
         </VoiceProvider>
       </AuthProvider>
     </div>
