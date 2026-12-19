@@ -1,3 +1,5 @@
+import MemberChips from '../welcome/MemberChips.jsx'
+import WelcomeGift from '../welcome/WelcomeGift.jsx'
 import { hasVipKit, SwanArt } from '../SwanVip.jsx'
 // 👑 البروفايل الملكي الموحّد (UnifiedProfile) — المصدر الوحيد لشكل البروفايل في التطبيق كله:
 // «صفحتي»، وبروفايل أي عضو (/u/:uid) من أي حتة (الشات، الخاص، المتابعين، البحث، الهدايا، الداعمين...)،
@@ -371,6 +373,7 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
       {royalName
         ? <h1 className="up-name up-name-royal"><RoyalBanner level={vip}>{name}</RoyalBanner></h1>
         : <h1 className="up-name">{crown && <img src={A.crownSmall} alt="" />}<span>{name}</span></h1>}
+      <MemberChips person={person} />
       {(person?.num || points || vip > 0) && (
         <div className="up-identity" dir="ltr">
           {person?.num && (
@@ -500,6 +503,7 @@ function OtherActions({ uid, name, showToast, onMore }) {
     <div className="up-acts">
       <Link to={`/dm/${uid}`} className="up-act up-act-main"><span>💬 رسالة</span></Link>
       {fs && !isBot(uid) && <button type="button" className={`up-act ${fs.me ? 'on' : ''}`} disabled={busy} onClick={toggle}><span>{fs.me ? '✓ بتتابعه' : '➕ متابعة'}</span></button>}
+      {!isBot(uid) && <WelcomeGift uid={uid} name={name} showToast={showToast} />}
       <button type="button" className="up-act up-act-sq" aria-label="أكتر" onClick={onMore}><span>⋯</span></button>
     </div>
   )

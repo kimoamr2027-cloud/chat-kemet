@@ -9,6 +9,7 @@ import { colorIndex } from '../rooms.js'
 import { useTribeOf } from '../tribes.js'
 import { pb } from '../pb/client.js'
 import { ar } from '../utils.js'
+import WelcomeGift from './welcome/WelcomeGift.jsx'
 
 // ===== مهام أول أسبوع =====
 const TASKS = {
@@ -62,7 +63,7 @@ export function FirstTasks({ showToast, inSheet = false }) {
 }
 
 // ===== مين جديد النهارده =====
-function Newbie({ n, onWelcome, busy }) {
+function Newbie({ n, onWelcome, busy, showToast }) {
   const src = useAvatar(n.uid)
   return (
     <div className="newbie">
@@ -72,6 +73,7 @@ function Newbie({ n, onWelcome, busy }) {
       <span className="newbie-name">{n.name}</span>
       {n.welcomed ? <span className="newbie-done">✓ رحّبت</span>
         : <button type="button" className="newbie-btn" disabled={busy} onClick={() => onWelcome(n)}>👋 رحّب</button>}
+      <WelcomeGift compact uid={n.uid} name={n.name} showToast={showToast} />
     </div>
   )
 }
@@ -98,7 +100,7 @@ export function Newcomers({ showToast }) {
     <div className="card newcomers">
       <div className="newcomers-head"><b>👋 جداد النهارده</b><small>رحّب بيهم علشان يحسّوا إنهم في بيتهم</small></div>
       <div className="newcomers-row">
-        {list.map((n) => <Newbie key={n.uid} n={n} busy={busy === n.uid} onWelcome={welcome} />)}
+        {list.map((n) => <Newbie key={n.uid} n={n} busy={busy === n.uid} onWelcome={welcome} showToast={showToast} />)}
       </div>
     </div>
   )
