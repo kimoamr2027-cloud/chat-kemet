@@ -21,6 +21,7 @@ export const saveLocalPhotos = (uid, v) => write('kemet-photos-' + uid, v)
 
 // 🎨 الثيمات: كل ثيم بيغيّر ألوان الشات كله (الغامقين بيشتغلوا فوق الوضع الليلي)
 export const SKINS = [
+  { id: 'kimt', name: 'كيمت لايف', dark: true, sw: ['#3A1466', '#E0409C'], meta: '#1A0B30' },
   { id: 'sand', name: 'الرملي الحجري', dark: false, sw: ['#F1E6D3', '#8A5A1C'], meta: '#FFFFFF' },
   { id: 'white', name: 'الأبيض الملكي', dark: false, sw: ['#FFFFFF', '#D4A23C'], meta: '#FFFFFF' },
   { id: 'pink', name: 'الوردي الفرعوني', dark: false, sw: ['#FFE3EC', '#D6457E'], meta: '#FFE7EF' },
@@ -30,7 +31,7 @@ export const SKINS = [
   { id: 'black', name: 'الأسود الذهبي الأحمر', dark: true, sw: ['#181513', '#D7261E'], meta: '#0A0908' },
   { id: 'night', name: 'الليلي', dark: true, sw: ['#221D17', '#D9A54A'], meta: '#221D17' },
 ]
-export const skinOf = (s) => SKINS.find((k) => k.id === (s.skin || (s.dark ? 'night' : 'sand'))) || SKINS[0]
+export const skinOf = (s) => SKINS.find((k) => k.id === (s.skin || (s.dark ? 'night' : 'kimt'))) || SKINS[0]
 
 export const defaultSettings = {
   dark: false,
@@ -43,7 +44,7 @@ export function applyTheme(s) {
   document.documentElement.dataset.theme = k.dark ? 'dark' : 'light'
   document.documentElement.dataset.skin = k.id
   // 🖼 صورة الثيم كخلفية للشات كله (الرملي والليلي من غير صورة)
-  const art = ['sand', 'white', 'pink', 'blue', 'purple', 'green', 'black'].includes(k.id) ? k.id : ''
+  const art = ['kimt', 'sand', 'white', 'pink', 'blue', 'purple', 'green', 'black'].includes(k.id) ? k.id : ''
   document.documentElement.style.setProperty('--skin-img', art ? `url("${import.meta.env.BASE_URL}skins/${art}.webp")` : 'none')
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', k.meta)
 }

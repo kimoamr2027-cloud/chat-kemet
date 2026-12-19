@@ -2681,6 +2681,14 @@ html { touch-action: manipulation; }
 }
 :root[data-skin='pink'] { --skin-btn: var(--rose-grad); --skin-head: var(--pink-head); --skin-nav: linear-gradient(180deg, #FFFFFF, #FFF0F5); --skin-title: #7A1E45; }
 /* الغامقين (بيشتغلوا فوق الوضع الليلي) */
+:root[data-skin='kimt'] {
+  --accent: #F0B44C; --accent-dark: #C98A22; --accent-text: #FFD27A;
+  --bg: #1A0B30; --card: #2A1350; --text: #F7EEFB; --sub: #C9B2E6; --line: #4A2A78; --input-line: #5A3490;
+  --soft: #331A60; --sel: #43217A; --gold-tint: #43217A; --chat-bg: #1D0C36; --quote: #331A60; --chip: #331A60; --placeholder: #9C86C2;
+  --skin-head: linear-gradient(180deg, #3A1670 0%, #1A0B30 100%); --skin-nav: linear-gradient(180deg, #2A1350, #1A0B30); --skin-title: #FFD98A;
+  --skin-btn: linear-gradient(135deg, #B44CF0 0%, #E0409C 55%, #FF7A59 100%);
+  --gold-line: rgba(224, 64, 156, .55);
+}
 :root[data-skin='blue'] {
   --accent: #D9A54A; --accent-dark: #B98526; --accent-text: #F0C567;
   --bg: #0A1530; --card: #13234B; --text: #F3EEE2; --sub: #A8B5D2; --line: #243A6E; --input-line: #2E477F;
@@ -2893,6 +2901,15 @@ html { touch-action: manipulation; }
 :root[data-skin='sand'] { --veil: rgba(250, 244, 232, .78); }
 :root[data-skin='blue'] { --veil: rgba(10, 21, 48, .62); }
 :root[data-skin='purple'] { --veil: rgba(23, 11, 43, .62); }
+:root[data-skin='kimt'] { --veil: rgba(20, 8, 38, .58); }
+/* كيمت لايف: الصورة ورا كل الصفحات (ماعدا الصفحات اللي ليها خلفية خاصة: الغرف الصوتية، اللايف، الألعاب، الأدمن) */
+:root[data-skin='kimt'] .screen:not(.voice-screen):not(.live-screen):not(.games-screen):not(.ludo-screen):not(.admin-screen) {
+  background: linear-gradient(var(--veil), var(--veil)), var(--skin-img) center 20% / cover no-repeat fixed, var(--bg) !important;
+}
+:root[data-skin='kimt'] .screen.rooms-screen .kemet-bg.list {
+  background-image: linear-gradient(var(--veil), var(--veil)), var(--skin-img) !important;
+  background-attachment: scroll, fixed !important; background-position: center, center 20% !important;
+}
 :root[data-skin='green'] { --veil: rgba(6, 28, 21, .62); }
 :root[data-skin='black'] { --veil: rgba(10, 9, 8, .62); }
 :root[data-skin]:not([data-skin='night']) .kemet-bg,

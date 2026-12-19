@@ -6,10 +6,10 @@
       // 🎨 الثيم اللي العضو اختاره بيتطبق قبل ما الصفحة تظهر (علشان مايبانش الثيم القديم لحظة)
       try {
         var ks = JSON.parse(localStorage.getItem('kemet-settings') || '{}')
-        var sk = ks.skin || (ks.dark ? 'night' : 'sand')
+        var sk = ks.skin || (ks.dark ? 'night' : 'kimt')
         document.documentElement.dataset.skin = sk
-        if (['sand', 'white', 'pink', 'blue', 'purple', 'green', 'black'].indexOf(sk) >= 0) document.documentElement.style.setProperty('--skin-img', 'url("%BASE_URL%skins/' + sk + '.webp")')
-        document.documentElement.dataset.theme = ['blue', 'purple', 'green', 'black', 'night'].indexOf(sk) >= 0 ? 'dark' : 'light'
+        if (['kimt', 'sand', 'white', 'pink', 'blue', 'purple', 'green', 'black'].indexOf(sk) >= 0) document.documentElement.style.setProperty('--skin-img', 'url("%BASE_URL%skins/' + sk + '.webp")')
+        document.documentElement.dataset.theme = ['kimt', 'blue', 'purple', 'green', 'black', 'night'].indexOf(sk) >= 0 ? 'dark' : 'light'
       } catch (e) {}
     </script>
     <script>
@@ -27,7 +27,7 @@
       }
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="theme-color" content="#1A0B30" />
     <meta name="description" content="شات كيمت (Chat Kemet) — شات مصري ببلاش بروح فرعونية: غرف دردشة عامة، رسائل خاصة، صور وفويس، وتطبيق للموبايل على أندرويد والآيفون." />
     <meta name="keywords" content="شات كيمت, chat kemet, شات مصري, دردشة مصرية, غرف دردشة, شات عربي, شات فرعوني" />
     <meta name="robots" content="index, follow" />
