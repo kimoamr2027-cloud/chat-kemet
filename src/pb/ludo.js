@@ -1,7 +1,7 @@
 // لودو والسلم والتعبان (وأساس الدومينو) من سيرفر PocketBase (نفس شكل src/ludo.js)
 // السيرفر بيرمي النرد ويتأكد من كل نقلة ويحسب الكوينز
 import { useEffect, useState } from 'react'
-import { pb, q, live, toDate } from './client.js'
+import { pb, q, live, toDate, useMem } from './client.js'
 import { weekKey } from '../gamesShared.js'
 import { sendDM } from '../dm.js'
 import { sendRoomMessage } from '../rooms.js'
@@ -45,7 +45,7 @@ export function useTable(id, kind = 'ludo') {
 
 // قايمة بتتحدّث لما حاجة تتغير (ومرة كل ١٥ ثانية علشان اللي اتملت أو بدأت تختفي)
 function useTableList(filter, map, deps) {
-  const [list, setList] = useState(null)
+  const [list, setList] = useMem(filter ? `tables:${filter}` : '', null)
   useEffect(() => {
     if (!filter) return
     let alive = true
@@ -73,7 +73,7 @@ export function useMyTables(uid, kind = 'ludo') {
 }
 
 export function useLudoBoard(enabled = true, kind = 'ludo') {
-  const [list, setList] = useState(null)
+  const [list, setList] = useMem(`board:${kind}`, null)
   useEffect(() => {
     if (!enabled) return
     pb.collection('scores').getList(1, 30, { filter: `board=${q(kind)} && week=${q(weekKey())}`, sort: '-n', skipTotal: true })

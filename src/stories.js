@@ -1,6 +1,6 @@
 // 📸 الحالات: صورة أو كلام، بتعيش ٢٤ ساعة (على سيرفر PocketBase)
-import { useCallback, useEffect, useState } from 'react'
-import { pb } from './pb/client.js'
+import { useCallback, useEffect } from 'react'
+import { pb, useMem } from './pb/client.js'
 import { compressImage } from './media.js'
 
 // خلفيات الحالة الكلام (لازم تطابق BGS في server/pb_hooks/storylib.js)
@@ -15,7 +15,7 @@ export const STORY_BGS = {
 export const storyImg = (s) => (s.image ? pb.files.getURL({ id: s.id, collectionId: s.collectionId, collectionName: 'stories' }, s.image) : '')
 
 export function useStories() {
-  const [groups, setGroups] = useState(null)
+  const [groups, setGroups] = useMem('stories', null)
   const load = useCallback(() => pb.send('/api/kemet/stories', { requestKey: null }).then((r) => setGroups(r.groups || [])).catch(() => setGroups((g) => g || [])), [])
   useEffect(() => {
     load()

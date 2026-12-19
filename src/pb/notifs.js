@@ -1,7 +1,7 @@
 // الإشعارات من سيرفر PocketBase (نفس شكل src/notifs.js)
 // السيرفر هو اللي بيكتب الإشعار بعد ما يتأكد إن وراه رسالة/رد/تفاعل حقيقي
 import { useEffect, useState } from 'react'
-import { pb, q, live, toDate } from './client.js'
+import { pb, q, live, toDate, useMem } from './client.js'
 export { notifTarget, notifAction, ago, beep } from '../notifsShared.js'
 
 const toNotif = (r) => ({ ...r, at: toDate(r.at) || new Date() })
@@ -31,7 +31,7 @@ export function useNotifications(uid) {
 }
 
 export function useUnreadNotifs(uid) {
-  const [n, setN] = useState(0)
+  const [n, setN] = useMem(uid ? `unread:${uid}` : '', 0)
   useEffect(() => {
     if (!uid) return
     let alive = true

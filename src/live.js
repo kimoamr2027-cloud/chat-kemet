@@ -1,11 +1,11 @@
 // 🔴 اللايف بالفيديو (سيرفر PocketBase + LiveKit)
 import { useEffect, useState } from 'react'
-import { pb, live } from './pb/client.js'
+import { pb, live, useMem } from './pb/client.js'
 
 const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
 // اللايفات الشغالة دلوقتي
 export function useLives() {
-  const [list, setList] = useState(null)
+  const [list, setList] = useMem('lives', null)
   useEffect(() => {
     if (!IS_PB) { setList([]); return }
     let map = new Map()

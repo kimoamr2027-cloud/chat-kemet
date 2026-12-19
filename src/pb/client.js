@@ -2,6 +2,7 @@
 // الدخول نفسه لسه بجوجل/Firebase، وبعدين بنبدّل توكن Firebase بتوكن PocketBase
 import { subscribe } from './recover.js'
 import PocketBase from 'pocketbase'
+import { useCallback, useState } from 'react'
 
 export const PB_URL = import.meta.env.VITE_PB_URL || 'https://158-101-231-239.sslip.io'
 export const pb = new PocketBase(PB_URL)
@@ -52,6 +53,7 @@ export function pbLogout() {
   pending = null
   pendingUid = null
   pb.authStore.clear()
+  MEM.clear()
 }
 // بعد ما الزائر يسجّل: نجيب توكن جديد علشان السيرفر يعرف إنه بقى عضو مسجّل
 export async function pbRefresh(fbUser) {
@@ -123,4 +125,18 @@ export function cacheSet(key, value) {
     // الذاكرة اتملت: نمسح الذاكرة القديمة بتاعتنا ونجرب تاني
     try { for (const k of Object.keys(localStorage)) if (k.startsWith(CK)) localStorage.removeItem(k); localStorage.setItem(CK + key, JSON.stringify(value)) } catch {}
   }
+}
+
+// ===== ذاكرة الجلسة: لما ترجع لصفحة فتحتها قبل كده بتظهر على طول بآخر بيانات، وبعدين بتتحدّث لوحدها =====
+// (في الميموري بس، وبتتمسح مع الخروج)
+const MEM = new Map()
+export function useMem(key, init) {
+  const pick = () => (MEM.has(key) ? MEM.get(key) : init)
+  const [s, setS] = useState(() => ({ k: key, v: pick() }))
+  const set = useCallback((x) => setS((o) => {
+    const v = typeof x === 'function' ? x(o.k === key ? o.v : pick()) : x
+    if (key) MEM.set(key, v)
+    return { k: key, v }
+  }), [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  return [s.k === key ? s.v : pick(), set]
 }

@@ -1,6 +1,6 @@
 // 🏛 الميدان: بوستات الأعضاء (على سيرفر PocketBase)
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { pb, toDate } from './pb/client.js'
+import { pb, toDate, useMem } from './pb/client.js'
 import { compressImage } from './media.js'
 
 const PER = 12
@@ -17,8 +17,8 @@ async function likedOf(ids) {
 
 // الفيد: kind = 'new' (الأحدث) أو 'challenge' (تحدي الأسبوع، الأكتر لايكات) أو 'user' (بوستات عضو)
 export function useFeed(kind, key) {
-  const [items, setItems] = useState(null)
-  const [more, setMore] = useState(false)
+  const [items, setItems] = useMem(`feed:${kind}:${key || ''}`, null)
+  const [more, setMore] = useMem(`feed-more:${kind}:${key || ''}`, false)
   const page = useRef(1)
   const busy = useRef(false)
   const opts = useCallback(() => (kind === 'challenge' ? { filter: `tag='${key}'`, sort: '-likes,created' }
@@ -37,7 +37,7 @@ export function useFeed(kind, key) {
     } catch { if (reset) setItems([]) }
     busy.current = false
   }, [kind, key, opts])
-  useEffect(() => { setItems(null); load(true) }, [load])
+  useEffect(() => { load(true) }, [load])
   const patch = (id, ch) => setItems((l) => l && l.map((p) => (p.id === id ? { ...p, ...ch } : p)))
   const drop = (id) => setItems((l) => l && l.filter((p) => p.id !== id))
   const add = (p) => setItems((l) => [fix(p), ...(l || [])])
@@ -45,7 +45,7 @@ export function useFeed(kind, key) {
 }
 
 export function useChallenge() {
-  const [c, setC] = useState(null)
+  const [c, setC] = useMem('challenge', null)
   const load = useCallback(() => pb.send('/api/kemet/square/challenge', { requestKey: null }).then(setC).catch(() => {}), [])
   useEffect(() => { load() }, [load])
   return { c, reload: load }

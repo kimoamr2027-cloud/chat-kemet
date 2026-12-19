@@ -1,10 +1,10 @@
 // 🎙 الحفلات + 🎉 الغرف الحية + 🏆 لوحة الشرف + البانرات + 📺 الأعلى في اللايفات
 import { useCallback, useEffect, useState } from 'react'
-import { pb, live } from './pb/client.js'
+import { pb, live, useMem } from './pb/client.js'
 
 // مين موجود في كل غرفة كتابة دلوقتي (بيتحدّث كل ٣٠ ثانية)
 export function useRoomsLive() {
-  const [m, setM] = useState({})
+  const [m, setM] = useMem('rooms-live', {})
   useEffect(() => {
     let alive = true
     const load = () => pb.send('/api/kemet/rooms/live', { requestKey: null }).then((r) => alive && setM(r || {})).catch(() => {})
@@ -24,7 +24,7 @@ const toParty = (r) => ({
 
 // الحفلات المفتوحة (لحظيًا)
 export function useParties() {
-  const [list, setList] = useState(null)
+  const [list, setList] = useMem('parties', null)
   useEffect(() => {
     let alive = true
     pb.collection('voice').getFullList({ filter: "owner != ''", requestKey: null }).then((r) => alive && setList(r.map(toParty))).catch(() => alive && setList([]))

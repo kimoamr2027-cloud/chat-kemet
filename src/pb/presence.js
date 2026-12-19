@@ -1,6 +1,6 @@
 // "متصل الآن" من سيرفر PocketBase (نفس شكل src/presence.js)
 import { useEffect, useState } from 'react'
-import { pb, q, live, toDate, pbTime } from './client.js'
+import { pb, q, live, toDate, pbTime, useMem } from './client.js'
 
 export const ONLINE_MS = 5 * 60 * 1000
 const BEAT_MS = 40 * 1000
@@ -74,7 +74,7 @@ export function useOnlineList(enabled = true) {
 }
 // عدد المتصلين (للشريط اللي تحت) — كل دقيقة
 export function useOnlineCount() {
-  const [n, setN] = useState(null)
+  const [n, setN] = useMem('online-count', null)
   useEffect(() => {
     let alive = true
     const load = () => pb.collection('presence').getList(1, 1, { filter: `at>=${q(cutoff())} && id!='nefertari'`, fields: 'id' }).then((r) => alive && setN(r.totalItems)).catch(() => {})
