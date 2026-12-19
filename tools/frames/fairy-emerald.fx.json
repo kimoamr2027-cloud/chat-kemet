@@ -1,0 +1,11 @@
+{
+ "thr": 14,
+ "pad": 0.06,
+ "src": "tools/frames/src/fairy-emerald.jpg",
+ "out_dir": "public/frames/legends/fairy-emerald",
+ "mask": "bright",
+ "mask_gain": 1.6,
+ "blue_gems": 4,
+ "white_gems": 8,
+ "green_gems": 4
+}

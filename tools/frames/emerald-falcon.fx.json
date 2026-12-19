@@ -1,0 +1,10 @@
+{
+ "pad": 0.06,
+ "src": "tools/frames/src/emerald-falcon.jpg",
+ "out_dir": "public/frames/legends/emerald-falcon",
+ "thr": 40,
+ "mask": "gold",
+ "blue_gems": 0,
+ "white_gems": 6,
+ "green_gems": 7
+}

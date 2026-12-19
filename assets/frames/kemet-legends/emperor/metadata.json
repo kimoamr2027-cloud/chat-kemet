@@ -1,0 +1,56 @@
+{
+  "id": "lg-emperor",
+  "name_ar": "إمبراطور الفراعنة",
+  "name_en": "Supreme Pharaoh",
+  "collection": "Kemet Legends",
+  "rarity": "imperial",
+  "price": 60000,
+  "days": 30,
+  "format": "animated-webp",
+  "dimensions": {
+    "master": 1024,
+    "anim": [
+      512,
+      256,
+      128
+    ]
+  },
+  "fps": 12,
+  "loop_seconds": 6.0,
+  "files": {
+    "master": "master.png",
+    "animated": "animated.webp",
+    "animated_256": "animated-256.webp",
+    "preview": "preview.webp",
+    "static": "static.png",
+    "thumbnail": "thumbnail.webp"
+  },
+  "avatar_opening": {
+    "radius_ratio": 0.1902
+  },
+  "safe_margin": 0.04,
+  "quality_levels": {
+    "high": "animated-256 (UI ≤ 320px)",
+    "low": "preview (128)",
+    "off": "static"
+  },
+  "validation": {
+    "frames": 72,
+    "camera_shift_px": 1.5,
+    "opening_intrusion": 1.0,
+    "warnings": [
+      "عناصر بتدخل الفتحة في 100% من الوقت (اتقصت عند حدود الصورة)"
+    ],
+    "loop_diff": 5.88,
+    "edge_touch": 1.0,
+    "bytes": {
+      "512": 2467200,
+      "256": 957640,
+      "128": 389492
+    },
+    "problems": [
+      "فيه حاجة مقصوصة عند حرف الفيديو (جناح أو جزيئات)",
+      "حجم نسخة ٢٥٦ كبير"
+    ]
+  }
+}
