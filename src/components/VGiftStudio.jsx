@@ -141,9 +141,13 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
     setBusy(false)
   }
   const del = async () => {
-    if (!window.confirm('تحذف المسودة دي؟')) return
+    if (!window.confirm(`تحذف «${item.name}» نهائي؟\nلو حد بعتها قبل كده هتفضل في حائط هدايا اللي وصلته بس، ومحدش هيقدر يبعتها تاني.`)) return
     setBusy(true)
-    try { await pb.send('/api/kemet/vgift/delete', { method: 'POST', body: { id: item.id } }); showToast('🗑️ اتحذفت'); onSaved(null) } catch (e) { showToast(err(e)) }
+    try {
+      const r = await pb.send('/api/kemet/vgift/delete', { method: 'POST', body: { id: item.id } })
+      await loadVGifts(true)
+      showToast(r?.archived ? '🗑️ اتشالت (وفاضلة في حائط اللي وصلتهم)' : '🗑️ اتحذفت'); onSaved(null)
+    } catch (e) { showToast(err(e)) }
     setBusy(false)
   }
   return (
@@ -206,7 +210,7 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
             <button type="button" className="pill-btn pill-gold" disabled={busy} onClick={() => save(isNew ? undefined : item.status === 'published' ? undefined : 'draft')}>💾 حفظ {isNew || item.status !== 'published' ? 'مسودة' : 'التعديلات'}</button>
             {(isNew || item.status !== 'published') && <button type="button" className="btn-primary" disabled={busy} onClick={() => save('published')}>✅ اعتماد ونشر</button>}
             {item?.status === 'published' && <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={() => save('hidden')}>🙈 إخفاء</button>}
-            {item?.status === 'draft' && <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={del}>🗑️ حذف</button>}
+            {item && <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={del}>🗑️ حذف</button>}
           </div>
           {busy && <p className="vgs-info">بيرفع ويحفظ...</p>}
         </div>

@@ -22,6 +22,8 @@ function vgCfg(raw) {
     dur: num(c.dur, 0.5, 60, 6), w: Math.round(num(c.w, 0, 8000, 0)), h: Math.round(num(c.h, 0, 8000, 0)),
     sound: c.sound !== false,
     // ✂️ قص الأجناب [شمال، فوق، يمين، تحت] كنسبة (لحد ٤٥٪ من كل ناحية)
+    // 🗑️ اتحذفت من اللوحة بعد ما اتبعتت: مخفية للأبد، بس فاضلة في حائط الهدايا وسجل الأعضاء
+    gone: c.gone === true,
     crop: Array.isArray(c.crop) && c.crop.length === 4 ? c.crop.map((x) => Math.round(num(x, 0, 0.45, 0) * 1000) / 1000) : [0, 0, 0, 0],
   }
 }

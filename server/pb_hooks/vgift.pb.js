@@ -7,7 +7,7 @@ routerAdd("GET", "/api/kemet/vgift/all", (e) => {
   const { VG_CATS, vgOut, vgCfg } = require(`${__hooks}/vgiftlib.js`)
   if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
   const rows = e.app.findRecordsByFilter("vgifts", "id != ''", "sort,created", 500, 0)
-  return e.json(200, rows.map(vgOut))
+  return e.json(200, rows.map(vgOut).filter((x) => !x.cfg.gone))
 }, $apis.requireAuth("users"))
 
 // multipart: video + poster + name + price + cat + cfg → مسودة
@@ -68,10 +68,14 @@ routerAdd("POST", "/api/kemet/vgift/delete", (e) => {
   const b = e.requestInfo().body || {}
   let r
   try { r = e.app.findRecordById("vgifts", String(b.id || "")) } catch (_) { lib.fail("الهدية مش موجودة") }
-  if (r.getString("status") !== "draft") lib.fail("الهدية المنشورة بتتخفي بس، مابتتحذفش")
   let used = null
   try { used = e.app.findFirstRecordByFilter("gifts", "gift = {:g}", { g: r.getString("gid") }) } catch (_) {}
-  if (used) lib.fail("الهدية دي اتبعتت قبل كده، اخفيها بدل الحذف")
+  // اتبعتت قبل كده: بتختفي من اللوحة ومن الهدايا للأبد، بس فاضلة في حائط الهدايا (علشان محدش يخسر حاجة وصلته)
+  if (used) {
+    r.set("status", "hidden"); r.set("cfg", Object.assign(vgCfg(lib.readJSON(r, "cfg") || {}), { gone: true }))
+    e.app.save(r)
+    return e.json(200, { ok: true, archived: true })
+  }
   e.app.delete(r)
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))
