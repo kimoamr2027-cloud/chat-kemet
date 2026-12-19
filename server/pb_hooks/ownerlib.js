@@ -30,6 +30,7 @@ const SWITCHES = {
   giftsOff: "إيقاف الهدايا",
   regOff: "قفل التسجيل الجديد",
   shield: "وضع الدرع",
+  forceUpdate: "إجبار تحديث التطبيق",
 }
 
 function kv(app, id) {

@@ -399,8 +399,8 @@ function Audit({ call }) {
   )
 }
 
-const SW_NAMES = { maintenance: 'وضع الصيانة', topupOff: 'إيقاف الشحن', giftsOff: 'إيقاف الهدايا', regOff: 'قفل التسجيل', shield: 'وضع الدرع' }
-const SW_HINT = { maintenance: 'الموقع يقفل للأعضاء، والأدمن والفريق بس يدخلوا', topupOff: 'طلبات الشحن الجديدة بتترفض لحد ما ترجّعه', giftsOff: 'محدش يقدر يبعت هدايا', regOff: 'مفيش حسابات جديدة (الموجودين بيدخلوا عادي)' }
+const SW_NAMES = { maintenance: 'وضع الصيانة', topupOff: 'إيقاف الشحن', giftsOff: 'إيقاف الهدايا', regOff: 'قفل التسجيل', shield: 'وضع الدرع', forceUpdate: 'إجبار تحديث التطبيق' }
+const SW_HINT = { maintenance: 'الموقع يقفل للأعضاء، والأدمن والفريق بس يدخلوا', topupOff: 'طلبات الشحن الجديدة بتترفض لحد ما ترجّعه', giftsOff: 'محدش يقدر يبعت هدايا', regOff: 'مفيش حسابات جديدة (الموجودين بيدخلوا عادي)', forceUpdate: 'اللي عنده تطبيق أندرويد أقدم من آخر إصدار مايقدرش يكمّل غير لما يحدّث' }
 function Security({ call, say, onPin }) {
   const [d, load, err] = useLoad(call, 'overview')
   const [busy, setBusy] = useState(false)
@@ -427,7 +427,7 @@ function Security({ call, say, onPin }) {
       </div>
       <div className="oc-card">
         <h3>🚨 مفاتيح الطوارئ <i>المالك بس · كل واحد بيتسجل</i></h3>
-        {['maintenance', 'topupOff', 'giftsOff', 'regOff'].map((k) => (
+        {['maintenance', 'topupOff', 'giftsOff', 'regOff', 'forceUpdate'].map((k) => (
           <div key={k} className="oc-row" onClick={() => !busy && flip(k, !sw[k])}><span>{SW_NAMES[k]}<small className="oc-mu"> · {SW_HINT[k]}</small></span><span className={`oc-tg red ${sw[k] ? 'on' : ''}`} /></div>
         ))}
         <div className="oc-row"><span>⛔ سحب صلاحيات الفريق كله فوراً</span><button type="button" className="oc-btn red sm" onClick={revoke}>اسحب</button></div>

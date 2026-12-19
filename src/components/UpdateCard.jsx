@@ -22,22 +22,27 @@ function Rocket() {
   )
 }
 
-// mode: update (عنده نسخة أقدم) · latest (عنده أحدث نسخة) · download (لسه ماعندوش التطبيق)
+// mode: update (عنده نسخة أقدم) · force (لازم يحدّث، مفيش قفل) · latest (عنده أحدث نسخة)
+//       new (لسه محدّث: الجديد في النسخة دي) · download (لسه ماعندوش التطبيق)
+const TITLES = { update: 'فيه إصدار جديد 🎉', force: 'لازم تحدّث التطبيق 🚀', latest: 'عندك أحدث إصدار ✅', new: 'اتحدّث لأحدث إصدار 🎉', download: 'حمّل تطبيق كيمت لايف 📲' }
 export default function UpdateCard({ release, mode = 'download', onClose }) {
   const v = release?.version
-  const title = mode === 'update' ? 'فيه إصدار جديد 🎉' : mode === 'latest' ? 'عندك أحدث إصدار ✅' : 'حمّل تطبيق كيمت لايف 📲'
+  const title = TITLES[mode] || TITLES.download
+  const force = mode === 'force'
+  const done = mode === 'latest' || mode === 'new'
   return createPortal(
-    <div className="uc-back" role="presentation" onClick={onClose}>
+    <div className={`uc-back${force ? ' uc-force' : ''}`} role="presentation" onClick={force ? undefined : onClose}>
       <section className="uc" role="dialog" aria-modal="true" aria-label={title} dir="rtl" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="uc-x" aria-label="إغلاق" onClick={onClose}>✕</button>
+        {!force && <button type="button" className="uc-x" aria-label="إغلاق" onClick={onClose}>✕</button>}
         <Rocket />
         <h2>{title}</h2>
         {v && <span className="uc-v"><bdi>v{v}</bdi>{release.publishedAt && <> · {date(release.publishedAt)}</>}</span>}
         <ul>{notesFor(v).map((n) => <li key={n}>{n}</li>)}</ul>
-        {mode !== 'latest' && <a className="uc-btn" href={APK_URL} onClick={onClose}>{mode === 'update' ? 'حدّث دلوقتي' : 'حمّل التطبيق'}</a>}
-        {mode === 'latest' && <button type="button" className="uc-btn" onClick={onClose}>تمام</button>}
-        {mode !== 'latest' && <button type="button" className="uc-later" onClick={onClose}>بعدين</button>}
-        {mode !== 'latest' && <p className="uc-s">{mode === 'download' ? 'للأندرويد · بعد التحميل افتح الملف ودوس «تثبيت»' : 'بعد التحميل افتح الملف ودوس «تحديث» — حسابك وكوينزك زي ما هم'}</p>}
+        {force && <p className="uc-why">النسخة اللي عندك قديمة ومش هتشتغل كويس. حدّث علشان تكمّل</p>}
+        {!done && <a className="uc-btn" href={APK_URL} onClick={force ? undefined : onClose}>{mode === 'download' ? 'حمّل التطبيق' : 'حدّث دلوقتي'}</a>}
+        {done && <button type="button" className="uc-btn" onClick={onClose}>{mode === 'new' ? 'يلا نبدأ' : 'تمام'}</button>}
+        {mode === 'update' || mode === 'download' ? <button type="button" className="uc-later" onClick={onClose}>بعدين</button> : null}
+        {!done && <p className="uc-s">{mode === 'download' ? 'للأندرويد · بعد التحميل افتح الملف ودوس «تثبيت»' : 'بعد التحميل افتح الملف ودوس «تحديث» — حسابك وكوينزك زي ما هم'}</p>}
       </section>
     </div>,
     document.body,
