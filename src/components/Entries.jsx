@@ -44,12 +44,22 @@ function CustomEntryVideo({ id, name, onDone }) {
     const t = setTimeout(end, Math.min(30000, showSec({ dur: 10, ...c.cfg }) * 1000 + 4000))
     return () => clearTimeout(t)
   }, [c]) // eslint-disable-line react-hooks/exhaustive-deps
+  // 🎵 الأغنية بتبدأ مع الفيديو وبتقف لما الدخلة تخلص (ولو المتصفح منع الصوت بتتسكت)
+  const song = useRef(null)
+  useEffect(() => {
+    const a = song.current
+    if (!on || !a) return undefined
+    a.volume = 0.9
+    a.play().catch(() => {})
+    return () => { try { a.pause() } catch { /* */ } }
+  }, [on])
   if (!c) return null
   return (
     <div className="ent-fx ce-fx" aria-hidden="true">
       <div className="gc ce-gc">
         <ChromaScene src={c.video} cfg={c.cfg} sound={c.cfg?.sound !== false} onStart={() => setOn(true)} onEnd={end} onFail={end} />
       </div>
+      {c.song && <audio ref={song} src={c.song} preload="auto" />}
       {name && <b className={`ce-name ${on ? 'on' : ''}`}>{String(name).slice(0, 18)}</b>}
     </div>
   )

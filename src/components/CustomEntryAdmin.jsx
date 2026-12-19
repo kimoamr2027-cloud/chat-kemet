@@ -1,6 +1,6 @@
 // 🎬 الدخلات الخاصة (لوحة الأدمن): اكتب رقم العضو → ارفع فيديو بخلفية خضرا → عاين وظبّط → ادّيهاله
 // الخلفية الخضرا بتتشال وقت العرض (نفس محرك هدايا الفيديو)، والدخلة بتروح حقيبة العضو وتشتغل لما يدخل أي غرفة
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { pb } from '../pb/client.js'
 import { Sheet } from './ui.jsx'
 import { DEF_CFG, cropOf, detectCrop, detectKey, posterOf, showSec, trimOf } from '../chroma.js'
@@ -10,6 +10,7 @@ import { Slider, Stage, POS, KEYS } from './VGiftStudio.jsx'
 import { EntryVideo } from './Entries.jsx'
 
 const MAX_MB = 40
+const SONG_MB = 10
 const ENT_CFG = { ...DEF_CFG, size: 100, x: 0, y: 0, inA: 'fade' }
 const DAYS = [7, 30, 90, 365]
 const hex = (k) => `#${k.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')}`
@@ -44,6 +45,29 @@ function Editor({ item, file, num0, onClose, onSaved, showToast }) {
   const [busy, setBusy] = useState(false)
   const [info, setInfo] = useState(isNew ? 'بيحلّل الفيديو...' : '')
   const aRef = useRef(null)
+  // 🎵 الأغنية: ملف جديد، أو اللي متخزّنة، أو «اتشالت»
+  const [songFile, setSongFile] = useState(null)
+  const [noSong, setNoSong] = useState(false)
+  const blobUrl = useMemo(() => (songFile ? URL.createObjectURL(songFile) : ''), [songFile])
+  useEffect(() => () => { if (blobUrl) URL.revokeObjectURL(blobUrl) }, [blobUrl])
+  const songUrl = blobUrl || (!noSong && item?.song ? fileUrl(item, item.song) : '')
+  const sRef = useRef(null)
+  const sInp = useRef(null)
+  const pickSong = (f) => {
+    if (!f) return
+    if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|aac|ogg|wav)$/i.test(f.name)) return showToast('الملف لازم يكون أغنية (MP3)')
+    if (f.size > SONG_MB * 1024 * 1024) return showToast(`الأغنية أكبر من ${SONG_MB} ميجا`)
+    setSongFile(f); setNoSong(false)
+    set('sound', false) // غالباً الأغنية بدل صوت الفيديو — وتقدر ترجّعه
+    setInfo(`🎵 الأغنية اتضافت: ${f.name} — صوت الفيديو الأصلي اتقفل (تقدر ترجّعه)`)
+  }
+  // في المعاينة: الأغنية بتشتغل من الأول مع الفيديو لما الصوت مفتوح
+  useEffect(() => {
+    const a = sRef.current
+    if (!a) return undefined
+    if (sound) { try { a.currentTime = 0 } catch { /* */ } a.play().catch(() => {}) } else a.pause()
+    return () => a.pause()
+  }, [sound, replay, songUrl])
   const member = useMember(isNew ? num : '')
   const set = (k, v) => setCfg((c) => ({ ...c, [k]: v }))
   useEffect(() => () => { if (file) URL.revokeObjectURL(src) }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -85,6 +109,7 @@ function Editor({ item, file, num0, onClose, onSaved, showToast }) {
       const fd = new FormData()
       fd.append('to', String(member.num)); fd.append('video', file); fd.append('days', String(days))
       fd.append('name', name.trim()); fd.append('cfg', JSON.stringify(cfg))
+      if (songFile) fd.append('song', songFile)
       try { const p = await posterOf(aRef.current, cfg); if (p) fd.append('poster', p, 'poster.webp') } catch { /* من غير صورة */ }
       const r = await pb.send('/api/kemet/centry/give', { method: 'POST', body: fd })
       showToast(`🎉 الدخلة وصلت لـ ${member.name} وبقت شغالة`); onSaved(r)
@@ -94,7 +119,14 @@ function Editor({ item, file, num0, onClose, onSaved, showToast }) {
   const save = async (extra = {}) => {
     setBusy(true)
     try {
-      const r = await pb.send('/api/kemet/centry/update', { method: 'POST', body: { id: item.id, name: name.trim(), cfg, ...extra } })
+      let body = { id: item.id, name: name.trim(), cfg, ...extra }
+      if (songFile || noSong) {
+        const fd = new FormData()
+        for (const [k, v] of Object.entries(body)) fd.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v))
+        if (songFile) fd.append('song', songFile); else fd.append('noSong', 'true')
+        body = fd
+      }
+      const r = await pb.send('/api/kemet/centry/update', { method: 'POST', body })
       showToast(extra.addDays ? `⏳ اتمدّت ${ar(extra.addDays)} يوم` : extra.wear ? '🎬 اتشغّلت للعضو' : '💾 اتحفظت'); onSaved(r)
     } catch (e) { showToast(err(e)) }
     setBusy(false)
@@ -149,7 +181,19 @@ function Editor({ item, file, num0, onClose, onSaved, showToast }) {
           <Slider label="الحجم" v={cfg.size} min={30} max={130} step={1} onChange={(x) => set('size', x)} fmt={(x) => `${x}%`} />
           <div className="vgs-row">{POS.map(([l, v]) => <button key={l} type="button" className="es-chip" onClick={() => setCfg((c) => ({ ...c, ...v }))}>{l}</button>)}</div>
           <Slider label="تغميق الغرفة ورا الدخلة" v={cfg.dim ?? 0} min={0} max={70} step={5} onChange={(x) => set('dim', x)} fmt={(x) => `${x}%`} />
-          <label className="vgs-chk"><input type="checkbox" checked={cfg.sound !== false} onChange={(e) => set('sound', e.target.checked)} /> تشغيل صوت الدخلة في الغرفة</label>
+          <span className="vgs-lbl">🎵 الصوت والأغنية</span>
+          <label className="vgs-chk"><input type="checkbox" checked={cfg.sound !== false} onChange={(e) => set('sound', e.target.checked)} /> 🔊 صوت الفيديو الأصلي (شيل العلامة علشان تسكّته)</label>
+          <input ref={sInp} type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav" hidden onChange={(e) => { pickSong(e.target.files?.[0]); e.target.value = '' }} />
+          {songUrl ? (
+            <div className="ce-song">
+              <audio ref={sRef} src={songUrl} controls preload="auto" />
+              <div className="vgs-row">
+                <button type="button" className="es-chip" onClick={() => sInp.current?.click()}>🔁 غيّر الأغنية</button>
+                <button type="button" className="es-chip" onClick={() => { setSongFile(null); setNoSong(true); setInfo('🗑️ الأغنية اتشالت') }}>🗑️ شيل الأغنية</button>
+              </div>
+            </div>
+          ) : <div className="vgs-row"><button type="button" className="es-chip" onClick={() => sInp.current?.click()}>🎵 ضيف أغنية للدخلة</button></div>}
+          <small className="vgs-info">الأغنية بتبدأ مع الدخلة وبتقف لما تخلص. ارفع أغنية من حقك تستخدمها.</small>
           <p className="vgs-info">⏱️ مدة الدخلة: {ar(Math.round(showSec(cfg) * 10) / 10)} ثانية — واسم العضو بيظهر تحت</p>
           <span className="vgs-lbl">{isNew ? 'المدة' : 'تمديد'}</span>
           <div className="vgs-row">{DAYS.map((d) => <button key={d} type="button" className={`es-chip ${isNew && days === d ? 'on' : ''}`} disabled={busy} onClick={() => (isNew ? setDays(d) : save({ addDays: d }))}>{isNew ? '' : '+'}{ar(d)} يوم</button>)}</div>

@@ -23,8 +23,9 @@ routerAdd("POST", "/api/kemet/centry/give", (e) => {
   let to = null
   try { to = /^[0-9]{1,9}$/.test(raw) ? e.app.findFirstRecordByFilter("users", "num = {:n}", { n: parseInt(raw, 10) }) : e.app.findRecordById("users", raw) } catch (_) { lib.fail("مفيش عضو بالرقم ده") }
   if (to.getBool("guest")) lib.fail("العضو ده لسه زائر — لازم يسجّل الأول")
-  let video = [], poster = []
+  let video = [], poster = [], song = []
   try { video = e.findUploadedFiles("video") || [] } catch (_) {}
+  try { song = e.findUploadedFiles("song") || [] } catch (_) {}
   try { poster = e.findUploadedFiles("poster") || [] } catch (_) {}
   if (!video.length) lib.fail("ارفع فيديو الدخلة")
   const days = C.daysOf(b.days)
@@ -35,6 +36,7 @@ routerAdd("POST", "/api/kemet/centry/give", (e) => {
     r.set("uid", to.id); r.set("uname", to.getString("name").slice(0, 60)); r.set("name", name)
     r.set("cfg", vgCfg(b.cfg)); r.set("video", video[0]); r.set("by", e.auth.id)
     if (poster.length) r.set("poster", poster[0])
+    if (song.length) r.set("song", song[0])
     tx.save(r)
     C.grantDays(tx, to.id, r.id, days, b.wear !== false && String(b.wear) !== "false")
     out = r
@@ -43,7 +45,7 @@ routerAdd("POST", "/api/kemet/centry/give", (e) => {
   return e.json(200, C.ceOut(e.app, out))
 }, $apis.requireAuth("users"))
 
-// تعديل: name / cfg / addDays (تمديد) / wear (تشغيلها للعضو)
+// تعديل: name / cfg / addDays (تمديد) / wear (تشغيلها للعضو) / song (أغنية جديدة) / noSong (شيل الأغنية)
 routerAdd("POST", "/api/kemet/centry/update", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const C = require(`${__hooks}/centrylib.js`)
@@ -52,12 +54,17 @@ routerAdd("POST", "/api/kemet/centry/update", (e) => {
   const b = e.requestInfo().body || {}
   let r
   try { r = e.app.findRecordById("centries", String(b.id || "")) } catch (_) { lib.fail("الدخلة مش موجودة") }
+  let song = []
+  try { song = e.findUploadedFiles("song") || [] } catch (_) {}
+  const wear = b.wear === true || String(b.wear) === "true"
   e.app.runInTransaction((tx) => {
+    if (song.length) r.set("song", song[0])
+    else if (b.noSong === true || String(b.noSong) === "true") r.set("song", "")
     if (b.name !== undefined) { const n = String(b.name).trim().slice(0, 40); if (n) r.set("name", n) }
     if (b.cfg !== undefined) r.set("cfg", vgCfg(b.cfg))
     tx.save(r)
     const add = parseInt(b.addDays, 10) || 0
-    if (add > 0 || b.wear === true) C.grantDays(tx, r.getString("uid"), r.id, add > 0 ? C.daysOf(add) : 0, b.wear === true)
+    if (add > 0 || wear) C.grantDays(tx, r.getString("uid"), r.id, add > 0 ? C.daysOf(add) : 0, wear)
   })
   return e.json(200, C.ceOut(e.app, r))
 }, $apis.requireAuth("users"))

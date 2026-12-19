@@ -14,6 +14,8 @@ migrate((app) => {
       { name: "name", type: "text", max: 40 },
       { name: "video", type: "file", maxSelect: 1, maxSize: 40 * 1024 * 1024, mimeTypes: ["video/mp4", "video/webm", "video/quicktime"] },
       { name: "poster", type: "file", maxSelect: 1, maxSize: 2 * 1024 * 1024, mimeTypes: ["image/webp", "image/png", "image/jpeg"] },
+      // 🎵 أغنية اختيارية بتشتغل مع الدخلة (بدل صوت الفيديو أو معاه)
+      { name: "song", type: "file", maxSelect: 1, maxSize: 10 * 1024 * 1024, mimeTypes: ["audio/mpeg", "audio/mp3", "audio/mp4", "audio/x-m4a", "audio/aac", "audio/ogg", "audio/wav", "audio/x-wav", "audio/webm"] },
       { name: "cfg", type: "json", maxSize: 4000 },
       { name: "by", type: "text", max: 64 },
       { name: "created", type: "autodate", onCreate: true, onUpdate: false },

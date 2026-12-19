@@ -4728,3 +4728,5 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 @keyframes ucFlame { to { transform: scaleY(1.25) } }
 @media (prefers-reduced-motion: reduce) { .uc, .uc-back, .uc-rocket, .uc-flame { animation: none; } }
 .vas-cur-members .vas-thumb { font-size: 34px; } .vas-cur-members small { display: block; margin-top: 3px; }
+.ce-song { display: grid; gap: 6px; margin: 4px 0; }
+.ce-song audio { width: 100%; height: 36px; }

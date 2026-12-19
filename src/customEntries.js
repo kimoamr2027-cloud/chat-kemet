@@ -6,7 +6,7 @@ import { pb } from './pb/client.js'
 export const isCustomEntry = (id) => typeof id === 'string' && id.startsWith('ce-')
 const cache = new Map()
 const urlOf = (r, f) => (f ? pb.files.getURL({ id: r.id, collectionId: r.collectionId, collectionName: 'centries' }, f) : '')
-export const centryOut = (r) => ({ id: r.id, name: r.name || 'دخلة خاصة', video: urlOf(r, r.video), poster: urlOf(r, r.poster), cfg: r.cfg || {} })
+export const centryOut = (r) => ({ id: r.id, name: r.name || 'دخلة خاصة', video: urlOf(r, r.video), poster: urlOf(r, r.poster), song: urlOf(r, r.song), cfg: r.cfg || {} })
 
 export function loadCustomEntry(id) {
   if (!isCustomEntry(id)) return Promise.resolve(null)

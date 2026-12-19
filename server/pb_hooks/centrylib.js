@@ -8,7 +8,7 @@ function ceOut(app, r) {
   let num = 0, uname = r.getString("uname"), until = 0, on = false
   try { const u = app.findRecordById("users", uid); num = u.getInt("num"); uname = u.getString("name") || uname } catch (_) {}
   try { const p = P.rec(app, uid); until = (lib.readJSON(p, "entries") || {})["ce-" + r.id] || 0; on = p.getString("entry") === "ce-" + r.id } catch (_) {}
-  return { id: r.id, uid, uname, num, name: r.getString("name"), video: r.getString("video"), poster: r.getString("poster"), cfg: lib.readJSON(r, "cfg") || {}, until, on, collectionId: r.collection().id, created: r.getString("created") }
+  return { id: r.id, uid, uname, num, name: r.getString("name"), video: r.getString("video"), poster: r.getString("poster"), song: r.getString("song"), cfg: lib.readJSON(r, "cfg") || {}, until, on, collectionId: r.collection().id, created: r.getString("created") }
 }
 
 // بيزوّد أيام الدخلة للعضو، ولو قال «شغّلها» بتبقى الدخلة اللي شغالة
