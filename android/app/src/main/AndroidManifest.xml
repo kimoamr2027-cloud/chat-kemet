@@ -28,6 +28,8 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <!-- 🫧 شريط المكالمة/الغرفة فوق التطبيقات التانية (بيتطلب مرة واحدة، ولو رفضت الإشعار بيكفي) -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- 🚀 تحديث التطبيق من جوه التطبيق (نسخة الموقع بس؛ نسخة جوجل بلاي بتاخد اسم فاضي ومابتطلبش الإذن ده) -->
+    <uses-permission android:name="${installPermission}" />
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />

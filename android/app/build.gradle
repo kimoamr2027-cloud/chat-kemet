@@ -24,6 +24,8 @@ android {
         resValue "string", "launch_url", "https://" + site + "/?source=" + store
         buildConfigField "String", "STORE", "\"" + store + "\""
         buildConfigField "String", "SITE", "\"" + site + "\""
+        // إذن «تثبيت تحديث التطبيق» لنسخة الموقع بس (جوجل بلاي مابيسمحش بيه)
+        manifestPlaceholders = [installPermission: store == "apk" ? "android.permission.REQUEST_INSTALL_PACKAGES" : "com.kemet.chat.permission.UNUSED"]
         // سيرفر شات كيمت (للرفض من إشعار المكالمة)
         buildConfigField "String", "API", "\"" + (System.getenv("API") ?: "https://158-101-231-239.sslip.io") + "\""
     }

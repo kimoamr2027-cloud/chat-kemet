@@ -115,6 +115,11 @@ export function onNative(handler) {
   return () => window.removeEventListener('kemet-native', fn)
 }
 
+// 🚀 التطبيق بيقدر يحدّث نفسه من جوه (نسخة v47 وأحدث من الـ APK)
+export const nativeSelfUpdate = () => nativeApp() && typeof window.KemetAndroid.updateApp === 'function' && !!call('canSelfUpdate')
+export const nativeUpdateApp = (url) => call('updateApp', url)
+export const nativeInstallUpdate = () => call('installUpdate')
+
 // بيربط الغرفة الصوتية بالتطبيق: الإشعار + أزراره + المكالمات
 export function useNativeVoice({ roomId, title, connected, mic, canTalk, setMic, exit }) {
   const live = useRef({})

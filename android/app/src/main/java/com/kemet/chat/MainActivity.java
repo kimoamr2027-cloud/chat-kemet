@@ -199,6 +199,7 @@ public class MainActivity extends Activity {
         super.onResume();
         visible = true;
         KemetPush.stopRing(this, null); // فتحت التطبيق: الرنّة تقف والموقع بيكمّل
+        AppUpdater.onResume(this); // رجع من إذن «تثبيت التطبيقات»: نكمّل التحديث
     }
 
     // 🫧 خرجت من التطبيق وانت في مكالمة/غرفة: الشريط يظهر فوق التطبيقات التانية، ورجعت: يستخبى
@@ -904,6 +905,29 @@ public class MainActivity extends Activity {
                 }
             });
             return getSharedPreferences(PREFS, MODE_PRIVATE).getString("fcm", "");
+        }
+
+        // 🚀 تحديث التطبيق من جوه التطبيق (نسخة الموقع بس): تحميل بشريط، وبعدين «تحديث؟» من أندرويد
+        // التقدم بيوصل للموقع بحدث «update»: {s: progress|done|permission|denied|error, p: 0..100}
+        @JavascriptInterface
+        public boolean canSelfUpdate() {
+            return AppUpdater.supported();
+        }
+
+        @JavascriptInterface
+        public void updateApp(String url) {
+            runOnUiThread(() -> {
+                if (!ourPage(Uri.parse(web.getUrl() == null ? "" : web.getUrl()))) return;
+                AppUpdater.start(MainActivity.this, url);
+            });
+        }
+
+        @JavascriptInterface
+        public void installUpdate() {
+            runOnUiThread(() -> {
+                if (!ourPage(Uri.parse(web.getUrl() == null ? "" : web.getUrl()))) return;
+                AppUpdater.install(MainActivity.this);
+            });
         }
 
         @JavascriptInterface
