@@ -1,6 +1,6 @@
 // الرسائل الخاصة من سيرفر PocketBase (نفس شكل src/dm.js علشان الشاشات ماتتغيرش)
 import { useEffect, useState } from 'react'
-import { pb, q, live, toDate } from './client.js'
+import { pb, q, live, toDate, useMem } from './client.js'
 export { chatIdFor, otherOf, REPORT_REASONS } from '../dmShared.js'
 import { chatIdFor } from '../dmShared.js'
 
@@ -67,7 +67,7 @@ export function useAvatar(uid) {
 
 // محادثاتي (مترتبة بآخر رسالة)
 export function useChats(me) {
-  const [chats, setChats] = useState(null)
+  const [chats, setChats] = useMem(me ? `chats:${me}` : '', null)
   const [error, setError] = useState(null)
   useEffect(() => {
     if (!me) return

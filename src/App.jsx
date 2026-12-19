@@ -16,6 +16,15 @@ const lazy = (f) => lazyReact(() => f().catch((e) => {
   }
   throw e
 }))
+// ⚡ صفحات الشريط اللي تحت: بنحمّل الكود بتاعها في الخلفية بعد ما التطبيق يفتح، فالتنقل بينها يبقى فوري
+const TAB_PAGES = [() => import('./screens/Square.jsx'), () => import('./screens/Messages.jsx'), () => import('./screens/Games.jsx'), () => import('./screens/Me.jsx')]
+let tabsWarm = false
+function warmTabs() {
+  if (tabsWarm) return
+  tabsWarm = true
+  const go = () => TAB_PAGES.forEach((f) => f().catch(() => {}))
+  if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 2500 }); else setTimeout(go, 1200)
+}
 const Messages = lazy(() => import('./screens/Messages.jsx'))
 const Calls = lazy(() => import('./screens/Calls.jsx'))
 const AppLogin = lazy(() => import('./screens/AppLogin.jsx'))
@@ -95,6 +104,7 @@ function AppRoutes() {
   const sw = useSwitches()
   const { user, roles } = useAuth()
   const staff = useMyStaff(user?.uid)
+  useEffect(() => { if (user) warmTabs() }, [user])
   if (sw.maintenance && !['/login', '/app-login', '/cc'].includes(pathname) && !(user && roles.loaded && isAdminUid(roles, user.uid)) && !staff.perms.length) return <Maintenance />
   return (
     <Suspense fallback={<main className="screen" />}>

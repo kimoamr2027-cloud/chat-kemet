@@ -1,6 +1,6 @@
 // مين زار بروفايلك + الأصحاب (سيرفر PocketBase)
 import { useEffect, useState } from 'react'
-import { pb, q, live, toDate } from './pb/client.js'
+import { pb, q, live, toDate, useMem } from './pb/client.js'
 
 const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
 
@@ -19,7 +19,7 @@ export function useVisitors(me) {
 const SEEN = 'kemet-visits-seen'
 export const markVisitsSeen = () => { try { localStorage.setItem(SEEN, String(Date.now())) } catch {} }
 export function useNewVisits(me) {
-  const [n, setN] = useState(0)
+  const [n, setN] = useMem(`visits:${me || ''}`, 0)
   useEffect(() => {
     if (!me || !IS_PB) return
     let since = 0
@@ -33,7 +33,7 @@ export function useNewVisits(me) {
 // ===== الأصحاب =====
 const toF = (r, me) => ({ id: r.id, other: r.a === me ? r.b : r.a, status: r.status, mine: r.from === me })
 export function useFriends(me) {
-  const [list, setList] = useState(null)
+  const [list, setList] = useMem(me ? `friends:${me}` : '', null)
   useEffect(() => {
     if (!me || !IS_PB) return
     const filter = `a=${q(me)} || b=${q(me)}`

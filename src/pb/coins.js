@@ -1,7 +1,7 @@
 // الكوينز من سيرفر PocketBase (نفس شكل src/coins.js)
 // كل الحسابات على السيرفر: الدخولية والمكسب والرجوع بيحصلوا مع الحركة نفسها
 import { useEffect, useState } from 'react'
-import { pb, q, live, toDate } from './client.js'
+import { pb, q, live, toDate, useMem } from './client.js'
 import { dailyState as dailyOf } from '../coinsShared.js'
 export { WELCOME, FEES, DAILY, FREE_WIN, QUIZ_COINS, dayNum, GAME_AR, potOf, needsRefund } from '../coinsShared.js'
 // هدية التسجيل بتتحسب من يوم ما الحساب اتعمل
@@ -12,7 +12,7 @@ const toWallet = (r) => ({ coins: r.coins, day: r.day, streak: r.streak, lucky: 
 
 // المحفظة (ولو مش موجودة السيرفر بيعملها بهدية البداية)
 export function useWallet(uid) {
-  const [w, setW] = useState(undefined)
+  const [w, setW] = useMem(uid ? `wallet:${uid}` : '', undefined)
   useEffect(() => {
     if (!uid) return
     pb.send('/api/kemet/wallet', { method: 'POST' })

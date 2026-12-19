@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { live, pb, q } from '../../pb/client.js'
+import { live, pb, q, useMem } from '../../pb/client.js'
 import { Avatar, Sheet } from '../ui.jsx'
 import { xpFor } from '../../levels.jsx'
 import './level-tracks.css'
@@ -38,7 +38,7 @@ export function BadgeArtwork({ track, index, level }) {
 const number = new Intl.NumberFormat('ar-EG-u-nu-latn')
 
 export function useLevelTracks(enabled, memberUid) {
-  const [result, setResult] = useState(null)
+  const [result, setResult] = useMem(`ltracks:${memberUid || 'me'}`, null)
   useEffect(() => {
     if (!enabled) return
     const viewerUid = pb.authStore.record?.id
