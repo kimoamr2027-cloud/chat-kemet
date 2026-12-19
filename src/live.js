@@ -20,8 +20,16 @@ export function useLive(id) {
   const [rec, setRec] = useState(undefined)
   useEffect(() => {
     if (!IS_PB || !id) return
-    pb.collection('lives').getOne(id).then(setRec).catch(() => setRec(null))
-    return live('lives', id, (ev) => setRec(ev.record))
+    let pending = true
+    setRec(undefined)
+    pb.collection('lives').getOne(id).then(r => { if (pending) setRec(r) }).catch(e => {
+      if (pending && e.status === 404) setRec(null)
+    })
+    const stop = live('lives', id, (ev) => {
+      pending = false
+      setRec(ev.action === 'delete' ? null : ev.record)
+    })
+    return () => { pending = false; stop() }
   }, [id])
   return rec
 }
@@ -43,7 +51,10 @@ export function prewarmLive(id) {
 // بياخد التوكن المسخّن لو لسه جديد (مرة واحدة بس)، وإلا بيطلب واحد جديد
 export function takeJoin(id) {
   const w = warm.get(id); warm.delete(id)
-  return w && Date.now() - w.at < 20000 ? w.p.catch(() => joinLive(id)) : joinLive(id)
+  return w && Date.now() - w.at < 20000 ? w.p.catch(error => {
+    if (error.status === 400) throw error
+    return joinLive(id)
+  }) : joinLive(id)
 }
 export const endLive = (id) => pb.send('/api/kemet/live/end', { method: 'POST', body: { id } })
 export const setLiveBan = (uid, on) => pb.send('/api/kemet/live/ban', { method: 'POST', body: { uid, on } })

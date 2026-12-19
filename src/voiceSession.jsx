@@ -234,6 +234,7 @@ export function useLiveVoice(roomId, me, onSys) {
     if (!roomId) { setSt((s) => ({ ...s, status: 'off', people: [], speakers: new Set(), mic: false, canPublish: false })); setChat([]); return }
     let dead = false
     let connectingRoom = null
+    let joined = false
     // 📵 المتصفح ده قافل الاتصال الصوتي (WebRTC) خالص: مفيش فايدة نحاول، ونقول للعضو السبب الحقيقي
     if (typeof RTCPeerConnection === 'undefined') { logDiag('voice.nortc', 'RTCPeerConnection undefined'); setSt((s) => ({ ...s, status: 'nortc', error: '' })); return }
     setSt((s) => ({ ...s, status: 'connecting', error: '', people: [], speakers: new Set(), canPublish: false, mic: false, micDenied: false, royal: false, staff: false }))
@@ -337,14 +338,15 @@ export function useLiveVoice(roomId, me, onSys) {
           .on(RoomEvent.Reconnecting, () => setSt((s) => ({ ...s, status: 'reconnecting' })))
           .on(RoomEvent.Reconnected, () => { setSt((s) => ({ ...s, status: 'on' })); refresh(); restoreMic(room) })
           .on(RoomEvent.Disconnected, () => {
-            if (roomRef.current !== room) return
+            if (dead || !joined || roomRef.current !== room) return
             roomAudio.stopShare()
             setSt((s) => ({ ...s, status: 'off' }))
             // الاتصال وقع (الموبايل نام، أو النت فصل): نرجع نتوصّل لوحدنا
             scheduleRetry(1500)
           })
         room.fly = fly
-        await room.connect(j.url, j.token)
+        await room.connect(j.url, j.token, retries.current ? { websocketTimeout: 25000, peerConnectionTimeout: 25000 } : {})
+        joined = true
         if (dead) { room.disconnect(); return }
         setSt((s) => ({ ...s, status: 'on', royal: !!j.royal, staff: j.staff ?? !!j.royal }))
         retries.current = 0

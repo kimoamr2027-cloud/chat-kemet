@@ -7,14 +7,37 @@ import { pb } from './pb/client.js'
 const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
 
 let count = 0
+const recent = new Map()
+function flush(key) {
+  const item = recent.get(key)
+  if (!item) return
+  clearTimeout(item.timer)
+  recent.delete(key)
+  if (item.repeats && auth.currentUser?.uid === item.uid) {
+    writeDiag(item.where, item.msg, ('تكرار إضافي ×' + item.repeats + ' · ' + item.info).slice(0, 300))
+  }
+}
+window.addEventListener('pagehide', () => recent.forEach((_, key) => flush(key)))
 const VER = (document.querySelector('script[type="module"][src*="assets/index-"]')?.src || '').split('/').pop().slice(0, 30)
 
 export function logDiag(where, err, extra) {
   try {
     if (!auth.currentUser || count >= 25) return
-    count++
     const msg = `${err?.code || ''} ${err?.message || err || ''}`.trim().slice(0, 300)
     const info = extra === undefined ? '' : (typeof extra === 'string' ? extra : JSON.stringify(extra)).slice(0, 300)
+    const uid = auth.currentUser.uid
+    const key = JSON.stringify([uid, where, msg, info])
+    const item = recent.get(key)
+    if (item) { item.repeats++; return }
+    recent.set(key, { uid, where, msg, info, repeats: 0, timer: setTimeout(() => flush(key), 30000) })
+    writeDiag(where, msg, info)
+  } catch {}
+}
+
+function writeDiag(where, msg, info) {
+  try {
+    if (count >= 25) return
+    count++
     // نسخة سيرفرنا: بيتسجّل على السيرفر (الأدمن بيشوفه في «سجل الأخطاء»)
     if (IS_PB) {
       if (!pb.authStore.isValid) return

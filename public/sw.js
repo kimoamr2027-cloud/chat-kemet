@@ -51,11 +51,17 @@ function fromNetwork(req, cacheName, timeoutMs) {
     const t = timeoutMs && setTimeout(() => {
       caches.match(req).then((r) => { if (r && !done) { done = true; resolve(r) } })
     }, timeoutMs)
+    const asset = new URL(req.url).pathname.includes('/assets/')
     fetch(req).then((res) => {
+      if (asset && !okAsset(req, res)) throw new Error('missing asset')
       if (okAsset(req, res)) { const copy = res.clone(); caches.open(cacheName).then((c) => c.put(req, copy)) }
       if (!done) { done = true; clearTimeout(t); resolve(res) }
     }).catch(() => {
       clearTimeout(t)
+      if (asset) {
+        caches.match(req).then(hit => resolve(okAsset(req, hit) ? hit : Response.error()), reject)
+        return
+      }
       caches.match(req).then((r) => (r ? resolve(r) : caches.match('./').then((i) => (i ? resolve(clean(i)) : reject(new Error('offline'))))))
     })
   })

@@ -598,10 +598,18 @@ function VoiceRoomInner({ id }) {
     if (!mySeat) return
     const key = `${id}:${seatAt}`
     if (AUTO_MIC_DONE.has(key) || iMuted || !st.canPublish || st.mic) return
-    AUTO_MIC_DONE.add(key)
-    // كروم ساعات مابيطلعش رسالة الإذن غير بلمسة من العضو: لو فشلت نطلّعله زرار كبير يفتح بيه المايك
-    lk.setMic(true).catch((e) => micFailed(e, 'voice.automic', true))
-  }, [seatAt, st.canPublish, iMuted]) // eslint-disable-line react-hooks/exhaustive-deps
+    let cancelled = false
+    micPerm().then((permission) => {
+      if (cancelled) return
+      AUTO_MIC_DONE.add(key)
+      if (permission !== 'granted') {
+        setMicFix(permission === 'denied' ? 'denied' : 'tap')
+        return
+      }
+      lk.setMic(true).catch((e) => micFailed(e, 'voice.automic', true))
+    })
+    return () => { cancelled = true }
+  }, [id, !!mySeat, seatAt, st.canPublish, st.mic, iMuted]) // eslint-disable-line react-hooks/exhaustive-deps
   // 🎙 المايك ماشتغلش: نعرف ليه، ونسجّل السبب (علشان نعرف لو فيه مشكلة في متصفح معيّن)
   const [micFix, setMicFix] = useState(null) // null | 'tap' | 'denied' | 'nomic' | 'busy' | 'other'
   async function micFailed(e, where, auto, retry = true) {
@@ -1011,7 +1019,7 @@ function VoiceRoomInner({ id }) {
       {(!roomMuted && ((st.status === 'on' && !st.canPlay) || (music.blocked && music.now?.playing && !music.muted))) && (
         <button type="button" className="v-unlock" onClick={() => { lk.startAudio(); if (music.now?.playing && !music.muted) music.unlock() }}>فعّل صوت الغرفة</button>
       )}
-      {(micFix === 'tap' || (st.micDenied && !micFix)) && mySeat && !st.mic && <button type="button" className="v-unlock v-micgo" onClick={micRetry}>🎙 دوس هنا علشان تفتح المايك وتتكلم</button>}
+      {(micFix === 'tap' || (st.micDenied && !micFix)) && !iMuted && st.canPublish && mySeat && !st.mic && <button type="button" className="v-unlock v-micgo" onClick={micRetry}>🎙 دوس هنا علشان تفتح المايك وتتكلم</button>}
 
       {incomingCoupleInvite && (
         <div className="v-couple-invite" role="status">

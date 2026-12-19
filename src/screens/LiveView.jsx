@@ -328,8 +328,13 @@ export default function LiveView() {
     setTimeout(() => setHearts((h) => h.filter((x) => x.id !== hid)), 2400)
   }
 
+  const finished = rec === null || (rec?.id === id && rec.status === 'ended')
+  const retryLive = useRef(null)
+  useEffect(() => { retryLive.current = null }, [id])
   // الاتصال (مرة واحدة لكل لايف)
   useEffect(() => {
+    if (finished) return
+    let retryTimer
     let dead = false
     let room = null
     ;(async () => {
@@ -409,7 +414,7 @@ export default function LiveView() {
             if (LIVE_PRO) hideScreen()
             setSt((s) => ({ ...s, status: 'off' }))
           })
-        await room.connect(j.url, j.token)
+        await room.connect(j.url, j.token, attempt ? { websocketTimeout: 25000, peerConnectionTimeout: 25000 } : {})
         tm.current.connect = performance.now()
         if (dead) { room.disconnect(); return }
         if (j.host) {
@@ -429,6 +434,12 @@ export default function LiveView() {
           setSt((s) => ({ ...s, status: 'ended' }))
           return
         }
+        if (retryLive.current !== id && navigator.onLine && /could not establish (pc|signal) connection|negotiation timed out/i.test(e?.message)) {
+          retryLive.current = id
+          setSt(s => ({ ...s, status: 'reconnecting' }))
+          retryTimer = setTimeout(() => setAttempt(n => n + 1), 1800)
+          return
+        }
         logDiag('live.join', e, { name: e?.name || '', status: e?.status, live: id })
         if (!dead && /doesn't seem to be supported/i.test(String(e?.message || ''))) setMicFix('nortc')
         if (!dead && e?.name && micErrKind(e) !== 'other') setMicFix(micErrKind(e))
@@ -437,12 +448,13 @@ export default function LiveView() {
     })()
     return () => {
       dead = true
+      clearTimeout(retryTimer)
       if (LIVE_PRO) hideScreen()
       if (roomRef.current === room) roomRef.current = null
       room?.disconnect()
       procRef.current = null
     }
-  }, [id, attempt])
+  }, [id, attempt, finished])
 
   // ⚔️ وقت التحدي: بنتفرج على لايف المنافس كمان (فيديو وصوت)
   useEffect(() => {

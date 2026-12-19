@@ -1,5 +1,6 @@
 // الاتصال بسيرفر PocketBase بتاعنا (على Oracle)
 // الدخول نفسه لسه بجوجل/Firebase، وبعدين بنبدّل توكن Firebase بتوكن PocketBase
+import { subscribe } from './recover.js'
 import PocketBase from 'pocketbase'
 
 export const PB_URL = import.meta.env.VITE_PB_URL || 'https://158-101-231-239.sslip.io'
@@ -89,7 +90,7 @@ export function live(collection, topic, cb, opts) {
     s = { cbs: new Set(), unsub: null, timer: null, dead: false }
     subs.set(key, s)
     const me = s
-    pb.collection(collection).subscribe(topic, (ev) => me.cbs.forEach((f) => f(ev)), opts)
+    subscribe(pb.realtime, collection + "/" + topic, (ev) => me.cbs.forEach((f) => f(ev)), opts)
       .then((u) => { me.unsub = u; if (me.dead) stopSubscription(u, collection) })
       .catch((e) => {
         realtimeIssue('subscribe', collection, e)
