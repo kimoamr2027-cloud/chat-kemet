@@ -1,5 +1,7 @@
 // 🚀 كارت تحميل/تحديث التطبيق: بيظهر من زرار «حمّل التطبيق» ومن تنبيه التحديث
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { nativeSelfUpdate, nativeUpdateApp, nativeInstallUpdate, onNative } from '../native.js'
 import { APK_URL } from '../browser.js'
 import { notesFor } from '../whatsNew.js'
 
@@ -30,6 +32,15 @@ export default function UpdateCard({ release, mode = 'download', onClose }) {
   const title = TITLES[mode] || TITLES.download
   const force = mode === 'force'
   const done = mode === 'latest' || mode === 'new'
+  // التطبيق بيحمّل التحديث بنفسه: شريط تحميل جوه الكارت، وبعدين أندرويد بيسأل «تحديث؟»
+  const inApp = (mode === 'update' || mode === 'force') && nativeSelfUpdate()
+  const [dl, setDl] = useState(null) // {s, p}
+  useEffect(() => (inApp ? onNative(({ action, state }) => {
+    if (action !== 'update') return
+    try { setDl(JSON.parse(state || '{}')) } catch { /* مش مهم */ }
+  }) : undefined), [inApp])
+  const startDl = (e) => { e.preventDefault(); setDl({ s: 'progress', p: 0 }); nativeUpdateApp(APK_URL) }
+  const busy = dl && (dl.s === 'progress' || dl.s === 'done' || dl.s === 'permission')
   return createPortal(
     <div className={`uc-back${force ? ' uc-force' : ''}`} role="presentation" onClick={force ? undefined : onClose}>
       <section className="uc" role="dialog" aria-modal="true" aria-label={title} dir="rtl" onClick={(e) => e.stopPropagation()}>
@@ -39,10 +50,18 @@ export default function UpdateCard({ release, mode = 'download', onClose }) {
         {v && <span className="uc-v"><bdi>v{v}</bdi>{release.publishedAt && <> · {date(release.publishedAt)}</>}</span>}
         <ul>{notesFor(v).map((n) => <li key={n}>{n}</li>)}</ul>
         {force && <p className="uc-why">النسخة اللي عندك قديمة ومش هتشتغل كويس. حدّث علشان تكمّل</p>}
-        {!done && <a className="uc-btn" href={APK_URL} onClick={force ? undefined : onClose}>{mode === 'download' ? 'حمّل التطبيق' : 'حدّث دلوقتي'}</a>}
+        {inApp && dl && dl.s === 'progress' && (
+          <div className="uc-dl"><div className="uc-bar"><i style={{ width: `${dl.p || 0}%` }} /></div><span>بيتحمّل التحديث… <bdi>{dl.p || 0}%</bdi></span></div>
+        )}
+        {inApp && dl && (dl.s === 'done' || dl.s === 'permission') && <p className="uc-note">خلص التحميل ✅ دوس «تحديث» في رسالة أندرويد</p>}
+        {inApp && dl && dl.s === 'denied' && <p className="uc-note">محتاجين إذن «تثبيت التطبيقات» علشان نحدّث. دوس تاني ووافق</p>}
+        {inApp && dl && dl.s === 'error' && <p className="uc-note">التحميل وقف. جرّب تاني، أو <a href={APK_URL}>حمّله من المتصفح</a></p>}
+        {inApp && !busy && <a className="uc-btn" href={APK_URL} onClick={dl && dl.s === 'denied' ? (e) => { e.preventDefault(); nativeInstallUpdate() } : startDl}>{dl && dl.s === 'error' ? 'جرّب تاني' : 'حدّث دلوقتي'}</a>}
+        {inApp && dl && (dl.s === 'done' || dl.s === 'permission') && <button type="button" className="uc-btn" onClick={() => nativeInstallUpdate()}>ثبّت التحديث</button>}
+        {!done && !inApp && <a className="uc-btn" href={APK_URL} onClick={force ? undefined : onClose}>{mode === 'download' ? 'حمّل التطبيق' : 'حدّث دلوقتي'}</a>}
         {done && <button type="button" className="uc-btn" onClick={onClose}>{mode === 'new' ? 'يلا نبدأ' : 'تمام'}</button>}
-        {mode === 'update' || mode === 'download' ? <button type="button" className="uc-later" onClick={onClose}>بعدين</button> : null}
-        {!done && <p className="uc-s">{mode === 'download' ? 'للأندرويد · بعد التحميل افتح الملف ودوس «تثبيت»' : 'بعد التحميل افتح الملف ودوس «تحديث» — حسابك وكوينزك زي ما هم'}</p>}
+        {(mode === 'update' || mode === 'download') && !busy ? <button type="button" className="uc-later" onClick={onClose}>بعدين</button> : null}
+        {!done && !inApp && <p className="uc-s">{mode === 'download' ? 'للأندرويد · بعد التحميل افتح الملف ودوس «تثبيت»' : 'بعد التحميل افتح الملف ودوس «تحديث» — حسابك وكوينزك زي ما هم'}</p>}
       </section>
     </div>,
     document.body,

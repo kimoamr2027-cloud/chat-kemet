@@ -4657,6 +4657,11 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .uc-s { margin: 6px 0 0; font-size: 12px; color: #c9b2e6; }
 .uc-back.uc-force { z-index: 2100; background: rgba(10, 4, 22, .9); }
 .uc-why { margin: 0 0 12px; font-size: 13.5px; line-height: 1.6; color: #ffd27a; }
+.uc-dl { margin: 12px 0 2px; font-size: 12.5px; color: #e6d6ff; }
+.uc-bar { height: 12px; border-radius: 99px; background: rgba(255, 255, 255, .12); overflow: hidden; margin-bottom: 6px; }
+.uc-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #b44cf0, #e0409c, #ff7a59); transition: width .25s; }
+.uc-note { margin: 10px 0 0; font-size: 13px; line-height: 1.6; color: #ffd27a; }
+.uc-note a { color: #fff; text-decoration: underline; }
 @keyframes ucFade { from { opacity: 0 } }
 @keyframes ucUp { from { transform: translateY(40px) scale(.92); opacity: 0 } }
 @keyframes ucFloat { 50% { transform: translateY(-8px) } }
