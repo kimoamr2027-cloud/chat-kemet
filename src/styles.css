@@ -3849,6 +3849,13 @@ html { touch-action: manipulation; }
 .ent-box video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 14px; }
 .ent-name { position: absolute; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 17px; font-size: 5.6cqw; font-weight: 900; line-height: 1.2; color: #f6d98c; text-shadow: 0 0 6px rgba(255,190,80,.7), 0 1px 0 #5a3a08; opacity: 0; filter: blur(4px); transition: opacity .3s, filter .3s; }
 .ent-name.on { opacity: 1; filter: none; }
+.ce-fx { background: rgba(0,0,0,.35); }
+.ce-gc { position: fixed; inset: 0; }
+.ce-name { position: fixed; left: 50%; bottom: 9%; transform: translateX(-50%); max-width: 80vw; padding: 8px 22px; border-radius: 999px; background: linear-gradient(180deg, rgba(10,24,52,.9), rgba(4,10,26,.95)); border: 2px solid #6fd0ff; box-shadow: 0 0 18px rgba(80,190,255,.6); color: #e8f7ff; font-size: 18px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 8px rgba(110,200,255,.9); opacity: 0; transition: opacity .4s .3s; }
+.ce-name.on { opacity: 1; }
+.ce-bag { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.ce-bag-ic { display: grid; place-items: center; font-style: normal; font-size: 22px; background: #10213f; }
+.ce-bag-left { opacity: .7; white-space: nowrap; }
 .ent-name.box { padding: 1.4cqw 2cqw; border-radius: 999px; background: linear-gradient(180deg, rgba(40,20,22,.92), rgba(20,8,10,.95)); border: .6cqw solid #e2b49a; box-shadow: 0 0 3cqw rgba(255,200,170,.45); color: #ffe6d6; text-shadow: 0 0 6px rgba(255,170,150,.8); font-size: 5cqw; }
 .ent-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .ent-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 4px 8px; border-radius: 14px; border: 1.5px solid var(--line, #e5ddd0); background: var(--card); color: inherit; font: inherit; cursor: pointer; }
