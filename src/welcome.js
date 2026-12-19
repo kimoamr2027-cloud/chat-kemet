@@ -34,3 +34,14 @@ export const welcomeCan = (to) => pb.send(`/api/kemet/welcome/can?to=${encodeURI
 export const giveWelcomeBox = (to) => pb.send('/api/kemet/welcome/box', { method: 'POST', body: { to } })
 export const welcomeInbox = () => pb.send('/api/kemet/welcome/inbox', { method: 'GET', requestKey: null })
 export const openWelcomeBox = (id) => pb.send('/api/kemet/welcome/open', { method: 'POST', body: { id } })
+
+// ===== المرحلة ٢: أيام الدخول + المستوى + عجلة الحظ (قطع بس) =====
+export const rewardsMe = () => pb.send('/api/kemet/rewards/me', { method: 'GET', requestKey: null })
+export const rewardsSpin = () => pb.send('/api/kemet/rewards/spin', { method: 'POST' })
+// مرة لكل فتحة للتطبيق: السيرفر بيحسب الأيام ورا بعض، ولو فيه مكافأة بنقول للصندوق يظهر
+export function rewardsCheckin() {
+  if (!IS_PB) return Promise.resolve(null)
+  return pb.send('/api/kemet/rewards/checkin', { method: 'POST', requestKey: null })
+    .then((r) => { if (r?.got?.length) window.dispatchEvent(new Event('kemet-rewards')); return r })
+    .catch(() => null)
+}

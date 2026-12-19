@@ -5,6 +5,9 @@ import { Sheet } from './ui.jsx'
 import { pb } from '../pb/client.js'
 import { ar } from '../utils.js'
 import { FirstTasks } from './Newcomers.jsx'
+import { Link } from 'react-router-dom'
+import { useRewardsPublic } from '../welcome.js'
+import './welcome/welcome.css'
 
 const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
 function useJSON(path, every = 120000) {
@@ -25,15 +28,22 @@ export default function KemetStrip({ showToast }) {
   const tasks = useJSON('/api/kemet/tasks', 300000)
   const openTasks = tasks && !tasks.expired ? tasks.tasks.filter((t) => !t.claimed && !t.locked) : []
   const doneTasks = tasks?.tasks ? tasks.tasks.filter((t) => t.claimed).length : 0
+  const pub = useRewardsPublic()
+  const rewards = !!(pub && (pub.streakOn || pub.levelsOn || pub.wheelOn))
   return (
     <>
-      {openTasks.length > 0 && (
+      {(openTasks.length > 0 || rewards) && (
         <div className="kemet-strip">
-          <button type="button" className="ks-tile ks-hot" onClick={() => setOpen(true)}>
+          {rewards && <Link to="/rewards" className="ks-tile ks-rewards">
+            <span className="ks-ic" aria-hidden="true">🎁</span>
+            <b>مكافآتي</b>
+            <small>{pub.wheelOn ? 'لفّة مجانية النهارده' : 'أيام الدخول والمستوى'}</small>
+          </Link>}
+          {openTasks.length > 0 && <button type="button" className="ks-tile ks-hot" onClick={() => setOpen(true)}>
             <span className="ks-ic" aria-hidden="true"><GoldIcon name="calendar" size={32} /></span>
             <b>مهامك</b>
             <small>{ar(doneTasks)} من {ar(tasks.tasks.length)}</small>
-          </button>
+          </button>}
         </div>
       )}
       {open && (

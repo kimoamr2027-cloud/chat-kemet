@@ -8,6 +8,12 @@ const DEFAULTS = {
   quotas: {},           // { uid: عدد الصناديق في اليوم }
   newBadgeDays: 7,      // 🌱 شارة «جديد» جنب الاسم
   welcomeRoom: "",      // غرفة الترحيب اللي بنقترحها على الجداد
+  // 🔥 أيام الدخول ورا بعض: لما يوصل لليوم ده ياخد القطع (وبعد آخر خطوة بتلف من الأول)
+  streak: { on: false, steps: [{ at: 3, items: [] }, { at: 7, items: [] }, { at: 14, items: [] }] },
+  // ⭐ مكافآت المستوى: مرة واحدة لكل مستوى
+  levels: { on: false, steps: [{ at: 5, items: [] }, { at: 10, items: [] }, { at: 20, items: [] }] },
+  // 🎡 عجلة الحظ اليومية: لفّة مجانية كل يوم، كل خانة قطعة ليها وزن (فرصة)
+  wheel: { on: false, slots: [] },
 }
 
 // كل القطع اللي ينفع تتدي (من نفس كتالوج المتجر)
@@ -38,10 +44,32 @@ function cleanItems(app, raw) {
   }
   return out
 }
+// خطوات (يوم/مستوى + قطع): لحد ٦ خطوات، من غير تكرار، مترتبة
+function cleanSteps(app, raw, lo, hi) {
+  const out = [], seen = {}
+  for (const st of Array.isArray(raw) ? raw : []) {
+    const at = parseInt(st && st.at, 10)
+    if (!(at >= lo && at <= hi) || seen[at]) continue
+    seen[at] = 1
+    out.push({ at, items: cleanItems(app, st.items) })
+    if (out.length >= 6) break
+  }
+  return out.sort((a, b) => a.at - b.at)
+}
+// خانات العجلة: قطعة + وزن (١–١٠٠)، لحد ٨ خانات
+function cleanSlots(app, raw) {
+  const items = cleanItems(app, raw)
+  return items.map((it, i) => ({ ...it, w: Math.max(1, Math.min(100, parseInt((raw[i] || {}).w, 10) || 10)) }))
+}
 function config(app) {
   let d = {}
   try { d = JSON.parse(app.findRecordById("config", "rewards").getString("data") || "{}") || {} } catch (_) {}
-  return Object.assign({}, DEFAULTS, d, { box: Object.assign({}, DEFAULTS.box, d.box || {}) })
+  return Object.assign({}, DEFAULTS, d, {
+    box: Object.assign({}, DEFAULTS.box, d.box || {}),
+    streak: Object.assign({}, DEFAULTS.streak, d.streak || {}),
+    levels: Object.assign({}, DEFAULTS.levels, d.levels || {}),
+    wheel: Object.assign({}, DEFAULTS.wheel, d.wheel || {}),
+  })
 }
 function saveConfig(app, raw) {
   const cur = config(app)
@@ -56,6 +84,9 @@ function saveConfig(app, raw) {
     quotas: cur.quotas,
     newBadgeDays: num(b.newBadgeDays, 0, 30, cur.newBadgeDays),
     welcomeRoom: b.welcomeRoom !== undefined ? String(b.welcomeRoom || "").trim().slice(0, 40) : cur.welcomeRoom,
+    streak: b.streak ? { on: !!b.streak.on, steps: cleanSteps(app, b.streak.steps, 1, 60) } : cur.streak,
+    levels: b.levels ? { on: !!b.levels.on, steps: cleanSteps(app, b.levels.steps, 2, 99) } : cur.levels,
+    wheel: b.wheel ? { on: !!b.wheel.on, slots: cleanSlots(app, b.wheel.slots) } : cur.wheel,
   }
   if (b.quotas && typeof b.quotas === "object") {
     const q = {}
@@ -114,4 +145,32 @@ function quotaOf(app, uid, cfg) {
 function usedToday(app, uid) {
   return app.countRecords("rewards", $dbx.exp("by = {:u} AND kind = 'box' AND created >= {:s}", { u: uid, s: pbDate(todayStart()) }))
 }
-module.exports = { DAY, KINDS, KIND_NAMES, catalog, itemName, cleanItems, config, saveConfig, grant, ageDays, quotaOf, usedToday, todayStart, pbDate }
+// حالة العضو (أيام الدخول والعجلة)
+function state(tx, uid) {
+  try { return tx.findRecordById("reward_state", uid) } catch (_) {
+    const r = new Record(tx.findCollectionByNameOrId("reward_state"))
+    r.set("id", uid); r.set("day", 0); r.set("streak", 0); r.set("best", 0); r.set("spin", 0)
+    return r
+  }
+}
+// 🎁 سجّل مكافأة (مرة واحدة بالمفتاح) وادّي القطع. بترجع القطع أو null لو خدها قبل كده
+function award(tx, user, kind, key, items, opened) {
+  try { tx.findFirstRecordByData("rewards", "key", key); return null } catch (_) {}
+  const given = grant(tx, user.id, items)
+  if (!given.length) return null
+  const r = new Record(tx.findCollectionByNameOrId("rewards"))
+  r.set("uid", user.id); r.set("uname", user.getString("name")); r.set("kind", kind); r.set("key", key)
+  r.set("items", given); r.set("opened", !!opened)
+  tx.save(r)
+  return given
+}
+// اليوم في السلسلة → الخطوة (بعد آخر خطوة بتلف من الأول)
+function streakStep(steps, n) {
+  const ok = steps.filter((s) => s.items.length)
+  if (!ok.length || n < 1) return null
+  const max = ok[ok.length - 1].at
+  const pos = ((n - 1) % max) + 1
+  return ok.find((s) => s.at === pos) || null
+}
+const named = (app, items) => (items || []).map((it) => Object.assign({}, it, { name: itemName(app, it) }))
+module.exports = { named, state, award, streakStep, DAY, KINDS, KIND_NAMES, catalog, itemName, cleanItems, config, saveConfig, grant, ageDays, quotaOf, usedToday, todayStart, pbDate }

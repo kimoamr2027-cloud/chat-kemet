@@ -7,7 +7,7 @@ routerAdd("GET", "/api/kemet/rewards/public", (e) => {
   const c = R.config(e.app)
   let room = null
   if (c.welcomeRoom) { try { const r = e.app.findRecordById("rooms", c.welcomeRoom); room = { id: r.id, name: r.getString("name") } } catch (_) { room = { id: c.welcomeRoom, name: "" } } }
-  return e.json(200, { newBadgeDays: c.newBadgeDays, welcomeRoom: room, boxOn: !!(c.box.on && c.box.items.length) })
+  return e.json(200, { newBadgeDays: c.newBadgeDays, welcomeRoom: room, boxOn: !!(c.box.on && c.box.items.length), streakOn: !!(c.streak.on && c.streak.steps.some((x) => x.items.length)), levelsOn: !!(c.levels.on && c.levels.steps.some((x) => x.items.length)), wheelOn: !!(c.wheel.on && c.wheel.slots.length) })
 }, $apis.requireAuth("users"))
 
 // لوحة الأدمن: الإعدادات + الكتالوج + الفريق + الإحصائيات + السجل
@@ -116,4 +116,90 @@ routerAdd("POST", "/api/kemet/welcome/open", (e) => {
   if (r.getString("uid") !== e.auth.id) lib.forbid()
   r.set("opened", true); e.app.save(r)
   return e.json(200, { ok: true })
+}, $apis.requireAuth("users"))
+
+// ===== المرحلة ٢: أيام الدخول ورا بعض + مكافآت المستوى + عجلة الحظ اليومية (قطع بس، مفيش كوينز) =====
+
+// صفحة «مكافآتي»
+routerAdd("GET", "/api/kemet/rewards/me", (e) => {
+  const R = require(`${__hooks}/rewardslib.js`)
+  const L = require(`${__hooks}/levellib.js`)
+  const C = require(`${__hooks}/cairo.js`)
+  const me = e.auth.id, cfg = R.config(e.app), today = C.dayNum()
+  let st = null
+  try { st = e.app.findRecordById("reward_state", me) } catch (_) {}
+  const day = st ? st.getInt("day") : 0
+  const streak = st && day >= today - 1 ? st.getInt("streak") : 0
+  let xp = 0
+  try { xp = e.app.findRecordById("levels", me).getInt("xp") } catch (_) {}
+  const level = L.levelOf(xp)
+  const got = {}
+  for (const r of e.app.findRecordsByFilter("rewards", "uid = {:u} && kind = 'level'", "", 50, 0, { u: me })) got[r.getString("key")] = 1
+  return e.json(200, {
+    streak: { on: !!cfg.streak.on, n: streak, best: st ? st.getInt("best") : 0, today: day === today, steps: cfg.streak.steps.filter((x) => x.items.length).map((x) => ({ at: x.at, items: R.named(e.app, x.items) })) },
+    levels: { on: !!cfg.levels.on, level, steps: cfg.levels.steps.filter((x) => x.items.length).map((x) => ({ at: x.at, got: !!got["lv:" + me + ":" + x.at], items: R.named(e.app, x.items) })) },
+    wheel: { on: !!cfg.wheel.on, spun: !!st && st.getInt("spin") === today, slots: R.named(e.app, cfg.wheel.slots).map((x) => ({ kind: x.kind, id: x.id, days: x.days, name: x.name })) },
+  })
+}, $apis.requireAuth("users"))
+
+// 🔥 فتح التطبيق: بنحسب أيام الدخول ورا بعض، وبنشوف لو يستاهل مكافأة سلسلة أو مستوى
+// المكافأة بتتسجل «لسه ماتفتحتش» علشان تظهر للعضو بحركة الفتح (welcome/inbox)
+routerAdd("POST", "/api/kemet/rewards/checkin", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const R = require(`${__hooks}/rewardslib.js`)
+  const L = require(`${__hooks}/levellib.js`)
+  const C = require(`${__hooks}/cairo.js`)
+  const me = e.auth
+  if (me.getBool("guest") || lib.appBanned(e.app, me.id)) return e.json(200, { n: 0, got: [] })
+  const cfg = R.config(e.app), today = C.dayNum()
+  let n = 0, got = []
+  e.app.runInTransaction((tx) => {
+    const st = R.state(tx, me.id)
+    const last = st.getInt("day")
+    if (last !== today) {
+      n = last === today - 1 ? st.getInt("streak") + 1 : 1
+      st.set("day", today); st.set("streak", n); st.set("best", Math.max(st.getInt("best"), n))
+      tx.save(st)
+      if (cfg.streak.on) {
+        const step = R.streakStep(cfg.streak.steps, n)
+        if (step) { const g = R.award(tx, me, "streak", "streak:" + me.id + ":" + today, step.items, false); if (g) got.push({ kind: "streak", at: n }) }
+      }
+    } else n = st.getInt("streak")
+    if (cfg.levels.on) {
+      let xp = 0
+      try { xp = tx.findRecordById("levels", me.id).getInt("xp") } catch (_) {}
+      const lv = L.levelOf(xp)
+      for (const step of cfg.levels.steps) {
+        if (step.at > lv || !step.items.length) continue
+        const g = R.award(tx, me, "level", "lv:" + me.id + ":" + step.at, step.items, false)
+        if (g) got.push({ kind: "level", at: step.at })
+      }
+    }
+  })
+  return e.json(200, { n, got })
+}, $apis.requireAuth("users"))
+
+// 🎡 لفّة العجلة المجانية (مرة في اليوم)
+routerAdd("POST", "/api/kemet/rewards/spin", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const R = require(`${__hooks}/rewardslib.js`)
+  const C = require(`${__hooks}/cairo.js`)
+  const me = e.auth
+  if (me.getBool("guest")) lib.forbid("سجّل حسابك الأول")
+  if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
+  const cfg = R.config(e.app), today = C.dayNum()
+  const slots = cfg.wheel.slots
+  if (!cfg.wheel.on || !slots.length) lib.fail("العجلة مقفولة دلوقتي")
+  const total = slots.reduce((a, s) => a + s.w, 0)
+  let r = Math.floor(Math.random() * total), i = 0
+  while (r >= slots[i].w) { r -= slots[i].w; i++ }
+  let given = null
+  e.app.runInTransaction((tx) => {
+    const st = R.state(tx, me.id)
+    if (st.getInt("spin") === today) lib.fail("لفّيت النهارده، استنى لبكرة 🎡")
+    st.set("spin", today); tx.save(st)
+    given = R.award(tx, me, "wheel", "wheel:" + me.id + ":" + today, [slots[i]], true)
+  })
+  // لو القطعة ماتدتش (مثلاً معاه فقاعة تانية شغالة) بنقوله بصراحة
+  return e.json(200, { slot: i, item: R.named(e.app, [slots[i]])[0], given: !!given })
 }, $apis.requireAuth("users"))

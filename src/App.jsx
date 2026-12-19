@@ -48,6 +48,7 @@ const Admin = lazy(() => import('./screens/Admin.jsx'))
 const Owner = lazy(() => import('./screens/Owner.jsx'))
 const UserProfile = lazy(() => import('./screens/UserProfile.jsx'))
 const Games = lazy(() => import('./screens/Games.jsx'))
+const Rewards = lazy(() => import('./screens/Rewards.jsx'))
 const LudoTable = lazy(() => import('./screens/LudoTable.jsx'))
 const SnakesTable = lazy(() => import('./screens/SnakesTable.jsx'))
 const DominoTable = lazy(() => import('./screens/DominoTable.jsx'))
@@ -137,6 +138,7 @@ function AppRoutes() {
       <Route path="/admin" element={<Private><Admin /></Private>} />
       <Route path="/cc" element={<Private><Owner /></Private>} />
       <Route path="/games" element={<Private><Games /></Private>} />
+      <Route path="/rewards" element={<Private><Rewards /></Private>} />
       <Route path="/ludo/:id" element={<Private><LudoTable /></Private>} />
       <Route path="/snakes/:id" element={<Private><SnakesTable /></Private>} />
       <Route path="/domino/:id" element={<Private><DominoTable /></Private>} />
