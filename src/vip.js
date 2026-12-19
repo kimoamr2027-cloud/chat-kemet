@@ -24,7 +24,12 @@ export const VIP_LEVELS = [
   const royal = royalKit(tier.level)
   const kit = royal ? { name: royal.name, folder: VIP_KIT_INFO[index].folder, icon: ['🦁', '🐍', '🐺', '🔥', '🦅', '🐉'][index] } : VIP_KIT_INFO[index]
   const badge = royal ? royalArt(tier.level, 'badge') : `${import.meta.env.BASE_URL}vip/${kit.folder}/badge.webp`
-  return { ...tier, ...kit, badge, badgeL: badge, perk: 'شارة وإطارات للبروفايل والروم والدردشة، وكرسي مايك وشريط دخول' }
+  const o = { ...tier, ...kit, perk: 'شارة وإطارات للبروفايل والروم والدردشة، وكرسي مايك وشريط دخول' }
+  // الشارة: لو الأدمن نشر شارة جديدة للمستوى ده من اللوحة بتتعرض هي
+  const cur = () => (royal ? royalArt(tier.level, 'badge') : badge)
+  Object.defineProperty(o, 'badge', { get: cur, enumerable: true })
+  Object.defineProperty(o, 'badgeL', { get: cur, enumerable: true })
+  return o
 })
 export const vipInfo = (lv) => VIP_LEVELS[lv - 1] || null
 // ستايل الألوان بتاعة المستوى (CSS variables)
