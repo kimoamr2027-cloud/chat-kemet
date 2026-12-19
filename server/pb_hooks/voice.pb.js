@@ -350,7 +350,11 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   let one = PRICES[gift]
   // 🦁 هدية فيديو شفافة من لوحة الإدارة: سعرها واسمها من جدول vgifts (ولازم تكون منشورة)
   if (!one && /^v_[a-z0-9]{4,22}$/.test(gift)) {
-    try { const vg = e.app.findFirstRecordByFilter("vgifts", "gid = {:g} && status = 'published'", { g: gift }); one = vg.getInt("price"); NAMES[gift] = vg.getString("name") } catch (_) {}
+    try { const vg = e.app.findFirstRecordByFilter("vgifts", "gid = {:g} && status = 'published'", { g: gift }); one = vg.getInt("price"); NAMES[gift] = vg.getString("name")
+      // 🗓️ مواعيد الظهور: برا المعاد الهدية مابتتبعتش
+      const vc = lib.readJSON(vg, "cfg") || {}, now = Date.now()
+      if ((vc.from && now < vc.from) || (vc.to && now > vc.to)) one = 0
+    } catch (_) {}
   }
   if (!one || one < 1) lib.fail("هدية غلط")
   // 🎁 كومبو: نفس الهدية كذا مرة في طلب واحد

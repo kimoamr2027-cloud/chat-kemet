@@ -8,14 +8,20 @@
 
 export const DEF_CFG = { key: [0, 255, 0], auto: true, cut: 0.85, soft: 0.95, spill: 1, size: 80, x: 0, y: 0, sound: true,
   // العرض: دخول (fade/zoom/up/none)، سرعة، عدد مرات، تغميق ورا الهدية %، عكس يمين/شمال، شفافية الهدية %
-  inA: 'fade', rate: 1, loops: 1, dim: 0, flip: false, op: 100 }
+  inA: 'fade', rate: 1, loops: 1, dim: 0, flip: false, op: 100,
+  // ✂️ قص الوقت (من ثانية لثانية، t1 = 0 يعني لآخر الفيديو) + 🧽 تنضيف الحواف (بيشيل الخط المنوّر اللي حوالين الشخصية)
+  t0: 0, t1: 0, edge: 0 }
+// بداية ونهاية الجزء اللي بيتعرض من الفيديو
+export const trimOf = (c, dur) => { const d = dur || c.dur || 6, a = Math.min(Math.max(0, c.t0 || 0), d - 0.3), b = c.t1 > a + 0.3 ? Math.min(c.t1, d) : d; return [a, b] }
+// 🗓️ الهدية متاحة دلوقتي؟ (from/to بالمللي ثانية، 0 = من غير حد)
+export const inWindow = (c, now = Date.now()) => !((c?.from && now < c.from) || (c?.to && now > c.to))
 // مدة عرض الهدية كلها (ثانية) بعد السرعة والتكرار
 // ✂️ القص: [شمال، فوق، يمين، تحت] كنسبة من الفيديو (بيشيل الأجناب البيضا/السودا اللي برا الشاشة الخضرا)
 const C0 = [0, 0, 0, 0]
 export const cropOf = (c) => (Array.isArray(c?.crop) && c.crop.length === 4 ? c.crop.map((x) => Math.min(0.45, Math.max(0, Number(x) || 0))) : C0)
 // مقاس الفيديو بعد القص (علشان نسبة العرض للطول)
 export const cropWH = (c) => { const [l, t, r, b] = cropOf(c); return [(c.w || 9) * (1 - l - r), (c.h || 16) * (1 - t - b)] }
-export const showSec = (c) => ((c.dur || 6) / (c.rate || 1)) * (c.loops || 1)
+export const showSec = (c) => { const [a, b] = trimOf(c); return ((b - a) / (c.rate || 1)) * (c.loops || 1) }
 
 // القناة الغالبة في لون الخلفية: 1 = أخضر، 2 = أزرق
 const chOf = (k) => (k[2] > k[1] ? 2 : 1)
@@ -85,12 +91,12 @@ export async function detectKey(video) {
 
 const VS = `attribute vec2 p; varying vec2 uv; void main(){ uv = vec2((p.x+1.)*.5, (1.-p.y)*.5); gl_Position = vec4(p,0.,1.); }`
 const FS = `precision mediump float;
-varying vec2 uv; uniform sampler2D tex; uniform vec4 crop; uniform vec3 key; uniform float kd; uniform float blue; uniform float cut; uniform float soft; uniform float spill;
+varying vec2 uv; uniform sampler2D tex; uniform vec4 crop; uniform vec3 key; uniform float kd; uniform float blue; uniform float cut; uniform float soft; uniform float spill; uniform float edge;
 void main(){
   vec3 c = texture2D(tex, crop.xy + uv * crop.zw).rgb;
   float dG = c.g - max(c.r, c.b), dB = c.b - max(c.r, c.g);
   float t = mix(dG, dB, blue) / kd;
-  float a = clamp((cut - t) / soft, 0., 1.);
+  float a = clamp((clamp((cut - t) / soft, 0., 1.) - edge) / (1. - edge), 0., 1.);
   // حواف الفريم بتختفي بنعومة (النور اللي واصل لآخر الفيديو مايتقطعش بخط مستقيم)
   vec2 e = smoothstep(0., .06, uv) * smoothstep(0., .06, 1. - uv);
   a *= e.x * e.y;
@@ -119,7 +125,7 @@ function glKeyer(cv) {
   gl.bindTexture(gl.TEXTURE_2D, tex)
   for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
   const U = (n) => gl.getUniformLocation(pr, n)
-  const uCrop = U('crop'), uKey = U('key'), uKd = U('kd'), uBl = U('blue'), uCut = U('cut'), uSoft = U('soft'), uSp = U('spill')
+  const uCrop = U('crop'), uKey = U('key'), uKd = U('kd'), uBl = U('blue'), uCut = U('cut'), uSoft = U('soft'), uSp = U('spill'), uEd = U('edge')
   gl.clearColor(0, 0, 0, 0)
   return {
     kind: 'webgl',
@@ -133,7 +139,7 @@ function glKeyer(cv) {
       gl.uniform4f(uCrop, l, t, 1 - l - r, 1 - t - b)
       const k = cfg.key
       gl.uniform3f(uKey, k[0] / 255, k[1] / 255, k[2] / 255); gl.uniform1f(uKd, kdOf(k)); gl.uniform1f(uBl, chOf(k) === 2 ? 1 : 0)
-      gl.uniform1f(uCut, cfg.cut); gl.uniform1f(uSoft, Math.max(0.02, cfg.soft)); gl.uniform1f(uSp, cfg.spill)
+      gl.uniform1f(uCut, cfg.cut); gl.uniform1f(uSoft, Math.max(0.02, cfg.soft)); gl.uniform1f(uSp, cfg.spill); gl.uniform1f(uEd, Math.min(0.9, Math.max(0, cfg.edge || 0)))
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
       return true
@@ -162,12 +168,12 @@ function cpuKeyer(cv) {
       ctx.clearRect(0, 0, w, h)
       ctx.drawImage(video, sx, sy, vw, vh, 0, 0, w, h)
       const im = ctx.getImageData(0, 0, w, h), px = im.data
-      const k = cfg.key.map((x) => x / 255), kd = kdOf(cfg.key), bl = chOf(cfg.key) === 2, { cut, spill } = cfg, soft = Math.max(0.02, cfg.soft)
+      const k = cfg.key.map((x) => x / 255), kd = kdOf(cfg.key), bl = chOf(cfg.key) === 2, { cut, spill } = cfg, soft = Math.max(0.02, cfg.soft), ed = Math.min(0.9, Math.max(0, cfg.edge || 0))
       for (let i = 0; i < px.length; i += 4) {
         const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255
         const t = (bl ? b - Math.max(r, g) : g - Math.max(r, b)) / kd
         const q = i >> 2, ux = (q % w) / w, uy = Math.floor(q / w) / h
-        const a = Math.min(1, Math.max(0, (cut - t) / soft)) * ss(ux) * ss(1 - ux) * ss(uy) * ss(1 - uy), m = 1 - a
+        const a = Math.min(1, Math.max(0, (Math.min(1, Math.max(0, (cut - t) / soft)) - ed) / (1 - ed))) * ss(ux) * ss(1 - ux) * ss(uy) * ss(1 - uy), m = 1 - a
         const pr = Math.min(1, Math.max(0, r - m * k[0]))
         let pg = Math.min(1, Math.max(0, g - m * k[1])), pb = Math.min(1, Math.max(0, b - m * k[2]))
         if (bl) { pb -= Math.max(0, pb - Math.max(pr, pg)) * spill; pb = Math.max(pb, Math.min(pr, pg)) } else { pg -= Math.max(0, pg - Math.max(pr, pb)) * spill; pg = Math.max(pg, Math.min(pr, pb)) }

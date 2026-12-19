@@ -79,3 +79,14 @@ routerAdd("POST", "/api/kemet/vgift/delete", (e) => {
   e.app.delete(r)
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))
+
+// 📊 إحصائيات البيع: كام مرة اتبعتت كل هدية فيديو، وإجمالي الكوينز (قراية بس)
+routerAdd("GET", "/api/kemet/vgift/stats", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
+  const rows = arrayOf(new DynamicModel({ gift: "", n: 0, coins: 0, last: "" }))
+  e.app.db().newQuery("SELECT gift, COALESCE(SUM(CASE WHEN n > 0 THEN n ELSE 1 END), 0) AS n, COALESCE(SUM(price), 0) AS coins, MAX(created) AS last FROM gifts WHERE gift LIKE 'v\\_%' ESCAPE '\\' GROUP BY gift").all(rows)
+  const out = {}
+  for (const r of rows) out[r.gift] = { n: r.n, coins: r.coins, last: r.last }
+  return e.json(200, out)
+}, $apis.requireAuth("users"))
