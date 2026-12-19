@@ -4640,3 +4640,23 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .live-vote button i { font-style: normal; font-size: 20px; }
 .live-vote button.on { border-color: #d4a017; background: rgba(212, 160, 23, .3); }
 .live-vote button small { color: #ffd76a; font-weight: 800; }
+
+/* 🚀 كارت تحميل/تحديث التطبيق */
+.uc-back { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 24px 16px; background: rgba(10, 4, 22, .72); backdrop-filter: blur(4px); animation: ucFade .2s ease; }
+.uc { position: relative; width: min(100%, 340px); margin-top: 50px; padding: 0 20px 18px; border-radius: 26px; color: #f7eefb; text-align: center;
+  background: linear-gradient(170deg, #3a1670 0%, #22104a 55%, #1a0b30 100%); box-shadow: 0 0 0 1.5px rgba(224, 64, 156, .55), 0 0 40px rgba(180, 76, 240, .45); animation: ucUp .35s cubic-bezier(.2, .9, .3, 1.2); }
+.uc-x { position: absolute; top: 12px; left: 12px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .1); color: #fff; font-size: 15px; z-index: 1; }
+.uc-rocket { display: block; width: 120px; height: 140px; margin: -70px auto 0; filter: drop-shadow(0 0 18px #b44cf0); animation: ucFloat 2.4s ease-in-out infinite; }
+.uc-flame { transform-origin: 60px 90px; animation: ucFlame .25s ease-in-out infinite alternate; }
+.uc h2 { margin: 4px 0 2px; font-size: 20px; }
+.uc-v { display: inline-block; margin: 6px 0 12px; padding: 3px 12px; border-radius: 99px; background: rgba(255, 255, 255, .08); color: #ffd27a; font-weight: 800; font-size: 13px; }
+.uc ul { list-style: none; margin: 0 0 16px; padding: 10px 14px; border-radius: 16px; background: rgba(255, 255, 255, .05); text-align: right; font-size: 14px; line-height: 1.9; }
+.uc li::before { content: '✦ '; color: #e0409c; }
+.uc-btn { display: block; width: 100%; padding: 13px; border: 0; border-radius: 99px; color: #fff; font-weight: 800; font-size: 16px; text-decoration: none; background: linear-gradient(135deg, #b44cf0, #e0409c 55%, #ff7a59); box-shadow: 0 6px 20px rgba(224, 64, 156, .45); }
+.uc-later { display: block; margin: 8px auto 0; border: 0; background: none; color: #c9b2e6; font-size: 14px; padding: 6px 12px; }
+.uc-s { margin: 6px 0 0; font-size: 12px; color: #c9b2e6; }
+@keyframes ucFade { from { opacity: 0 } }
+@keyframes ucUp { from { transform: translateY(40px) scale(.92); opacity: 0 } }
+@keyframes ucFloat { 50% { transform: translateY(-8px) } }
+@keyframes ucFlame { to { transform: scaleY(1.25) } }
+@media (prefers-reduced-motion: reduce) { .uc, .uc-back, .uc-rocket, .uc-flame { animation: none; } }
