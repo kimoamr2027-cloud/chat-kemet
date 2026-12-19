@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { pb } from '../pb/client.js'
 import { Sheet } from './ui.jsx'
 import { ChromaScene } from './ChromaVideo.jsx'
-import { DEF_CFG, detectKey, posterOf, showSec } from '../chroma.js'
+import { DEF_CFG, cropOf, detectCrop, detectKey, posterOf, showSec } from '../chroma.js'
 import { GIFT_TABS, loadVGifts } from '../gifts.js'
 import { ar } from '../utils.js'
 
@@ -53,6 +53,10 @@ function Stage({ src, cfg, bg, sound, force, onMode, replay, onMove }) {
 }
 
 const POS = [['⬆️ فوق', { y: -22 }], ['⏺️ النص', { y: 0, x: 0 }], ['⬇️ تحت', { y: 22 }], ['📱 ملء الشاشة', { size: 100, x: 0, y: 0 }]]
+// 🎨 ألوان الخلفية الجاهزة (لو الاكتشاف التلقائي ماجابش اللون الصح)
+const KEYS = [['🟩 أخضر', [0, 255, 0]], ['🟦 أزرق', [0, 71, 187]]]
+const CROPS = [['شمال', 0], ['فوق', 1], ['يمين', 2], ['تحت', 3]]
+const pct = (x) => `${Math.round(x * 100)}%`
 const INS = [['fade', 'ظهور هادي'], ['zoom', 'تكبير'], ['up', 'طالعة من تحت'], ['none', 'من غير حركة']]
 
 function Editor({ item, file, onClose, onSaved, showToast }) {
@@ -75,8 +79,19 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
     const v = aRef.current
     if (!v) return
     const k = await detectKey(v)
-    if (k) { setCfg((c) => ({ ...c, key: k, auto: true })); setInfo(`✅ لون الخلفية اتعرف: ${hex(k)}`) } else setInfo('⚠️ مالقيناش خلفية خضرا/زرقا واضحة. اختار اللون بالقطارة من الصورة الأصلية')
+    if (!k) return setInfo('⚠️ مالقيناش خلفية خضرا/زرقا واضحة. اختار اللون بالقطارة من الصورة الأصلية')
+    const cr = await detectCrop(v, k).catch(() => null)
+    setCfg((c) => ({ ...c, key: k, auto: true, ...(cr ? { crop: cr } : {}) }))
+    setInfo(`✅ لون الخلفية اتعرف: ${hex(k)}${cr && cr.some((x) => x > 0) ? ' — و✂️ الأجناب اللي برا الشاشة الخضرا اتقصت' : ''}`)
   }
+  // ✂️ قص أوتوماتيك لوحده (بعد ما تغيّر اللون مثلاً)
+  const autoCrop = async () => {
+    const v = aRef.current
+    if (!v) return
+    const cr = await detectCrop(v, cfg.key).catch(() => null)
+    if (cr) { set('crop', cr); setInfo(cr.some((x) => x > 0) ? '✂️ الأجناب اتقصت' : '✅ مفيش أجناب محتاجة قص') } else setInfo('⚠️ مالقيناش الشاشة الخضرا علشان نقص حواليها. قص بإيدك من تحت')
+  }
+  const setCrop = (i, x) => setCfg((c) => { const cr = [...cropOf(c)]; cr[i] = x; return { ...c, crop: cr } })
   const onMeta = async () => {
     const v = aRef.current
     setCfg((c) => ({ ...c, w: v.videoWidth, h: v.videoHeight, dur: Math.round(v.duration * 10) / 10 }))
@@ -156,8 +171,15 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
           <div className="vgs-row">
             <span className="vgs-key" style={{ background: hex(cfg.key) }} title={hex(cfg.key)} />
             <button type="button" className="es-chip" onClick={auto}>🎯 اكتشاف تلقائي</button>
-            <button type="button" className="es-chip" onClick={() => setCfg((c) => ({ ...DEF_CFG, key: c.key, w: c.w, h: c.h, dur: c.dur }))}>↩️ الافتراضي</button>
+            <button type="button" className="es-chip" onClick={() => setCfg((c) => ({ ...DEF_CFG, key: c.key, crop: c.crop, w: c.w, h: c.h, dur: c.dur }))}>↩️ الافتراضي</button>
           </div>
+          <div className="vgs-row">{KEYS.map(([l, k]) => <button key={l} type="button" className="es-chip" onClick={() => { setCfg((c) => ({ ...c, key: k, auto: false })); setInfo(`🎨 لون الخلفية: ${l}`) }}>{l}</button>)}</div>
+          <span className="vgs-lbl">✂️ قص الأجناب (الأبيض أو الأسود اللي برا الشاشة الخضرا)</span>
+          <div className="vgs-row">
+            <button type="button" className="es-chip" onClick={autoCrop}>✂️ قص أوتوماتيك</button>
+            <button type="button" className="es-chip" onClick={() => set('crop', [0, 0, 0, 0])}>↩️ من غير قص</button>
+          </div>
+          {CROPS.map(([l, i]) => <Slider key={l} label={`قص ${l}`} v={cropOf(cfg)[i]} min={0} max={0.45} step={0.005} onChange={(x) => setCrop(i, x)} fmt={pct} />)}
           <Slider label="حساسية إزالة الخلفية" hint="أقل = بيشيل أكتر" v={cfg.cut} min={0.4} max={1.1} step={0.01} onChange={(x) => set('cut', x)} />
           <Slider label="نعومة الحواف والنور" hint="أكتر = النار والشعر أنعم" v={cfg.soft} min={0.1} max={1.6} step={0.01} onChange={(x) => set('soft', x)} />
           <Slider label="إزالة الانعكاس الأخضر" v={cfg.spill} min={0} max={1} step={0.05} onChange={(x) => set('spill', x)} fmt={(x) => `${Math.round(x * 100)}%`} />

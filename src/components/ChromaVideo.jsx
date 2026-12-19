@@ -2,7 +2,7 @@
 // WebGL → ولو اتقفل أو مش موجود Canvas 2D → ولو برضه مفيش (أو الفيديو ماشتغلش) onFail والهدية بتتعرض كصورة
 // بيقفل كل حاجة لما يخلص (الفيديو والـ GPU والـ loop) علشان مايبقاش فيه تهنيج أو تسريب ذاكرة
 import { useEffect, useRef, useState } from 'react'
-import { makeKeyer, DEF_CFG } from '../chroma.js'
+import { makeKeyer, DEF_CFG, cropWH } from '../chroma.js'
 
 export default function ChromaVideo({ src, cfg, sound = true, loop = false, force, onStart, onEnd, onFail, className = '', videoRef }) {
   const vRef = useRef(null)
@@ -86,7 +86,7 @@ export default function ChromaVideo({ src, cfg, sound = true, loop = false, forc
 export function ChromaScene({ src, cfg, sound = true, loop = false, force, inStage = false, onStart, onEnd, onFail }) {
   const c = { ...DEF_CFG, ...(cfg || {}) }
   const [on, setOn] = useState(false)
-  const ar0 = c.w && c.h ? c.w / c.h : 9 / 16
+  const ar0 = c.w && c.h ? (([w, h]) => w / h)(cropWH(c)) : 9 / 16
   const height = inStage ? `min(${c.size}%, ${56.25 / ar0}%)` : `min(${c.size}vh, ${100 / ar0}vw)`
   const box = { height, aspectRatio: `${ar0}`, left: `${50 + c.x}%`, top: `${50 + c.y}%`, '--gc-rate': c.rate || 1 }
   return (
