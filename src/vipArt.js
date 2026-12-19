@@ -6,6 +6,7 @@ import { cpuKeyer, cropOf, seek, trimOf } from './chroma.js'
 
 const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
 let map = {}
+let byId = {}   // 🎁 قطع الأعضاء (مستوى 0): كل قطعة برقمها
 let started = false
 const subs = new Set()
 const emit = () => subs.forEach((f) => f())
@@ -14,9 +15,13 @@ const urlOf = (r, f) => (f ? pb.files.getURL({ id: r.id, collectionId: r.collect
 export function loadVipArt() {
   if (!IS_PB) return Promise.resolve()
   return pb.collection('vip_art').getFullList({ filter: "status = 'published'", requestKey: null }).then((rows) => {
-    const m = {}
-    for (const r of rows) m[`${r.level}:${r.piece}`] = { id: r.id, level: r.level, piece: r.piece, url: urlOf(r, r.art), poster: urlOf(r, r.poster), cfg: r.cfg || {} }
-    map = m
+    const m = {}, b = {}
+    for (const r of rows) {
+      const a = { id: r.id, level: r.level, piece: r.piece, name: r.name, url: urlOf(r, r.art), poster: urlOf(r, r.poster), cfg: r.cfg || {} }
+      if (r.level > 0) m[`${r.level}:${r.piece}`] = a
+      else b[r.id] = a
+    }
+    map = m; byId = b
     emit()
   }).catch(() => { /* القطع الأصلية فاضلة شغالة */ })
 }
@@ -34,6 +39,16 @@ export function useVipArt(level, piece) {
   useSyncExternalStore(subscribe, () => map, () => map)
   return map[`${level}:${piece}`] || null
 }
+
+// 🎁 قطعة عضو (id = ca-<رقم القطعة>) — null لو مش موجودة أو اتخفت (العضو بيرجع للشكل العادي)
+export const isMemberArt = (id) => typeof id === 'string' && id.startsWith('ca-')
+export function useMemberArt(id) {
+  useSyncExternalStore(subscribe, () => byId, () => byId)
+  return isMemberArt(id) ? byId[id.slice(3)] || null : null
+}
+// اسم قطعة العضو (للحقيبة) — بيحتاج useMemberArts علشان يتحدّث
+export function useMemberArts() { return useSyncExternalStore(subscribe, () => byId, () => byId) }
+export const memberArtName = (arts, id) => { const a = isMemberArt(id) && arts[id.slice(3)]; return a ? `✨ ${a.name || 'قطعة خاصة'}` : '' }
 
 // ───────── تحويل فيديو بخلفية خضرا لصورة متحركة خفيفة (sprite) — في اللوحة بس ─────────
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }

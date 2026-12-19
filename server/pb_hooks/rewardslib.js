@@ -26,11 +26,19 @@ function catalog(app) {
   for (const id in P.WAVES) out.wave.push({ id, name: P.WAVES[id].name })
   for (const id in P.THEMES) out.theme.push({ id, name: P.THEMES[id].name })
   for (const id in P.BUBBLES) out.bubble.push({ id, name: P.BUBBLE_NAMES[id] })
+  // 🎁 قطع الأعضاء من استوديو «قطع VIP» (مستوى 0): هدايا بس، مش للبيع — id = ca-<رقم القطعة>
+  try {
+    for (const r of app.findRecordsByFilter("vip_art", "level = 0 && status = 'published' && piece != 'badge'", "-created", 200, 0)) {
+      const k = r.getString("piece")
+      if (out[k]) out[k].unshift({ id: "ca-" + r.id, name: "✨ " + (r.getString("name") || "قطعة خاصة") })
+    }
+  } catch (_) {}
   return out
 }
 function itemName(app, it) {
   const c = catalog(app)[it.kind] || []
   const f = c.find((x) => x.id === it.id)
+  if (f && /^ca-/.test(it.id)) return f.name   // قطعة عضو من الاستوديو: اسمها بيوصف نفسه
   return (KIND_NAMES[it.kind] || "") + " «" + (f ? f.name : it.id) + "»"
 }
 // القطع المسموحة بس، والأيام من ١ لـ ٣٠

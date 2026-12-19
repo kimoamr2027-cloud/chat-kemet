@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { isLegend, legendOf, useLegends, motionTier, takeSlot, freeSlot } from '../legends.js'
 import RoyalFX from './RoyalFX.jsx'
+import { MemberFrame } from './MemberArt.jsx'
+import { isMemberArt } from '../vipArt.js'
 // 🖼 إطارات الصور الفرعونية (بتتشترى بالكوينز من المتجر وبتظهر حوالين صورة العضو في كل حتة)
 // كل إطار صورة شفافة (public/frames/*.webp) فيها فتحة مدوّرة في النص، والصورة بتظهر من تحتها
 // والزخرفة اللي فوق (أنوبيس، الصقر، الكوبرا...) بتطلع فوق الصورة شوية زي التصميم
@@ -34,7 +36,7 @@ const HOLE = 190 / 680
 export const INNER = 0.72
 // الأساطير أكبر وفيها زخرفة طالعة برّه، فالصورة جواها أصغر شوية
 export const LEGEND_INNER = 0.6
-export const innerSize = (size, id) => Math.round(size * (isLegend(id) ? LEGEND_INNER : INNER))
+export const innerSize = (size, id) => Math.round(size * (isLegend(id) || isMemberArt(id) ? LEGEND_INNER : INNER))
 const GLYPHS = '☥✦'.repeat(15)
 // ✨ إطار متحرك: طبقات بتلف وتلمع حوالين الصورة (من غير صور، كله CSS)
 function AnimFrame({ id, size, children }) {
@@ -98,6 +100,8 @@ function LegendFrame({ id, size, aperture, children }) {
 }
 
 export function Framed({ id, size, aperture, children }) {
+  // 🎁 إطار عضو من استوديو القطع (هدية)
+  if (isMemberArt(id)) return <MemberFrame id={id} size={size} photo={aperture ?? innerSize(size, id)}>{children}</MemberFrame>
   if (isLegend(id)) return <LegendFrame id={id} size={size} aperture={aperture}>{children}</LegendFrame>
   const f = frameInfo(id)
   if (!f) return children

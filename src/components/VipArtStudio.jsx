@@ -66,7 +66,7 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
   const [fps, setFps] = useState(10)
   const [size, setSize] = useState(piece === 'badge' ? 160 : piece === 'bubble' ? 360 : 256)
   const [still, setStill] = useState(0)
-  const [lv, setLv] = useState(item?.level || level)
+  const [lv, setLv] = useState(item?.level ?? level)
   const [name, setName] = useState(item?.name || '')
   const [out, setOut] = useState(() => (item ? { url: fileUrl(item, item.art), poster: fileUrl(item, item.poster), cfg: item.cfg } : null))
   const [blobs, setBlobs] = useState(null) // { blob, poster } لما يتجهّز جديد
@@ -144,7 +144,7 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
         r = await pb.send('/api/kemet/vipart/update', { method: 'POST', body: fd })
       }
       await loadVipArt()
-      showToast(status === 'published' ? `✅ اتنشرت لـ VIP ${ar(lv)} وحلّت مكان الأصلية` : status === 'hidden' ? '🙈 اتخفت ورجعت الأصلية' : '💾 اتحفظت مسودة')
+      showToast(status === 'published' ? (lv === 0 ? '✅ اتنشرت للأعضاء — اختارها من «الترحيب والمكافآت»' : `✅ اتنشرت لـ VIP ${ar(lv)} وحلّت مكان الأصلية`) : status === 'hidden' ? (lv === 0 ? '🙈 اتخفت' : '🙈 اتخفت ورجعت الأصلية') : '💾 اتحفظت مسودة')
       onSaved(r)
     } catch (e) { showToast(err(e)) }
     setBusy(false)
@@ -203,13 +203,13 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
             {[['من الشمال', 0], ['من فوق', 1], ['العرض', 2], ['الطول', 3]].map(([l, i]) => <Slider key={l} label={l} v={c.t?.[i] ?? 0.3} min={0} max={1} step={0.005} onChange={(x) => setRect('t', i, x)} fmt={pct} />)}
           </>}
           <div className="vgs-fields">
-            <label>الاسم (للوحة بس)<input value={name} maxLength={40} placeholder="مثلاً: تنين النار" onChange={(e) => setName(e.target.value)} /></label>
-            <label>مستوى VIP<select value={lv} onChange={(e) => setLv(Number(e.target.value))}>{VIP_LEVELS.map((v) => <option key={v.level} value={v.level}>VIP {v.level} — {v.name}</option>)}</select></label>
+            <label>{lv === 0 ? 'الاسم (الأعضاء بيشوفوه)' : 'الاسم (للوحة بس)'}<input value={name} maxLength={40} placeholder="مثلاً: تنين النار" onChange={(e) => setName(e.target.value)} /></label>
+            <label>لمين<select value={lv} onChange={(e) => setLv(Number(e.target.value))}>{piece !== 'badge' && <option value={0}>🎁 للأعضاء (هدايا)</option>}{VIP_LEVELS.map((v) => <option key={v.level} value={v.level}>VIP {v.level} — {v.name}</option>)}</select></label>
           </div>
           <div className="vgs-row vgs-actions">
             <button type="button" className="pill-btn pill-gold" disabled={busy || !out} onClick={() => save(isNew ? undefined : undefined)}>💾 حفظ</button>
             {(isNew || item.status !== 'published') && <button type="button" className="btn-primary" disabled={busy || !out} onClick={() => save('published')}>✅ نشر</button>}
-            {item?.status === 'published' && <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={() => save('hidden')}>🙈 إخفاء (رجّع الأصلية)</button>}
+            {item?.status === 'published' && <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={() => save('hidden')}>{lv === 0 ? '🙈 إخفاء' : '🙈 إخفاء (رجّع الأصلية)'}</button>}
             {item && <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={del}>🗑️ حذف</button>}
           </div>
           {item && !file && <p className="vgs-info">ℹ️ علشان تغيّر الصورة نفسها، ارفع ملف جديد كقطعة جديدة. هنا بتظبط المكان والاسم والمستوى.</p>}
@@ -244,8 +244,18 @@ export default function VipArtStudio({ showToast }) {
   return (
     <section className="vgs vas">
       <p className="sheet-sub">ارفع فيديو بخلفية خضرا أو صورة شفافة، واللوحة بتحوّلها لقطعة خفيفة بتشتغل على كل الموبايلات (من غير فيديو). القطعة المنشورة بتحل مكان الأصلية للمستوى ده بس، ومفيش أي تغيير في أسعار VIP.</p>
-      <div className="vgs-row">{PIECES.map(([k, l]) => <button key={k} type="button" className={`es-chip ${piece === k ? 'on' : ''}`} onClick={() => setPiece(k)}>{l}</button>)}</div>
-      <div className="vgs-row vas-lv">{VIP_LEVELS.map((v) => <button key={v.level} type="button" className={`es-chip ${level === v.level ? 'on' : ''}`} onClick={() => setLevel(v.level)}>VIP {ar(v.level)}{count(piece, v.level) ? ' ✨' : ''}</button>)}</div>
+      <div className="vgs-row">{PIECES.filter(([k]) => !(level === 0 && k === 'badge')).map(([k, l]) => <button key={k} type="button" className={`es-chip ${piece === k ? 'on' : ''}`} onClick={() => setPiece(k)}>{l}</button>)}</div>
+      <div className="vgs-row vas-lv"><button type="button" className={`es-chip vas-members ${level === 0 ? 'on' : ''}`} onClick={() => { setLevel(0); if (piece === 'badge') setPiece('frame') }}>🎁 للأعضاء{count(piece, 0) ? ' ✨' : ''}</button>{VIP_LEVELS.map((v) => <button key={v.level} type="button" className={`es-chip ${level === v.level ? 'on' : ''}`} onClick={() => setLevel(v.level)}>VIP {ar(v.level)}{count(piece, v.level) ? ' ✨' : ''}</button>)}</div>
+      {level === 0 ? (
+        <div className="vas-cur vas-cur-members">
+          <span className="vas-thumb">🎁</span>
+          <div>
+            <b>قطع للأعضاء العاديين (هدايا بس)</b>
+            <small>كل قطعة تنشرها هنا بتظهر في خانة «🎁 الترحيب والمكافآت» وتقدر تحطها في صندوق الترحيب، أو عجلة الحظ، أو أيام الدخول، أو مكافآت المستوى. مش بتتباع ومفيش كوينز.</small>
+            <small>منشور دلوقتي: {ar(mine.filter((x) => x.status === 'published').length)} قطعة</small>
+          </div>
+        </div>
+      ) : (
       <div className="vas-cur">
         <span className="vas-thumb">{pub ? <img src={fileUrl(pub, pub.poster || pub.art)} alt="" /> : <img src={piece === 'badge' ? royalArt(level, 'badge') : origSrc} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />}</span>
         <div>
@@ -254,9 +264,10 @@ export default function VipArtStudio({ showToast }) {
           {pub && <button type="button" className="es-chip" onClick={restore}>↩️ رجّع الأصلية</button>}
         </div>
       </div>
+      )}
       <input ref={inp} type="file" accept="video/mp4,video/webm,video/quicktime,image/png,image/webp,image/gif" hidden onChange={(e) => { choose(e.target.files?.[0]); e.target.value = '' }} />
-      <button type="button" className="btn-primary" onClick={() => inp.current?.click()}>⬆️ رفع {PIECES.find((x) => x[0] === piece)[2]} لـ VIP {ar(level)}</button>
-      {list === null ? <p className="empty">بيحمّل...</p> : !mine.length ? <p className="empty">لسه مفيش قطع مرفوعة للمستوى ده</p> : (
+      <button type="button" className="btn-primary" onClick={() => inp.current?.click()}>⬆️ رفع {PIECES.find((x) => x[0] === piece)[2]} {level === 0 ? 'للأعضاء' : `لـ VIP ${ar(level)}`}</button>
+      {list === null ? <p className="empty">بيحمّل...</p> : !mine.length ? <p className="empty">{level === 0 ? 'لسه مفيش قطع للأعضاء — ارفع أول واحدة' : 'لسه مفيش قطع مرفوعة للمستوى ده'}</p> : (
         <div className="vgs-list">
           {mine.map((x) => (
             <button key={x.id} type="button" className="vgs-item" onClick={() => setOpen({ item: x })}>

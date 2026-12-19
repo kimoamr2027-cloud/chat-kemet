@@ -15,8 +15,10 @@ routerAdd("POST", "/api/kemet/vipart/upload", (e) => {
   if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
   const b = e.requestInfo().body || {}
   const level = parseInt(b.level, 10), piece = String(b.piece || "")
-  if (!(level >= 1 && level <= 6)) lib.fail("اختار مستوى VIP")
+  if (!(level >= 0 && level <= 6)) lib.fail("اختار مستوى VIP")
   if (VA_PIECES.indexOf(piece) < 0) lib.fail("نوع القطعة غلط")
+  // 🎁 مستوى 0 = قطع للأعضاء (هدايا): إطار وموجة وفقاعة بس
+  if (level === 0 && piece === "badge") lib.fail("الشارة لمستويات VIP بس")
   let art = [], poster = []
   try { art = e.findUploadedFiles("art") || [] } catch (_) {}
   try { poster = e.findUploadedFiles("poster") || [] } catch (_) {}
@@ -38,7 +40,7 @@ routerAdd("POST", "/api/kemet/vipart/update", (e) => {
   try { r = e.app.findRecordById("vip_art", String(b.id || "")) } catch (_) { lib.fail("القطعة مش موجودة") }
   if (b.name !== undefined) r.set("name", String(b.name).trim().slice(0, 40))
   if (b.cfg !== undefined) r.set("cfg", vaCfg(b.cfg))
-  if (b.level !== undefined) { const l = parseInt(b.level, 10); if (!(l >= 1 && l <= 6)) lib.fail("اختار مستوى VIP"); r.set("level", l) }
+  if (b.level !== undefined) { const l = parseInt(b.level, 10); if (!(l >= 0 && l <= 6)) lib.fail("اختار مستوى VIP"); if (l === 0 && r.getString("piece") === "badge") lib.fail("الشارة لمستويات VIP بس"); r.set("level", l) }
   let art = [], poster = []
   try { art = e.findUploadedFiles("art") || [] } catch (_) {}
   try { poster = e.findUploadedFiles("poster") || [] } catch (_) {}
