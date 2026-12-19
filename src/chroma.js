@@ -28,7 +28,7 @@ const chOf = (k) => (k[2] > k[1] ? 2 : 1)
 const kdOf = (k) => { const c = chOf(k), o = c === 1 ? Math.max(k[0], k[2]) : Math.max(k[0], k[1]); return Math.max(20, k[c] - o) / 255 }
 
 // يستنى الفيديو يوصل لثانية معينة
-const seek = (v, t) => new Promise((res) => {
+export const seek = (v, t) => new Promise((res) => {
   const done = () => { v.removeEventListener('seeked', done); res() }
   v.addEventListener('seeked', done)
   try { v.currentTime = t } catch { done() }
@@ -154,7 +154,9 @@ function glKeyer(cv) {
 const ss = (x) => { const k = Math.min(1, Math.max(0, x / 0.06)); return k * k * (3 - 2 * k) }
 
 // البديل: Canvas 2D (نفس المعادلة) على نسخة أصغر علشان الأجهزة الضعيفة
-function cpuKeyer(cv) {
+// opts.max = أقصى عرض (الأجهزة الضعيفة 300)، opts.fade = تنعيم أطراف الفريم (لقطع VIP بنقفله علشان الأجنحة ماتتقطعش)
+export function cpuKeyer(cv, opts = {}) {
+  const MAX = opts.max || 300, FADE = opts.fade !== false
   const ctx = cv.getContext('2d', { willReadFrequently: true })
   if (!ctx) return null
   return {
@@ -163,7 +165,7 @@ function cpuKeyer(cv) {
       const vw0 = video.videoWidth, vh0 = video.videoHeight
       if (!vw0) return false
       const [l, t, r, b] = cropOf(cfg), sx = vw0 * l, sy = vh0 * t, vw = vw0 * (1 - l - r), vh = vh0 * (1 - t - b)
-      const s = Math.min(1, 300 / vw), w = Math.max(1, Math.round(vw * s)), h = Math.max(1, Math.round(vh * s))
+      const s = Math.min(1, MAX / vw), w = Math.max(1, Math.round(vw * s)), h = Math.max(1, Math.round(vh * s))
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h }
       ctx.clearRect(0, 0, w, h)
       ctx.drawImage(video, sx, sy, vw, vh, 0, 0, w, h)
@@ -173,7 +175,7 @@ function cpuKeyer(cv) {
         const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255
         const t = (bl ? b - Math.max(r, g) : g - Math.max(r, b)) / kd
         const q = i >> 2, ux = (q % w) / w, uy = Math.floor(q / w) / h
-        const a = Math.min(1, Math.max(0, (Math.min(1, Math.max(0, (cut - t) / soft)) - ed) / (1 - ed))) * ss(ux) * ss(1 - ux) * ss(uy) * ss(1 - uy), m = 1 - a
+        const a = Math.min(1, Math.max(0, (Math.min(1, Math.max(0, (cut - t) / soft)) - ed) / (1 - ed))) * (FADE ? ss(ux) * ss(1 - ux) * ss(uy) * ss(1 - uy) : 1), m = 1 - a
         const pr = Math.min(1, Math.max(0, r - m * k[0]))
         let pg = Math.min(1, Math.max(0, g - m * k[1])), pb = Math.min(1, Math.max(0, b - m * k[2]))
         if (bl) { pb -= Math.max(0, pb - Math.max(pr, pg)) * spill; pb = Math.max(pb, Math.min(pr, pg)) } else { pg -= Math.max(0, pg - Math.max(pr, pb)) * spill; pg = Math.max(pg, Math.min(pr, pb)) }

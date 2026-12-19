@@ -4,6 +4,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { royalKit, royalArt } from '../vipRoyalKits.js'
 import { isIOS } from '../browser.js'
 import './vip-royal.css'
+import AnimArt from './AnimArt.jsx'
+import { useVipArt } from '../vipArt.js'
 
 export { royalOn, royalKit, royalArt } from '../vipRoyalKits.js'
 const read = (k) => { try { return localStorage.getItem(k) } catch { return null } }
@@ -31,12 +33,15 @@ export function alphaVideoOk() {
 // إطار فوق صورة: الصورة متوسطة في الأب وبتاخد نسبة `photo` من عرضه، والإطار بيتظبط على فتحته (من غير قص الأجنحة أو التاج)
 export function RoyalFrame({ level, square = false, photo = 1, motion = true, className = '' }) {
   const kit = royalKit(level)
+  // 👑 إطار منشور من اللوحة للمستوى ده (بيحل مكان الأصلي، دايري ومربع)
+  const ovr = useVipArt(level, 'frame')
   if (!kit) return null
-  const f = square ? kit.square : kit.round
+  const f = ovr ? { w: ovr.cfg.fw || 1, h: ovr.cfg.fh || 1, o: ovr.cfg.o || [0.25, 0.25, 0.5, 0.5] } : square ? kit.square : kit.round
   const [ox, oy, ow, oh] = f.o
   const w = (photo / ow) * 100
   const h = w * (f.h / f.w)
   const style = { width: `${w}%`, height: `${h}%`, left: `${50 - (ox + ow / 2) * w}%`, top: `${50 - (oy + oh / 2) * h}%` }
+  if (ovr) return <AnimArt art={ovr} className={`royal-frame ${className}`} style={style} motion={motion} />
   return <img className={`royal-frame ${className}`} src={royalArt(level, square ? 'square_avatar' : 'round_avatar', motion)} style={style} alt="" aria-hidden="true" draggable={false} />
 }
 
@@ -76,14 +81,19 @@ function FitName({ text, style, className }) {
 
 // موجة المايك: بتظهر بس والعضو بيتكلم فعلاً (حالة الكلام جاية من LiveKit)
 export function RoyalMicWave({ level }) {
+  const ovr = useVipArt(level, 'wave')
   if (!royalKit(level)) return null
+  if (ovr) return <AnimArt art={ovr} className="royal-mic-wave" motion={!reduced()} style={{ width: `${ovr.cfg.scale || 235}%`, transform: `translate(calc(-50% + ${ovr.cfg.dx || 0}%), calc(-50% + ${ovr.cfg.dy || 0}%))` }} />
   return <img className="royal-mic-wave" src={royalArt(level, 'mic_wave', !reduced())} alt="" aria-hidden="true" draggable={false} />
 }
 
 // فقاعة الرسالة: صورة واحدة متصلة زي التصميم. الحيوان (الطرف الشمال) والسهم (الطرف اليمين) بيكبروا مع طول الفقاعة
 // بنفس النسبة، والجزء اللي في النص بس هو اللي بيتمد مع الكلام
 export function RoyalBubble({ level, children }) {
-  const kit = royalKit(level)
+  const kit0 = royalKit(level)
+  // 👑 فقاعة منشورة من اللوحة: صورتها ومكان الكلام فيها
+  const ovr = useVipArt(level, 'bubble')
+  const kit = kit0 && ovr ? { ...kit0, bubble: { w: ovr.cfg.fw || kit0.bubble.w, h: ovr.cfg.fh || kit0.bubble.h, t: ovr.cfg.t || kit0.bubble.t } } : kit0
   const ref = useRef(null)
   useLayoutEffect(() => {
     const el = ref.current

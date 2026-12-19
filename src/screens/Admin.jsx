@@ -23,6 +23,7 @@ import { useLives, liveBanned, endLive, setLiveBan } from '../live.js'
 import { useStars, setStar } from '../stars.js'
 const EmojiStudio = lazy(() => import('../components/EmojiStudio.jsx'))
 const VGiftStudio = lazy(() => import('../components/VGiftStudio.jsx'))
+const VipArtStudio = lazy(() => import('../components/VipArtStudio.jsx'))
 
 function Name({ uid, fallback }) {
   const u = useUser(uid)
@@ -454,8 +455,8 @@ function DiagLog({ showToast }) {
 }
 
 // التابات اللي ينفع تتدي لفريق الإدارة من مركز القيادة (الباقي للأدمن الكامل بس)
-const ALL_TABS = [['stats', 'الإحصائيات'], ['topups', '💳 الشحن'], ['reports', 'البلاغات'], ['rooms', 'الغرف'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['jackpot', '⚡ الجاكبوت'], ['framecat', '👑 الإطارات'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 هدايا الفيديو'], ['mods', 'المشرفين'], ['words', 'الكلمات الممنوعة'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
-const TAB_PERM = { stats: 'stats', topups: 'topup', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', diag: 'diag', live: 'live', stars: 'stars', banners: 'banners', words: 'words' }
+const ALL_TABS = [['stats', 'الإحصائيات'], ['topups', '💳 الشحن'], ['reports', 'البلاغات'], ['rooms', 'الغرف'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['jackpot', '⚡ الجاكبوت'], ['framecat', '👑 الإطارات'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 هدايا الفيديو'], ['vipart', '👑 قطع VIP'], ['mods', 'المشرفين'], ['words', 'الكلمات الممنوعة'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
+const TAB_PERM = { stats: 'stats', topups: 'topup', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', vipart: 'content', diag: 'diag', live: 'live', stars: 'stars', banners: 'banners', words: 'words' }
 
 export default function Admin() {
   const { user, profile, roles } = useAuth()
@@ -488,6 +489,7 @@ export default function Admin() {
         {tab === 'framecat' && <FrameCatAdmin showToast={showToast} />}
         {tab === 'emoji' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><EmojiStudio showToast={showToast} /></Suspense>}
         {tab === 'vgift' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><VGiftStudio showToast={showToast} /></Suspense>}
+        {tab === 'vipart' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><VipArtStudio showToast={showToast} /></Suspense>}
         {tab === 'mods' && <Mods roles={roles} me={user.uid} myName={profile.name} showToast={showToast} />}
         {tab === 'rooms' && <Rooms showToast={showToast} />}
         {tab === 'live' && <LiveAdmin showToast={showToast} />}

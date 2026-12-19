@@ -1,0 +1,4 @@
+/* 👑 قطع VIP المتحركة (sprite): الفريمات في صورة واحدة والحركة بخطوات */
+.va-sprite { display: block; background-repeat: no-repeat; background-position: 0% 0%; pointer-events: none; }
+@keyframes va-x { from { background-position-x: 0%; } to { background-position-x: 100%; } }
+@keyframes va-y { from { background-position-y: 0%; } to { background-position-y: 100%; } }

@@ -9,9 +9,14 @@ export const ROYAL_KITS = [
   {"level": 6, "name": "ملك التنانين", "en": "Fire Dragon Emperor", "accent": "#FF672F", "round": {"w": 333, "h": 341, "o": [0.2432, 0.2845, 0.5135, 0.4809]}, "square": {"w": 331, "h": 334, "o": [0.2598, 0.3204, 0.4924, 0.494]}, "info": {"w": 379, "h": 229, "o": [0.1873, 0.4061, 0.6332, 0.3712]}, "banner": {"w": 400, "h": 182, "t": [0.34, 0.471, 0.49, 0.251]}, "bubble": {"w": 351, "h": 142, "t": [0.3, 0.3, 0.57, 0.4]}, "entrance": {"rect": [0.4427, 0.6125, 0.1676, 0.025], "start": 2.55, "end": 5.0}},
 ]
 
+import { vipArtOf } from './vipArt.js'
+
 // المفتاح: لو حصلت مشكلة نقفله هنا، أو على جهاز واحد: localStorage['kemet-vip-legacy'] = '1'
 const ROYAL_VIP = true
 export const royalOn = () => { try { return ROYAL_VIP && localStorage.getItem('kemet-vip-legacy') !== '1' } catch { return ROYAL_VIP } }
 export const royalKit = (level) => (royalOn() && ROYAL_KITS[level - 1]) || null
 // القطع الثابتة (webp من الـ PNG) والمتحركة (m/)
-export const royalArt = (level, name, motion = false) => `${import.meta.env.BASE_URL}vip/royal/${level}/${motion ? 'm/' : ''}${name}.webp`
+// 👑 لو الأدمن نشر شارة أو فقاعة للمستوى ده من اللوحة، بتتعرض بدل الأصلية (الـ sprite بياخد صورته الثابتة)
+const OVR = { badge: 'badge', message_bubble: 'bubble' }
+const ovrUrl = (a) => (a ? (a.cfg?.kind === 'sprite' ? a.poster : a.url) : '')
+export const royalArt = (level, name, motion = false) => (OVR[name] && ovrUrl(vipArtOf(level, OVR[name]))) || `${import.meta.env.BASE_URL}vip/royal/${level}/${motion ? 'm/' : ''}${name}.webp`
