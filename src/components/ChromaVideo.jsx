@@ -2,7 +2,7 @@
 // WebGL → ولو اتقفل أو مش موجود Canvas 2D → ولو برضه مفيش (أو الفيديو ماشتغلش) onFail والهدية بتتعرض كصورة
 // بيقفل كل حاجة لما يخلص (الفيديو والـ GPU والـ loop) علشان مايبقاش فيه تهنيج أو تسريب ذاكرة
 import { useEffect, useRef, useState } from 'react'
-import { makeKeyer, DEF_CFG } from '../chroma.js'
+import { makeKeyer, DEF_CFG, cropWH, trimOf } from '../chroma.js'
 
 export default function ChromaVideo({ src, cfg, sound = true, loop = false, force, onStart, onEnd, onFail, className = '', videoRef }) {
   const vRef = useRef(null)
@@ -34,18 +34,27 @@ export default function ChromaVideo({ src, cfg, sound = true, loop = false, forc
     }
     const onPlaying = () => { if (!started) { started = true; cbs.current.onStart?.(keyer.kind) } }
     // التكرار (loops) من الإعدادات، والمعاينة بتلف على طول (loop)
-    let played = 1
+    let played = 1, over = false
+    const rng = () => trimOf(cfgRef.current, v.duration)
     const onEnded = () => {
-      if (loop) return
-      if (played < (cfgRef.current.loops || 1)) { played++; try { v.currentTime = 0; v.play().catch(() => {}) } catch { /* */ } return }
+      if (over) return
+      if (loop) { try { v.currentTime = rng()[0]; v.play().catch(() => {}) } catch { /* */ } return }
+      if (played < (cfgRef.current.loops || 1)) { played++; try { v.currentTime = rng()[0]; v.play().catch(() => {}) } catch { /* */ } return }
+      over = true
+      try { v.pause() } catch { /* */ }
       cbs.current.onEnd?.()
     }
+    // ✂️ قص الوقت: بنبدأ من t0، ولما نوصل t1 كأن الفيديو خلص
+    const onMetaT = () => { const [a] = rng(); if (a > 0) try { v.currentTime = a } catch { /* */ } }
+    const onTrim = () => { const [, b] = rng(); if (isFinite(v.duration) && b < v.duration - 0.05 && v.currentTime >= b) onEnded() }
     const onErr = () => fail('video-error')
     // الإيقاف المؤقت (المعاينة): نرسم الفريم الحالي
     const onSeeked = () => { try { keyer.draw(v, cfgRef.current) } catch { /* */ } }
     // السرعة بتتغير على طول من المعاينة
     const onRate = () => { if (v.playbackRate !== (cfgRef.current.rate || 1)) v.playbackRate = cfgRef.current.rate || 1 }
     v.addEventListener('timeupdate', onRate)
+    v.addEventListener('timeupdate', onTrim)
+    v.addEventListener('loadedmetadata', onMetaT)
     const onLost = (ev) => { ev.preventDefault(); if (alive && mode !== 'canvas') setMode('canvas') }
     v.addEventListener('playing', onPlaying)
     v.addEventListener('ended', onEnded)
@@ -64,7 +73,7 @@ export default function ChromaVideo({ src, cfg, sound = true, loop = false, forc
       cancelAnimationFrame(raf)
       try { if (vfc && v.cancelVideoFrameCallback) v.cancelVideoFrameCallback(vfc) } catch { /* */ }
       v.removeEventListener('playing', onPlaying); v.removeEventListener('ended', onEnded); v.removeEventListener('error', onErr)
-      v.removeEventListener('seeked', onSeeked); v.removeEventListener('timeupdate', onRate); v.removeEventListener('loadeddata', onSeeked)
+      v.removeEventListener('seeked', onSeeked); v.removeEventListener('timeupdate', onRate); v.removeEventListener('timeupdate', onTrim); v.removeEventListener('loadedmetadata', onMetaT); v.removeEventListener('loadeddata', onSeeked)
       cv.removeEventListener('webglcontextlost', onLost)
       keyer.dispose()
       // نفضّي الفيديو من الذاكرة
@@ -76,7 +85,7 @@ export default function ChromaVideo({ src, cfg, sound = true, loop = false, forc
     <>
       <canvas key={mode} ref={cRef} className={`cv-canvas ${className}`} data-mode={mode}
         style={{ transform: cfgRef.current.flip ? 'scaleX(-1)' : undefined, opacity: (cfgRef.current.op ?? 100) / 100 }} />
-      <video ref={vRef} className="cv-src" src={src} crossOrigin="anonymous" playsInline preload="auto" loop={loop} aria-hidden="true" />
+      <video ref={vRef} className="cv-src" src={src} crossOrigin="anonymous" playsInline preload="auto" aria-hidden="true" />
     </>
   )
 }
@@ -86,7 +95,7 @@ export default function ChromaVideo({ src, cfg, sound = true, loop = false, forc
 export function ChromaScene({ src, cfg, sound = true, loop = false, force, inStage = false, onStart, onEnd, onFail }) {
   const c = { ...DEF_CFG, ...(cfg || {}) }
   const [on, setOn] = useState(false)
-  const ar0 = c.w && c.h ? c.w / c.h : 9 / 16
+  const ar0 = c.w && c.h ? (([w, h]) => w / h)(cropWH(c)) : 9 / 16
   const height = inStage ? `min(${c.size}%, ${56.25 / ar0}%)` : `min(${c.size}vh, ${100 / ar0}vw)`
   const box = { height, aspectRatio: `${ar0}`, left: `${50 + c.x}%`, top: `${50 + c.y}%`, '--gc-rate': c.rate || 1 }
   return (

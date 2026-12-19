@@ -1,7 +1,7 @@
 // هدايا الغرفة الصوتية (الأسعار الحقيقية على السيرفر)
 import { useEffect, useRef, useState } from 'react'
 import { pb, live } from './pb/client.js'
-import { showSec } from './chroma.js'
+import { inWindow, showSec } from './chroma.js'
 
 // الأدمن وافق على الهدايا
 export const GIFTS_ON = true
@@ -65,7 +65,7 @@ let vgLoad = null, vgAt = 0
 export const vgiftOf = (r) => {
   const f = (name) => (name ? pb.files.getURL(r, name) : '')
   const cfg = r.cfg || {}
-  return { id: r.gid, e: '🎁', name: r.name, price: r.price, cat: r.cat || 'star', big: true, fx: 'chroma', video: f(r.video), img: f(r.poster), cfg, ms: Math.round((showSec(cfg) + 0.6) * 1000), off: r.status !== 'published', tag: 'فيديو' }
+  return { id: r.gid, e: '🎁', name: r.name, price: r.price, cat: r.cat || 'star', big: true, fx: 'chroma', video: f(r.video), img: f(r.poster), cfg, ms: Math.round((showSec(cfg) + 0.6) * 1000), off: r.status !== 'published' || !inWindow(cfg), tag: 'فيديو' }
 }
 export function loadVGifts(force = false) {
   if (import.meta.env.VITE_BACKEND !== 'pb') return Promise.resolve()

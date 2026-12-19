@@ -4,13 +4,19 @@ import { useEffect, useRef, useState } from 'react'
 import { pb } from '../pb/client.js'
 import { Sheet } from './ui.jsx'
 import { ChromaScene } from './ChromaVideo.jsx'
-import { DEF_CFG, detectKey, posterOf, showSec } from '../chroma.js'
+import { DEF_CFG, cropOf, detectCrop, detectKey, inWindow, posterOf, showSec, trimOf } from '../chroma.js'
 import { GIFT_TABS, loadVGifts } from '../gifts.js'
 import { ar } from '../utils.js'
 
 const ST = { published: ['منشورة', '#2ECC71'], hidden: ['مخفية', '#8A8F98'], draft: ['مسودة', '#E9B23A'] }
 const BGS = [['room', 'غرفة'], ['chk', 'مربعات'], ['dark', 'غامق'], ['light', 'فاتح']]
 const MAX_MB = 30
+// 📱 مقاسات المعاينة (عرض المعاينة، ونسبة الشاشة)
+const PHONES = [['sm', '📱 صغير', 280, 320 / 568], ['md', '📱 متوسط', 340, 390 / 844], ['lg', '📱 كبير', 380, 430 / 932]]
+// 🗓️ datetime-local ↔ مللي ثانية
+const toLocal = (ms) => (ms ? new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '')
+const fromLocal = (v) => (v ? new Date(v).getTime() || 0 : 0)
+const fmtDate = (ms) => new Date(ms).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 const fileUrl = (r, f) => (f ? pb.files.getURL({ id: r.id, collectionId: r.collectionId, collectionName: 'vgifts' }, f) : '')
 const hex = (k) => `#${k.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')}`
 const err = (e) => e?.response?.message || e?.message || 'حصلت مشكلة'
@@ -26,7 +32,8 @@ function Slider({ label, hint, v, min, max, step, onChange, fmt = (x) => x }) {
 
 // المعاينة فوق غرفة شبه الحقيقية (مايكات + شات) علشان تشوف الحجم والمكان
 // ✋ اسحب بصباعك جوه المعاينة علشان تحرّك الهدية (فوق/تحت/يمين/شمال)
-function Stage({ src, cfg, bg, sound, force, onMode, replay, onMove }) {
+function Stage({ src, cfg, bg, sound, force, onMode, replay, onMove, phone = 'md' }) {
+  const ph = PHONES.find((x) => x[0] === phone) || PHONES[1]
   const [mode, setMode] = useState('')
   const drag = useRef(null)
   const move = (e) => {
@@ -36,7 +43,7 @@ function Stage({ src, cfg, bg, sound, force, onMode, replay, onMove }) {
     onMove?.(Math.max(-70, Math.min(70, x)), Math.max(-70, Math.min(70, y)))
   }
   return (
-    <div className={`vgs-stage vgs-bg-${bg}`} ref={drag} style={{ touchAction: 'none' }}
+    <div className={`vgs-stage vgs-bg-${bg}`} ref={drag} style={{ touchAction: 'none', maxWidth: ph[2], aspectRatio: `${ph[3]}` }}
       onPointerDown={(e) => { drag.current = e.currentTarget; e.currentTarget.setPointerCapture?.(e.pointerId); e.currentTarget.dataset.drag = '1'; move(e) }}
       onPointerMove={(e) => { if (e.currentTarget.dataset.drag === '1') move(e) }}
       onPointerUp={(e) => { e.currentTarget.dataset.drag = '' }} onPointerCancel={(e) => { e.currentTarget.dataset.drag = '' }}>
@@ -53,6 +60,10 @@ function Stage({ src, cfg, bg, sound, force, onMode, replay, onMove }) {
 }
 
 const POS = [['⬆️ فوق', { y: -22 }], ['⏺️ النص', { y: 0, x: 0 }], ['⬇️ تحت', { y: 22 }], ['📱 ملء الشاشة', { size: 100, x: 0, y: 0 }]]
+// 🎨 ألوان الخلفية الجاهزة (لو الاكتشاف التلقائي ماجابش اللون الصح)
+const KEYS = [['🟩 أخضر', [0, 255, 0]], ['🟦 أزرق', [0, 71, 187]]]
+const CROPS = [['شمال', 0], ['فوق', 1], ['يمين', 2], ['تحت', 3]]
+const pct = (x) => `${Math.round(x * 100)}%`
 const INS = [['fade', 'ظهور هادي'], ['zoom', 'تكبير'], ['up', 'طالعة من تحت'], ['none', 'من غير حركة']]
 
 function Editor({ item, file, onClose, onSaved, showToast }) {
@@ -66,6 +77,7 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
   const [sound, setSound] = useState(false)
   const [force, setForce] = useState(undefined)
   const [replay, setReplay] = useState(0)
+  const [phone, setPhone] = useState('md')
   const [busy, setBusy] = useState(false)
   const [info, setInfo] = useState(isNew ? 'بيحلّل الفيديو...' : '')
   const aRef = useRef(null) // فيديو التحليل (الأصل): لون الخلفية + الصورة المصغّرة + القطارة
@@ -75,8 +87,19 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
     const v = aRef.current
     if (!v) return
     const k = await detectKey(v)
-    if (k) { setCfg((c) => ({ ...c, key: k, auto: true })); setInfo(`✅ لون الخلفية اتعرف: ${hex(k)}`) } else setInfo('⚠️ مالقيناش خلفية خضرا/زرقا واضحة. اختار اللون بالقطارة من الصورة الأصلية')
+    if (!k) return setInfo('⚠️ مالقيناش خلفية خضرا/زرقا واضحة. اختار اللون بالقطارة من الصورة الأصلية')
+    const cr = await detectCrop(v, k).catch(() => null)
+    setCfg((c) => ({ ...c, key: k, auto: true, ...(cr ? { crop: cr } : {}) }))
+    setInfo(`✅ لون الخلفية اتعرف: ${hex(k)}${cr && cr.some((x) => x > 0) ? ' — و✂️ الأجناب اللي برا الشاشة الخضرا اتقصت' : ''}`)
   }
+  // ✂️ قص أوتوماتيك لوحده (بعد ما تغيّر اللون مثلاً)
+  const autoCrop = async () => {
+    const v = aRef.current
+    if (!v) return
+    const cr = await detectCrop(v, cfg.key).catch(() => null)
+    if (cr) { set('crop', cr); setInfo(cr.some((x) => x > 0) ? '✂️ الأجناب اتقصت' : '✅ مفيش أجناب محتاجة قص') } else setInfo('⚠️ مالقيناش الشاشة الخضرا علشان نقص حواليها. قص بإيدك من تحت')
+  }
+  const setCrop = (i, x) => setCfg((c) => { const cr = [...cropOf(c)]; cr[i] = x; return { ...c, crop: cr } })
   const onMeta = async () => {
     const v = aRef.current
     setCfg((c) => ({ ...c, w: v.videoWidth, h: v.videoHeight, dur: Math.round(v.duration * 10) / 10 }))
@@ -125,10 +148,28 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
     } catch (e) { showToast(err(e)) }
     setBusy(false)
   }
-  const del = async () => {
-    if (!window.confirm('تحذف المسودة دي؟')) return
+  // 📄 نسخة: نفس الفيديو والإعدادات كمسودة جديدة (تغيّر الاسم والسعر بس)
+  const dup = async () => {
     setBusy(true)
-    try { await pb.send('/api/kemet/vgift/delete', { method: 'POST', body: { id: item.id } }); showToast('🗑️ اتحذفت'); onSaved(null) } catch (e) { showToast(err(e)) }
+    try {
+      const vb = await (await fetch(src)).blob()
+      const fd = new FormData()
+      fd.append('video', new File([vb], 'video.mp4', { type: vb.type || 'video/mp4' }))
+      try { const pst = await posterOf(aRef.current, cfg); if (pst) fd.append('poster', pst, 'poster.webp') } catch { /* */ }
+      fd.append('name', `${name.trim() || 'هدية'} (نسخة)`.slice(0, 40)); fd.append('price', String(parseInt(price, 10) || 0)); fd.append('cat', cat); fd.append('cfg', JSON.stringify(cfg))
+      const r = await pb.send('/api/kemet/vgift/upload', { method: 'POST', body: fd })
+      showToast('📄 اتعملت نسخة (مسودة)'); onSaved(r)
+    } catch (e) { showToast(err(e)) }
+    setBusy(false)
+  }
+  const del = async () => {
+    if (!window.confirm(`تحذف «${item.name}» نهائي؟\nلو حد بعتها قبل كده هتفضل في حائط هدايا اللي وصلته بس، ومحدش هيقدر يبعتها تاني.`)) return
+    setBusy(true)
+    try {
+      const r = await pb.send('/api/kemet/vgift/delete', { method: 'POST', body: { id: item.id } })
+      await loadVGifts(true)
+      showToast(r?.archived ? '🗑️ اتشالت (وفاضلة في حائط اللي وصلتهم)' : '🗑️ اتحذفت'); onSaved(null)
+    } catch (e) { showToast(err(e)) }
     setBusy(false)
   }
   return (
@@ -137,7 +178,10 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
       <h2 className="sheet-title">{isNew ? '🦁 هدية فيديو جديدة' : name} {item && <small className="es-st" style={{ background: ST[item.status][1] }}>{ST[item.status][0]}</small>}</h2>
       <div className="vgs-ed">
         <div className="vgs-col">
-          <Stage src={src} cfg={cfg} bg={bg} sound={sound} force={force} replay={replay} onMove={(x, y) => setCfg((c) => ({ ...c, x, y }))} />
+          <Stage src={src} cfg={cfg} bg={bg} sound={sound} force={force} replay={replay} phone={phone} onMove={(x, y) => setCfg((c) => ({ ...c, x, y }))} />
+          <div className="vgs-row">
+            {PHONES.map(([k, l]) => <button key={k} type="button" className={`es-chip ${phone === k ? 'on' : ''}`} onClick={() => setPhone(k)}>{l}</button>)}
+          </div>
           <div className="vgs-row">
             {BGS.map(([k, l]) => <button key={k} type="button" className={`es-chip ${bg === k ? 'on' : ''}`} onClick={() => setBg(k)}>{l}</button>)}
           </div>
@@ -156,11 +200,24 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
           <div className="vgs-row">
             <span className="vgs-key" style={{ background: hex(cfg.key) }} title={hex(cfg.key)} />
             <button type="button" className="es-chip" onClick={auto}>🎯 اكتشاف تلقائي</button>
-            <button type="button" className="es-chip" onClick={() => setCfg((c) => ({ ...DEF_CFG, key: c.key, w: c.w, h: c.h, dur: c.dur }))}>↩️ الافتراضي</button>
+            <button type="button" className="es-chip" onClick={() => setCfg((c) => ({ ...DEF_CFG, key: c.key, crop: c.crop, w: c.w, h: c.h, dur: c.dur }))}>↩️ الافتراضي</button>
           </div>
+          <div className="vgs-row">{KEYS.map(([l, k]) => <button key={l} type="button" className="es-chip" onClick={() => { setCfg((c) => ({ ...c, key: k, auto: false })); setInfo(`🎨 لون الخلفية: ${l}`) }}>{l}</button>)}</div>
+          <span className="vgs-lbl">✂️ قص الأجناب (الأبيض أو الأسود اللي برا الشاشة الخضرا)</span>
+          <div className="vgs-row">
+            <button type="button" className="es-chip" onClick={autoCrop}>✂️ قص أوتوماتيك</button>
+            <button type="button" className="es-chip" onClick={() => set('crop', [0, 0, 0, 0])}>↩️ من غير قص</button>
+          </div>
+          {CROPS.map(([l, i]) => <Slider key={l} label={`قص ${l}`} v={cropOf(cfg)[i]} min={0} max={0.45} step={0.005} onChange={(x) => setCrop(i, x)} fmt={pct} />)}
           <Slider label="حساسية إزالة الخلفية" hint="أقل = بيشيل أكتر" v={cfg.cut} min={0.4} max={1.1} step={0.01} onChange={(x) => set('cut', x)} />
           <Slider label="نعومة الحواف والنور" hint="أكتر = النار والشعر أنعم" v={cfg.soft} min={0.1} max={1.6} step={0.01} onChange={(x) => set('soft', x)} />
           <Slider label="إزالة الانعكاس الأخضر" v={cfg.spill} min={0} max={1} step={0.05} onChange={(x) => set('spill', x)} fmt={(x) => `${Math.round(x * 100)}%`} />
+          <Slider label="🧽 تنضيف الحواف" hint="بيشيل الخط المنوّر حوالين الشخصية" v={cfg.edge || 0} min={0} max={0.6} step={0.02} onChange={(x) => set('edge', x)} fmt={(x) => `${Math.round(x * 100)}%`} />
+          {cfg.dur > 0 && <>
+            <span className="vgs-lbl">✂️ قص الوقت (الجزء اللي بيتعرض من الفيديو)</span>
+            <Slider label="البداية" v={trimOf(cfg)[0]} min={0} max={Math.max(0, cfg.dur - 0.5)} step={0.1} onChange={(x) => { set('t0', x); setReplay((r) => r + 1) }} fmt={(x) => `${ar(Math.round(x * 10) / 10)} ث`} />
+            <Slider label="النهاية" v={trimOf(cfg)[1]} min={0.5} max={cfg.dur} step={0.1} onChange={(x) => { set('t1', x >= cfg.dur - 0.05 ? 0 : x); setReplay((r) => r + 1) }} fmt={(x) => `${ar(Math.round(x * 10) / 10)} ث`} />
+          </>}
           <Slider label="الحجم" v={cfg.size} min={30} max={130} step={1} onChange={(x) => set('size', x)} fmt={(x) => `${x}%`} />
           <div className="vgs-row">{POS.map(([l, v]) => <button key={l} type="button" className="es-chip" onClick={() => setCfg((c) => ({ ...c, ...v }))}>{l}</button>)}</div>
           <Slider label="فوق / تحت" hint="سالب = فوق" v={cfg.y} min={-70} max={70} step={1} onChange={(x) => set('y', x)} />
@@ -175,6 +232,12 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
           <label className="vgs-chk"><input type="checkbox" checked={!!cfg.flip} onChange={(e) => set('flip', e.target.checked)} /> اعكس الفيديو (يمين ↔ شمال)</label>
           <p className="vgs-info">⏱️ مدة العرض: {ar(Math.round(showSec(cfg) * 10) / 10)} ثانية</p>
           <label className="vgs-chk"><input type="checkbox" checked={cfg.sound !== false} onChange={(e) => set('sound', e.target.checked)} /> تشغيل صوت الهدية عند الأعضاء</label>
+          <span className="vgs-lbl">🗓️ مواعيد الظهور (للمناسبات) — فاضي = على طول</span>
+          <div className="vgs-fields vgs-when">
+            <label>من<input type="datetime-local" value={toLocal(cfg.from)} onChange={(e) => set('from', fromLocal(e.target.value))} /></label>
+            <label>لحد<input type="datetime-local" value={toLocal(cfg.to)} onChange={(e) => set('to', fromLocal(e.target.value))} /></label>
+          </div>
+          {(cfg.from || cfg.to) ? <p className="vgs-info">{inWindow(cfg) ? '🟢 ظاهرة دلوقتي' : '⏳ مش ظاهرة دلوقتي'}{cfg.to ? ` — بتختفي ${fmtDate(cfg.to)}` : ''} <button type="button" className="es-chip" onClick={() => setCfg((c) => ({ ...c, from: 0, to: 0 }))}>مسح المواعيد</button></p> : null}
           <div className="vgs-fields">
             <label>اسم الهدية (بيظهر في خانة الهدية بس)<input value={name} maxLength={40} placeholder="مثلاً: الأسد الذهبي" onChange={(e) => setName(e.target.value)} /></label>
             <label>السعر (كوينز)<input inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, '').slice(0, 7))} placeholder="مثلاً 10000" /></label>
@@ -184,7 +247,8 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
             <button type="button" className="pill-btn pill-gold" disabled={busy} onClick={() => save(isNew ? undefined : item.status === 'published' ? undefined : 'draft')}>💾 حفظ {isNew || item.status !== 'published' ? 'مسودة' : 'التعديلات'}</button>
             {(isNew || item.status !== 'published') && <button type="button" className="btn-primary" disabled={busy} onClick={() => save('published')}>✅ اعتماد ونشر</button>}
             {item?.status === 'published' && <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={() => save('hidden')}>🙈 إخفاء</button>}
-            {item?.status === 'draft' && <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={del}>🗑️ حذف</button>}
+            {item && <button type="button" className="pill-btn" disabled={busy} onClick={dup}>📄 نسخة</button>}
+            {item && <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={del}>🗑️ حذف</button>}
           </div>
           {busy && <p className="vgs-info">بيرفع ويحفظ...</p>}
         </div>
@@ -195,10 +259,22 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
 
 export default function VGiftStudio({ showToast }) {
   const [list, setList] = useState(null)
+  const [stats, setStats] = useState({})
   const [open, setOpen] = useState(null) // { item } | { file }
   const inp = useRef(null)
   const reload = () => pb.send('/api/kemet/vgift/all', { method: 'GET', requestKey: null }).then(setList).catch((e) => { setList([]); showToast(err(e)) })
-  useEffect(() => { reload() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { reload(); pb.send('/api/kemet/vgift/stats', { method: 'GET', requestKey: null }).then(setStats).catch(() => {}) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // ↕️ الترتيب في تاب الهدايا
+  const move = async (i, d) => {
+    const a = [...list], j = i + d
+    if (j < 0 || j >= a.length) return
+    ;[a[i], a[j]] = [a[j], a[i]]
+    setList(a)
+    try {
+      await Promise.all(a.map((x, k) => (x.sort === (k + 1) * 10 ? null : pb.send('/api/kemet/vgift/update', { method: 'POST', body: { id: x.id, sort: (k + 1) * 10 } }))).filter(Boolean))
+      await loadVGifts(true); reload()
+    } catch (e) { showToast(err(e)); reload() }
+  }
   const choose = (f) => {
     if (!f) return
     if (!/^video\/(mp4|webm|quicktime)$/.test(f.type)) return showToast('الملف لازم يكون فيديو MP4')
@@ -212,13 +288,21 @@ export default function VGiftStudio({ showToast }) {
       <button type="button" className="btn-primary" onClick={() => inp.current?.click()}>⬆️ رفع فيديو هدية جديد</button>
       {list === null ? <p className="empty">بيحمّل...</p> : !list.length ? <p className="empty">لسه مفيش هدايا فيديو</p> : (
         <div className="vgs-list">
-          {list.map((x) => (
-            <button key={x.id} type="button" className="vgs-item" onClick={() => setOpen({ item: x })}>
-              <span className="vgs-thumb">{x.poster ? <img src={fileUrl(x, x.poster)} alt="" /> : '🎬'}</span>
-              <b>{x.name}</b>
-              <small>🪙 {ar(x.price)}</small>
-              <i className="es-st" style={{ background: ST[x.status][1] }}>{ST[x.status][0]}</i>
-            </button>
+          {list.map((x, i) => (
+            <div key={x.id} className="vgs-cell">
+              <button type="button" className="vgs-item" onClick={() => setOpen({ item: x })}>
+                <span className="vgs-thumb">{x.poster ? <img src={fileUrl(x, x.poster)} alt="" /> : '🎬'}</span>
+                <b>{x.name}</b>
+                <small>🪙 {ar(x.price)}</small>
+                <small className="vgs-stat">📊 {ar(stats[x.gid]?.n || 0)} مرة · 🪙 {ar(stats[x.gid]?.coins || 0)}</small>
+                {(x.cfg?.from || x.cfg?.to) ? <small>{inWindow(x.cfg) ? '🗓️ ظاهرة' : '⏳ مستنية معادها'}</small> : null}
+                <i className="es-st" style={{ background: ST[x.status][1] }}>{ST[x.status][0]}</i>
+              </button>
+              <span className="vgs-ord">
+                <button type="button" aria-label="قدّم" disabled={!i} onClick={() => move(i, -1)}>▲</button>
+                <button type="button" aria-label="أخّر" disabled={i === list.length - 1} onClick={() => move(i, 1)}>▼</button>
+              </span>
+            </div>
           ))}
         </div>
       )}

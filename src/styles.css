@@ -4554,6 +4554,13 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .vgs { display: flex; flex-direction: column; gap: 10px; }
 .vgs-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
 .vgs-item { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px; border-radius: 12px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(247, 220, 140, .18); color: inherit; }
+.vgs-cell { position: relative; display: flex; flex-direction: column; }
+.vgs-cell .vgs-item { flex: 1; }
+.vgs-stat { opacity: .8; font-size: 10.5px; }
+.vgs-ord { display: flex; gap: 4px; justify-content: center; margin-top: 4px; }
+.vgs-ord button { flex: 1; padding: 3px 0; border-radius: 8px; border: 1px solid rgba(247, 220, 140, .25); background: rgba(255, 255, 255, .05); color: inherit; font-size: 11px; }
+.vgs-ord button:disabled { opacity: .3; }
+.vgs-when input { direction: ltr; }
 .vgs-thumb { width: 72px; height: 72px; display: grid; place-items: center; font-size: 32px; background: repeating-conic-gradient(#3a3350 0 25%, #2a2440 0 50%) 0 0 / 14px 14px; border-radius: 10px; overflow: hidden; }
 .vgs-thumb img { width: 100%; height: 100%; object-fit: contain; }
 .vgs-ed { display: flex; flex-wrap: wrap; gap: 14px; }
