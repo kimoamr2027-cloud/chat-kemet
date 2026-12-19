@@ -82,3 +82,4 @@
 .up-head.up-head-royal .up-identity { top: calc(837 * var(--u)); }
 .up-head.up-head-royal .up-id { top: calc(785 * var(--u)); }
 .v-room-header-photo.swan-vip-host:has(> .royal-frame) { border-color: transparent; background: transparent; margin-inline: 6px; }
+.bubble.bubble-member { background: transparent; border: none; padding: 0; box-shadow: none; }

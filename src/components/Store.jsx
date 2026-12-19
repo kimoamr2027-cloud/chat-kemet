@@ -1,5 +1,6 @@
 // 🏪 المتجر: 🖼 الإطارات، و🆔 الأرقام المميزة، و🎒 الحقيبة (اللي معاك وتلبس منه)
 import { useState } from 'react'
+import { useMemberArts, memberArtName } from '../vipArt.js'
 import { useAuth } from '../auth.jsx'
 import { checkId, buyId, ID_TIERS } from '../memberid.js'
 import { fmtCoins } from './Coins.jsx'
@@ -76,9 +77,11 @@ export function Bag({ showToast }) {
   const own = myFrames(all, user.uid)
   const wearing = frameOf(all, user.uid)
   const bubble = bubbleOf(all, user.uid)
-  const bub = bubble && BUBBLES.find((b) => b.id === bubble)
+  const arts = useMemberArts()
+  const nameOf = (id) => frameInfo(id)?.name || memberArtName(arts, id)
+  const bub = bubble && (BUBBLES.find((b) => b.id === bubble) || (memberArtName(arts, bubble) && { name: memberArtName(arts, bubble) }))
   const ids = Object.keys(own)
-  const wear = (id) => wearFrame(id).then(() => showToast(id ? `🖼 لبست «${frameInfo(id).name}»` : 'قلعت الإطار')).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
+  const wear = (id) => wearFrame(id).then(() => showToast(id ? `🖼 لبست «${nameOf(id)}»` : 'قلعت الإطار')).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
   return (
     <div className="store">
       <p className="store-h">🖼 إطاراتي</p>
@@ -87,7 +90,7 @@ export function Bag({ showToast }) {
           {ids.map((id) => (
             <div key={id} className={`bag-row ${wearing === id ? 'on' : ''}`}>
               <MyFace frame={id} size={58} />
-              <span><b>{frameInfo(id)?.name}</b><small>فاضل {ar(daysLeft(own[id]))} يوم</small></span>
+              <span><b>{nameOf(id)}</b><small>فاضل {ar(daysLeft(own[id]))} يوم</small></span>
               {wearing === id
                 ? <button type="button" className="pill-btn" onClick={() => wear('')}>اقلعه</button>
                 : <button type="button" className="pill-btn pill-gold" onClick={() => wear(id)}>البسه</button>}

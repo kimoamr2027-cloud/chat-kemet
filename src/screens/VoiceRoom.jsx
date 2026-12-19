@@ -35,6 +35,8 @@ import { useAuth } from '../auth.jsx'
 import RoomDMNotice from '../components/RoomDMNotice.jsx'
 import { useUser } from '../dm.js'
 import NewbieTag from '../components/welcome/NewbieTag.jsx'
+import { MemberWave } from '../components/MemberArt.jsx'
+import { isMemberArt } from '../vipArt.js'
 import { colorIndex } from '../rooms.js'
 import { hasBadWord, useFilter } from '../filter.js'
 import { logDiag } from '../diag.js'
@@ -151,6 +153,7 @@ function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, 
     <button type="button" data-occ={s ? '1' : undefined} data-uid={s?.uid || undefined} aria-label={seatNumber ? `مايك ${seatNumber}${s ? `، ${s.name}` : locked ? '، مقفول' : ''}` : undefined} className={`vs ${(vipChair || (illustrated && !s && !locked)) ? 'vs-illustrated-empty' : ''} ${host ? 'vs-host' : ''} ${big ? 'vs-big' : ''} ${side === 'center' ? 'vs-royal' : ''} ${talking ? 'vs-talk' : ''} ${team ? `vs-team-${team}` : ''} ${s && wave ? `vs-w vs-w-${wave}` : ''}`} onClick={onTap}>
       <span className="vs-av">
         {talking && <><i className="vs-wave" /><i className="vs-wave vs-wave2" /></>}
+        {talking && isMemberArt(wave) && <MemberWave id={wave} />}
         {talking && illustrated && !reduceMotion && <span aria-hidden="true" className={`v-bear-voice-sparks v-seat-sparks-${look}`}>
           {(SEAT_SPEAKING_SPARKS[look] || ['✦', '♥', '✧']).map((spark, i) => <i key={i}>{spark}</i>)}
         </span>}

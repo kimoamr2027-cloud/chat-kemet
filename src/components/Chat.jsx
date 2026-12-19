@@ -11,6 +11,8 @@ import { useEmojis, CATEGORIES, PACKS } from '../emojis.jsx'
 import { AnimSticker } from '../stickerAnim.jsx'
 import { LudoInvite } from './LudoBits.jsx'
 import { usePerks, bubbleOf, myUid } from '../perks.js'
+import { MemberBubble } from './MemberArt.jsx'
+import { isMemberArt } from '../vipArt.js'
 import { SignupButtons } from './Signup.jsx'
 import { WelcomeButtons } from './AppNote.jsx'
 import { isBot } from '../bots.js'
@@ -237,7 +239,8 @@ function MessageListInner({ chat, people = [], typingLabel, empty }) {
           const showDay = m.dayLabel && m.dayLabel !== chat.msgs[i - 1]?.dayLabel
           // فقاعة مميزة (اشتراها صاحب الرسالة): للكلام والفويس بس
           const sty = (m.kind === 'text' || m.kind === 'voice') ? bubbleOf(perks, m.me ? meId : (m.dmUid || p.dm)) : null
-          const bubbleCls = sty ? `bubble bub bub-${sty} ${m.me ? 'bubble-me' : 'bubble-other'}` : m.kind === 'ludo' || m.kind === 'snakes' || m.kind === 'domino' || m.kind === 'carrom' || m.kind === 'cards' || m.kind === 'pool' ? 'bubble bubble-ludo' : m.kind === 'sticker' ? 'bubble bubble-sticker' : m.kind === 'image' ? `bubble bubble-image ${m.me ? 'bubble-me' : 'bubble-other'}` : m.me ? 'bubble bubble-me' : 'bubble bubble-other'
+          const custom = isMemberArt(sty)
+          const bubbleCls = sty && custom ? `bubble bubble-member ${m.me ? 'bubble-me' : 'bubble-other'}` : sty ? `bubble bub bub-${sty} ${m.me ? 'bubble-me' : 'bubble-other'}` : m.kind === 'ludo' || m.kind === 'snakes' || m.kind === 'domino' || m.kind === 'carrom' || m.kind === 'cards' || m.kind === 'pool' ? 'bubble bubble-ludo' : m.kind === 'sticker' ? 'bubble bubble-sticker' : m.kind === 'image' ? `bubble bubble-image ${m.me ? 'bubble-me' : 'bubble-other'}` : m.me ? 'bubble bubble-me' : 'bubble bubble-other'
           return (
             <Fragment key={m.id}>
               {showDay && <div className="day-chip">{m.dayLabel}</div>}
@@ -278,7 +281,7 @@ function MessageListInner({ chat, people = [], typingLabel, empty }) {
                   {m.replyTo && (
                     <span className="quote"><b>{m.replyTo.who}</b>{m.replyTo.text}</span>
                   )}
-                  {(m.kind === 'text' || m.kind === 'signup') && <span className="msg-text">{m.text}</span>}
+                  {(m.kind === 'text' || m.kind === 'signup') && (custom && m.kind === 'text' ? <MemberBubble id={sty}><span className="msg-text">{m.text}</span></MemberBubble> : <span className="msg-text">{m.text}</span>)}
                   {m.kind === 'signup' && <><SignupButtons /><WelcomeButtons /></>}
                   {(m.kind === 'ludo' || m.kind === 'snakes' || m.kind === 'domino' || m.kind === 'carrom' || m.kind === 'cards' || m.kind === 'pool') && <LudoInvite table={m.table} kind={m.kind} />}
                   {m.kind === 'voice' && <VoicePlayer m={m} />}

@@ -1,5 +1,7 @@
 // 🛍 المتجر (الجزء التاني): 🎁 الإهداء، و🎙 موجات الصوت، و🏛 خلفيات الحفلات، والحقيبة بتاعتهم
 import { useState } from 'react'
+import { useMemberArts, memberArtName, isMemberArt } from '../vipArt.js'
+import { MemberWave } from './MemberArt.jsx'
 import { useAuth } from '../auth.jsx'
 import { Avatar } from './ui.jsx'
 import { usePerks, itemOn, myItems, buyItem, wearItem, findMember } from '../perks.js'
@@ -61,7 +63,7 @@ function WaveFace({ id, size = 64 }) {
   const { user, profile } = useAuth()
   return (
     <span className={`wave-demo vs-talk ${id ? `vs-w vs-w-${id}` : ''}`} style={{ width: size, height: size }}>
-      <span className="vs-av"><Avatar text={(profile?.name || '؟').charAt(0)} c={colorIndex(user?.uid || '')} size={size} round src={profile?.avatar} /></span>
+      <span className="vs-av">{isMemberArt(id) && <MemberWave id={id} />}<Avatar text={(profile?.name || '؟').charAt(0)} c={colorIndex(user?.uid || '')} size={size} round src={profile?.avatar} /></span>
     </span>
   )
 }
@@ -115,7 +117,10 @@ export function ItemBag({ kind, title, empty, showToast }) {
   const all = usePerks()
   const own = myItems(all, user.uid, kind)
   const on = itemOn(all, user.uid, kind)
-  const info = kind === 'wave' ? waveInfo : themeInfo
+  const arts = useMemberArts()
+  const base = kind === 'wave' ? waveInfo : themeInfo
+  // 🎁 قطع الأعضاء (هدايا من استوديو القطع) بتظهر هنا كمان
+  const info = (id) => base(id) || (memberArtName(arts, id) ? { name: memberArtName(arts, id) } : null)
   const ids = Object.keys(own).filter((id) => info(id))
   const set = (id) => wearItem(kind, id).then(() => showToast(id ? `✅ شغّلت «${info(id).name}»` : 'وقّفتها')).catch((e) => showToast(errMsg(e)))
   return (

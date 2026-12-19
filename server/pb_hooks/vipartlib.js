@@ -23,6 +23,8 @@ function vaOut(r) {
 }
 // قطعة واحدة بس منشورة لكل مستوى ونوع: لما تنشر واحدة، اللي كانت منشورة قبلها بتتخفي
 function vaPublishOnly(app, r) {
+  // قطع الأعضاء (مستوى 0) كل واحدة قطعة لوحدها، فمفيش «واحدة بس منشورة»
+  if (r.getInt("level") === 0) return
   const old = app.findRecordsByFilter("vip_art", "level = {:l} && piece = {:p} && status = 'published' && id != {:id}", "", 50, 0, { l: r.getInt("level"), p: r.getString("piece"), id: r.id })
   for (const o of old) { o.set("status", "hidden"); app.save(o) }
 }
