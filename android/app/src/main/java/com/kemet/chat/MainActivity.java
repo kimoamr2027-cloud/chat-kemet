@@ -562,6 +562,14 @@ public class MainActivity extends Activity {
         Intent pick = fileParams.createIntent();
         if (fileParams.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         Intent chooser = Intent.createChooser(pick, "اختار");
+        java.util.ArrayList<Intent> extra = new java.util.ArrayList<>();
+        // 🖼 المعرض على طول (بدل ما يفتح «الملفات» بس)
+        if (onlyImages(fileParams)) {
+            Intent gallery = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+            gallery.setType("image/*");
+            if (fileParams.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) gallery.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            extra.add(gallery); // لو مفيش تطبيق معرض، قايمة الاختيار بتتجاهله لوحدها
+        }
         cameraOutput = null;
         if (withCamera) {
             try {
@@ -572,16 +580,26 @@ public class MainActivity extends Activity {
                 Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
                 cam.putExtra(MediaStore.EXTRA_OUTPUT, cameraOutput);
                 cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
+                extra.add(cam);
             } catch (Exception e) {
                 cameraOutput = null;
             }
         }
+        if (!extra.isEmpty()) chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, extra.toArray(new Intent[0]));
         try {
             startActivityForResult(chooser, REQ_FILE);
         } catch (ActivityNotFoundException e) {
             finishFile(null);
         }
+    }
+
+    private boolean onlyImages(WebChromeClient.FileChooserParams p) {
+        String[] types = p.getAcceptTypes();
+        if (types == null || types.length == 0) return false;
+        for (String t : types) {
+            if (t == null || !(t.startsWith("image") || t.equals(".jpg") || t.equals(".jpeg") || t.equals(".png") || t.equals(".webp"))) return false;
+        }
+        return true;
     }
 
     private boolean wantsImage(WebChromeClient.FileChooserParams p) {
