@@ -68,3 +68,5 @@
 - 2026-12-18 — Codex — شدّة فلاتر اللايف ومقارنة الصورة الطبيعية واختيارات لونية جديدة. نجح البناء مع العلم مفعّل ومقفول، واختبار بكسلات المشاهد في LiveKit محلي.
 - 2026-12-18 — Codex — خروج المضيف يؤكد إنهاء البث، وخادم اللايف يفرّق بين غرفة مفقودة وعطل مؤقت في LiveKit. نجح البناء وفحص تصنيف استجابة 404 و503. لم ينشر.
 
+
+- 2026-12-18 — Codex — Reconcile Live lists after host end, foreground and missed Realtime updates. Verified delayed fetch, local end, online refresh and delete in a mocked hook harness.
