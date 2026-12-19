@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- أيقونة متكيّفة: الخلفية نسخة مغبّشة من الأيقونة نفسها، فبتملا الدايرة على أي موبايل من غير أبيض حواليها -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>
