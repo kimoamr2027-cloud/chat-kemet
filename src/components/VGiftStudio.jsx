@@ -21,7 +21,7 @@ const fileUrl = (r, f) => (f ? pb.files.getURL({ id: r.id, collectionId: r.colle
 const hex = (k) => `#${k.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')}`
 const err = (e) => e?.response?.message || e?.message || 'حصلت مشكلة'
 
-function Slider({ label, hint, v, min, max, step, onChange, fmt = (x) => x }) {
+export function Slider({ label, hint, v, min, max, step, onChange, fmt = (x) => x }) {
   return (
     <label className="vgs-sl">
       <span>{label} <b>{fmt(v)}</b>{hint && <small>{hint}</small>}</span>
@@ -32,7 +32,7 @@ function Slider({ label, hint, v, min, max, step, onChange, fmt = (x) => x }) {
 
 // المعاينة فوق غرفة شبه الحقيقية (مايكات + شات) علشان تشوف الحجم والمكان
 // ✋ اسحب بصباعك جوه المعاينة علشان تحرّك الهدية (فوق/تحت/يمين/شمال)
-function Stage({ src, cfg, bg, sound, force, onMode, replay, onMove, phone = 'md' }) {
+export function Stage({ src, cfg, bg, sound, force, onMode, replay, onMove, phone = 'md' }) {
   const ph = PHONES.find((x) => x[0] === phone) || PHONES[1]
   const [mode, setMode] = useState('')
   const drag = useRef(null)
@@ -59,9 +59,9 @@ function Stage({ src, cfg, bg, sound, force, onMode, replay, onMove, phone = 'md
   )
 }
 
-const POS = [['⬆️ فوق', { y: -22 }], ['⏺️ النص', { y: 0, x: 0 }], ['⬇️ تحت', { y: 22 }], ['📱 ملء الشاشة', { size: 100, x: 0, y: 0 }]]
+export const POS = [['⬆️ فوق', { y: -22 }], ['⏺️ النص', { y: 0, x: 0 }], ['⬇️ تحت', { y: 22 }], ['📱 ملء الشاشة', { size: 100, x: 0, y: 0 }]]
 // 🎨 ألوان الخلفية الجاهزة (لو الاكتشاف التلقائي ماجابش اللون الصح)
-const KEYS = [['🟩 أخضر', [0, 255, 0]], ['🟦 أزرق', [0, 71, 187]]]
+export const KEYS = [['🟩 أخضر', [0, 255, 0]], ['🟦 أزرق', [0, 71, 187]]]
 const CROPS = [['شمال', 0], ['فوق', 1], ['يمين', 2], ['تحت', 3]]
 const pct = (x) => `${Math.round(x * 100)}%`
 const INS = [['fade', 'ظهور هادي'], ['zoom', 'تكبير'], ['up', 'طالعة من تحت'], ['none', 'من غير حركة']]

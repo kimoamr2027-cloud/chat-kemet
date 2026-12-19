@@ -8,6 +8,9 @@ import { ar, tint } from '../utils.js'
 import { useUser } from '../dm.js'
 import { colorIndex } from '../rooms.js'
 import { GiftBox } from './Shop2.jsx'
+import { ChromaScene } from './ChromaVideo.jsx'
+import { isCustomEntry, useCustomEntry } from '../customEntries.js'
+import { showSec } from '../chroma.js'
 
 const daysLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000))
 
@@ -28,7 +31,45 @@ export function track(el, path, ms, fs) {
   el.style.opacity = '1'
 }
 
-export function EntryVideo({ id, uid, name, avatar, onDone }) {
+// 🎬 الدخلة الخاصة (من لوحة الأدمن): الفيديو بخلفية خضرا بتتشال، واسم العضو تحت
+function CustomEntryVideo({ id, name, onDone }) {
+  const [c, done] = useCustomEntry(id)
+  const [on, setOn] = useState(false)
+  const fin = useRef(false)
+  const end = () => { if (!fin.current) { fin.current = true; onDone?.() } }
+  useEffect(() => { if (done && !c) end() }, [done, c]) // eslint-disable-line react-hooks/exhaustive-deps
+  // لو الفيديو علّق مانفضلش مستنيين
+  useEffect(() => {
+    if (!c) return undefined
+    const t = setTimeout(end, Math.min(30000, showSec({ dur: 10, ...c.cfg }) * 1000 + 4000))
+    return () => clearTimeout(t)
+  }, [c]) // eslint-disable-line react-hooks/exhaustive-deps
+  // 🎵 الأغنية بتبدأ مع الفيديو وبتقف لما الدخلة تخلص (ولو المتصفح منع الصوت بتتسكت)
+  const song = useRef(null)
+  useEffect(() => {
+    const a = song.current
+    if (!on || !a) return undefined
+    a.volume = 0.9
+    a.play().catch(() => {})
+    return () => { try { a.pause() } catch { /* */ } }
+  }, [on])
+  if (!c) return null
+  return (
+    <div className="ent-fx ce-fx" aria-hidden="true">
+      <div className="gc ce-gc">
+        <ChromaScene src={c.video} cfg={c.cfg} sound={c.cfg?.sound !== false} onStart={() => setOn(true)} onEnd={end} onFail={end} />
+      </div>
+      {c.song && <audio ref={song} src={c.song} preload="auto" />}
+      {name && <b className={`ce-name ${on ? 'on' : ''}`}>{String(name).slice(0, 18)}</b>}
+    </div>
+  )
+}
+
+export function EntryVideo(p) {
+  return isCustomEntry(p.id) ? <CustomEntryVideo {...p} /> : <StockEntryVideo {...p} />
+}
+
+function StockEntryVideo({ id, uid, name, avatar, onDone }) {
   const e = entryInfo(id)
   const u = useUser(avatar ? null : uid || null)
   const src = avatar || u?.avatar
@@ -142,12 +183,13 @@ export function EntryShop({ wallet, admin, showToast, Coin }) {
 
 // 🎒 دخلاتي (جوه الحقيبة)
 export function EntryBag({ showToast }) {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
   const all = usePerks()
   const own = myEntries(all, user.uid)
   const on = entryOf(all, user.uid)
-  const ids = Object.keys(own).filter((id) => entryInfo(id))
-  const set = (id) => wearEntry(id).then(() => showToast(id ? `🎬 شغّلت دخلة «${entryInfo(id).name}»` : 'وقّفت الدخلة')).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
+  const ids = Object.keys(own).filter((id) => entryInfo(id) || isCustomEntry(id))
+  const [show, setShow] = useState(null)
+  const set = (id) => wearEntry(id).then(() => showToast(id ? '🎬 شغّلت الدخلة' : 'وقّفت الدخلة')).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
   return (
     <>
       <p className="store-h">🎬 دخلاتي</p>
@@ -155,8 +197,11 @@ export function EntryBag({ showToast }) {
         <div className="bag-list">
           {ids.map((id) => (
             <div key={id} className={`bag-row ${on === id ? 'on' : ''}`}>
-              <img className="ent-bag-ic" src={entryInfo(id).poster} alt="" />
-              <span><b>{entryInfo(id).name}</b><small>فاضل {ar(daysLeft(own[id]))} يوم</small></span>
+              {isCustomEntry(id) ? <CustomBagFace id={id} onPlay={() => setShow(id)} /> : <>
+                <img className="ent-bag-ic" src={entryInfo(id).poster} alt="" />
+                <span><b>{entryInfo(id).name}</b><small>فاضل {ar(daysLeft(own[id]))} يوم</small></span>
+              </>}
+              {isCustomEntry(id) && <small className="ce-bag-left">فاضل {ar(daysLeft(own[id]))} يوم</small>}
               {on === id
                 ? <button type="button" className="pill-btn" onClick={() => set('')}>وقّفها</button>
                 : <button type="button" className="pill-btn pill-gold" onClick={() => set(id)}>شغّلها</button>}
@@ -164,6 +209,18 @@ export function EntryBag({ showToast }) {
           ))}
         </div>
       )}
+      {show && <EntryVideo id={show} uid={user.uid} name={profile?.name} onDone={() => setShow(null)} />}
     </>
+  )
+}
+
+// ⭐ الدخلة الخاصة في الحقيبة: صورتها واسمها، ودوسة عليها بتشغّلها
+function CustomBagFace({ id, onPlay }) {
+  const [c] = useCustomEntry(id)
+  return (
+    <button type="button" className="ce-bag" onClick={onPlay}>
+      {c?.poster ? <img className="ent-bag-ic" src={c.poster} alt="" /> : <i className="ent-bag-ic ce-bag-ic">🎬</i>}
+      <span><b>⭐ {c?.name || 'دخلتك الخاصة'}</b><small>▶️ دوس تشوفها</small></span>
+    </button>
   )
 }
