@@ -183,7 +183,7 @@ export default function Settings() {
           <section>
             <h2>التطبيق</h2>
             <div className="set-card">
-              <InstallRow showToast={showToast} />
+              <InstallRow />
             </div>
           </section>
         )}
