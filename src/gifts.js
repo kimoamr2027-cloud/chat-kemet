@@ -62,10 +62,12 @@ export const GIFT_COMBOS = [1, 3, 10, 50, 100, 500, 999]
 // المخفية (off) بتفضل معروفة لحائط الهدايا والسجل، بس مابتظهرش في اللوحة. السعر الحقيقي على السيرفر
 const vgSubs = new Set()
 let vgLoad = null, vgAt = 0
+// اسم شكله اسم ملف (Lion_roaring_and_releasing_energy_4afe75): بنشيل الشرط والحروف العشوائية اللي في الآخر
+const niceName = (n) => { const x = String(n || ''); return /_/.test(x) && !/[\u0600-\u06FF]/.test(x) ? x.replace(/_[0-9a-f]{4,10}$/i, '').replace(/_+/g, ' ').trim() || x : x }
 export const vgiftOf = (r) => {
   const f = (name) => (name ? pb.files.getURL(r, name) : '')
   const cfg = r.cfg || {}
-  return { id: r.gid, e: '🎁', name: r.name, price: r.price, cat: r.cat || 'star', big: true, fx: 'chroma', video: f(r.video), img: f(r.poster), cfg, ms: Math.round((showSec(cfg) + 0.6) * 1000), off: r.status !== 'published' || !inWindow(cfg), tag: 'فيديو' }
+  return { id: r.gid, e: '🎁', name: niceName(r.name), price: r.price, cat: r.cat || 'star', big: true, fx: 'chroma', video: f(r.video), img: f(r.poster), cfg, ms: Math.round((showSec(cfg) + 0.6) * 1000), off: r.status !== 'published' || !inWindow(cfg), tag: 'فيديو' }
 }
 export function loadVGifts(force = false) {
   if (import.meta.env.VITE_BACKEND !== 'pb') return Promise.resolve()
