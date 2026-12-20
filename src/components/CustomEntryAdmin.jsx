@@ -16,6 +16,34 @@ const DAYS = [7, 30, 90, 365]
 const hex = (k) => `#${k.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')}`
 // لو السيرفر رجّع خطأ في خانة معيّنة نعرضه هو بدل الرسالة العامة
 const err = (e) => { const d = e?.response?.data; const f = d && typeof d === 'object' && Object.values(d).find((x) => x?.message); return f?.message || e?.response?.message || e?.message || 'حصلت مشكلة' }
+// 📶 الرفع اتقطع قبل ما يوصل للسيرفر (نت ضعيف أو الملف مااتقراش): رسالة مفهومة + السبب الأصلي
+const upErr = (e) => (e?.status === 0 && !e?.isAbort ? `⚠️ الرفع اتقطع قبل ما يوصل (${String(e?.originalError?.message || e?.originalError || 'مفيش رد').slice(0, 80)}) — جرّب تاني` : err(e))
+// 📥 نسخة من الملف في الذاكرة: بعض الموبايلات بتفشل ترفع الملف من مكانه الأصلي
+async function memFile(f) {
+  try { return new File([await f.arrayBuffer()], f.name || 'file', { type: f.type || 'application/octet-stream' }) } catch { return f }
+}
+// ✂️ بنقص الجزء اللي هيشتغل بس من الأغنية (WAV صغير) بدل ما نرفعها كلها
+async function cutSong(file, from, to) {
+  const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext
+  if (!AC) return null
+  const rate = 32000
+  const buf = await new AC(2, 1, rate).decodeAudioData(await file.arrayBuffer())
+  const a = Math.max(0, Math.min(from, buf.duration - 0.5)), b = Math.min(buf.duration, Math.max(a + 0.5, to), a + 60)
+  const n = Math.floor((b - a) * buf.sampleRate), ch = Math.min(2, buf.numberOfChannels), off = Math.floor(a * buf.sampleRate)
+  const fade = Math.min(n, Math.floor(0.4 * buf.sampleRate))
+  const out = new DataView(new ArrayBuffer(44 + n * ch * 2))
+  const str = (o, t) => { for (let i = 0; i < t.length; i++) out.setUint8(o + i, t.charCodeAt(i)) }
+  str(0, 'RIFF'); out.setUint32(4, 36 + n * ch * 2, true); str(8, 'WAVE'); str(12, 'fmt ')
+  out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, ch, true); out.setUint32(24, buf.sampleRate, true)
+  out.setUint32(28, buf.sampleRate * ch * 2, true); out.setUint16(32, ch * 2, true); out.setUint16(34, 16, true); str(36, 'data'); out.setUint32(40, n * ch * 2, true)
+  const data = Array.from({ length: ch }, (_, c) => buf.getChannelData(c))
+  let o = 44
+  for (let i = 0; i < n; i++) {
+    const g = i > n - fade ? (n - i) / fade : 1
+    for (let c = 0; c < ch; c++) { const v = Math.max(-1, Math.min(1, data[c][off + i] * g)); out.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7fff, true); o += 2 }
+  }
+  return new File([out.buffer], 'song.wav', { type: 'audio/wav' })
+}
 const mmss = (t) => { const x = Math.max(0, Math.round(t || 0)); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}` }
 const fileUrl = (r, f) => (f ? pb.files.getURL({ id: r.id, collectionId: r.collectionId, collectionName: 'centries' }, f) : '')
 const pct = (x) => `${Math.round(x * 100)}%`
@@ -117,28 +145,39 @@ function Editor({ item, file, num0, onClose, onSaved, showToast }) {
     setBusy(true)
     try {
       const fd = new FormData()
-      fd.append('to', String(member.num)); fd.append('video', file); fd.append('days', String(days))
-      fd.append('name', name.trim()); fd.append('cfg', JSON.stringify(cfg))
-      if (songFile) fd.append('song', songFile)
+      const sp = await songPart()
+      fd.append('to', String(member.num)); fd.append('video', await memFile(file)); fd.append('days', String(days))
+      fd.append('name', name.trim()); fd.append('cfg', JSON.stringify({ ...cfg, ...sp.cfg }))
+      if (sp.file) fd.append('song', sp.file)
       try { const p = await posterOf(aRef.current, cfg); if (p) fd.append('poster', p, 'poster.webp') } catch { /* من غير صورة */ }
       const r = await pb.send('/api/kemet/centry/give', { method: 'POST', body: fd })
       showToast(`🎉 الدخلة وصلت لـ ${member.name} وبقت شغالة`); onSaved(r)
-    } catch (e) { showToast(err(e)) }
+    } catch (e) { showToast(upErr(e)) }
     setBusy(false)
+  }
+  // 🎵 الأغنية اللي هتترفع: الجزء المختار بس، ولو القص فشل بنرفعها كاملة بالتوقيت
+  const songPart = async () => {
+    if (!songFile) return { file: null, cfg: {} }
+    const s0 = cfg.s0 || 0, end = cfg.s1 > s0 ? cfg.s1 : s0 + showSec(cfg) + 0.5
+    setInfo('✂️ بيقص الجزء المختار من الأغنية...')
+    try { const f = await cutSong(songFile, s0, end); if (f) return { file: f, cfg: { s0: 0, s1: 0 } } } catch { /* بنرفعها كاملة */ }
+    return { file: await memFile(songFile), cfg: {} }
   }
   const save = async (extra = {}) => {
     setBusy(true)
     try {
       let body = { id: item.id, name: name.trim(), cfg, ...extra }
       if (songFile || noSong) {
+        const sp = await songPart()
+        body = { ...body, cfg: { ...cfg, ...sp.cfg } }
         const fd = new FormData()
         for (const [k, v] of Object.entries(body)) fd.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v))
-        if (songFile) fd.append('song', songFile); else fd.append('noSong', 'true')
+        if (sp.file) fd.append('song', sp.file); else fd.append('noSong', 'true')
         body = fd
       }
       const r = await pb.send('/api/kemet/centry/update', { method: 'POST', body })
       showToast(extra.addDays ? `⏳ اتمدّت ${ar(extra.addDays)} يوم` : extra.wear ? '🎬 اتشغّلت للعضو' : '💾 اتحفظت'); onSaved(r)
-    } catch (e) { showToast(err(e)) }
+    } catch (e) { showToast(upErr(e)) }
     setBusy(false)
   }
   const del = async () => {
