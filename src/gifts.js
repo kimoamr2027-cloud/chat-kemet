@@ -47,6 +47,7 @@ export const GIFTS = [
   L('lk_box', '🎁', 'الصندوق المحظوظ', 150),
   L('lk_money', '💰', 'شنطة الفلوس', 200),
 ]
+export const BUILTIN_GIFTS = GIFTS.map((gift) => ({ ...gift }))
 export const LUCKY_GIFTS = GIFTS.filter((g) => g.lucky).map((g) => g.id)
 export const giftsIn = (cat) => GIFTS.filter((g) => g.cat === cat && !g.off).map((g) => g.id)
 export const giftOf = (id) => GIFTS.find((g) => g.id === id)
@@ -67,15 +68,19 @@ const niceName = (n) => { const x = String(n || ''); return /_/.test(x) && !/[\u
 export const vgiftOf = (r) => {
   const f = (name) => (name ? pb.files.getURL(r, name) : '')
   const cfg = r.cfg || {}
-  return { id: r.gid, e: '🎁', name: niceName(r.name), price: r.price, cat: r.cat || 'star', big: true, fx: 'chroma', video: f(r.video), img: f(r.poster), cfg, ms: Math.round((showSec(cfg) + 0.6) * 1000), off: r.status !== 'published' || !inWindow(cfg), tag: 'فيديو' }
+  return { id: r.gid, e: '🎁', name: niceName(r.name), price: r.price, cat: r.cat || 'star', big: Boolean(r.video), fx: r.video ? 'chroma' : undefined, video: f(r.video), img: f(r.poster), cfg, ms: r.video ? Math.round((showSec(cfg) + 0.6) * 1000) : undefined, off: r.status !== 'published' || !inWindow(cfg), tag: r.video ? 'فيديو' : '' }
 }
 export function loadVGifts(force = false) {
   if (import.meta.env.VITE_BACKEND !== 'pb') return Promise.resolve()
-  if (vgLoad && (!force || Date.now() - vgAt < 4000)) return vgLoad
+  if (vgLoad && !force && Date.now() - vgAt < 4000) return vgLoad
   vgAt = Date.now()
-  vgLoad = pb.collection('vgifts').getFullList({ sort: 'sort,created', requestKey: null }).then((rows) => {
-    for (let i = GIFTS.length - 1; i >= 0; i--) if (GIFTS[i].fx === 'chroma') GIFTS.splice(i, 1)
-    for (const r of rows) GIFTS.push(vgiftOf(r))
+  vgLoad = Promise.all([
+    pb.collection('vgifts').getFullList({ sort: 'sort,created', requestKey: null }),
+    pb.send('/api/kemet/vgift/categories', { method: 'GET', requestKey: null }).catch(() => null),
+  ]).then(([rows, categories]) => {
+    const overrides = categories || Object.fromEntries(GIFTS.map((gift) => [gift.id, gift.cat]))
+    const builtins = BUILTIN_GIFTS.map((gift) => ({ ...gift, cat: GIFT_TABS.some(([cat]) => cat === overrides[gift.id]) ? overrides[gift.id] : gift.cat }))
+    GIFTS.splice(0, GIFTS.length, ...builtins, ...rows.map(vgiftOf))
     vgSubs.forEach((f) => f())
   }).catch(() => { vgLoad = null })
   return vgLoad

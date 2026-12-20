@@ -18,7 +18,7 @@ routerAdd("POST", "/api/kemet/vgift/upload", (e) => {
   let video = [], poster = []
   try { video = e.findUploadedFiles("video") || [] } catch (_) {}
   try { poster = e.findUploadedFiles("poster") || [] } catch (_) {}
-  if (!video.length) lib.fail("ارفع فيديو MP4")
+  if (!video.length && !poster.length) lib.fail("ارفع فيديو أو صورة للهدية")
   const b = e.requestInfo().body || {}
   const name = String(b.name || "").trim().slice(0, 40) || "هدية جديدة"
   const price = Math.max(0, Math.min(1000000, parseInt(b.price, 10) || 0))
@@ -26,7 +26,8 @@ routerAdd("POST", "/api/kemet/vgift/upload", (e) => {
   const r = new Record(e.app.findCollectionByNameOrId("vgifts"))
   r.set("gid", "v_" + $security.randomStringWithAlphabet(10, "abcdefghijkmnpqrstuvwxyz23456789"))
   r.set("name", name); r.set("price", price); r.set("cat", cat); r.set("status", "draft")
-  r.set("cfg", vgCfg(b.cfg)); r.set("video", video[0])
+  r.set("cfg", vgCfg(b.cfg))
+  if (video.length) r.set("video", video[0])
   if (poster.length) r.set("poster", poster[0])
   r.set("sort", Math.floor(Date.now() / 1000) % 1000000)
   try { e.app.save(r) } catch (err) { console.log("vgift save: " + err); lib.fail("مقدرناش نحفظ الفيديو: " + err) }
@@ -43,7 +44,10 @@ routerAdd("POST", "/api/kemet/vgift/update", (e) => {
   try { r = e.app.findRecordById("vgifts", String(b.id || "")) } catch (_) { lib.fail("الهدية مش موجودة") }
   if (b.name !== undefined) { const n = String(b.name).trim().slice(0, 40); if (!n) lib.fail("اكتب اسم الهدية"); r.set("name", n) }
   if (b.price !== undefined) r.set("price", Math.max(0, Math.min(1000000, parseInt(b.price, 10) || 0)))
-  if (b.cat !== undefined && VG_CATS.indexOf(String(b.cat)) >= 0) r.set("cat", String(b.cat))
+  if (b.cat !== undefined) {
+    if (!VG_CATS.includes(String(b.cat))) lib.fail("القسم غير صالح")
+    r.set("cat", String(b.cat))
+  }
   if (b.cfg !== undefined) r.set("cfg", vgCfg(b.cfg))
   if (b.sort !== undefined) r.set("sort", parseInt(b.sort, 10) || 0)
   let poster = []
@@ -52,8 +56,7 @@ routerAdd("POST", "/api/kemet/vgift/update", (e) => {
   if (b.status !== undefined) {
     const st = String(b.status)
     if (["draft", "published", "hidden"].indexOf(st) < 0) lib.fail("حالة غلط")
-    // الاعتماد: لازم سعر واسم وفيديو
-    if (st === "published" && (r.getInt("price") < 1 || !r.getString("video"))) lib.fail("حط سعر للهدية الأول")
+    if (st === "published" && (r.getInt("price") < 1 || (!r.getString("video") && !r.getString("poster")))) lib.fail("حدد سعر وارفع ملف للهدية الأول")
     r.set("status", st)
   }
   try { e.app.save(r) } catch (err) { console.log("vgift update: " + err); lib.fail("مقدرناش نحفظ: " + err) }
@@ -89,4 +92,32 @@ routerAdd("GET", "/api/kemet/vgift/stats", (e) => {
   const out = {}
   for (const r of rows) out[r.gift] = { n: r.n, coins: r.coins, last: r.last }
   return e.json(200, out)
+}, $apis.requireAuth("users"))
+
+routerAdd("GET", "/api/kemet/vgift/categories", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  let categories = {}
+  try { categories = lib.readJSON(e.app.findRecordById("config", "giftcats"), "data") || {} } catch (_) {}
+  return e.json(200, categories)
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/kemet/vgift/categories", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const { VG_CATS } = require(`${__hooks}/vgiftlib.js`)
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
+  const { gift, cat } = e.requestInfo().body || {}
+  const catalog = "g_rose g_coffee g_icecream g_heart g_teddy g_crown g_car g_yacht fl_eg fl_sa fl_ae fl_kw fl_ma lm_eg lm_sa lm_kw lm_ma lk_balloon lk_melon lk_donut lk_juice lk_cat lk_clover lk_box lk_money".split(" ")
+  if (!catalog.includes(gift) || !VG_CATS.includes(cat)) lib.fail("الهدية أو القسم غير صالح")
+  e.app.runInTransaction((tx) => {
+    let record
+    try { record = tx.findRecordById("config", "giftcats") } catch (_) {
+      record = new Record(tx.findCollectionByNameOrId("config"))
+      record.set("id", "giftcats")
+    }
+    const categories = lib.readJSON(record, "data") || {}
+    categories[gift] = cat
+    record.set("data", categories)
+    tx.save(record)
+  })
+  return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))
