@@ -1,4 +1,6 @@
-.party-filters { display: flex; flex-wrap: wrap; gap: 7px; padding-inline: 3px; }
+.party-filters { display: flex; flex-wrap: nowrap; gap: 6px; padding-inline: 3px; overflow-x: auto; scrollbar-width: none; }
+.party-filters::-webkit-scrollbar { display: none; }
+.party-filters button { flex: 1 0 auto; white-space: nowrap; padding-inline: 10px !important; }
 .party-filters button {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 36px; padding: 4px 12px; border: 1px solid var(--line);

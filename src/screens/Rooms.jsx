@@ -70,7 +70,7 @@ export default function Rooms() {
   const parties = useParties()
   const [sec, setSecRaw] = useState(currentSection)
   const [partyOpen, setPartyOpen] = useState(false)
-  const [activeOnly, setActiveOnly] = useState(false)
+  const [filter, setFilter] = useState('all') // all | active | fav | mine
   const myParty = (parties || []).find((p) => p.owner === user.uid)
   // ❤️ الحفلات اللي بتابعها فوق
   const favs = useFollowedParties()
@@ -81,7 +81,8 @@ export default function Rooms() {
     .map((p) => ({ ...p, fav: favs.includes(p.id) }))
     .sort((a, b) => (b.fav - a.fav) || (Math.max(b.here, b.seated.length) - Math.max(a.here, a.seated.length)))
   const partyBusy = partyList.filter(busyParty)
-  const shownParties = activeOnly ? partyBusy : [...partyBusy, ...partyList.filter((p) => !busyParty(p))]
+  const allParties = [...partyBusy, ...partyList.filter((p) => !busyParty(p))]
+  const shownParties = filter === 'active' ? partyBusy : filter === 'fav' ? allParties.filter((p) => p.fav) : filter === 'mine' ? allParties.filter((p) => p.owner === user.uid) : allParties
   const lives = useLives()
   const setSec = (section) => { currentSection = section; setSecRaw(section) }
   const nLive = (lives || []).length
@@ -119,8 +120,10 @@ export default function Rooms() {
               {!guest && (myParty ? <Link to={`/voice/${myParty.id}`} className="pill-btn pill-gold">🎙 ادخل حفلتك</Link> : <button type="button" className="pill-btn pill-gold" onClick={() => setPartyOpen(true)}>＋ افتح حفلتك</button>)}
             </div>
             <div className="party-filters" role="group" aria-label="فلترة حفلات الأعضاء">
-              <button type="button" aria-pressed={!activeOnly} onClick={() => setActiveOnly(false)}>كل الحفلات</button>
-              <button type="button" aria-pressed={activeOnly} onClick={() => setActiveOnly(true)}><i aria-hidden="true" /> نشطة الآن</button>
+              <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>كل الحفلات</button>
+              <button type="button" aria-pressed={filter === 'fav'} onClick={() => setFilter('fav')}>❤️ بتابعها</button>
+              <button type="button" aria-pressed={filter === 'mine'} onClick={() => setFilter('mine')}>🏠 غرفي</button>
+              <button type="button" aria-pressed={filter === 'active'} onClick={() => setFilter('active')}><i aria-hidden="true" /> نشطة الآن</button>
             </div>
             {shownParties.length > 0 ? (
               <div className="party-tile-grid">
@@ -129,7 +132,7 @@ export default function Rooms() {
             ) : parties === null ? (
               <p className="party-none" role="status">بيحمّل الحفلات…</p>
             ) : (
-              <p className="party-none">{activeOnly ? 'مفيش حفلات نشطة دلوقتي' : 'لسه مفيش حفلات مفتوحة. افتح حفلتك وادعي صحابك 🎉'}</p>
+              <p className="party-none">{filter === 'active' ? 'مفيش حفلات نشطة دلوقتي' : filter === 'fav' ? '❤️ لسه مابتتابعش أي غرفة — ادخل غرفة ودوس «تابع»' : filter === 'mine' ? '🏠 لسه ماعندكش غرفة — افتح حفلتك من الزرار اللي فوق' : 'لسه مفيش حفلات مفتوحة. افتح حفلتك وادعي صحابك 🎉'}</p>
             )}
           </section>
         </div>
