@@ -9,11 +9,12 @@ const stages = { draft: 'مسودة', published: 'منشورة', hidden: 'مخف
 const message = (error) => error?.response?.message || error?.message || 'حصلت مشكلة'
 const colorHex = (rgb) => '#' + rgb.map((value) => value.toString(16).padStart(2, '0')).join('')
 
-function EntryEditor({ item, close, saved, showToast }) {
+function EntryEditor({ item, sections, close, saved, showToast }) {
   const [file, setFile] = useState(null)
   const [name, setName] = useState(item?.name ?? '')
   const [price, setPrice] = useState(item?.price ?? '')
   const [days, setDays] = useState(item?.days ?? 30)
+  const [category, setCategory] = useState(item?.category || '')
   const [rank, setRank] = useState(item?.rank ?? 0)
   const [cfg, setCfg] = useState({ ...DEF_CFG, fit: 'contain', size: 100, dim: 0, cut: 0.1, soft: 0.12, ...item?.cfg, keyMode: 'distance' })
   const [keyReady, setKeyReady] = useState(Boolean(item))
@@ -84,7 +85,7 @@ function EntryEditor({ item, close, saved, showToast }) {
     setBusy(true)
     try {
       const body = new FormData()
-      for (const [key, value] of Object.entries({ name: name.trim(), price, days, rank, cfg: JSON.stringify(cfg), status })) body.append(key, value)
+      for (const [key, value] of Object.entries({ name: name.trim(), price, days, rank, category, cfg: JSON.stringify(cfg), status })) body.append(key, value)
       if (item) body.append('id', item.id)
       if (file) body.append('video', file)
       if (ready) {
@@ -128,6 +129,10 @@ function EntryEditor({ item, close, saved, showToast }) {
           <label>اسم الدخلة<input value={name} maxLength={40} onChange={(event) => setName(event.target.value)} /></label>
           <label>السعر بالكوينز<input type="number" min={1} max={10000000} value={price} onChange={(event) => setPrice(event.target.value)} /></label>
           <label>مدة الاستخدام بالأيام<input type="number" min={1} max={365} value={days} onChange={(event) => setDays(event.target.value)} /></label>
+          <label>قسم المتجر<select value={category} onChange={(event) => setCategory(event.target.value)}>
+            <option value="">الدخلات العامة</option>
+            {sections.map((section) => <option key={section.id} value={section.id}>{section.label}</option>)}
+          </select></label>
           <label>الترتيب (الأصغر يظهر الأول)<input type="number" min={0} max={10000} value={rank} onChange={(event) => setRank(event.target.value)} /></label>
         </div>
         <div className="vgs-row">
@@ -153,25 +158,90 @@ function EntryEditor({ item, close, saved, showToast }) {
   </Sheet>
 }
 
+const emptySection = { id: '', label: '', rank: 0 }
+
 export default function PublicEntryStudio({ showToast }) {
   const [items, setItems] = useState(null)
+  const [sections, setSections] = useState([])
+  const [sectionEdit, setSectionEdit] = useState(null)
   const [editor, setEditor] = useState(null)
+  const [preview, setPreview] = useState(null)
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const runLock = useRef(false)
+
   async function refresh() {
     try {
-      setItems(await pb.send(route + 'admin', { method: 'GET', requestKey: null }))
+      const [rows, categories] = await Promise.all([
+        pb.send(route + 'admin', { method: 'GET', requestKey: null }),
+        pb.send(route + 'sections', { method: 'GET', requestKey: null }),
+      ])
+      setItems(rows)
+      setSections(categories)
       setError('')
     } catch (error) { setError(message(error)) }
   }
   useEffect(() => { refresh() }, [])
+
+  async function mutate(action, body, done) {
+    if (runLock.current) return
+    runLock.current = true
+    setBusy(true)
+    try {
+      const result = await pb.send(route + action, { method: 'POST', body })
+      done?.(result)
+      await refresh()
+    } catch (error) { showToast(message(error)) }
+    finally { runLock.current = false; setBusy(false) }
+  }
+
+  function remove(item) {
+    const prompt = item.acquired ? 'تشيل الدخلة من المتجر وتسيبها في حقائب اللي اشتروها؟' : 'تحذف الدخلة دي نهائيًا؟'
+    if (!window.confirm(prompt)) return
+    mutate('remove', { id: item.id }, (result) => showToast(result.archived ? 'اتشالت من المتجر وفضلت في حقائب اللي اشتروها' : 'الدخلة اتحذفت'))
+  }
+
   return <>
-    <p className="sheet-sub">ارفع دخلة بخلفية لون موحّد، عاين الشفافية وحدّد السعر قبل نشرها في متجر الدخلات العام.</p>
-    <button type="button" className="btn-primary" onClick={() => setEditor({})}>＋ دخلة جديدة</button>
+    <p className="sheet-sub">أقسام متجر الدخلات</p>
+    <div className="vgs-row">
+      <button type="button" className="es-chip" disabled={busy} onClick={() => setSectionEdit(emptySection)}>＋ قسم جديد</button>
+      {sections.map((section) => <button key={section.id} type="button" className="es-chip" disabled={busy} onClick={() => setSectionEdit(section)}>{section.label}</button>)}
+    </div>
+    {sectionEdit && <form className="vgs-fields" onSubmit={(event) => {
+      event.preventDefault()
+      mutate('sections', sectionEdit, () => { setSectionEdit(null); showToast('القسم اتحفظ') })
+    }}>
+      <label>اسم القسم<input required maxLength={28} value={sectionEdit.label} disabled={busy} onChange={(event) => setSectionEdit({ ...sectionEdit, label: event.target.value })} /></label>
+      <label>ترتيب القسم<input required type="number" min={0} max={10000} value={sectionEdit.rank} disabled={busy} onChange={(event) => setSectionEdit({ ...sectionEdit, rank: event.target.value })} /></label>
+      <button className="pill-btn" disabled={busy}>حفظ القسم</button>
+      <button type="button" className="pill-btn" disabled={busy} onClick={() => setSectionEdit(null)}>إلغاء</button>
+      {sectionEdit.id && <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={() => {
+        if (window.confirm('تحذف القسم وتنقل دخلاته للدخلات العامة؟')) {
+          mutate('sections', { id: sectionEdit.id, remove: true }, () => { setSectionEdit(null); showToast('القسم اتحذف ودخلاته بقت في الدخلات العامة') })
+        }
+      }}>حذف القسم</button>}
+    </form>}
+    <button type="button" className="btn-primary" disabled={busy || items === null} onClick={() => setEditor({})}>＋ دخلة جديدة</button>
     {error ? <p role="alert">{error} <button type="button" className="pill-btn" onClick={refresh}>جرّب تاني</button></p> : items === null ? <p>بيحمّل…</p> : !items.length ? <p>لسه مفيش دخلات مرفوعة.</p> :
-      <div className="vgs-list">{items.map((item) => <button type="button" key={item.id} className="vgs-item" onClick={() => setEditor({ item })}>
+      <div className="vgs-list" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))" }}>{items.map((item) => <article key={item.id} className="vgs-item">
         <span className="vgs-thumb">{item.poster ? <img src={pb.files.getURL(item, item.poster)} alt="" /> : '🎬'}</span>
-        <b>{item.name}</b><small>{item.price} كوين · {item.days} يوم</small><small>{stages[item.status]}</small>
-      </button>)}</div>}
-    {editor && <EntryEditor item={editor.item} close={() => setEditor(null)} saved={() => { setEditor(null); refresh() }} showToast={showToast} />}
+        <b>{item.name}</b><small>{item.price} كوين · {item.days} يوم · {stages[item.status]}</small>
+        <label>القسم<select value={item.category || ''} disabled={busy} onChange={(event) => mutate('manage', { id: item.id, category: event.target.value })}>
+          <option value="">الدخلات العامة</option>
+          {sections.map((section) => <option key={section.id} value={section.id}>{section.label}</option>)}
+        </select></label>
+        <div className="vgs-row">
+          <button type="button" className="es-chip" onClick={() => setPreview(item)}>معاينة</button>
+          <button type="button" className="es-chip" disabled={busy} onClick={() => setEditor({ item })}>تعديل</button>
+          {item.status !== 'draft' && <button type="button" className="es-chip" disabled={busy} onClick={() => mutate('manage', { id: item.id, status: item.status === 'published' ? 'hidden' : 'published' })}>{item.status === 'published' ? 'إخفاء' : 'إرجاع للمتجر'}</button>}
+          <button type="button" className="es-chip" disabled={busy} onClick={() => remove(item)}>{item.acquired ? 'إزالة من المتجر' : 'حذف'}</button>
+        </div>
+      </article>)}</div>}
+    {editor && <EntryEditor item={editor.item} sections={sections} close={() => setEditor(null)} saved={() => { setEditor(null); refresh() }} showToast={showToast} />}
+    {preview && <Sheet onClose={() => setPreview(null)}>
+      <h2 className="sheet-title">{preview.name}</h2>
+      <Stage src={pb.files.getURL(preview, preview.video)} cfg={preview.cfg} bg="room" sound={false} />
+      <button type="button" className="pill-btn" onClick={() => setPreview(null)}>اقفل المعاينة</button>
+    </Sheet>}
   </>
 }

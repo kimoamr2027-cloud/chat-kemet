@@ -9,7 +9,7 @@ import { useUser } from '../dm.js'
 import { colorIndex } from '../rooms.js'
 import { GiftBox } from './Shop2.jsx'
 import { ChromaScene } from './ChromaVideo.jsx'
-import { isCustomEntry, isPublicEntry, loadPublicEntries, useCustomEntry } from '../customEntries.js'
+import { isCustomEntry, isPublicEntry, loadEntrySections, loadPublicEntries, useCustomEntry } from '../customEntries.js'
 import { showSec } from '../chroma.js'
 
 const daysLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000))
@@ -143,33 +143,36 @@ export function EntryShop({ wallet, admin, showToast, Coin }) {
   const [busy, setBusy] = useState(false)
   const [show, setShow] = useState(null)
   const [catalog, setCatalog] = useState([])
+  const [sections, setSections] = useState([])
   useEffect(() => {
     let active = true
+    loadEntrySections().then((rows) => { if (active) setSections(rows) }).catch(() => {})
     loadPublicEntries().then((rows) => { if (active) setCatalog(rows) }).catch(() => {})
     return () => { active = false }
   }, [])
-  const e = entryInfo(pick) || catalog.find((item) => item.id === pick)
   // ⭐ خانة دخلات المشاهير (فاضية لحد ما فيديوهاتها توصل)
   const [sec, setSec0] = useState('all')
-  const list = [...ENTRIES, ...catalog].filter((x) => !!x.celeb === (sec === 'celeb'))
-  const setSec = (k) => { setSec0(k); const f = ENTRIES.find((x) => !!x.celeb === (k === 'celeb')); if (f) setPick(f.id) }
+  const list = [...ENTRIES, ...catalog].filter((item) => sec === 'celeb' ? item.celeb : !item.celeb && (item.category || 'all') === sec)
+  const e = list.find((item) => item.id === pick) || list[0]
+  const selected = e?.id
   async function buy() {
     if (!admin && (wallet?.coins ?? 0) < e.price) return showToast('رصيدك مش مكفي 🪙')
     if (!window.confirm(`تشتري دخلة «${e.name}» بـ ${fmtCoins(e.price)} كوين لمدة ${ar(e.days)} يوم؟`)) return
     setBusy(true)
-    try { await buyEntry(pick); showToast(`🎉 دخلة «${e.name}» بقت بتاعتك — هتشتغل كل ما تدخل غرفة`) } catch (err) { showToast(err?.response?.message || 'حصلت مشكلة، جرب تاني') }
+    try { await buyEntry(selected); showToast(`🎉 دخلة «${e.name}» بقت بتاعتك — هتشتغل كل ما تدخل غرفة`) } catch (err) { showToast(err?.response?.message || 'حصلت مشكلة، جرب تاني') }
     setBusy(false)
   }
   return (
     <div className="store">
-      <div className="ent-secs" role="tablist">
-        <button type="button" role="tab" aria-selected={sec === 'all'} className={sec === 'all' ? 'on' : ''} onClick={() => setSec('all')}>🎬 الدخلات</button>
-        <button type="button" role="tab" aria-selected={sec === 'celeb'} className={sec === 'celeb' ? 'on' : ''} onClick={() => setSec('celeb')}>⭐ دخلات المشاهير</button>
+      <div className="ent-secs" style={{ flexWrap: "wrap" }} role="tablist">
+        <button type="button" role="tab" aria-selected={sec === 'all'} className={sec === 'all' ? 'on' : ''} onClick={() => setSec0('all')}>🎬 الدخلات العامة</button>
+        {sections.map((section) => <button key={section.id} type="button" role="tab" aria-selected={sec === section.id} className={sec === section.id ? 'on' : ''} onClick={() => setSec0(section.id)}>{section.label}</button>)}
+        <button type="button" role="tab" aria-selected={sec === 'celeb'} className={sec === 'celeb' ? 'on' : ''} onClick={() => setSec0('celeb')}>⭐ دخلات المشاهير</button>
       </div>
-      {!list.length ? <p className="ent-soon">⭐ دخلات المشاهير جاية قريب ✨<br /><small>دخلات مميزة بأسعار خاصة</small></p> : <>
+      {!list.length ? <p className="ent-soon">{sec === 'celeb' ? '⭐ دخلات المشاهير جاية قريب' : 'لسه مفيش دخلات في القسم ده'}</p> : <>
       <div className="ent-grid">
         {list.map((x) => (
-          <button key={x.id} type="button" className={`ent-item ${pick === x.id ? 'on' : ''}`} onClick={() => setPick(x.id)}>
+          <button key={x.id} type="button" className={`ent-item ${selected === x.id ? 'on' : ''}`} onClick={() => setPick(x.id)}>
             {x.poster ? <img src={x.poster} alt="" /> : <span aria-hidden="true">🎬</span>}
             <b>{x.name}</b>
             <span><Coin size="sm" /> {fmtCoins(x.price)}</span>
@@ -177,14 +180,14 @@ export function EntryShop({ wallet, admin, showToast, Coin }) {
           </button>
         ))}
       </div>
-      <button type="button" className="ent-try" onClick={() => setShow(pick)}>{e.celeb ? '▶️ شوف الدخلة' : '▶️ شوف الدخلة باسمك'}</button>
-      <small className="store-note">{own[pick] ? `معاك — فاضل ${ar(daysLeft(own[pick]))} يوم` : `${ar(e.days)} يوم`}</small>
+      <button type="button" className="ent-try" onClick={() => setShow(selected)}>{e.celeb ? '▶️ شوف الدخلة' : '▶️ شوف الدخلة باسمك'}</button>
+      <small className="store-note">{own[selected] ? `معاك — فاضل ${ar(daysLeft(own[selected]))} يوم` : `${ar(e.days)} يوم`}</small>
       {e.celeb && !admin ? (
         <p className="ent-celeb-note">⭐ دخلة مخصوصة للمشهور ده (صورته واسمه جواها) — لو عايز دخلة مشاهير باسمك كلّم الإدارة 👑</p>
       ) : <>
-        <button type="button" className="btn-primary" disabled={busy} onClick={buy}>{own[pick] ? `جدّدها ${ar(e.days)} يوم` : 'اشتريها'} — <Coin size="sm" /> {admin ? 'ببلاش' : fmtCoins(e.price)}</button>
+        <button type="button" className="btn-primary" disabled={busy} onClick={buy}>{own[selected] ? `جدّدها ${ar(e.days)} يوم` : 'اشتريها'} — <Coin size="sm" /> {admin ? 'ببلاش' : fmtCoins(e.price)}</button>
         {/* ⭐ الأدمن بيدي دخلة المشاهير لصاحبها برقمه */}
-        {!isPublicEntry(pick) && <GiftBox kind="entry" item={e} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} startOpen={!!e.celeb} />}
+        {!isPublicEntry(selected) && <GiftBox kind="entry" item={e} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} startOpen={!!e.celeb} />}
       </>}
       <small className="store-note">الدخلة بتشتغل قدام كل اللي في الغرفة لما تدخل (الغرف الصوتية والحفلات)، واسمك بيتكتب على اللوحة في آخرها. اللي بتشتريه بيروح الحقيبة 🎒 وتقدر توقفه أو تشغّله.</small>
       </>}

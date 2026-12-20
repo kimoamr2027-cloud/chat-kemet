@@ -10,8 +10,9 @@ const urlOf = (r, f) => (f ? pb.files.getURL({ id: r.id, collectionId: r.collect
 export const centryOut = (r) => ({ id: r.id, name: r.name || 'دخلة خاصة', video: urlOf(r, r.video), poster: urlOf(r, r.poster), song: urlOf(r, r.song), cfg: r.cfg || {} })
 
 export const publicEntryOut = (record) => ({
-  ...centryOut(record), id: `pe-${record.id}`, price: record.price, days: record.days,
+  ...centryOut(record), id: `pe-${record.id}`, price: record.price, days: record.days, category: record.category || '',
 })
+export const loadEntrySections = () => pb.send('/api/kemet/public-entry/sections', { method: 'GET', requestKey: null })
 export const loadPublicEntries = () => pb.collection('public_entries').getFullList({ sort: 'rank,id', requestKey: null }).then((rows) => rows.map(publicEntryOut))
 
 export function loadCustomEntry(id) {
