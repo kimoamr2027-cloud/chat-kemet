@@ -1,7 +1,7 @@
 // 💄 لوحة التجميل والمؤثرات في اللايف: تجميل، ملامح، ميكب، مؤثرات، خلفية، قوالب
 // (الفلاتر نفسها بتظهر تحتها في الصف المعتاد)
 import { useState } from 'react'
-import { BEAUTY_KEYS, BEAUTY_DEFAULT, BEAUTY_MEN, BEAUTY_OFF, savedPresets, savePreset, SHAPE_KEYS, MAKEUP_KEYS, LIP_COLORS, SHADOW_COLORS, LOOKS, FUNNY, BG_MODES, FX_DEFAULT } from '../beauty/looks.js'
+import { BEAUTY_KEYS, BEAUTY_DEFAULT, BEAUTY_MEN, BEAUTY_OFF, savedPresets, savePreset, SHAPE_KEYS, MAKEUP_KEYS, LIP_COLORS, SHADOW_COLORS, IRIS_COLORS, LOOKS, FUNNY, BG_MODES, FX_DEFAULT } from '../beauty/looks.js'
 import { STICKERS, WEATHER, FRAMES } from '../beauty/overlay.js'
 import { VOICES } from '../beauty/voice.js'
 
@@ -43,7 +43,7 @@ export default function BeautyPanel({ beauty, setBeauty, fx, setFx, onBgImage, f
           <label className="bp-check"><input type="checkbox" checked={!!beauty.light} onChange={(e) => set('light', e.target.checked ? 1 : 0)} /> 💡 إضاءة ذكية (بتنوّر الوش لو المكان ضلمة)</label>
           <div className="bp-quick">
             <button type="button" onClick={() => setBeauty({ ...BEAUTY_DEFAULT })}>✨ طبيعي</button>
-            <button type="button" onClick={() => { setBeauty({ ...BEAUTY_MEN }); setFx({ ...fx, lip: 0, blush: 0, liner: 0, shadow: 0, brow: 0, jaw: Math.max(fx.jaw, 20) }) }}>🧔 رجالي</button>
+            <button type="button" onClick={() => { setBeauty({ ...BEAUTY_MEN }); setFx({ ...fx, lip: 0, blush: 0, liner: 0, shadow: 0, brow: 0, iris: 0, highlight: 0, jaw: Math.max(fx.jaw, 20) }) }}>🧔 رجالي</button>
             <button type="button" onClick={() => setBeauty({ ...BEAUTY_OFF })}>⭕ من غير تجميل</button>
           </div>
         </div>
@@ -59,6 +59,8 @@ export default function BeautyPanel({ beauty, setBeauty, fx, setFx, onBgImage, f
           <b className="bp-h">لوك جاهز</b>
           <Chips list={LOOKS.map(([id, e, n]) => [id, e, n])} value="" onPick={(id) => { const l = LOOKS.find((x) => x[0] === id); if (l) setFx({ ...fx, ...l[3] }) }} />
           <Sliders keys={MAKEUP_KEYS} val={fx} set={setF} />
+          <b className="bp-h">لون العدسات</b>
+          <div className="bp-colors">{IRIS_COLORS.map(([id, color, name]) => <button key={id} type="button" aria-label={`عدسات ${name}`} aria-pressed={fx.irisC === id} className={fx.irisC === id ? 'on' : ''} style={{ background: color }} onClick={() => setF('irisC', id)} />)}</div>
           <b className="bp-h">لون الروج</b>
           <div className="bp-colors">{LIP_COLORS.map(([id, c, n]) => <button key={id} type="button" aria-label={n} aria-pressed={fx.lipC === id} className={fx.lipC === id ? 'on' : ''} style={{ background: c }} onClick={() => setF('lipC', id)} />)}</div>
           <b className="bp-h">لون ظل العين</b>

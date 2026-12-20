@@ -9,6 +9,7 @@
 // بيتعامل مع LiveKit كـ processor (setProcessor) — ولو الموبايل مافيهوش WebGL بيرجع null والكود القديم بيكمّل
 import { GRADES, BEAUTY_OFF, FX_DEFAULT, LIP_COLORS, SHADOW_COLORS } from './looks.js'
 import { getFace, getSegmenter, getHands, P, LIPS_OUT, LIPS_IN, EYE_L_UP, EYE_R_UP, EYE_L_LOW, EYE_R_LOW, BROW_L, BROW_R } from './vision.js'
+import { drawExtraMakeup } from './makeup.js'
 import { makeOverlay } from './overlay.js'
 
 const VS = `attribute vec2 p; varying vec2 v; void main(){ v = vec2(p.x * .5 + .5, .5 - p.y * .5); gl_Position = vec4(p, 0., 1.); }`
@@ -217,7 +218,7 @@ export function makeBeautyProcessor(initialMode = 'none', initialStrength = 100,
   try { setup() } catch { return null }
 
   const needFace = () => fx.slim || fx.jaw || fx.chin || fx.nose || fx.cheek || fx.fore || fx.eyes || fx.dark || fx.eyeW || fx.teeth ||
-    fx.lip || fx.blush || fx.liner || fx.shadow || fx.brow || fx.sticker || fx.triggers || ['bigface', 'bigeyes', 'small'].includes(fx.funny) || fx.game || flashSt
+    fx.lip || fx.blush || fx.liner || fx.shadow || fx.brow || fx.iris || fx.highlight || fx.sticker || fx.triggers || ['bigface', 'bigeyes', 'small'].includes(fx.funny) || fx.game || flashSt
   const ensure = (k, get, set) => { if (loading[k]) return; loading[k] = true; get().then(set).catch(() => { loading[k] = false; onPower?.(level, 'nofx') }) }
 
   // الإضاءة الذكية: مرة كل ثانية بنقيس متوسط الإضاءة على صورة صغيرة ١٦×١٦
@@ -473,6 +474,7 @@ export function makeBeautyProcessor(initialMode = 'none', initialStrength = 100,
     // الطبقة اللي فوق (بتتبث برضه)
     octx.drawImage(canvas, 0, 0)
     if (lm) {
+      if (fx.funny !== 'mirror' && (fx.iris || fx.highlight)) drawExtraMakeup(octx, lm, w, h, fx)
       if (fx.triggers) triggers(w, h, now)
       const a = anchor(w, h)
       if (flashSt && now > flashSt.until) flashSt = null

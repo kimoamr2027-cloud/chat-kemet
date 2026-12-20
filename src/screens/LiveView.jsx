@@ -233,7 +233,7 @@ export default function LiveView() {
     } else { setSt((s) => ({ ...s, status: 'connecting' })); setAttempt((n) => n + 1) }
     showToast({ auto: '📶 الجودة: تلقائي حسب النت', high: '📶 الجودة: عالية', saver: '📶 الجودة: موفّرة للباقة' }[q])
   }
-  const fxActive = (f) => Object.keys(FX_DEFAULT).some((k) => f[k] && f[k] !== FX_DEFAULT[k] && !['lipC', 'shadowC'].includes(k))
+  const fxActive = (f) => Object.keys(FX_DEFAULT).some((k) => f[k] && f[k] !== FX_DEFAULT[k] && !['lipC', 'shadowC', 'irisC'].includes(k))
   const applyFilter = async (mode, room = roomRef.current) => {
     try {
       const { Track } = await import('livekit-client')
