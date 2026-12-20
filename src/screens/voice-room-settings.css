@@ -328,3 +328,43 @@
   background: #ffdc8c0a;
 }
 .v-member-options .menu-item.danger { color: #ff9c9c; }
+
+/* ⚡ أزرار الإدارة السريعة تحت كارت العضو — كرات 3D دهبي على غامق */
+.v-member-profile .v-quick {
+  position: sticky; bottom: 0; z-index: 3;
+  display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;
+  margin: 8px -16px -16px; padding: 14px 12px calc(14px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, #17121fe6, #0d0a14f7);
+  border-top: 1px solid #d9b46a55; backdrop-filter: blur(8px);
+}
+.v-q3d {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  border: 0; background: none; padding: 0; font: inherit; color: #f6e6bf; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.v-q3d small { font-size: 11.5px; font-weight: 800; text-shadow: 0 1px 2px #000; }
+.v-q3d-ic {
+  position: relative; display: grid; place-items: center;
+  width: 54px; height: 54px; border-radius: 50%; font-size: 25px; line-height: 1;
+  /* كرة: لمعة فوق + لون + ضل تحت */
+  background:
+    radial-gradient(circle at 35% 25%, #fff8 0 8%, #fff0 30%),
+    radial-gradient(circle at 50% 120%, #00000080 0 40%, #0000 70%),
+    linear-gradient(160deg, #5a3f8f, #2a1a47 60%, #160d27);
+  box-shadow:
+    0 0 0 2px #e9c77a, 0 0 0 4px #7a5420,
+    inset 0 -6px 10px #0009, inset 0 4px 8px #ffffff40,
+    0 7px 0 #0b0712, 0 10px 18px #000a;
+  transform: translateY(-3px);
+  transition: transform .12s, box-shadow .12s;
+  filter: drop-shadow(0 0 6px #e9c77a33);
+}
+.v-q3d-ic::after { /* حرف لامع حوالين الكرة */
+  content: ''; position: absolute; inset: 3px; border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff38, #fff0 45%); pointer-events: none;
+}
+.v-q3d:active .v-q3d-ic { transform: translateY(2px); box-shadow: 0 0 0 2px #e9c77a, 0 0 0 4px #7a5420, inset 0 -3px 6px #0009, inset 0 3px 6px #ffffff30, 0 2px 0 #0b0712, 0 3px 8px #000a; }
+.v-q3d.on .v-q3d-ic { background: radial-gradient(circle at 35% 25%, #fff8 0 8%, #fff0 30%), linear-gradient(160deg, #2f8a63, #145238 60%, #0b2d1f); }
+.v-q3d-danger .v-q3d-ic { background: radial-gradient(circle at 35% 25%, #fff8 0 8%, #fff0 30%), radial-gradient(circle at 50% 120%, #00000080 0 40%, #0000 70%), linear-gradient(160deg, #b8323f, #6d1220 60%, #3a0710); }
+.v-q3d-danger small { color: #ffb3b8; }
+@media (prefers-reduced-motion: reduce) { .v-q3d-ic { transition: none; } }
