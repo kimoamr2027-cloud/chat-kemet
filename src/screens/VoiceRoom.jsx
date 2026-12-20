@@ -36,6 +36,7 @@ import RoomDMNotice from '../components/RoomDMNotice.jsx'
 import { useUser } from '../dm.js'
 import NewbieTag from '../components/welcome/NewbieTag.jsx'
 import { MemberWave } from '../components/MemberArt.jsx'
+import Quick3dIcon from '../components/Quick3dIcon.jsx'
 import { isMemberArt } from '../vipArt.js'
 import { colorIndex } from '../rooms.js'
 import { hasBadWord, useFilter } from '../filter.js'
@@ -1556,6 +1557,27 @@ function VoiceRoomInner({ id }) {
               onClick={() => setSheet(null)}>×</button>
             <UnifiedProfile uid={sheet.uid} embedded showToast={showToast}
               roomTag={sheet.uid === v?.owner ? '🎉 صاحب الحفلة' : isRoomMod(sheet.uid) ? '🛡 مشرف الغرفة' : ''} />
+            {/* ⚡ أزرار سريعة لصاحب الغرفة والمشرفين: من أول دوسة */}
+            {royal && sheet.uid !== me && sheet.uid !== v?.owner && (() => {
+              const ringIdx = v.seats.ring.findIndex((x) => x?.uid === sheet.uid)
+              const seated = !!sheet.seated
+              const muted = !!v.muted[sheet.uid]
+              const banOk = canAppoint && !isAdminUid(roles, sheet.uid)
+              return (
+                <div className="v-quick" role="group" aria-label="إدارة سريعة للعضو">
+                  {seated && <button type="button" className={`v-q3d ${muted ? 'on' : ''}`} onClick={() => { act('mute', { uid: sheet.uid, on: !muted }, muted ? 'اتفك الكتم' : 'اتكتم 🔇'); setSheet(null) }}>
+                    <span className="v-q3d-ic" aria-hidden="true"><Quick3dIcon name="mic" slash={!muted} /></span><small>{muted ? 'فك الكتم' : 'اكتم'}</small></button>}
+                  {seated && <button type="button" className="v-q3d" onClick={() => { act('kick', { uid: sheet.uid }, 'نزل من الكرسي'); setSheet(null) }}>
+                    <span className="v-q3d-ic" aria-hidden="true"><Quick3dIcon name="down" /></span><small>نزّله</small></button>}
+                  {seated && ringIdx >= 0 && <button type="button" className="v-q3d" onClick={() => { voiceAct(id, 'kick', { uid: sheet.uid }).then(() => act('lock', { seat: ringIdx, on: true }, `نزل والكرسي ${ar(ringIdx + 1)} اتقفل 🔒`)).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة')); setSheet(null) }}>
+                    <span className="v-q3d-ic" aria-hidden="true"><Quick3dIcon name="lock" /></span><small>نزّله واقفل</small></button>}
+                  {!seated && <button type="button" className="v-q3d" onClick={() => { act('invite', { uid: sheet.uid }, `${sheet.name} طلع على الكرسي 🎤`); setSheet(null) }}>
+                    <span className="v-q3d-ic" aria-hidden="true"><Quick3dIcon name="mic" /></span><small>طلّعه</small></button>}
+                  {banOk && <button type="button" className="v-q3d v-q3d-danger" onClick={() => { if (window.confirm(`تمنع ${sheet.name} من الروم دي؟ هيطلع ومش هيقدر يدخلها تاني`)) { act('ban', { uid: sheet.uid, on: true }, `⛔ ${sheet.name} اتمنع من الروم`); setSheet(null) } }}>
+                    <span className="v-q3d-ic" aria-hidden="true"><Quick3dIcon name="ban" /></span><small>امنعه</small></button>}
+                </div>
+              )
+            })()}
           </Sheet>
           {sheet.actions && <div className="v-member-options-layer">
             <Sheet className="v-member-options" onClose={() => setSheet({ ...sheet, actions: false })}>
