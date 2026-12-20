@@ -319,6 +319,124 @@ function ImageGiftEditor({ item, onClose, onSaved, showToast }) {
   </Sheet>
 }
 
+async function prepareGiftVideo(file, shared) {
+  const video = document.createElement('video')
+  const url = URL.createObjectURL(file)
+  video.preload = 'auto'
+  video.muted = true
+  video.playsInline = true
+  let timeout
+  try {
+    await new Promise((resolve, reject) => {
+      video.onloadeddata = resolve
+      video.onerror = () => reject(new Error('الفيديو مش قابل للمعاينة على الجهاز'))
+      timeout = setTimeout(() => reject(new Error('مهلة قراءة الفيديو انتهت')), 10000)
+      video.src = url
+    })
+    const cfg = { ...DEF_CFG, ...shared, w: video.videoWidth, h: video.videoHeight, dur: Math.round(video.duration * 10) / 10 }
+    const key = await detectKey(video).catch(() => null)
+    if (key) {
+      cfg.key = key
+      const crop = await detectCrop(video, key).catch(() => null)
+      if (crop) cfg.crop = crop
+    }
+    const poster = await posterOf(video, cfg).catch(() => null)
+    return { cfg, poster }
+  } finally {
+    clearTimeout(timeout)
+    video.onloadeddata = null
+    video.onerror = null
+    video.removeAttribute('src')
+    video.load()
+    URL.revokeObjectURL(url)
+  }
+}
+
+function BatchVideoEditor({ files, onClose, onSaved, showToast }) {
+  const [rows, setRows] = useState(() => files.map((file, index) => ({
+    file, name: file.name.replace(/\.[^.]+$/, '').trim().slice(0, 40) || `هدية ${index + 1}`,
+    price: '', cat: 'star', state: 'ready', note: '',
+  })))
+  const [commonPrice, setCommonPrice] = useState('')
+  const [commonCat, setCommonCat] = useState('star')
+  const [size, setSize] = useState(DEF_CFG.size)
+  const [sound, setSound] = useState(DEF_CFG.sound)
+  const started = useRef(false)
+  const [busy, setBusy] = useState(false)
+  const [finished, setFinished] = useState(false)
+  const [error, setError] = useState('')
+  const edit = (index, patch) => setRows((current) => current.map((row, i) => i === index ? { ...row, ...patch } : row))
+
+  async function run(publish) {
+    if (started.current) return
+    const invalid = rows.findIndex(({ name, price }) => !name.trim() || !Number.isInteger(Number(price)) || Number(price) < (publish ? 1 : 0) || Number(price) > 1000000)
+    if (invalid !== -1) {
+      setError(`راجع اسم وسعر الهدية رقم ${invalid + 1}`)
+      return
+    }
+    started.current = true
+    setBusy(true)
+    setError('')
+    let saved = 0
+    let needsReview = 0
+    for (const [index, row] of rows.entries()) {
+      edit(index, { state: 'busy', note: 'بيجهّز ويرفع…' })
+      let draft
+      try {
+        const { cfg, poster } = await prepareGiftVideo(row.file, { size, sound })
+        const body = new FormData()
+        body.append('video', row.file)
+        if (poster) body.append('poster', poster, 'poster.webp')
+        body.append('name', row.name.trim())
+        body.append('price', String(Number(row.price)))
+        body.append('cat', row.cat)
+        body.append('cfg', JSON.stringify(cfg))
+        draft = await pb.send('/api/kemet/vgift/upload', { method: 'POST', body, requestKey: null })
+        if (publish) await pb.send('/api/kemet/vgift/update', { method: 'POST', body: { id: draft.id, status: 'published' }, requestKey: null })
+        saved += 1
+        edit(index, { state: 'done', note: publish ? 'اتنشرت' : 'اتحفظت مسودة' })
+      } catch (err0) {
+        needsReview += 1
+        const note = err0?.status === 0
+          ? 'الاتصال انقطع. راجع القائمة قبل رفعه تاني.'
+          : draft ? `المسودة اتحفظت لكن النشر ما تمّش: ${err(err0)}` : err(err0)
+        edit(index, { state: 'error', note })
+      }
+    }
+    await Promise.all([loadVGifts(true), onSaved()])
+    setBusy(false)
+    setFinished(true)
+    showToast(`اكتملت ${saved} هدية${needsReview ? ` · ${needsReview} محتاجة مراجعة` : ''}`)
+  }
+
+  return <Sheet onClose={busy ? () => {} : onClose}>
+    <h2 className="sheet-title">إضافة {rows.length} هدايا فيديو</h2>
+    <div className="new-room">
+      <fieldset disabled={busy || finished}>
+        <legend>إعدادات الدفعة</legend>
+        <label>سعر الكل<input className="input" type="number" min={1} max={1000000} step={1} value={commonPrice} onChange={(event) => setCommonPrice(event.target.value)} /></label>
+        <label>قسم الكل<GiftSection value={commonCat} onChange={setCommonCat} /></label>
+        <button type="button" className="pill-btn" onClick={() => setRows((current) => current.map((row) => ({ ...row, cat: commonCat, price: commonPrice || row.price })))}>طبّق على الكل</button>
+        <label>حجم العرض المشترك · {size}%<input type="range" min={30} max={100} value={size} onChange={(event) => setSize(Number(event.target.value))} /></label>
+        <label><input type="checkbox" checked={sound} onChange={(event) => setSound(event.target.checked)} /> تشغيل صوت الهدايا</label>
+      </fieldset>
+      {rows.map((row, index) => <fieldset key={index} disabled={busy || finished}>
+        <legend><bdi>{row.file.name}</bdi></legend>
+        <label>اسم الهدية<input className="input" maxLength={40} value={row.name} onChange={(event) => edit(index, { name: event.target.value })} /></label>
+        <label>السعر<input className="input" type="number" min={0} max={1000000} step={1} value={row.price} onChange={(event) => edit(index, { price: event.target.value })} /></label>
+        <label>القسم<GiftSection value={row.cat} onChange={(cat) => edit(index, { cat })} /></label>
+        {row.note && <p role={row.state === 'error' ? 'alert' : 'status'}>{row.note}</p>}
+      </fieldset>)}
+      {error && <p role="alert">{error}</p>}
+      {!finished && <>
+        <button type="button" className="btn-primary" disabled={busy} onClick={() => run(true)}>ارفع وانشر الكل</button>
+        <button type="button" className="pill-btn" disabled={busy} onClick={() => run(false)}>ارفع الكل كمسودات</button>
+      </>}
+      {finished && <button type="button" className="btn-primary" onClick={onClose}>تم</button>}
+    </div>
+  </Sheet>
+}
+
 export default function VGiftStudio({ showToast }) {
   const [list, setList] = useState(null)
   const [stats, setStats] = useState({})
@@ -352,17 +470,18 @@ export default function VGiftStudio({ showToast }) {
       await loadVGifts(true); reload()
     } catch (e) { showToast(err(e)); reload() }
   }
-  const choose = (f) => {
-    if (!f) return
-    if (!/^video\/(mp4|webm|quicktime)$/.test(f.type)) return showToast('الملف لازم يكون فيديو MP4')
-    if (f.size > MAX_MB * 1024 * 1024) return showToast(`الفيديو أكبر من ${MAX_MB} ميجا`)
-    setOpen({ file: f })
+  const choose = (files) => {
+    const videos = Array.from(files)
+    const valid = videos.filter((file) => /^video\/(mp4|webm|quicktime)$/.test(file.type) && file.size > 0 && file.size <= MAX_MB * 1024 * 1024)
+    if (valid.length !== videos.length) showToast(`تم استبعاد ${videos.length - valid.length} ملف. المسموح فيديو MP4 أو WebM أو MOV لحد ${MAX_MB} ميجا للملف.`)
+    if (valid.length === 1) setOpen({ file: valid[0] })
+    if (valid.length > 1) setOpen({ batch: valid })
   }
   return (
     <section className="vgs">
       <p className="sheet-sub">ارفع فيديو MP4 بخلفية خضرا (زي Google Flow). السيستم بيعرف لون الخلفية ويشيلها لوحده، وتقدر تعاين وتظبط قبل الاعتماد. السعر اللي بيتخصم هو اللي هنا.</p>
-      <input ref={inp} type="file" accept="video/mp4,video/webm,video/quicktime" hidden onChange={(e) => { choose(e.target.files?.[0]); e.target.value = '' }} />
-      <button type="button" className="btn-primary" onClick={() => inp.current?.click()}>⬆️ رفع فيديو هدية جديد</button>
+      <input ref={inp} type="file" accept="video/mp4,video/webm,video/quicktime" multiple hidden onChange={(e) => { choose(e.target.files || []); e.target.value = '' }} />
+      <button type="button" className="btn-primary" onClick={() => inp.current?.click()}>⬆️ رفع فيديو أو دفعة هدايا</button>
       <button type="button" className="pill-btn" onClick={() => setOpen({ image: true })}>＋ إضافة هدية صورة</button>
       <details>
         <summary>نقل الهدايا الموجودة بين الأقسام</summary>
@@ -393,7 +512,8 @@ export default function VGiftStudio({ showToast }) {
         </div>
       )}
       {open?.image && <ImageGiftEditor key={open.item?.id || 'new-image'} item={open.item} onClose={() => setOpen(null)} showToast={showToast} onSaved={() => { setOpen(null); reload() }} />}
-      {open && !open.image && <Editor key={open.item?.id || 'new'} item={open.item} file={open.file} showToast={showToast} onClose={() => setOpen(null)} onSaved={(r) => { reload(); setOpen(r ? { item: r } : null) }} />}
+      {open?.batch && <BatchVideoEditor files={open.batch} onClose={() => setOpen(null)} onSaved={reload} showToast={showToast} />}
+      {open && !open.image && !open.batch && <Editor key={open.item?.id || 'new'} item={open.item} file={open.file} showToast={showToast} onClose={() => setOpen(null)} onSaved={(r) => { reload(); setOpen(r ? { item: r } : null) }} />}
     </section>
   )
 }
