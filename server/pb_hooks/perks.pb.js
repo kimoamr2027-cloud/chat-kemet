@@ -283,12 +283,23 @@ routerAdd("POST", "/api/kemet/entry/buy", (e) => {
   if (me.getBool("guest")) lib.forbid("سجّل حسابك الأول")
   if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
   const id = String((e.requestInfo().body || {}).id || "")
-  const offer = P.ENTRIES[id] // السعر من السيرفر بس
-  if (!offer) lib.fail("دخلة غلط أو مش متاحة دلوقتي")
-  if (offer.celeb && !lib.isAdmin(e.app, me.id)) lib.fail("دخلات المشاهير بتتعمل مخصوص لكل مشهور — كلّم الإدارة 👑")
   const admin = lib.isAdmin(e.app, me.id)
   let out = {}
   e.app.runInTransaction((tx) => {
+    let offer = Object.prototype.hasOwnProperty.call(P.ENTRIES, id) ? P.ENTRIES[id] : null
+    let catalogEntry
+    if (/^pe-[a-z0-9]{15}$/.test(id)) {
+      try { catalogEntry = tx.findRecordById("public_entries", id.slice(3)) } catch (_) {}
+      if (catalogEntry?.getString("status") === "published") {
+        offer = { price: catalogEntry.getInt("price"), days: catalogEntry.getInt("days"), name: catalogEntry.getString("name") }
+      }
+    }
+    if (!offer) lib.fail("دخلة غلط أو مش متاحة دلوقتي")
+    if (offer.celeb && !admin) lib.fail("دخلات المشاهير بتتعمل مخصوص لكل مشهور — كلّم الإدارة 👑")
+    if (catalogEntry && !catalogEntry.getBool("acquired")) {
+      catalogEntry.set("acquired", true)
+      tx.save(catalogEntry)
+    }
     const r = P.rec(tx, me.id)
     const now = Date.now()
     const own = lib.readJSON(r, "entries") || {}

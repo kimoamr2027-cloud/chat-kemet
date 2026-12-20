@@ -1,6 +1,7 @@
 // 👑 قطع VIP (لوحة الأدمن): إطار / موجة مايك / فقاعة رسالة / شارة لكل مستوى من ١ لـ ٦
 // ارفع فيديو بخلفية خضرا (أو صورة PNG/WebP/GIF) → اللوحة بتشيل الخلفية وبتحوّله لصورة متحركة خفيفة
 // المنشورة بتحل مكان القطعة الأصلية لنفس المستوى، و«رجّع الأصلية» بيخفيها
+import PublicEntryStudio from './PublicEntryStudio.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { pb } from '../pb/client.js'
 import { Sheet } from './ui.jsx'
@@ -57,6 +58,8 @@ function Preview({ piece, art, level }) {
 }
 
 function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
+  const [replacement, setReplacement] = useState(null)
+  file = replacement || file
   const isNew = !item
   const isVideo = !!file && /^video\//.test(file.type)
   const src = useMemo(() => (file ? URL.createObjectURL(file) : ''), [file])
@@ -124,7 +127,7 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
     img.src = out.poster || out.url
   }
   const save = async (status) => {
-    if (!out) return showToast('جهّز القطعة الأول')
+    if (!out || (file && !blobs)) return showToast('جهّز القطعة الأول')
     setBusy(true)
     try {
       let r
@@ -207,12 +210,19 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
             <label>لمين<select value={lv} onChange={(e) => setLv(Number(e.target.value))}>{piece !== 'badge' && <option value={0}>🎁 للأعضاء (هدايا)</option>}{VIP_LEVELS.map((v) => <option key={v.level} value={v.level}>VIP {v.level} — {v.name}</option>)}</select></label>
           </div>
           <div className="vgs-row vgs-actions">
-            <button type="button" className="pill-btn pill-gold" disabled={busy || !out} onClick={() => save(isNew ? undefined : undefined)}>💾 حفظ</button>
+            <button type="button" className="pill-btn pill-gold" disabled={busy || !out} onClick={() => save()}>💾 حفظ</button>
             {(isNew || item.status !== 'published') && <button type="button" className="btn-primary" disabled={busy || !out} onClick={() => save('published')}>✅ نشر</button>}
             {item?.status === 'published' && <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={() => save('hidden')}>{lv === 0 ? '🙈 إخفاء' : '🙈 إخفاء (رجّع الأصلية)'}</button>}
             {item && <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={del}>🗑️ حذف</button>}
           </div>
-          {item && !file && <p className="vgs-info">ℹ️ علشان تغيّر الصورة نفسها، ارفع ملف جديد كقطعة جديدة. هنا بتظبط المكان والاسم والمستوى.</p>}
+          {item && <label>استبدال ملف القطعة<input type="file" accept="video/mp4,video/webm,video/quicktime,image/png,image/webp,image/gif" disabled={busy} onChange={(event) => {
+            const next = event.target.files[0]
+            event.target.value = ''
+            if (!next) return
+            if (!/^(video\/(mp4|webm|quicktime)|image\/(png|webp|gif))$/.test(next.type) || next.size > MAX_MB * 1024 * 1024) return showToast('راجع نوع الملف وحجمه')
+            setBlobs(null)
+            setReplacement(next)
+          }} /></label>}
         </div>
       </div>
     </Sheet>
@@ -220,6 +230,7 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
 }
 
 export default function VipArtStudio({ showToast }) {
+  const [storeEntries, setStoreEntries] = useState(false)
   const [piece, setPiece] = useState('frame')
   const [level, setLevel] = useState(6)
   const [list, setList] = useState(null)
@@ -244,7 +255,8 @@ export default function VipArtStudio({ showToast }) {
   return (
     <section className="vgs vas">
       <p className="sheet-sub">ارفع فيديو بخلفية خضرا أو صورة شفافة، واللوحة بتحوّلها لقطعة خفيفة بتشتغل على كل الموبايلات (من غير فيديو). القطعة المنشورة بتحل مكان الأصلية للمستوى ده بس، ومفيش أي تغيير في أسعار VIP.</p>
-      <div className="vgs-row">{PIECES.filter(([k]) => !(level === 0 && k === 'badge')).map(([k, l]) => <button key={k} type="button" className={`es-chip ${piece === k ? 'on' : ''}`} onClick={() => setPiece(k)}>{l}</button>)}</div>
+      <div className="vgs-row">{PIECES.filter(([k]) => !(level === 0 && k === 'badge')).map(([k, l]) => <button key={k} type="button" className={`es-chip ${!storeEntries && piece === k ? 'on' : ''}`} onClick={() => { setStoreEntries(false); setPiece(k) }}>{l}</button>)}<button type="button" className={`es-chip ${storeEntries ? 'on' : ''}`} onClick={() => setStoreEntries(true)}>🎬 الدخلات</button></div>
+      {storeEntries ? <PublicEntryStudio showToast={showToast} /> : <>
       <div className="vgs-row vas-lv"><button type="button" className={`es-chip vas-members ${level === 0 ? 'on' : ''}`} onClick={() => { setLevel(0); if (piece === 'badge') setPiece('frame') }}>🎁 للأعضاء{count(piece, 0) ? ' ✨' : ''}</button>{VIP_LEVELS.map((v) => <button key={v.level} type="button" className={`es-chip ${level === v.level ? 'on' : ''}`} onClick={() => setLevel(v.level)}>VIP {ar(v.level)}{count(piece, v.level) ? ' ✨' : ''}</button>)}</div>
       {level === 0 ? (
         <div className="vas-cur vas-cur-members">
@@ -278,7 +290,8 @@ export default function VipArtStudio({ showToast }) {
           ))}
         </div>
       )}
-      {open && <Editor key={open.item?.id || 'new'} piece={piece} level={level} item={open.item} file={open.file} showToast={showToast} onClose={() => setOpen(null)} onSaved={(r) => { reload(); setOpen(r ? { item: r } : null) }} />}
+      {open && <Editor key={open.item?.id || 'new'} piece={piece} level={level} item={open.item} file={open.file} showToast={showToast} onClose={() => setOpen(null)} onSaved={() => { reload(); setOpen(null) }} />}
+      </>}
     </section>
   )
 }

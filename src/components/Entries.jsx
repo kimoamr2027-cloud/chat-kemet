@@ -9,7 +9,7 @@ import { useUser } from '../dm.js'
 import { colorIndex } from '../rooms.js'
 import { GiftBox } from './Shop2.jsx'
 import { ChromaScene } from './ChromaVideo.jsx'
-import { isCustomEntry, useCustomEntry } from '../customEntries.js'
+import { isCustomEntry, isPublicEntry, loadPublicEntries, useCustomEntry } from '../customEntries.js'
 import { showSec } from '../chroma.js'
 
 const daysLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000))
@@ -142,10 +142,16 @@ export function EntryShop({ wallet, admin, showToast, Coin }) {
   const [pick, setPick] = useState(ENTRIES[0].id)
   const [busy, setBusy] = useState(false)
   const [show, setShow] = useState(null)
-  const e = entryInfo(pick)
+  const [catalog, setCatalog] = useState([])
+  useEffect(() => {
+    let active = true
+    loadPublicEntries().then((rows) => { if (active) setCatalog(rows) }).catch(() => {})
+    return () => { active = false }
+  }, [])
+  const e = entryInfo(pick) || catalog.find((item) => item.id === pick)
   // ⭐ خانة دخلات المشاهير (فاضية لحد ما فيديوهاتها توصل)
   const [sec, setSec0] = useState('all')
-  const list = ENTRIES.filter((x) => !!x.celeb === (sec === 'celeb'))
+  const list = [...ENTRIES, ...catalog].filter((x) => !!x.celeb === (sec === 'celeb'))
   const setSec = (k) => { setSec0(k); const f = ENTRIES.find((x) => !!x.celeb === (k === 'celeb')); if (f) setPick(f.id) }
   async function buy() {
     if (!admin && (wallet?.coins ?? 0) < e.price) return showToast('رصيدك مش مكفي 🪙')
@@ -164,7 +170,7 @@ export function EntryShop({ wallet, admin, showToast, Coin }) {
       <div className="ent-grid">
         {list.map((x) => (
           <button key={x.id} type="button" className={`ent-item ${pick === x.id ? 'on' : ''}`} onClick={() => setPick(x.id)}>
-            <img src={x.poster} alt="" />
+            {x.poster ? <img src={x.poster} alt="" /> : <span aria-hidden="true">🎬</span>}
             <b>{x.name}</b>
             <span><Coin size="sm" /> {fmtCoins(x.price)}</span>
             {on === x.id && <i className="fr-on">شغّالة</i>}
@@ -178,7 +184,7 @@ export function EntryShop({ wallet, admin, showToast, Coin }) {
       ) : <>
         <button type="button" className="btn-primary" disabled={busy} onClick={buy}>{own[pick] ? `جدّدها ${ar(e.days)} يوم` : 'اشتريها'} — <Coin size="sm" /> {admin ? 'ببلاش' : fmtCoins(e.price)}</button>
         {/* ⭐ الأدمن بيدي دخلة المشاهير لصاحبها برقمه */}
-        <GiftBox kind="entry" item={e} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} startOpen={!!e.celeb} />
+        {!isPublicEntry(pick) && <GiftBox kind="entry" item={e} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} startOpen={!!e.celeb} />}
       </>}
       <small className="store-note">الدخلة بتشتغل قدام كل اللي في الغرفة لما تدخل (الغرف الصوتية والحفلات)، واسمك بيتكتب على اللوحة في آخرها. اللي بتشتريه بيروح الحقيبة 🎒 وتقدر توقفه أو تشغّله.</small>
       </>}

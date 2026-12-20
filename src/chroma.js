@@ -89,9 +89,38 @@ export async function detectKey(video) {
   return [med(rs), med(gs), med(bs)]
 }
 
+// Sample all four edges across the clip, and only accept a consistent backdrop.
+export async function detectSolidKey(video) {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 64
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  const originalTime = video.currentTime
+  const samples = []
+  const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+  try {
+    for (const position of [0.12, 0.4, 0.7, 0.9]) {
+      await seek(video, video.duration * position)
+      ctx.drawImage(video, 0, 0, 64, 64)
+      const pixels = ctx.getImageData(0, 0, 64, 64).data
+      for (let n = 4; n < 64; n += 5) {
+        for (const [x, y] of [[n, 2], [n, 61], [2, n], [61, n]]) {
+          const i = (y * 64 + x) * 4
+          samples.push([pixels[i], pixels[i + 1], pixels[i + 2]])
+        }
+      }
+    }
+  } finally {
+    await seek(video, originalTime)
+  }
+  const median = (values) => values.sort((a, b) => a - b)[values.length >> 1]
+  const key = [0, 1, 2].map((channel) => median(samples.map((pixel) => pixel[channel])))
+  const matches = samples.filter((pixel) => distance(pixel, key) <= 35)
+  return matches.length >= samples.length * 0.65 ? key : null
+}
+
 const VS = `attribute vec2 p; varying vec2 uv; void main(){ uv = vec2((p.x+1.)*.5, (1.-p.y)*.5); gl_Position = vec4(p,0.,1.); }`
 const FS = `precision mediump float;
-varying vec2 uv; uniform sampler2D tex; uniform vec4 crop; uniform vec3 key; uniform float kd; uniform float blue; uniform float cut; uniform float soft; uniform float spill; uniform float edge;
+varying vec2 uv; uniform sampler2D tex; uniform vec4 crop; uniform vec3 key; uniform float kd; uniform float blue; uniform float cut; uniform float soft; uniform float spill; uniform float edge; uniform bool distanceKey;
 void main(){
   vec3 c = texture2D(tex, crop.xy + uv * crop.zw).rgb;
   float dG = c.g - max(c.r, c.b), dB = c.b - max(c.r, c.g);
@@ -100,6 +129,12 @@ void main(){
   // حواف الفريم بتختفي بنعومة (النور اللي واصل لآخر الفيديو مايتقطعش بخط مستقيم)
   vec2 e = smoothstep(0., .06, uv) * smoothstep(0., .06, 1. - uv);
   a *= e.x * e.y;
+  if (distanceKey) {
+    a = clamp((distance(c, key) - cut) / soft, 0., 1.);
+    vec3 unmixed = clamp(c - (1. - a) * key, 0., 1.);
+    gl_FragColor = vec4(min(unmixed, vec3(a)), a);
+    return;
+  }
   vec3 pm = clamp(c - (1. - a) * key, 0., 1.);
   float over = mix(max(0., pm.g - max(pm.r, pm.b)), max(0., pm.b - max(pm.r, pm.g)), blue);
   pm -= vec3(0., over * spill * (1. - blue), over * spill * blue);
@@ -125,7 +160,7 @@ function glKeyer(cv) {
   gl.bindTexture(gl.TEXTURE_2D, tex)
   for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
   const U = (n) => gl.getUniformLocation(pr, n)
-  const uCrop = U('crop'), uKey = U('key'), uKd = U('kd'), uBl = U('blue'), uCut = U('cut'), uSoft = U('soft'), uSp = U('spill'), uEd = U('edge')
+  const uCrop = U('crop'), uKey = U('key'), uKd = U('kd'), uBl = U('blue'), uCut = U('cut'), uSoft = U('soft'), uSp = U('spill'), uEd = U('edge'), uDistance = U('distanceKey')
   gl.clearColor(0, 0, 0, 0)
   return {
     kind: 'webgl',
@@ -140,6 +175,7 @@ function glKeyer(cv) {
       const k = cfg.key
       gl.uniform3f(uKey, k[0] / 255, k[1] / 255, k[2] / 255); gl.uniform1f(uKd, kdOf(k)); gl.uniform1f(uBl, chOf(k) === 2 ? 1 : 0)
       gl.uniform1f(uCut, cfg.cut); gl.uniform1f(uSoft, Math.max(0.02, cfg.soft)); gl.uniform1f(uSp, cfg.spill); gl.uniform1f(uEd, Math.min(0.9, Math.max(0, cfg.edge || 0)))
+      gl.uniform1i(uDistance, cfg.keyMode === 'distance' ? 1 : 0)
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
       return true
@@ -171,8 +207,18 @@ export function cpuKeyer(cv, opts = {}) {
       ctx.drawImage(video, sx, sy, vw, vh, 0, 0, w, h)
       const im = ctx.getImageData(0, 0, w, h), px = im.data
       const k = cfg.key.map((x) => x / 255), kd = kdOf(cfg.key), bl = chOf(cfg.key) === 2, { cut, spill } = cfg, soft = Math.max(0.02, cfg.soft), ed = Math.min(0.9, Math.max(0, cfg.edge || 0))
+      const distanceKey = cfg.keyMode === 'distance'
       for (let i = 0; i < px.length; i += 4) {
         const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255
+        if (distanceKey) {
+          const a = Math.min(1, Math.max(0, (Math.hypot(r - k[0], g - k[1], b - k[2]) - cut) / soft))
+          const inv = a > 0.004 ? 255 / a : 0
+          px[i] = Math.min(a, Math.max(0, r - (1 - a) * k[0])) * inv
+          px[i + 1] = Math.min(a, Math.max(0, g - (1 - a) * k[1])) * inv
+          px[i + 2] = Math.min(a, Math.max(0, b - (1 - a) * k[2])) * inv
+          px[i + 3] = a * 255
+          continue
+        }
         const t = (bl ? b - Math.max(r, g) : g - Math.max(r, b)) / kd
         const q = i >> 2, ux = (q % w) / w, uy = Math.floor(q / w) / h
         const a = Math.min(1, Math.max(0, (Math.min(1, Math.max(0, (cut - t) / soft)) - ed) / (1 - ed))) * (FADE ? ss(ux) * ss(1 - ux) * ss(uy) * ss(1 - uy) : 1), m = 1 - a

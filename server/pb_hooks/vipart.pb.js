@@ -44,7 +44,10 @@ routerAdd("POST", "/api/kemet/vipart/update", (e) => {
   let art = [], poster = []
   try { art = e.findUploadedFiles("art") || [] } catch (_) {}
   try { poster = e.findUploadedFiles("poster") || [] } catch (_) {}
-  if (art.length) r.set("art", art[0])
+  if (art.length) {
+    r.set("art", art[0])
+    if (!poster.length) r.set("poster", "")
+  }
   if (poster.length) r.set("poster", poster[0])
   if (b.status !== undefined) {
     const st = String(b.status)
