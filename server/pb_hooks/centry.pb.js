@@ -44,7 +44,7 @@ routerAdd("POST", "/api/kemet/centry/give", (e) => {
   } catch (err) { console.log("centry give: " + err); lib.fail(C.saveErr(err)) }
   P.giftNotify(e.app, e.auth, to, "دخلة خاصة بيك «" + name + "»", days)
   return e.json(200, C.ceOut(e.app, out))
-}, $apis.requireAuth("users"))
+}, $apis.bodyLimit(64 << 20), $apis.requireAuth("users")) // 📦 الفيديو (لحد ٤٠ ميجا) + الأغنية + الصورة أكبر من حد السيرفر العادي (٣٢ ميجا)
 
 // تعديل: name / cfg / addDays (تمديد) / wear (تشغيلها للعضو) / song (أغنية جديدة) / noSong (شيل الأغنية)
 routerAdd("POST", "/api/kemet/centry/update", (e) => {
@@ -69,7 +69,7 @@ routerAdd("POST", "/api/kemet/centry/update", (e) => {
   })
   } catch (err) { console.log("centry update: " + err); lib.fail(C.saveErr(err)) }
   return e.json(200, C.ceOut(e.app, r))
-}, $apis.requireAuth("users"))
+}, $apis.bodyLimit(64 << 20), $apis.requireAuth("users")) // 📦 الفيديو (لحد ٤٠ ميجا) + الأغنية + الصورة أكبر من حد السيرفر العادي (٣٢ ميجا)
 
 // حذف: بتتشال من حقيبة العضو كمان
 routerAdd("POST", "/api/kemet/centry/delete", (e) => {

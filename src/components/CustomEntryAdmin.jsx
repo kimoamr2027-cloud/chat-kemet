@@ -17,7 +17,9 @@ const hex = (k) => `#${k.map((x) => Math.round(x).toString(16).padStart(2, '0'))
 // لو السيرفر رجّع خطأ في خانة معيّنة نعرضه هو بدل الرسالة العامة
 const err = (e) => { const d = e?.response?.data; const f = d && typeof d === 'object' && Object.values(d).find((x) => x?.message); return f?.message || e?.response?.message || e?.message || 'حصلت مشكلة' }
 // 📶 الرفع اتقطع قبل ما يوصل للسيرفر (نت ضعيف أو الملف مااتقراش): رسالة مفهومة + السبب الأصلي
-const upErr = (e) => (e?.status === 0 && !e?.isAbort ? `⚠️ الرفع اتقطع قبل ما يوصل (${String(e?.originalError?.message || e?.originalError || 'مفيش رد').slice(0, 80)}) — جرّب تاني` : err(e))
+const mb = (n) => `${Math.round(n / 1048576 * 10) / 10} ميجا`
+const fdSize = (fd) => { let n = 0; for (const [, v] of fd.entries()) n += v?.size || String(v).length; return n }
+const upErr = (e, n) => (e?.status === 0 && !e?.isAbort ? `⚠️ الرفع اتقطع قبل ما يوصل (${String(e?.originalError?.message || e?.originalError || 'مفيش رد').slice(0, 80)})${n ? ` — الحجم ${mb(n)}` : ''} — جرّب تاني` : err(e))
 // 📥 نسخة من الملف في الذاكرة: بعض الموبايلات بتفشل ترفع الملف من مكانه الأصلي
 async function memFile(f) {
   try { return new File([await f.arrayBuffer()], f.name || 'file', { type: f.type || 'application/octet-stream' }) } catch { return f }
@@ -143,6 +145,7 @@ function Editor({ item, file, num0, onClose, onSaved, showToast }) {
     if (!member?.id) return showToast('اكتب رقم عضو صح الأول')
     if (!window.confirm(`تدّي الدخلة دي لـ «${member.name}» (رقم ${member.num}) لمدة ${ar(days)} يوم؟`)) return
     setBusy(true)
+    let up = 0
     try {
       const fd = new FormData()
       const sp = await songPart()
@@ -150,9 +153,12 @@ function Editor({ item, file, num0, onClose, onSaved, showToast }) {
       fd.append('name', name.trim()); fd.append('cfg', JSON.stringify({ ...cfg, ...sp.cfg }))
       if (sp.file) fd.append('song', sp.file)
       try { const p = await posterOf(aRef.current, cfg); if (p) fd.append('poster', p, 'poster.webp') } catch { /* من غير صورة */ }
+      up = fdSize(fd)
+      if (up > 60 * 1048576) throw new Error(`الفيديو والأغنية مع بعض ${mb(up)} — أقصى حجم ٦٠ ميجا. صغّر الفيديو`)
+      setInfo(`📤 بيرفع ${mb(up)}...`)
       const r = await pb.send('/api/kemet/centry/give', { method: 'POST', body: fd })
       showToast(`🎉 الدخلة وصلت لـ ${member.name} وبقت شغالة`); onSaved(r)
-    } catch (e) { showToast(upErr(e)) }
+    } catch (e) { showToast(upErr(e, up)) }
     setBusy(false)
   }
   // 🎵 الأغنية اللي هتترفع: الجزء المختار بس، ولو القص فشل بنرفعها كاملة بالتوقيت
