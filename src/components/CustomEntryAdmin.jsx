@@ -1,7 +1,7 @@
 // 🎬 الدخلات الخاصة (لوحة الأدمن): اكتب رقم العضو → ارفع فيديو بخلفية خضرا → عاين وظبّط → ادّيهاله
 // الخلفية الخضرا بتتشال وقت العرض (نفس محرك هدايا الفيديو)، والدخلة بتروح حقيبة العضو وتشتغل لما يدخل أي غرفة
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { pb } from '../pb/client.js'
+import { pb, PB_URL } from '../pb/client.js'
 import { Sheet } from './ui.jsx'
 import { DEF_CFG, cropOf, detectCrop, detectKey, posterOf, showSec, trimOf } from '../chroma.js'
 import { findMember } from '../perks.js'
@@ -45,6 +45,22 @@ async function cutSong(file, from, to) {
     for (let c = 0; c < ch; c++) { const v = Math.max(-1, Math.min(1, data[c][off + i] * g)); out.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7fff, true); o += 2 }
   }
   return new File([out.buffer], 'song.wav', { type: 'audio/wav' })
+}
+// 🩺 لما الرفع يقع: بنجرّب خطوة خطوة علشان نعرف الوقعة فين (من غير ما نعمل أي دخلة: رقم العضو فاضي فالسيرفر بيرفض)
+async function diagnose(files) {
+  const step = async (label, build) => {
+    try {
+      const fd = build ? new FormData() : null
+      if (fd) build(fd)
+      if (!fd) { const r = await fetch(`${PB_URL}/api/health`, { cache: 'no-store' }); return `${label} ${r.ok ? '✅' : `❌${r.status}`}` }
+      await pb.send('/api/kemet/centry/give', { method: 'POST', body: fd, requestKey: null })
+      return `${label} ✅`
+    } catch (e) { return `${label} ${e?.status ? `✅${e.status}` : '❌'}` }
+  }
+  const out = [await step('السيرفر'), await step('طلب صغير', (fd) => fd.append('to', ''))]
+  out.push(await step('ملف ٥٠٠ك', (fd) => { fd.append('to', ''); fd.append('video', new File([new Uint8Array(512 * 1024)], 't.mp4', { type: 'video/mp4' })) }))
+  for (const [k, f] of files) if (f) out.push(await step(`${k} ${mb(f.size)}`, (fd) => { fd.append('to', ''); fd.append(k === 'الفيديو' ? 'video' : 'song', f) }))
+  return out.join(' · ')
 }
 const mmss = (t) => { const x = Math.max(0, Math.round(t || 0)); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}` }
 const fileUrl = (r, f) => (f ? pb.files.getURL({ id: r.id, collectionId: r.collectionId, collectionName: 'centries' }, f) : '')
@@ -145,11 +161,12 @@ function Editor({ item, file, num0, onClose, onSaved, showToast }) {
     if (!member?.id) return showToast('اكتب رقم عضو صح الأول')
     if (!window.confirm(`تدّي الدخلة دي لـ «${member.name}» (رقم ${member.num}) لمدة ${ar(days)} يوم؟`)) return
     setBusy(true)
-    let up = 0
+    let up = 0, vf = null, sf = null
     try {
       const fd = new FormData()
       const sp = await songPart()
-      fd.append('to', String(member.num)); fd.append('video', await memFile(file)); fd.append('days', String(days))
+      vf = await memFile(file); sf = sp.file
+      fd.append('to', String(member.num)); fd.append('video', vf); fd.append('days', String(days))
       fd.append('name', name.trim()); fd.append('cfg', JSON.stringify({ ...cfg, ...sp.cfg }))
       if (sp.file) fd.append('song', sp.file)
       try { const p = await posterOf(aRef.current, cfg); if (p) fd.append('poster', p, 'poster.webp') } catch { /* من غير صورة */ }
@@ -158,7 +175,10 @@ function Editor({ item, file, num0, onClose, onSaved, showToast }) {
       setInfo(`📤 بيرفع ${mb(up)}...`)
       const r = await pb.send('/api/kemet/centry/give', { method: 'POST', body: fd })
       showToast(`🎉 الدخلة وصلت لـ ${member.name} وبقت شغالة`); onSaved(r)
-    } catch (e) { showToast(upErr(e, up)) }
+    } catch (e) {
+      showToast(upErr(e, up))
+      if (e?.status === 0 && !e?.isAbort) { setInfo('🩺 بيفحص سبب الوقعة...'); const d = await diagnose([['الفيديو', vf], ['الأغنية', sf]]); setInfo(`🩺 ${d}`); showToast(`🩺 ${d}`) }
+    }
     setBusy(false)
   }
   // 🎵 الأغنية اللي هتترفع: الجزء المختار بس، ولو القص فشل بنرفعها كاملة بالتوقيت
