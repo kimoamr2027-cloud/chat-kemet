@@ -49,10 +49,16 @@ function CustomEntryVideo({ id, name, onDone }) {
   useEffect(() => {
     const a = song.current
     if (!on || !a) return undefined
-    a.volume = 0.9
+    const k = c?.cfg || {}
+    const s0 = k.s0 || 0, s1 = k.s1 > s0 ? k.s1 : 0, vol = (k.svol ?? 90) / 100
+    a.volume = vol
+    try { a.currentTime = s0 } catch { /* */ }
     a.play().catch(() => {})
-    return () => { try { a.pause() } catch { /* */ } }
-  }, [on])
+    // ✂️ لو فيه نهاية: الصوت بيهدى في آخر نص ثانية ويقف
+    const tick = () => { if (s1 && a.currentTime >= s1 - 0.5) { a.volume = Math.max(0, vol * (s1 - a.currentTime) / 0.5); if (a.currentTime >= s1) a.pause() } }
+    a.addEventListener('timeupdate', tick)
+    return () => { a.removeEventListener('timeupdate', tick); try { a.pause() } catch { /* */ } }
+  }, [on]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!c) return null
   return (
     <div className="ent-fx ce-fx" aria-hidden="true">
