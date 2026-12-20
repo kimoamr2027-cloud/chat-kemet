@@ -43,8 +43,8 @@ export function Stage({ src, cfg, bg, sound, force, onMode, replay, onMove, phon
     onMove?.(Math.max(-70, Math.min(70, x)), Math.max(-70, Math.min(70, y)))
   }
   return (
-    <div className={`vgs-stage vgs-bg-${bg}`} ref={drag} style={{ touchAction: 'none', maxWidth: ph[2], aspectRatio: `${ph[3]}` }}
-      onPointerDown={(e) => { drag.current = e.currentTarget; e.currentTarget.setPointerCapture?.(e.pointerId); e.currentTarget.dataset.drag = '1'; move(e) }}
+    <div className={`vgs-stage vgs-bg-${bg}`} ref={drag} style={{ touchAction: onMove ? 'none' : undefined, maxWidth: ph[2], aspectRatio: `${ph[3]}` }}
+      onPointerDown={onMove && ((e) => { drag.current = e.currentTarget; e.currentTarget.setPointerCapture?.(e.pointerId); e.currentTarget.dataset.drag = '1'; move(e) })}
       onPointerMove={(e) => { if (e.currentTarget.dataset.drag === '1') move(e) }}
       onPointerUp={(e) => { e.currentTarget.dataset.drag = '' }} onPointerCancel={(e) => { e.currentTarget.dataset.drag = '' }}>
       {bg === 'room' && <div className="vgs-room" aria-hidden="true">
@@ -54,7 +54,7 @@ export function Stage({ src, cfg, bg, sound, force, onMode, replay, onMove, phon
       <ChromaScene key={`${src}|${force}|${replay}`} src={src} cfg={cfg} sound={sound} loop force={force} inStage
         onStart={(k) => { setMode(k); onMode?.(k) }} onFail={(w) => { setMode(`فشل: ${w}`); onMode?.('fail') }} />
       {mode && <span className="vgs-mode">{mode === 'webgl' ? '⚡ WebGL' : mode === 'canvas' ? '🐢 Canvas (البديل)' : mode}</span>}
-      <span className="vgs-hint">✋ اسحب لتحريك الهدية</span>
+      {onMove && <span className="vgs-hint">✋ اسحب لتحريك الهدية</span>}
     </div>
   )
 }
@@ -66,10 +66,41 @@ const CROPS = [['شمال', 0], ['فوق', 1], ['يمين', 2], ['تحت', 3]]
 const pct = (x) => `${Math.round(x * 100)}%`
 const INS = [['fade', 'ظهور هادي'], ['zoom', 'تكبير'], ['up', 'طالعة من تحت'], ['none', 'من غير حركة']]
 
+const SCREEN_SIZE = { fit: 'contain', size: 100, x: 0, y: 0 }
+
+function DisplaySize({ cfg, onChange }) {
+  return <>
+    <div className="vgs-row">
+      <button type="button" className={`es-chip ${cfg.fit === 'contain' ? 'on' : ''}`} aria-pressed={cfg.fit === 'contain'} onClick={() => onChange(SCREEN_SIZE)}>مناسب للشاشة</button>
+      <button type="button" className={`es-chip ${cfg.fit === 'cover' ? 'on' : ''}`} aria-pressed={cfg.fit === 'cover'} onClick={() => onChange({ ...SCREEN_SIZE, fit: 'cover' })}>ملء الشاشة</button>
+    </div>
+    <Slider label="حجم العرض" v={cfg.size} min={20} max={140} step={1} onChange={(size) => onChange({ size, fit: cfg.fit || 'contain' })} fmt={(x) => `${x}%`} />
+    <small>الأجزاء اللي بتخرج برّه المعاينة هتتقص وقت العرض.</small>
+  </>
+}
+
+function BatchPreview({ file, cfg }) {
+  const [preview, setPreview] = useState(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    const src = URL.createObjectURL(file)
+    let active = true
+    prepareGiftVideo(file, {}, false).then(({ cfg }) => {
+      if (active) setPreview({ src, cfg })
+    }).catch((error) => {
+      if (active) setError(err(error))
+    })
+    return () => { active = false; URL.revokeObjectURL(src) }
+  }, [file])
+  if (error) return <p role="alert">{error}</p>
+  if (!preview) return <p role="status">المعاينة بتتحمّل…</p>
+  return <Stage src={preview.src} cfg={{ ...preview.cfg, ...cfg }} bg="room" sound={false} />
+}
+
 function Editor({ item, file, onClose, onSaved, showToast }) {
   const isNew = !item
   const src = useRef(file ? URL.createObjectURL(file) : fileUrl(item, item.video)).current
-  const [cfg, setCfg] = useState(() => ({ ...DEF_CFG, ...(item?.cfg || {}) }))
+  const [cfg, setCfg] = useState(() => ({ ...DEF_CFG, ...(isNew ? SCREEN_SIZE : item?.cfg || {}) }))
   const [name, setName] = useState(item?.name || '')
   const [price, setPrice] = useState(item?.price || '')
   const [cat, setCat] = useState(item?.cat || 'star')
@@ -218,8 +249,8 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
             <Slider label="البداية" v={trimOf(cfg)[0]} min={0} max={Math.max(0, cfg.dur - 0.5)} step={0.1} onChange={(x) => { set('t0', x); setReplay((r) => r + 1) }} fmt={(x) => `${ar(Math.round(x * 10) / 10)} ث`} />
             <Slider label="النهاية" v={trimOf(cfg)[1]} min={0.5} max={cfg.dur} step={0.1} onChange={(x) => { set('t1', x >= cfg.dur - 0.05 ? 0 : x); setReplay((r) => r + 1) }} fmt={(x) => `${ar(Math.round(x * 10) / 10)} ث`} />
           </>}
-          <Slider label="الحجم" v={cfg.size} min={30} max={130} step={1} onChange={(x) => set('size', x)} fmt={(x) => `${x}%`} />
-          <div className="vgs-row">{POS.map(([l, v]) => <button key={l} type="button" className="es-chip" onClick={() => setCfg((c) => ({ ...c, ...v }))}>{l}</button>)}</div>
+          <DisplaySize cfg={cfg} onChange={(patch) => setCfg((current) => ({ ...current, ...patch }))} />
+          <div className="vgs-row">{POS.slice(0, 3).map(([l, v]) => <button key={l} type="button" className="es-chip" onClick={() => setCfg((c) => ({ ...c, ...v }))}>{l}</button>)}</div>
           <Slider label="فوق / تحت" hint="سالب = فوق" v={cfg.y} min={-70} max={70} step={1} onChange={(x) => set('y', x)} />
           <Slider label="يمين / شمال" v={cfg.x} min={-70} max={70} step={1} onChange={(x) => set('x', x)} />
           <span className="vgs-lbl">حركة الدخول</span>
@@ -319,7 +350,7 @@ function ImageGiftEditor({ item, onClose, onSaved, showToast }) {
   </Sheet>
 }
 
-async function prepareGiftVideo(file, shared) {
+async function prepareGiftVideo(file, shared, makePoster = true) {
   const video = document.createElement('video')
   const url = URL.createObjectURL(file)
   video.preload = 'auto'
@@ -340,7 +371,7 @@ async function prepareGiftVideo(file, shared) {
       const crop = await detectCrop(video, key).catch(() => null)
       if (crop) cfg.crop = crop
     }
-    const poster = await posterOf(video, cfg).catch(() => null)
+    const poster = makePoster ? await posterOf(video, cfg).catch(() => null) : null
     return { cfg, poster }
   } finally {
     clearTimeout(timeout)
@@ -355,11 +386,12 @@ async function prepareGiftVideo(file, shared) {
 function BatchVideoEditor({ files, onClose, onSaved, showToast }) {
   const [rows, setRows] = useState(() => files.map((file, index) => ({
     file, name: file.name.replace(/\.[^.]+$/, '').trim().slice(0, 40) || `هدية ${index + 1}`,
-    price: '', cat: 'star', state: 'ready', note: '',
+    price: '', cat: 'star', display: SCREEN_SIZE, state: 'ready', note: '',
   })))
   const [commonPrice, setCommonPrice] = useState('')
   const [commonCat, setCommonCat] = useState('star')
-  const [size, setSize] = useState(DEF_CFG.size)
+  const [display, setDisplay] = useState(SCREEN_SIZE)
+  const [previewIndex, setPreviewIndex] = useState(null)
   const [sound, setSound] = useState(DEF_CFG.sound)
   const started = useRef(false)
   const [busy, setBusy] = useState(false)
@@ -376,6 +408,7 @@ function BatchVideoEditor({ files, onClose, onSaved, showToast }) {
     }
     started.current = true
     setBusy(true)
+    setPreviewIndex(null)
     setError('')
     let saved = 0
     let needsReview = 0
@@ -383,7 +416,7 @@ function BatchVideoEditor({ files, onClose, onSaved, showToast }) {
       edit(index, { state: 'busy', note: 'بيجهّز ويرفع…' })
       let draft
       try {
-        const { cfg, poster } = await prepareGiftVideo(row.file, { size, sound })
+        const { cfg, poster } = await prepareGiftVideo(row.file, { ...row.display, sound })
         const body = new FormData()
         body.append('video', row.file)
         if (poster) body.append('poster', poster, 'poster.webp')
@@ -417,7 +450,8 @@ function BatchVideoEditor({ files, onClose, onSaved, showToast }) {
         <label>سعر الكل<input className="input" type="number" min={1} max={1000000} step={1} value={commonPrice} onChange={(event) => setCommonPrice(event.target.value)} /></label>
         <label>قسم الكل<GiftSection value={commonCat} onChange={setCommonCat} /></label>
         <button type="button" className="pill-btn" onClick={() => setRows((current) => current.map((row) => ({ ...row, cat: commonCat, price: commonPrice || row.price })))}>طبّق على الكل</button>
-        <label>حجم العرض المشترك · {size}%<input type="range" min={30} max={100} value={size} onChange={(event) => setSize(Number(event.target.value))} /></label>
+        <DisplaySize cfg={display} onChange={(patch) => setDisplay((current) => ({ ...current, ...patch }))} />
+        <button type="button" className="pill-btn" onClick={() => setRows((current) => current.map((row) => ({ ...row, display })))}>طبّق الحجم على الكل</button>
         <label><input type="checkbox" checked={sound} onChange={(event) => setSound(event.target.checked)} /> تشغيل صوت الهدايا</label>
       </fieldset>
       {rows.map((row, index) => <fieldset key={index} disabled={busy || finished}>
@@ -425,6 +459,9 @@ function BatchVideoEditor({ files, onClose, onSaved, showToast }) {
         <label>اسم الهدية<input className="input" maxLength={40} value={row.name} onChange={(event) => edit(index, { name: event.target.value })} /></label>
         <label>السعر<input className="input" type="number" min={0} max={1000000} step={1} value={row.price} onChange={(event) => edit(index, { price: event.target.value })} /></label>
         <label>القسم<GiftSection value={row.cat} onChange={(cat) => edit(index, { cat })} /></label>
+        <DisplaySize cfg={row.display} onChange={(patch) => edit(index, { display: { ...row.display, ...patch } })} />
+        <button type="button" className="pill-btn" aria-expanded={previewIndex === index} onClick={() => setPreviewIndex(previewIndex === index ? null : index)}>{previewIndex === index ? 'اقفل المعاينة' : 'عاين الفيديو'}</button>
+        {previewIndex === index && <BatchPreview file={row.file} cfg={row.display} />}
         {row.note && <p role={row.state === 'error' ? 'alert' : 'status'}>{row.note}</p>}
       </fieldset>)}
       {error && <p role="alert">{error}</p>}
@@ -443,6 +480,21 @@ export default function VGiftStudio({ showToast }) {
   const [open, setOpen] = useState(null) // { item } | { file }
   const inp = useRef(null)
   const [categoryBusy, setCategoryBusy] = useState(false)
+  const [sectionName, setSectionName] = useState('')
+  const [sectionBusy, setSectionBusy] = useState(false)
+  async function addSection(event) {
+    event.preventDefault()
+    const label = sectionName.trim()
+    if (!label || sectionBusy) return
+    setSectionBusy(true)
+    try {
+      await pb.send('/api/kemet/vgift/sections', { method: 'POST', body: { label } })
+      await loadVGifts(true)
+      setSectionName('')
+      showToast('اتضاف قسم الهدايا')
+    } catch (error) { showToast(err(error)) }
+    finally { setSectionBusy(false) }
+  }
   useVGifts()
   async function changeSection(gift, cat, builtin = false) {
     if (categoryBusy) return
@@ -483,6 +535,15 @@ export default function VGiftStudio({ showToast }) {
       <input ref={inp} type="file" accept="video/mp4,video/webm,video/quicktime" multiple hidden onChange={(e) => { choose(e.target.files || []); e.target.value = '' }} />
       <button type="button" className="btn-primary" onClick={() => inp.current?.click()}>⬆️ رفع فيديو أو دفعة هدايا</button>
       <button type="button" className="pill-btn" onClick={() => setOpen({ image: true })}>＋ إضافة هدية صورة</button>
+      <details>
+        <summary>أقسام الهدايا</summary>
+        <form className="admin-row" onSubmit={addSection}>
+          <input className="input" aria-label="اسم القسم الجديد" placeholder="اسم القسم الجديد" maxLength={28} required value={sectionName}
+            onChange={(event) => setSectionName(event.target.value)} disabled={sectionBusy} />
+          <button type="submit" className="pill-btn pill-gold" disabled={sectionBusy || !sectionName.trim()}>＋ قسم جديد</button>
+        </form>
+        <p className="sheet-sub">القسم بيظهر للأعضاء بعد نشر أول هدية فيه.</p>
+      </details>
       <details>
         <summary>نقل الهدايا الموجودة بين الأقسام</summary>
         {BUILTIN_GIFTS.map((gift) => <div className="mod-tools" key={gift.id}>

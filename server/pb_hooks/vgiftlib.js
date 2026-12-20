@@ -1,6 +1,18 @@
 // 🦁 هدايا الفيديو الشفافة: أدوات مشتركة (الـ routes مابتشوفش الدوال اللي برة)
 const VG_CATS = ["star", "pop", "luck", "flag"]
 
+function customSections(app) {
+  const lib = require(`${__hooks}/lib.js`)
+  try {
+    const data = lib.readJSON(app.findRecordById("config", "giftsections"), "data")
+    return Array.isArray(data?.sections) ? data.sections : []
+  } catch (_) { return [] }
+}
+
+function validCategory(app, id) {
+  return VG_CATS.includes(id) || customSections(app).some((entry) => entry.id === id)
+}
+
 function vgOut(r) {
   const lib = require(`${__hooks}/lib.js`)
   return { id: r.id, gid: r.getString("gid"), name: r.getString("name"), price: r.getInt("price"), cat: r.getString("cat"), status: r.getString("status"), video: r.getString("video"), poster: r.getString("poster"), cfg: lib.readJSON(r, "cfg") || {}, sort: r.getInt("sort"), collectionId: r.collection().id }
@@ -16,6 +28,7 @@ function vgCfg(raw) {
   return {
     key, auto: c.auto !== false,
     cut: num(c.cut, 0.2, 1.2, 0.85), soft: num(c.soft, 0.02, 2, 0.95), spill: num(c.spill, 0, 1, 1),
+    fit: c.fit === "contain" || c.fit === "cover" ? c.fit : "",
     size: num(c.size, 20, 140, 80), x: num(c.x, -70, 70, 0), y: num(c.y, -70, 70, 0),
     inA: ["fade", "zoom", "up", "none"].indexOf(c.inA) >= 0 ? c.inA : "fade", rate: num(c.rate, 0.5, 2, 1), loops: Math.round(num(c.loops, 1, 3, 1)),
     dim: num(c.dim, 0, 70, 0), flip: c.flip === true, op: num(c.op, 20, 100, 100),
@@ -31,4 +44,4 @@ function vgCfg(raw) {
   }
 }
 
-module.exports = { VG_CATS, vgOut, vgCfg }
+module.exports = { customSections, validCategory, vgOut, vgCfg }

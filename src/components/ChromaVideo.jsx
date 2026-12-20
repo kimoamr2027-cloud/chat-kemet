@@ -97,8 +97,13 @@ export function ChromaScene({ src, cfg, sound = true, loop = false, force, inSta
   const [on, setOn] = useState(false)
   const ar0 = c.w && c.h ? (([w, h]) => w / h)(cropWH(c)) : 9 / 16
   const height = inStage ? `min(${c.size}%, ${56.25 / ar0}%)` : `min(${c.size}vh, ${100 / ar0}vw)`
-  const box = { height, aspectRatio: `${ar0}`, left: `${50 + c.x}%`, top: `${50 + c.y}%`, '--gc-rate': c.rate || 1 }
-  return (
+  const fitted = c.fit === 'contain' || c.fit === 'cover'
+  const fitScale = c.size / 100
+  const fitFunction = c.fit === 'cover' ? 'max' : 'min'
+  const fitHeight = `${fitFunction}(${100 * fitScale}cqh, ${100 * fitScale / ar0}cqw)`
+  const fitWidth = `${fitFunction}(${100 * fitScale * ar0}cqh, ${100 * fitScale}cqw)`
+  const box = { height: fitted ? fitHeight : height, width: fitted ? fitWidth : undefined, maxWidth: fitted ? 'none' : undefined, aspectRatio: `${ar0}`, left: `${50 + c.x}%`, top: `${50 + c.y}%`, '--gc-rate': c.rate || 1 }
+  const scene = (
     <>
       {c.dim > 0 && <div className={`gc-dim ${on ? 'on' : ''}`} style={{ background: `rgba(0, 0, 0, ${c.dim / 100})` }} aria-hidden="true" />}
       <div className={`gc-box ${on ? `gc-in-${c.inA || 'fade'}` : 'gc-hold'}`} style={box}>
@@ -107,4 +112,5 @@ export function ChromaScene({ src, cfg, sound = true, loop = false, force, inSta
       </div>
     </>
   )
+  return fitted ? <div style={{ position: 'absolute', inset: 0, containerType: 'size', overflow: 'hidden', pointerEvents: 'none' }}>{scene}</div> : scene
 }
