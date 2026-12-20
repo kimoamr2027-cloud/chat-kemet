@@ -443,6 +443,21 @@ export default function VGiftStudio({ showToast }) {
   const [open, setOpen] = useState(null) // { item } | { file }
   const inp = useRef(null)
   const [categoryBusy, setCategoryBusy] = useState(false)
+  const [sectionName, setSectionName] = useState('')
+  const [sectionBusy, setSectionBusy] = useState(false)
+  async function addSection(event) {
+    event.preventDefault()
+    const label = sectionName.trim()
+    if (!label || sectionBusy) return
+    setSectionBusy(true)
+    try {
+      await pb.send('/api/kemet/vgift/sections', { method: 'POST', body: { label } })
+      await loadVGifts(true)
+      setSectionName('')
+      showToast('اتضاف قسم الهدايا')
+    } catch (error) { showToast(err(error)) }
+    finally { setSectionBusy(false) }
+  }
   useVGifts()
   async function changeSection(gift, cat, builtin = false) {
     if (categoryBusy) return
@@ -483,6 +498,15 @@ export default function VGiftStudio({ showToast }) {
       <input ref={inp} type="file" accept="video/mp4,video/webm,video/quicktime" multiple hidden onChange={(e) => { choose(e.target.files || []); e.target.value = '' }} />
       <button type="button" className="btn-primary" onClick={() => inp.current?.click()}>⬆️ رفع فيديو أو دفعة هدايا</button>
       <button type="button" className="pill-btn" onClick={() => setOpen({ image: true })}>＋ إضافة هدية صورة</button>
+      <details>
+        <summary>أقسام الهدايا</summary>
+        <form className="admin-row" onSubmit={addSection}>
+          <input className="input" aria-label="اسم القسم الجديد" placeholder="اسم القسم الجديد" maxLength={28} required value={sectionName}
+            onChange={(event) => setSectionName(event.target.value)} disabled={sectionBusy} />
+          <button type="submit" className="pill-btn pill-gold" disabled={sectionBusy || !sectionName.trim()}>＋ قسم جديد</button>
+        </form>
+        <p className="sheet-sub">القسم بيظهر للأعضاء بعد نشر أول هدية فيه.</p>
+      </details>
       <details>
         <summary>نقل الهدايا الموجودة بين الأقسام</summary>
         {BUILTIN_GIFTS.map((gift) => <div className="mod-tools" key={gift.id}>

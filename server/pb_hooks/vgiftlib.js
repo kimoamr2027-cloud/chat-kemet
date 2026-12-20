@@ -1,6 +1,18 @@
 // 🦁 هدايا الفيديو الشفافة: أدوات مشتركة (الـ routes مابتشوفش الدوال اللي برة)
 const VG_CATS = ["star", "pop", "luck", "flag"]
 
+function customSections(app) {
+  const lib = require(`${__hooks}/lib.js`)
+  try {
+    const data = lib.readJSON(app.findRecordById("config", "giftsections"), "data")
+    return Array.isArray(data?.sections) ? data.sections : []
+  } catch (_) { return [] }
+}
+
+function validCategory(app, id) {
+  return VG_CATS.includes(id) || customSections(app).some((entry) => entry.id === id)
+}
+
 function vgOut(r) {
   const lib = require(`${__hooks}/lib.js`)
   return { id: r.id, gid: r.getString("gid"), name: r.getString("name"), price: r.getInt("price"), cat: r.getString("cat"), status: r.getString("status"), video: r.getString("video"), poster: r.getString("poster"), cfg: lib.readJSON(r, "cfg") || {}, sort: r.getInt("sort"), collectionId: r.collection().id }
@@ -31,4 +43,4 @@ function vgCfg(raw) {
   }
 }
 
-module.exports = { VG_CATS, vgOut, vgCfg }
+module.exports = { customSections, validCategory, vgOut, vgCfg }

@@ -4,7 +4,7 @@
 
 routerAdd("GET", "/api/kemet/vgift/all", (e) => {
   const lib = require(`${__hooks}/lib.js`)
-  const { VG_CATS, vgOut, vgCfg } = require(`${__hooks}/vgiftlib.js`)
+  const { validCategory, vgOut, vgCfg } = require(`${__hooks}/vgiftlib.js`)
   if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
   const rows = e.app.findRecordsByFilter("vgifts", "id != ''", "sort,created", 500, 0)
   return e.json(200, rows.map(vgOut).filter((x) => !x.cfg.gone))
@@ -13,7 +13,7 @@ routerAdd("GET", "/api/kemet/vgift/all", (e) => {
 // multipart: video + poster + name + price + cat + cfg → مسودة
 routerAdd("POST", "/api/kemet/vgift/upload", (e) => {
   const lib = require(`${__hooks}/lib.js`)
-  const { VG_CATS, vgOut, vgCfg } = require(`${__hooks}/vgiftlib.js`)
+  const { validCategory, vgOut, vgCfg } = require(`${__hooks}/vgiftlib.js`)
   if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
   let video = [], poster = []
   try { video = e.findUploadedFiles("video") || [] } catch (_) {}
@@ -22,7 +22,8 @@ routerAdd("POST", "/api/kemet/vgift/upload", (e) => {
   const b = e.requestInfo().body || {}
   const name = String(b.name || "").trim().slice(0, 40) || "هدية جديدة"
   const price = Math.max(0, Math.min(1000000, parseInt(b.price, 10) || 0))
-  const cat = VG_CATS.indexOf(String(b.cat)) >= 0 ? String(b.cat) : "star"
+  const cat = b.cat === undefined ? "star" : String(b.cat)
+  if (!validCategory(e.app, cat)) lib.fail("القسم غير صالح")
   const r = new Record(e.app.findCollectionByNameOrId("vgifts"))
   r.set("gid", "v_" + $security.randomStringWithAlphabet(10, "abcdefghijkmnpqrstuvwxyz23456789"))
   r.set("name", name); r.set("price", price); r.set("cat", cat); r.set("status", "draft")
@@ -37,7 +38,7 @@ routerAdd("POST", "/api/kemet/vgift/upload", (e) => {
 // تعديل: name/price/cat/cfg/status (+ poster جديدة اختياري)
 routerAdd("POST", "/api/kemet/vgift/update", (e) => {
   const lib = require(`${__hooks}/lib.js`)
-  const { VG_CATS, vgOut, vgCfg } = require(`${__hooks}/vgiftlib.js`)
+  const { validCategory, vgOut, vgCfg } = require(`${__hooks}/vgiftlib.js`)
   if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
   const b = e.requestInfo().body || {}
   let r
@@ -45,7 +46,7 @@ routerAdd("POST", "/api/kemet/vgift/update", (e) => {
   if (b.name !== undefined) { const n = String(b.name).trim().slice(0, 40); if (!n) lib.fail("اكتب اسم الهدية"); r.set("name", n) }
   if (b.price !== undefined) r.set("price", Math.max(0, Math.min(1000000, parseInt(b.price, 10) || 0)))
   if (b.cat !== undefined) {
-    if (!VG_CATS.includes(String(b.cat))) lib.fail("القسم غير صالح")
+    if (!validCategory(e.app, String(b.cat))) lib.fail("القسم غير صالح")
     r.set("cat", String(b.cat))
   }
   if (b.cfg !== undefined) r.set("cfg", vgCfg(b.cfg))
@@ -66,7 +67,7 @@ routerAdd("POST", "/api/kemet/vgift/update", (e) => {
 // حذف المسودة بس (اللي اتنشرت مابتتحذفش علشان سجل الهدايا وحائط الهدايا — بتتخفي)
 routerAdd("POST", "/api/kemet/vgift/delete", (e) => {
   const lib = require(`${__hooks}/lib.js`)
-  const { VG_CATS, vgOut, vgCfg } = require(`${__hooks}/vgiftlib.js`)
+  const { validCategory, vgOut, vgCfg } = require(`${__hooks}/vgiftlib.js`)
   if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
   const b = e.requestInfo().body || {}
   let r
@@ -103,11 +104,11 @@ routerAdd("GET", "/api/kemet/vgift/categories", (e) => {
 
 routerAdd("POST", "/api/kemet/vgift/categories", (e) => {
   const lib = require(`${__hooks}/lib.js`)
-  const { VG_CATS } = require(`${__hooks}/vgiftlib.js`)
+  const { validCategory } = require(`${__hooks}/vgiftlib.js`)
   if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
   const { gift, cat } = e.requestInfo().body || {}
   const catalog = "g_rose g_coffee g_icecream g_heart g_teddy g_crown g_car g_yacht fl_eg fl_sa fl_ae fl_kw fl_ma lm_eg lm_sa lm_kw lm_ma lk_balloon lk_melon lk_donut lk_juice lk_cat lk_clover lk_box lk_money".split(" ")
-  if (!catalog.includes(gift) || !VG_CATS.includes(cat)) lib.fail("الهدية أو القسم غير صالح")
+  if (!catalog.includes(gift) || !validCategory(e.app, cat)) lib.fail("الهدية أو القسم غير صالح")
   e.app.runInTransaction((tx) => {
     let record
     try { record = tx.findRecordById("config", "giftcats") } catch (_) {
@@ -120,4 +121,34 @@ routerAdd("POST", "/api/kemet/vgift/categories", (e) => {
     tx.save(record)
   })
   return e.json(200, { ok: true })
+}, $apis.requireAuth("users"))
+
+routerAdd("GET", "/api/kemet/vgift/sections", (e) => {
+  const { customSections } = require(`${__hooks}/vgiftlib.js`)
+  return e.json(200, customSections(e.app))
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/kemet/vgift/sections", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const { customSections } = require(`${__hooks}/vgiftlib.js`)
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
+  const { label } = e.requestInfo().body || {}
+  const name = typeof label === "string" ? label.trim().replace(/\s+/g, " ") : ""
+  if (!name || name.length > 28 || !lib.clean(e.app, name)) lib.fail("اكتب اسم قسم صالح لحد ٢٨ حرف")
+  let section
+  e.app.runInTransaction((tx) => {
+    const sections = customSections(tx)
+    const reserved = ["عادي", "محظوظ", "البلد", "مميز", "رائج", "العلاقة"]
+    const normalized = name.normalize("NFKC").toLowerCase()
+    if ([...reserved, ...sections.map((entry) => entry.label)].some((entry) => entry.normalize("NFKC").toLowerCase() === normalized)) lib.fail("القسم ده موجود بالفعل")
+    let record
+    try { record = tx.findRecordById("config", "giftsections") } catch (_) {
+      record = new Record(tx.findCollectionByNameOrId("config"))
+      record.set("id", "giftsections")
+    }
+    section = { id: "sec_" + $security.randomStringWithAlphabet(10, "abcdefghijklmnopqrstuvwxyz0123456789"), label: name }
+    record.set("data", { sections: [...sections, section] })
+    tx.save(record)
+  })
+  return e.json(200, section)
 }, $apis.requireAuth("users"))

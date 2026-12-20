@@ -10,7 +10,8 @@ const BASE = import.meta.env.BASE_URL
 // 🎁 تبويبات الهدايا (زي التطبيقات المشهورة، من غير طابع فرعوني): كل هدية ليها cat
 //   pop = عادي · luck = محظوظ · flag = البلد · star = مميز (هدايا الفيديو الشفافة من لوحة الإدارة)  (والعلاقة من couplegifts.js)
 // التبويب الفاضي مش بيظهر للأعضاء لحد ما يبقى فيه هدايا
-export const GIFT_TABS = [['pop', 'عادي'], ['luck', 'محظوظ'], ['flag', 'البلد'], ['star', 'مميز']]
+const BUILTIN_TABS = [['pop', 'عادي'], ['luck', 'محظوظ'], ['flag', 'البلد'], ['star', 'مميز']]
+export const GIFT_TABS = [...BUILTIN_TABS]
 // هدية عادية: صورة (أو فيديو لو big)
 // eslint-disable-next-line no-unused-vars
 const N = (id, e, name, price, x = {}) => ({ id, e, name, price, cat: 'pop', img: `${BASE}gifts/${id}.webp`, ...x })
@@ -77,7 +78,9 @@ export function loadVGifts(force = false) {
   vgLoad = Promise.all([
     pb.collection('vgifts').getFullList({ sort: 'sort,created', requestKey: null }),
     pb.send('/api/kemet/vgift/categories', { method: 'GET', requestKey: null }).catch(() => null),
-  ]).then(([rows, categories]) => {
+    pb.send('/api/kemet/vgift/sections', { method: 'GET', requestKey: null }).catch(() => null),
+  ]).then(([rows, categories, sections]) => {
+    if (Array.isArray(sections)) GIFT_TABS.splice(0, GIFT_TABS.length, ...BUILTIN_TABS, ...sections.map(({ id, label }) => [id, label]))
     const overrides = categories || Object.fromEntries(GIFTS.map((gift) => [gift.id, gift.cat]))
     const builtins = BUILTIN_GIFTS.map((gift) => ({ ...gift, cat: GIFT_TABS.some(([cat]) => cat === overrides[gift.id]) ? overrides[gift.id] : gift.cat }))
     GIFTS.splice(0, GIFTS.length, ...builtins, ...rows.map(vgiftOf))
