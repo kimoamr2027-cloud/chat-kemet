@@ -1155,6 +1155,9 @@ function VoiceRoomInner({ id }) {
             onClick={() => setSheet({ kind: 'topic', section: 'موسيقى الغرفة' })}>
             <RoomMusicIcon />
           </button>
+          {royal && !pk.cur && <button type="button" className="v-btn v-btn-pk" aria-label="PK" onClick={() => setSheet({ kind: 'teams' })}>
+            <b className="v-side-pk" dir="ltr" aria-hidden="true"><i>P</i><i>K</i></b>
+          </button>}
           </div>
           <button type="button" className={`v-side-toggle${!sideOpen && (music.now?.playing || lk.roomAudio.sharing || lk.roomAudio.remoteSharing) ? ' has-dot' : ''}`}
             aria-label={sideOpen ? 'اقفل الاختصارات' : 'افتح الاختصارات'} aria-expanded={sideOpen} aria-controls="v-side-items" onClick={toggleSide}>
