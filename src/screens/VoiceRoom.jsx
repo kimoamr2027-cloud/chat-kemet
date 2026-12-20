@@ -1121,6 +1121,10 @@ function VoiceRoomInner({ id }) {
             <MicIcon off={!st.mic || iMuted} />
           </button>
         )}
+        <button type="button" className={`v-btn v-bar-headphones${roomMuted ? ' is-muted' : ''}`} aria-pressed={!roomMuted}
+          aria-label={roomMuted ? 'شغّل صوت الغرفة' : 'اكتم صوت الغرفة عندك'} onClick={toggleRoomSound}>
+          <RoomHeadphones muted={roomMuted} />
+        </button>
         <form className={`v-inp${swanComposer ? " swan-vip-composer" : ""}${swanComposer && composerVip === 6 ? " vip6-chat-composer" : ""}${draft.trim() ? ' v-inp-has-draft' : ''}`} onSubmit={(e) => { e.preventDefault(); sendText() }}>
           {swanComposer && <SwanArt level={composerVip} name="emblem" className="swan-vip-composer-mark" />}
           <input ref={inpRef} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={200} aria-label="رسالة للغرفة"
@@ -1338,9 +1342,6 @@ function VoiceRoomInner({ id }) {
                 {royal && <RoomSettingsTile label="تأثير الهدية" description="المؤثرات في الغرفة" icon={<GoldIcon name="gift" size={24} />} pressed={roomGiftEffects} onClick={() => act('look', { key: 'effects', value: roomGiftEffects ? 'off' : 'on' })} />}
                 <RoomSettingsTile label="أغنية من موبايلك" description={lk.roomAudio.fileShare ? 'شغّالة في الغرفة' : 'شغّلها للغرفة كلها'}
                   icon={<PhoneMusicIcon />} pressed={!!lk.roomAudio.fileShare} onClick={() => setSheet({ kind: 'audio' })} />
-                <RoomSettingsTile className="v-settings-headphone-tile" label="السماعة"
-                  description={roomMuted ? 'مكتومة عندك' : 'صوت الغرفة شغّال'}
-                  icon={<RoomHeadphones muted={roomMuted} />} pressed={!roomMuted} onClick={toggleRoomSound} />
 
               </div>
             </div>

@@ -191,7 +191,8 @@
 :root[data-theme='dark'] .v-connection-state .v-connection-on { color: #9ce7a4; }
 .v-room-invite input { width: 100%; }
 .v-gift-preferences { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.v-settings-quick .v-settings-headphone-tile { grid-column: 2; }
+.v-bar-headphones .v-room-headphones { width: 26px; height: 26px; }
+.v-bar-headphones.is-muted { opacity: .8; }
 .v-room-headphones { position: relative; display: inline-grid; place-items: center; line-height: 1; width: 24px; height: 24px; }
 .v-room-headphones img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .v-room-headphones.is-muted::after {
