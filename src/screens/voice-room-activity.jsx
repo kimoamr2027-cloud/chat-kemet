@@ -74,6 +74,26 @@ export function useVoiceRoomActivity(room, onArrival) {
 
 const tabs = [['all', 'الكل'], ['gifts', 'الهدايا'], ['chat', 'الدردشة']]
 
+// 👆 سحب يمين/شمال على الشات أو النشاط بينقل بين «الكل» و«الهدايا» و«الدردشة»
+// (الصفحة عربي: السحب لليمين يروح للتبويب اللي على الشمال، والسحب للشمال يرجع)
+// (مكان بداية اللمسة محفوظ برّه الريندر: الشات بيتحدّث كتير وإحنا بنسحب)
+const touch = { x: 0, y: 0, t: 0, on: false }
+export function swipeTabs(selected, onSelect) {
+  return {
+    onTouchStart: (e) => { const t = e.touches[0]; if (!t || e.touches.length > 1) { touch.on = false; return } Object.assign(touch, { x: t.clientX, y: t.clientY, t: Date.now(), on: true }) },
+    onTouchEnd: (e) => {
+      if (!touch.on) return
+      touch.on = false
+      const t = e.changedTouches[0]
+      if (!t) return
+      const dx = t.clientX - touch.x, dy = t.clientY - touch.y
+      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - touch.t > 800) return
+      const i = tabs.findIndex(([id]) => id === selected) + (dx > 0 ? 1 : -1)
+      if (i >= 0 && i < tabs.length) onSelect(tabs[i][0])
+    },
+  }
+}
+
 export function VoiceActivityTabs({ selected, onSelect, muted, onToggleSound }) {
   return <div className="v-activity-toolbar" dir="rtl">
     <div className="v-activity-tabs" role="group" aria-label="نشاط الغرفة">
@@ -93,7 +113,7 @@ function tilt(event) {
   card.style.setProperty('--tilt-y', `${(((clientX - left) / width - 0.5) * 6).toFixed(1)}deg`)
 }
 
-export function VoiceActivityFeed({ activity, selected, room, roomName, speedMode }) {
+export function VoiceActivityFeed({ activity, selected, room, roomName, speedMode, swipe }) {
   const items = selected === 'gifts' ? activity.local : activity.global
   const [rooms, setRooms] = useState({})
   useEffect(() => {
@@ -110,7 +130,7 @@ export function VoiceActivityFeed({ activity, selected, room, roomName, speedMod
     return () => { active = false }
   }, [selected, items, room, rooms])
 
-  return <div className="v-chat v-activity-feed" role="region" aria-label={selected === 'gifts' ? 'هدايا الغرفة' : 'النشاط العام'}>
+  return <div className="v-chat v-activity-feed" {...swipe} role="region" aria-label={selected === 'gifts' ? 'هدايا الغرفة' : 'النشاط العام'}>
     {items.map(({ key, kind, record, fresh }) => {
       const gift = kind === 'gift' ? giftOf(record.gift) : kind === 'couple' ? cgiftInfo(record.gift) : null
       const img = gift?.img || gift?.poster

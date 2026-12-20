@@ -1,7 +1,7 @@
 import { ROOM_SOUND_EFFECTS, playThemeSound, playRoomActivitySound, prepareRoomActivitySound } from '../sound.js'
 import './voice-couple.css'
 import './voice-room-bear.css'
-import { useVoiceRoomActivity, VoiceActivityTabs, VoiceActivityFeed } from './voice-room-activity.jsx'
+import { useVoiceRoomActivity, VoiceActivityTabs, VoiceActivityFeed, swipeTabs } from './voice-room-activity.jsx'
 import './voice-room-depth.css'
 import './voice-room-settings.css'
 import './voice-audio.css'
@@ -1080,7 +1080,7 @@ function VoiceRoomInner({ id }) {
         <span aria-hidden="true">👋</span><span>{ar(arrivalWelcome)}</span>
       </div>}
       {v?.chatLock && <div className="v-locked-chat">🔒 الشات مقفول — المشرفين بس اللي بيكتبوا</div>}
-      <div className="v-chat v-room-chat" ref={chatRef} onScroll={trackChatScroll} hidden={activityTab !== 'chat'}>
+      <div className="v-chat v-room-chat" ref={chatRef} onScroll={trackChatScroll} hidden={activityTab !== 'chat'} {...swipeTabs(activityTab, setActivityTab)}>
         {visibleLines.map((line) => {
           const vip = vipLevelOf(vipRanks, line.uid)
           const royal = !line.sys && !!royalKit(vip)
@@ -1108,7 +1108,7 @@ function VoiceRoomInner({ id }) {
         })}
       </div>
 
-      {activityTab !== 'chat' && <VoiceActivityFeed key={activityTab} activity={activity} selected={activityTab} room={id} roomName={v.name} speedMode={speedMode} />}
+      {activityTab !== 'chat' && <VoiceActivityFeed key={activityTab} activity={activity} selected={activityTab} room={id} roomName={v.name} speedMode={speedMode} swipe={swipeTabs(activityTab, setActivityTab)} />}
 
       <footer className="v-bar v-room-toolbar" dir="rtl">
         {activityTab === 'chat' && hasNewRoomMessage && <button className="v-new-room-message" type="button" onClick={jumpToLatestMessage}>
