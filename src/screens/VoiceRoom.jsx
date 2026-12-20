@@ -1134,14 +1134,14 @@ function VoiceRoomInner({ id }) {
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12H5m0 0 6-6m-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>}
         </form>
-        <button type="button" className="v-btn v-toolbar-gift" aria-label="هدية" onClick={() => openGift()}><GoldIcon name="gift" size={28} /></button>
+        <button type="button" className="v-btn" aria-label="الرسائل الخاصة" onClick={() => navigate('/messages')}>
+          <GoldIcon name="nav-messages" size={26} />
+        </button>
         <button type="button" className="v-btn v-room-settings-trigger" aria-label="إعدادات الغرفة" aria-haspopup="dialog"
           aria-expanded={sheet?.kind === 'topic'} onClick={() => { if (neonPalace && !roomMuted) playThemeSound(4, { inRoom: true }); setSheet({ kind: 'topic' }) }}>
           <span className="v-settings-petals" aria-hidden="true"><i /><i /><i /><i /></span>
         </button>
-        <button type="button" className="v-btn" aria-label="الرسائل الخاصة" onClick={() => navigate('/messages')}>
-          <GoldIcon name="nav-messages" size={26} />
-        </button>
+        <button type="button" className="v-btn v-toolbar-gift" aria-label="هدية" onClick={() => openGift()}><GoldIcon name="gift" size={28} /></button>
         {/* اختصارات الغرفة في العمود فوق المايك */}
         <div className="v-side">
           <button type="button" className="v-btn v-btn-games" aria-label="الألعاب" onClick={() => setSheet({ kind: 'games' })}><GoldIcon name="games" size={30} /></button>
