@@ -26,6 +26,12 @@ routerAdd("POST", "/api/kemet/centry/give", (e) => {
   try { video = e.findUploadedFiles("video") || [] } catch (_) {}
   try { song = e.findUploadedFiles("song") || [] } catch (_) {}
   try { poster = e.findUploadedFiles("poster") || [] } catch (_) {}
+  // 🧩 الفيديو/الأغنية اترفعوا حتت قبل كده (videoUp/songUp) → نجمّعهم
+  const ups = []
+  try {
+    if (!video.length && b.videoUp) { video = [C.joinParts(e.app, e.auth.id, b.videoUp, b.videoName || "video.mp4", b.videoParts)]; ups.push(b.videoUp) }
+    if (!song.length && b.songUp) { song = [C.joinParts(e.app, e.auth.id, b.songUp, b.songName || "song.wav", b.songParts)]; ups.push(b.songUp) }
+  } catch (err) { console.log("centry join: " + err); lib.fail("الرفع ماكملش — جرّب تاني") }
   if (!video.length) lib.fail("ارفع فيديو الدخلة")
   const days = C.daysOf(b.days)
   const name = String(b.name || "").trim().slice(0, 40) || ("دخلة " + to.getString("name")).slice(0, 40)
@@ -41,10 +47,23 @@ routerAdd("POST", "/api/kemet/centry/give", (e) => {
     C.grantDays(tx, to.id, r.id, days, b.wear !== false && String(b.wear) !== "false")
     out = r
   })
-  } catch (err) { console.log("centry give: " + err); lib.fail(C.saveErr(err)) }
+  } catch (err) { console.log("centry give: " + err); ups.forEach((u) => C.dropUpload(e.app, e.auth.id, u)); lib.fail(C.saveErr(err)) }
+  ups.forEach((u) => C.dropUpload(e.app, e.auth.id, u))
   P.giftNotify(e.app, e.auth, to, "دخلة خاصة بيك «" + name + "»", days)
   return e.json(200, C.ceOut(e.app, out))
 }, $apis.bodyLimit(64 << 20), $apis.requireAuth("users")) // 📦 الفيديو (لحد ٤٠ ميجا) + الأغنية + الصورة أكبر من حد السيرفر العادي (٣٢ ميجا)
+
+// 🧩 حتة من ملف: up (رقم الرفع) + i (رقم الحتة) + data
+routerAdd("POST", "/api/kemet/centry/chunk", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const C = require(`${__hooks}/centrylib.js`)
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
+  const b = e.requestInfo().body || {}
+  let data = []
+  try { data = e.findUploadedFiles("data") || [] } catch (_) {}
+  try { C.savePart(e.app, e.auth.id, String(b.up || ""), b.i, data[0]) } catch (err) { console.log("centry chunk: " + err); lib.fail("الحتة دي ماتحفظتش") }
+  return e.json(200, { ok: true })
+}, $apis.requireAuth("users"))
 
 // تعديل: name / cfg / addDays (تمديد) / wear (تشغيلها للعضو) / song (أغنية جديدة) / noSong (شيل الأغنية)
 routerAdd("POST", "/api/kemet/centry/update", (e) => {
@@ -56,6 +75,10 @@ routerAdd("POST", "/api/kemet/centry/update", (e) => {
   try { r = e.app.findRecordById("centries", String(b.id || "")) } catch (_) { lib.fail("الدخلة مش موجودة") }
   let song = []
   try { song = e.findUploadedFiles("song") || [] } catch (_) {}
+  let up = ""
+  if (!song.length && b.songUp) {
+    try { song = [C.joinParts(e.app, e.auth.id, b.songUp, b.songName || "song.wav", b.songParts)]; up = b.songUp } catch (err) { console.log("centry join: " + err); lib.fail("الرفع ماكملش — جرّب تاني") }
+  }
   const wear = b.wear === true || String(b.wear) === "true"
   try {
   e.app.runInTransaction((tx) => {
@@ -67,7 +90,8 @@ routerAdd("POST", "/api/kemet/centry/update", (e) => {
     const add = parseInt(b.addDays, 10) || 0
     if (add > 0 || wear) C.grantDays(tx, r.getString("uid"), r.id, add > 0 ? C.daysOf(add) : 0, wear)
   })
-  } catch (err) { console.log("centry update: " + err); lib.fail(C.saveErr(err)) }
+  } catch (err) { console.log("centry update: " + err); if (up) C.dropUpload(e.app, e.auth.id, up); lib.fail(C.saveErr(err)) }
+  if (up) C.dropUpload(e.app, e.auth.id, up)
   return e.json(200, C.ceOut(e.app, r))
 }, $apis.bodyLimit(64 << 20), $apis.requireAuth("users")) // 📦 الفيديو (لحد ٤٠ ميجا) + الأغنية + الصورة أكبر من حد السيرفر العادي (٣٢ ميجا)
 

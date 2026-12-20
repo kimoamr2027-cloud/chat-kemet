@@ -18,11 +18,32 @@ const hex = (k) => `#${k.map((x) => Math.round(x).toString(16).padStart(2, '0'))
 const err = (e) => { const d = e?.response?.data; const f = d && typeof d === 'object' && Object.values(d).find((x) => x?.message); return f?.message || e?.response?.message || e?.message || 'حصلت مشكلة' }
 // 📶 الرفع اتقطع قبل ما يوصل للسيرفر (نت ضعيف أو الملف مااتقراش): رسالة مفهومة + السبب الأصلي
 const mb = (n) => `${Math.round(n / 1048576 * 10) / 10} ميجا`
-const fdSize = (fd) => { let n = 0; for (const [, v] of fd.entries()) n += v?.size || String(v).length; return n }
 const upErr = (e, n) => (e?.status === 0 && !e?.isAbort ? `⚠️ الرفع اتقطع قبل ما يوصل (${String(e?.originalError?.message || e?.originalError || 'مفيش رد').slice(0, 80)})${n ? ` — الحجم ${mb(n)}` : ''} — جرّب تاني` : err(e))
-// 📥 نسخة من الملف في الذاكرة: بعض الموبايلات بتفشل ترفع الملف من مكانه الأصلي
-async function memFile(f) {
-  try { return new File([await f.arrayBuffer()], f.name || 'file', { type: f.type || 'application/octet-stream' }) } catch { return f }
+// 📥 نسخة من الملف في الذاكرة — ولو الموبايل مقدرش يقرا الملف بنقول كده صراحة (بدل «Failed to fetch»)
+async function readFile(f, label) {
+  try { return new File([await f.arrayBuffer()], f.name || 'file', { type: f.type || 'application/octet-stream' }) } catch { throw new Error(`⚠️ الموبايل مقدرش يقرا ${label} — اختاره تاني من الاستوديو أو الملفات`) }
+}
+// 🧩 الرفع حتة حتة (٢٥٦ك): بعض الشبكات بتقطع الطلب الكبير، والحتت الصغيرة بتعدي — وكل حتة بتتجرب ٤ مرات
+const PART = 256 * 1024
+const upId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => (x % 36).toString(36)).join('')
+async function sendParts(file, onPart, kind = 'video') {
+  const up = upId(), parts = Math.max(1, Math.ceil(file.size / PART))
+  for (let i = 0; i < parts; i++) {
+    for (let t = 0; ; t++) {
+      try {
+        const fd = new FormData()
+        fd.append('up', up); fd.append('i', String(i)); fd.append('data', file.slice(i * PART, (i + 1) * PART), 'part')
+        await pb.send('/api/kemet/centry/chunk', { method: 'POST', body: fd, requestKey: null })
+        break
+      } catch (e) {
+        if (e?.status || t >= 3) throw e
+        await new Promise((r) => setTimeout(r, 800 * (t + 1)))
+      }
+    }
+    onPart?.(i + 1, parts)
+  }
+  const ext = (String(file.name || '').match(/\.([A-Za-z0-9]{1,5})$/) || [])[1] || (file.type.split('/')[1] || 'bin').slice(0, 5)
+  return { up, parts, name: `${kind}.${ext.toLowerCase()}` }
 }
 // ✂️ بنقص الجزء اللي هيشتغل بس من الأغنية (WAV صغير) بدل ما نرفعها كلها
 async function cutSong(file, from, to) {
@@ -165,18 +186,23 @@ function Editor({ item, file, num0, onClose, onSaved, showToast }) {
     try {
       const fd = new FormData()
       const sp = await songPart()
-      vf = await memFile(file); sf = sp.file
-      fd.append('to', String(member.num)); fd.append('video', vf); fd.append('days', String(days))
-      fd.append('name', name.trim()); fd.append('cfg', JSON.stringify({ ...cfg, ...sp.cfg }))
-      if (sp.file) fd.append('song', sp.file)
-      try { const p = await posterOf(aRef.current, cfg); if (p) fd.append('poster', p, 'poster.webp') } catch { /* من غير صورة */ }
-      up = fdSize(fd)
+      vf = await readFile(file, 'الفيديو'); sf = sp.file
+      up = vf.size + (sf?.size || 0)
       if (up > 60 * 1048576) throw new Error(`الفيديو والأغنية مع بعض ${mb(up)} — أقصى حجم ٦٠ ميجا. صغّر الفيديو`)
-      setInfo(`📤 بيرفع ${mb(up)}...`)
+      let sent = 0
+      const prog = (f) => (i, n) => setInfo(`📤 بيرفع ${f}... ${Math.round(((sent + Math.min(i * PART, (f === 'الفيديو' ? vf : sf).size)) / up) * 100)}% من ${mb(up)}`)
+      const v = await sendParts(vf, prog('الفيديو')); sent += vf.size
+      fd.append('videoUp', v.up); fd.append('videoParts', String(v.parts)); fd.append('videoName', v.name)
+      if (sf) { const a = await sendParts(sf, prog('الأغنية'), 'song'); fd.append('songUp', a.up); fd.append('songParts', String(a.parts)); fd.append('songName', a.name) }
+      fd.append('to', String(member.num)); fd.append('days', String(days))
+      fd.append('name', name.trim()); fd.append('cfg', JSON.stringify({ ...cfg, ...sp.cfg }))
+      try { const p = await posterOf(aRef.current, cfg); if (p) fd.append('poster', p, 'poster.webp') } catch { /* من غير صورة */ }
+      setInfo('🧩 بيجمّع الملفات على السيرفر...')
       const r = await pb.send('/api/kemet/centry/give', { method: 'POST', body: fd })
+      setInfo('')
       showToast(`🎉 الدخلة وصلت لـ ${member.name} وبقت شغالة`); onSaved(r)
     } catch (e) {
-      showToast(upErr(e, up))
+      setInfo(upErr(e, up)); showToast(upErr(e, up))
       if (e?.status === 0 && !e?.isAbort) { setInfo('🩺 بيفحص سبب الوقعة...'); const d = await diagnose([['الفيديو', vf], ['الأغنية', sf]]); setInfo(`🩺 ${d}`); showToast(`🩺 ${d}`) }
     }
     setBusy(false)
@@ -187,7 +213,7 @@ function Editor({ item, file, num0, onClose, onSaved, showToast }) {
     const s0 = cfg.s0 || 0, end = cfg.s1 > s0 ? cfg.s1 : s0 + showSec(cfg) + 0.5
     setInfo('✂️ بيقص الجزء المختار من الأغنية...')
     try { const f = await cutSong(songFile, s0, end); if (f) return { file: f, cfg: { s0: 0, s1: 0 } } } catch { /* بنرفعها كاملة */ }
-    return { file: await memFile(songFile), cfg: {} }
+    return { file: await readFile(songFile, 'الأغنية'), cfg: {} }
   }
   const save = async (extra = {}) => {
     setBusy(true)
@@ -198,7 +224,7 @@ function Editor({ item, file, num0, onClose, onSaved, showToast }) {
         body = { ...body, cfg: { ...cfg, ...sp.cfg } }
         const fd = new FormData()
         for (const [k, v] of Object.entries(body)) fd.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v))
-        if (sp.file) fd.append('song', sp.file); else fd.append('noSong', 'true')
+        if (sp.file) { const a = await sendParts(sp.file, (i, n) => setInfo(`📤 بيرفع الأغنية... ${Math.round(i / n * 100)}%`), 'song'); fd.append('songUp', a.up); fd.append('songParts', String(a.parts)); fd.append('songName', a.name) } else fd.append('noSong', 'true')
         body = fd
       }
       const r = await pb.send('/api/kemet/centry/update', { method: 'POST', body })

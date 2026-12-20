@@ -83,3 +83,5 @@
 .up-head.up-head-royal .up-id { top: calc(785 * var(--u)); }
 .v-room-header-photo.swan-vip-host:has(> .royal-frame) { border-color: transparent; background: transparent; margin-inline: 6px; }
 .bubble.bubble-member { background: transparent; border: none; padding: 0; box-shadow: none; }
+/* فقاعة قطعة العضو: الكلام ليه عرض أدنى ومايتعصرش */
+.royal-msg.member-msg { border-width: 0 24px; padding: 10px 12px 10px 6px; min-width: 96px; }

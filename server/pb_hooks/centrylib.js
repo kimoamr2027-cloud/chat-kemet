@@ -65,4 +65,44 @@ function saveErr(err) {
 
 const daysOf = (v) => Math.max(1, Math.min(3650, parseInt(v, 10) || 30))
 
-module.exports = { ceOut, grantDays, revoke, daysOf, DAY, entryCfg, saveErr }
+// 🧩 الرفع على حتت صغيرة: بعض الشبكات بتقطع الطلب الكبير، فالملف بيترفع حتة حتة (كل حتة ~٢٥٦ك)
+// والحتت بتتجمع على السيرفر في ملف واحد وقت «ادّي»/«احفظ» — وبعدها بتتمسح
+const UP_MAX_PARTS = 400, UP_PART_MAX = 1 << 20
+function upRoot(app) { return app.dataDir() + "/centry_up" }
+function upDir(app, uid, up) {
+  if (!/^[a-z0-9]{8,32}$/.test(String(up || ""))) throw new Error("bad upload id")
+  return upRoot(app) + "/" + uid + "_" + up
+}
+// حفظ حتة: الحتة رقم i من الرفع up
+function savePart(app, uid, up, i, file) {
+  const n = parseInt(i, 10)
+  if (!(n >= 0 && n < UP_MAX_PARTS)) throw new Error("bad part")
+  if (!file || file.size > UP_PART_MAX) throw new Error("bad part size")
+  const dir = upDir(app, uid, up)
+  if (n === 0) {
+    // أول حتة: نمسح أي رفع متساب من أكتر من ساعتين (من أي أدمن)
+    try {
+      const now = Date.now() / 1000
+      for (const d of $os.readDir(upRoot(app))) { try { if (now - d.info().modTime().unix() > 7200) $os.removeAll(upRoot(app) + "/" + d.name()) } catch (_) {} }
+    } catch (_) {}
+  }
+  $os.mkdirAll(dir, 493)
+  const rc = file.reader.open()
+  try { $os.writeFile(dir + "/" + ("00000" + n).slice(-5), toBytes(rc, UP_PART_MAX + 1), 420) } finally { rc.close() }
+}
+// تجميع الحتت في ملف واحد (name = اسم الملف بامتداده) — بيرجع ملف جاهز للحفظ
+function joinParts(app, uid, up, name, parts) {
+  const dir = upDir(app, uid, up)
+  const n = parseInt(parts, 10)
+  if (!(n > 0 && n <= UP_MAX_PARTS)) throw new Error("bad parts")
+  for (let i = 0; i < n; i++) { try { $os.stat(dir + "/" + ("00000" + i).slice(-5)) } catch (_) { throw new Error("missing part " + i) } }
+  // اسم الملف = نوعه (video/song) + الامتداد — وPocketBase بيزود عليه حروف عشوائية لوحده
+  const kind = /^song/.test(String(name || "")) ? "song" : "video"
+  const ext = (String(name || "").match(/\.([A-Za-z0-9]{1,5})$/) || [, kind === "song" ? "wav" : "mp4"])[1].toLowerCase()
+  const safe = kind + "." + ext
+  $os.cmd("sh", "-c", 'cd "$1" && cat [0-9][0-9][0-9][0-9][0-9] > "$2"', "sh", dir, safe).run()
+  return $filesystem.fileFromPath(dir + "/" + safe)
+}
+function dropUpload(app, uid, up) { try { $os.removeAll(upDir(app, uid, up)) } catch (_) {} }
+
+module.exports = { ceOut, grantDays, revoke, daysOf, DAY, entryCfg, saveErr, savePart, joinParts, dropUpload }
