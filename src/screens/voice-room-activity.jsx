@@ -122,7 +122,7 @@ export function VoiceActivityFeed({ activity, selected, room, roomName, speedMod
         <div>
           {kind === 'win'
             ? <><strong>{record.name || 'عضو'}</strong> كسب <strong>{ar(record.win)}</strong> عملة</>
-            : <><strong>{record.fromName || 'عضو'}</strong> أرسل {gift?.name || 'هدية'} <bdi>×{ar(record.n || 1)}</bdi> إلى <strong>{record.toName || 'عضو'}</strong></>}
+            : <><strong>{record.fromName || 'عضو'}</strong> أرسل <bdi>{gift?.name || 'هدية'}</bdi> <bdi>×{ar(record.n || 1)}</bdi> إلى <strong>{record.toName || 'عضو'}</strong></>}
           <small>{kind === 'win' ? [games[record.game] || 'مكسب لعبة', location].filter(Boolean).join(' · ') : location || 'غرفة صوتية'}</small>
         </div>
       </article>
