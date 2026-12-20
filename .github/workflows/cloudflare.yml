@@ -48,4 +48,10 @@ jobs:
         run: npx --yes wrangler@3 pages project create chatkemet --production-branch main || echo "المشروع موجود"
       - name: النشر
         if: env.SKIP != '1'
-        run: npx --yes wrangler@3 pages deploy dist --project-name chatkemet --branch main --commit-dirty=true
+        run: |
+          project_url="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/chatkemet"
+          production_branch=$(curl --fail --silent --show-error \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$project_url" |
+            jq -er '.result.production_branch | select(type == "string" and length > 0)')
+          npx --yes wrangler@3 pages deploy dist --project-name chatkemet \
+            --branch "$production_branch" --commit-dirty=true
