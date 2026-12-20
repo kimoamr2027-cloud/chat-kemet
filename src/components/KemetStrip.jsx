@@ -1,10 +1,10 @@
-// اختصار مهام العضو فوق قائمة غرف الدردشة
+// اختصار مهام العضو في صفحة الحفلات
 import { GoldIcon } from './SkinArt.jsx'
 import { useEffect, useState } from 'react'
 import { Sheet } from './ui.jsx'
 import { pb } from '../pb/client.js'
 import { ar } from '../utils.js'
-import { FirstTasks } from './Newcomers.jsx'
+import { FirstTasks, shownTask } from './Newcomers.jsx'
 import { Link } from 'react-router-dom'
 import { useRewardsPublic } from '../welcome.js'
 import './welcome/welcome.css'
@@ -23,13 +23,14 @@ function useJSON(path, every = 120000) {
   return d
 }
 
-export default function KemetStrip({ showToast }) {
+export default function KemetStrip({ showToast, noRewards = false }) {
   const [open, setOpen] = useState(false)
-  const tasks = useJSON('/api/kemet/tasks', 300000)
+  const rawTasks = useJSON('/api/kemet/tasks', 300000)
+  const tasks = rawTasks?.tasks ? { ...rawTasks, tasks: rawTasks.tasks.filter(shownTask) } : rawTasks
   const openTasks = tasks && !tasks.expired ? tasks.tasks.filter((t) => !t.claimed && !t.locked) : []
   const doneTasks = tasks?.tasks ? tasks.tasks.filter((t) => t.claimed).length : 0
   const pub = useRewardsPublic()
-  const rewards = !!(pub && (pub.streakOn || pub.levelsOn || pub.wheelOn))
+  const rewards = !noRewards && !!(pub && (pub.streakOn || pub.levelsOn || pub.wheelOn))
   return (
     <>
       {(openTasks.length > 0 || rewards) && (

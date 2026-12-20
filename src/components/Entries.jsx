@@ -180,7 +180,7 @@ export function EntryShop({ wallet, admin, showToast, Coin }) {
         {/* ⭐ الأدمن بيدي دخلة المشاهير لصاحبها برقمه */}
         <GiftBox kind="entry" item={e} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} startOpen={!!e.celeb} />
       </>}
-      <small className="store-note">الدخلة بتشتغل قدام كل اللي في الغرفة لما تدخل (الغرف الصوتية وغرف الدردشة)، واسمك بيتكتب على اللوحة في آخرها. اللي بتشتريه بيروح الحقيبة 🎒 وتقدر توقفه أو تشغّله.</small>
+      <small className="store-note">الدخلة بتشتغل قدام كل اللي في الغرفة لما تدخل (الغرف الصوتية والحفلات)، واسمك بيتكتب على اللوحة في آخرها. اللي بتشتريه بيروح الحقيبة 🎒 وتقدر توقفه أو تشغّله.</small>
       </>}
       {show && <EntryVideo id={show} uid={user.uid} name={profile?.name || 'اسمك'} avatar={profile?.avatar} onDone={() => setShow(null)} />}
     </div>

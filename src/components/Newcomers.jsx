@@ -13,19 +13,20 @@ import WelcomeGift from './welcome/WelcomeGift.jsx'
 
 // ===== مهام أول أسبوع =====
 const TASKS = {
-  msg: ['💬', 'ابعت أول رسالة في غرفة', '/rooms/pyramids'],
   game: ['🎲', 'العب أول لعبة للآخر', '/games'],
   dm: ['✉️', 'كلّم حد خاص', '/messages?t=online'],
   avatar: ['📷', 'حط صورة لبروفايلك', '/profile'],
   invite: ['🤝', 'ادعي صاحب يسجّل', '/settings'],
 }
 const HIDE = 'kemet-tasks-hide'
+// مهمة «أول رسالة في غرفة» اتشالت مع غرف الدردشة (السيرفر لسه بيبعتها فبنخفيها هنا)
+export const shownTask = (t) => !!TASKS[t.key]
 export function FirstTasks({ showToast, inSheet = false }) {
   const { user } = useAuth()
   const [data, setData] = useState(null)
   const [busy, setBusy] = useState('')
   const [hidden, setHidden] = useState(() => { if (inSheet) return false; try { return localStorage.getItem(HIDE) === '1' } catch { return false } })
-  const load = () => pb.send('/api/kemet/tasks', { method: 'GET' }).then(setData).catch(() => {})
+  const load = () => pb.send('/api/kemet/tasks', { method: 'GET' }).then((r) => setData(r?.tasks ? { ...r, tasks: r.tasks.filter(shownTask) } : r)).catch(() => {})
   useEffect(() => { if (!hidden) load() }, [user?.uid, hidden]) // eslint-disable-line react-hooks/exhaustive-deps
   if (hidden || !data || data.expired) return null
   const open = data.tasks.filter((t) => !t.claimed && !t.locked)
