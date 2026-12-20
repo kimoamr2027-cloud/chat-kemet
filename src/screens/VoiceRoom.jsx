@@ -981,7 +981,7 @@ function VoiceRoomInner({ id }) {
           <b>{v.name || 'الملوك القدماء'}</b>
           <small>
             {v.locked && <span aria-label="الغرفة مقفولة">🔒</span>}
-            {v.num ? <bdi dir="ltr">ID {ar(v.num)}</bdi> : null}
+            {v.num ? <button type="button" className="v-room-id" dir="ltr" aria-label={`نسخ رقم الغرفة ${v.num}`} onClick={(e) => { e.stopPropagation(); try { navigator.clipboard?.writeText(String(v.num)); showToast('📋 اتنسخ رقم الغرفة') } catch { /* مش مهم */ } }}>ID {ar(v.num)}<i aria-hidden="true">⧉</i></button> : null}
             {st.status === 'reconnecting' && <span role="status">بيرجع يتصل…</span>}
           </small>
         </div>
