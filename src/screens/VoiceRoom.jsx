@@ -992,9 +992,6 @@ function VoiceRoomInner({ id }) {
             <span aria-hidden="true">🏆</span>
           </button>
           <button type="button" aria-label={`الموجودين: ${ar(roomPeople.length)}`} onClick={() => setSheet({ kind: 'people' })}>{ar(roomPeople.length)}</button>
-          <button type="button" aria-label="مشاركة الغرفة" onClick={() => setSheet({ kind: 'invite' })}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-4 4 4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg>
-          </button>
           <button type="button" className="v-ic-min" aria-label="صغّر الغرفة وكمّل استماع" onClick={() => navigate('/rooms')}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 8.5 15.5M8 8.5v7.5h7.5" /><path d="M4 20h7" opacity=".55" /></svg>
           </button>
