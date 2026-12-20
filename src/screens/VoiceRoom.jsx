@@ -571,6 +571,9 @@ function VoiceRoomInner({ id }) {
   const perksAll = usePerks()
   const theme = v?.owner && !v.look.room ? itemOn(perksAll, v.owner, 'theme') : '' // 🏛 خلفية الحفلة اللي صاحبها شاريها
   const [envSheet, setEnvSheet] = useState(false) // 🧧
+  // عمود الاختصارات (الألعاب/العيدية/الموسيقى): بيتقفل ويتفتح بسهم، وبيفتكر اختيارك
+  const [sideOpen, setSideOpen] = useState(() => { try { return localStorage.getItem('kemet.vside') !== '0' } catch { return true } })
+  const toggleSide = () => setSideOpen((o) => { try { localStorage.setItem('kemet.vside', o ? '0' : '1') } catch { /* مش مهم */ } return !o })
   // 💞 هدية بين اتنين مرتبطين: قلب فوق الكرسيين
   const [love, setLove] = useState(null)
   const loveOf = (uid) => (love && (love.a === uid || love.b === uid) ? love.at : null)
@@ -1143,13 +1146,19 @@ function VoiceRoomInner({ id }) {
         </button>
         <button type="button" className="v-btn v-toolbar-gift" aria-label="هدية" onClick={() => openGift()}><GoldIcon name="gift" size={28} /></button>
         {/* اختصارات الغرفة في العمود فوق المايك */}
-        <div className="v-side">
+        <div className={`v-side${sideOpen ? '' : ' v-side-closed'}`}>
+          <div className="v-side-items" id="v-side-items" aria-hidden={!sideOpen} inert={sideOpen ? undefined : ''}>
           <button type="button" className="v-btn v-btn-games" aria-label="الألعاب" onClick={() => setSheet({ kind: 'games' })}><GoldIcon name="games" size={30} /></button>
           {!play && <button type="button" className="v-btn v-btn-env" aria-label="عيدية" onClick={() => setEnvSheet(true)}><EnvIcon size={24} /></button>}
           <button type="button" className={`v-btn v-btn-music${music.now?.playing || lk.roomAudio.sharing || lk.roomAudio.remoteSharing ? ' v-btn-music-on' : ''}`}
             aria-label="موسيقى الغرفة" aria-haspopup="dialog" aria-expanded={sheet?.kind === 'topic' && sheet.section === 'موسيقى الغرفة'}
             onClick={() => setSheet({ kind: 'topic', section: 'موسيقى الغرفة' })}>
             <RoomMusicIcon />
+          </button>
+          </div>
+          <button type="button" className={`v-side-toggle${!sideOpen && (music.now?.playing || lk.roomAudio.sharing || lk.roomAudio.remoteSharing) ? ' has-dot' : ''}`}
+            aria-label={sideOpen ? 'اقفل الاختصارات' : 'افتح الاختصارات'} aria-expanded={sideOpen} aria-controls="v-side-items" onClick={toggleSide}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" /></svg>
           </button>
         </div>
       </footer>

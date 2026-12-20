@@ -36,3 +36,24 @@
   text-align: center;
   white-space: normal;
 }
+
+/* سهم فتح/قفل عمود الاختصارات */
+.v-side-items { display: grid; transition: grid-template-rows .28s ease, opacity .22s ease; }
+.v-side-items > * { min-height: 0; }
+.v-side-items { gap: 10px; overflow: visible; }
+.v-side-closed .v-side-items { grid-template-rows: 0fr 0fr 0fr; opacity: 0; pointer-events: none; overflow: hidden; gap: 0; }
+.v-side-closed .v-side-items > * { transform: translateY(24px) scale(.6); }
+.v-side-items > * { transition: transform .25s ease; }
+.v-side-toggle {
+  position: relative; display: grid; place-items: center; align-self: center;
+  width: 38px; height: 26px; padding: 0; border-radius: 999px;
+  border: 1px solid #d7a65999; color: #f7dc8c; cursor: pointer;
+  background: linear-gradient(180deg, #3a2a55d9, #160d27e6);
+  box-shadow: inset 0 1px 0 #ffe4aa55, 0 3px 0 #0b0712, 0 4px 10px #0008;
+  -webkit-tap-highlight-color: transparent;
+}
+.v-side-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s ease; }
+.v-side-closed .v-side-toggle svg { transform: rotate(180deg); }
+.v-side-toggle:active { transform: translateY(2px); box-shadow: inset 0 1px 0 #ffe4aa40, 0 1px 0 #0b0712; }
+.v-side-toggle.has-dot::after { content: ''; position: absolute; top: -3px; right: -2px; width: 9px; height: 9px; border-radius: 50%; background: #5fe08a; box-shadow: 0 0 6px #5fe08a; }
+@media (prefers-reduced-motion: reduce) { .v-side-items, .v-side-items > *, .v-side-toggle svg { transition: none; } }
