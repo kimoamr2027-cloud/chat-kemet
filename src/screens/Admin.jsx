@@ -8,14 +8,13 @@ import { Back } from '../components/Icons.jsx'
 import { Avatar, Crown, Tabs, useToast } from '../components/ui.jsx'
 import { useAuth } from '../auth.jsx'
 import { useUser } from '../dm.js'
-import { colorIndex, useRooms, renameRoom, removeRoom, restoreRoom } from '../rooms.js'
+import { colorIndex, useRooms } from '../rooms.js'
 import { ago } from '../notifs.js'
 import FrameCatAdmin from '../components/FrameCatAdmin.jsx'
 import { isAdminUid, useAdminList, appBan, appUnban, deleteReport, setMod } from '../roles.js'
 import { useFilter, saveFilter, hasBadWord } from '../filter.js'
 import { useMyStaff } from '../staff.js'
 import { loadStats } from '../stats.js'
-import RoomPhotoButton from '../components/RoomPhotoButton.jsx'
 import { ar } from '../utils.js'
 import { pb } from '../pb/client.js'
 import { LIVE_PRO } from '../livePro.js'
@@ -186,87 +185,6 @@ function Mods({ roles, me, myName, showToast }) {
   )
 }
 
-function Rooms({ showToast }) {
-  const { rooms, hidden } = useRooms()
-  const [editing, setEditing] = useState(null)
-  const [val, setVal] = useState('')
-  const [confirm, setConfirm] = useState(null)
-  const [sureClear, setSureClear] = useState(null)
-  const [clearing, setClearing] = useState(null)
-  // امسح كل رسايل الغرفة (من غير ما تدخلها)
-  const clear = (r) => {
-    if (sureClear !== r.id) { setSureClear(r.id); return }
-    setSureClear(null); setClearing(r.id)
-    pb.send('/api/kemet/room/clear', { method: 'POST', body: { room: r.id } })
-      .then((x) => showToast(`🗑 اتمسحت ${ar(x.deleted)} رسالة من «${r.name}»`)).catch(() => showToast('حصلت مشكلة، جرب تاني'))
-      .finally(() => setClearing(null))
-  }
-  if (rooms === null) return <p className="empty">بيحمّل...</p>
-  return (
-    <>
-      <p className="admin-hint">علشان تعمل غرفة جديدة: صفحة الغرف ← «+ غرفة جديدة».</p>
-      {rooms.map((r) => (
-        <div key={r.id} className="card admin-card">
-          {editing === r.id ? (
-            <form className="admin-rename" onSubmit={(e) => {
-              e.preventDefault()
-              if (!val.trim()) return
-              setEditing(null)
-              renameRoom(r.id, val).then(() => showToast('اتغيّر الاسم')).catch(() => showToast('حصلت مشكلة'))
-            }}>
-              <input className="input" value={val} maxLength={30} onChange={(e) => setVal(e.target.value)} autoFocus />
-              <button type="submit" className="pill-btn pill-gold">حفظ</button>
-              <button type="button" className="pill-btn" onClick={() => setEditing(null)}>إلغاء</button>
-            </form>
-          ) : (
-            <div className="row-line">
-              <Link to={`/rooms/${r.id}`} className="row-title admin-room admin-room-name">
-                <Avatar text={r.name.replace(/^غرفة /, '').replace(/^ال/, '').charAt(0)} c={(r.order || 1) - 1} size={36} src={r.photo || undefined} />
-                {r.name}
-              </Link>
-              <div className="mod-tools admin-room-tools">
-                <button type="button" className="pill-btn" onClick={() => { setEditing(r.id); setVal(r.name) }}>تغيير الاسم</button>
-                <button type="button" className="pill-btn pill-danger" onClick={() => {
-                  if (confirm !== r.id) { setConfirm(r.id); return }
-                  setConfirm(null)
-                  removeRoom(r.id).then(() => showToast(`اتمسحت «${r.name}» — تقدر ترجّعها من «الغرف الممسوحة» تحت`)).catch(() => showToast('حصلت مشكلة'))
-                }}>{confirm === r.id ? 'متأكد؟' : 'مسح'}</button>
-              </div>
-            </div>
-          )}
-          {editing !== r.id && (
-            <div className="mod-tools">
-              <RoomPhotoButton room={r} showToast={showToast} />
-              <button type="button" className="pill-btn pill-danger" disabled={clearing === r.id} onClick={() => clear(r)}>
-                {clearing === r.id ? 'بيمسح...' : sureClear === r.id ? 'متأكد؟ دوس تاني' : '🗑 امسح الرسايل'}
-              </button>
-            </div>
-          )}
-        </div>
-      ))}
-      {hidden?.length > 0 && (
-        <>
-          <h3 className="admin-sub">🗑 الغرف الممسوحة</h3>
-          <p className="admin-hint">الغرف دي مش ظاهرة لحد، ورسايلها لسه محفوظة. «رجّعها» بترجّعها زي ما كانت.</p>
-          {hidden.map((r) => (
-            <div key={r.id} className="card admin-card">
-              <div className="row-line">
-                <span className="row-title admin-room admin-room-name">
-                  <Avatar text={r.name.replace(/^غرفة /, '').replace(/^ال/, '').charAt(0)} c={(r.order || 1) - 1} size={36} src={r.photo || undefined} />
-                  {r.name}
-                </span>
-                <button type="button" className="pill-btn pill-gold" onClick={() => restoreRoom(r.id)
-                  .then(() => showToast(`رجعت «${r.name}» 🎉`)).catch(() => showToast('حصلت مشكلة'))}>رجّعها</button>
-              </div>
-            </div>
-          ))}
-        </>
-      )}
-    </>
-  )
-}
-
-// 🔴 اللايفات الشغالة (تقفل أي واحد) + المضيفين المعتمدين
 function LiveOpsHistory() {
   const [recent, setRecent] = useState(null)
   const [failed, setFailed] = useState(false)
@@ -457,7 +375,7 @@ function DiagLog({ showToast }) {
 }
 
 // التابات اللي ينفع تتدي لفريق الإدارة من مركز القيادة (الباقي للأدمن الكامل بس)
-const ALL_TABS = [['stats', 'الإحصائيات'], ['topups', '💳 الشحن'], ['reports', 'البلاغات'], ['rooms', 'الغرف'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['jackpot', '⚡ الجاكبوت'], ['framecat', '👑 الإطارات'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 إدارة الهدايا'], ['centry', '🎬 دخلة خاصة'], ['vipart', '👑 قطع VIP'], ['welcome', '🎁 الترحيب والمكافآت'], ['mods', 'المشرفين'], ['words', 'الكلمات الممنوعة'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
+const ALL_TABS = [['stats', 'الإحصائيات'], ['topups', '💳 الشحن'], ['reports', 'البلاغات'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['jackpot', '⚡ الجاكبوت'], ['framecat', '👑 الإطارات'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 إدارة الهدايا'], ['centry', '🎬 دخلة خاصة'], ['vipart', '👑 قطع VIP'], ['welcome', '🎁 الترحيب والمكافآت'], ['mods', 'المشرفين'], ['words', 'الكلمات الممنوعة'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
 const TAB_PERM = { stats: 'stats', topups: 'topup', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', centry: 'content', vipart: 'content', diag: 'diag', live: 'live', stars: 'stars', banners: 'banners', words: 'words' }
 
 export default function Admin() {
@@ -495,7 +413,6 @@ export default function Admin() {
         {tab === 'vipart' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><VipArtStudio showToast={showToast} /></Suspense>}
         {tab === 'welcome' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><WelcomeAdmin showToast={showToast} /></Suspense>}
         {tab === 'mods' && <Mods roles={roles} me={user.uid} myName={profile.name} showToast={showToast} />}
-        {tab === 'rooms' && <Rooms showToast={showToast} />}
         {tab === 'live' && <LiveAdmin showToast={showToast} />}
         {tab === 'stars' && <StarsAdmin showToast={showToast} />}
         {tab === 'banners' && <BannersAdmin showToast={showToast} />}

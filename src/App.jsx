@@ -2,7 +2,6 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Suspense, lazy as lazyReact, useEffect } from 'react'
 import Login from './screens/Login.jsx'
 import Rooms from './screens/Rooms.jsx'
-import Room from './screens/Room.jsx'
 import { useSettings } from './store.js'
 import { AGENCIES_ON } from './agencies.js'
 
@@ -116,7 +115,8 @@ function AppRoutes() {
       <Route path="/login" element={<Login />} />
       <Route path="/app-login" element={<AppLogin />} />
       <Route path="/rooms" element={<Private><Rooms /></Private>} />
-      <Route path="/rooms/:id" element={<Private><Room /></Private>} />
+      {/* غرف الدردشة النصية اتشالت: أي لينك قديم بيرجع لصفحة الحفلات */}
+      <Route path="/rooms/:id" element={<Navigate to="/rooms" replace />} />
       <Route path="/voice/:id" element={<Private><VoiceRoom /></Private>} />
       <Route path="/messages" element={<Private><Messages /></Private>} />
       <Route path="/calls" element={<Private><Calls /></Private>} />
