@@ -10,11 +10,13 @@ import { Slider, Stage, POS, KEYS } from './VGiftStudio.jsx'
 import { EntryVideo } from './Entries.jsx'
 
 const MAX_MB = 40
-const SONG_MB = 10
+const SONG_MB = 15
 const ENT_CFG = { ...DEF_CFG, size: 100, x: 0, y: 0, inA: 'fade' }
 const DAYS = [7, 30, 90, 365]
 const hex = (k) => `#${k.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')}`
-const err = (e) => e?.response?.message || e?.message || 'حصلت مشكلة'
+// لو السيرفر رجّع خطأ في خانة معيّنة نعرضه هو بدل الرسالة العامة
+const err = (e) => { const d = e?.response?.data; const f = d && typeof d === 'object' && Object.values(d).find((x) => x?.message); return f?.message || e?.response?.message || e?.message || 'حصلت مشكلة' }
+const mmss = (t) => { const x = Math.max(0, Math.round(t || 0)); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}` }
 const fileUrl = (r, f) => (f ? pb.files.getURL({ id: r.id, collectionId: r.collectionId, collectionName: 'centries' }, f) : '')
 const pct = (x) => `${Math.round(x * 100)}%`
 const left = (t) => (t > Date.now() ? `فاضل ${ar(Math.max(1, Math.ceil((t - Date.now()) / 86400000)))} يوم` : 'خلصت')
@@ -55,18 +57,26 @@ function Editor({ item, file, num0, onClose, onSaved, showToast }) {
   const sInp = useRef(null)
   const pickSong = (f) => {
     if (!f) return
-    if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|aac|ogg|wav)$/i.test(f.name)) return showToast('الملف لازم يكون أغنية (MP3)')
+    if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|amr|3gp)$/i.test(f.name)) return showToast('الملف لازم يكون أغنية (MP3)')
     if (f.size > SONG_MB * 1024 * 1024) return showToast(`الأغنية أكبر من ${SONG_MB} ميجا`)
-    setSongFile(f); setNoSong(false)
+    setSongFile(f); setNoSong(false); setSongDur(0)
+    setCfg((c) => ({ ...c, s0: 0, s1: 0 }))
     set('sound', false) // غالباً الأغنية بدل صوت الفيديو — وتقدر ترجّعه
     setInfo(`🎵 الأغنية اتضافت: ${f.name} — صوت الفيديو الأصلي اتقفل (تقدر ترجّعه)`)
   }
-  // في المعاينة: الأغنية بتشتغل من الأول مع الفيديو لما الصوت مفتوح
+  const [songDur, setSongDur] = useState(0)
+  const cfgRef = useRef(cfg)
+  cfgRef.current = cfg
+  // في المعاينة: الأغنية بتشتغل من «البداية» مع الفيديو لما الصوت مفتوح، وبتقف عند «النهاية»
   useEffect(() => {
     const a = sRef.current
     if (!a) return undefined
-    if (sound) { try { a.currentTime = 0 } catch { /* */ } a.play().catch(() => {}) } else a.pause()
-    return () => a.pause()
+    const k = cfgRef.current, s0 = k.s0 || 0, s1 = k.s1 > s0 ? k.s1 : 0
+    a.volume = (k.svol ?? 90) / 100
+    const tick = () => { if (s1 && a.currentTime >= s1) a.pause() }
+    a.addEventListener('timeupdate', tick)
+    if (sound) { try { a.currentTime = s0 } catch { /* */ } a.play().catch(() => {}) } else a.pause()
+    return () => { a.removeEventListener('timeupdate', tick); a.pause() }
   }, [sound, replay, songUrl])
   const member = useMember(isNew ? num : '')
   const set = (k, v) => setCfg((c) => ({ ...c, [k]: v }))
@@ -183,17 +193,29 @@ function Editor({ item, file, num0, onClose, onSaved, showToast }) {
           <Slider label="تغميق الغرفة ورا الدخلة" v={cfg.dim ?? 0} min={0} max={70} step={5} onChange={(x) => set('dim', x)} fmt={(x) => `${x}%`} />
           <span className="vgs-lbl">🎵 الصوت والأغنية</span>
           <label className="vgs-chk"><input type="checkbox" checked={cfg.sound !== false} onChange={(e) => set('sound', e.target.checked)} /> 🔊 صوت الفيديو الأصلي (شيل العلامة علشان تسكّته)</label>
-          <input ref={sInp} type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav" hidden onChange={(e) => { pickSong(e.target.files?.[0]); e.target.value = '' }} />
+          <input ref={sInp} type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac,.amr,.3gp" hidden onChange={(e) => { pickSong(e.target.files?.[0]); e.target.value = '' }} />
           {songUrl ? (
             <div className="ce-song">
-              <audio ref={sRef} src={songUrl} controls preload="auto" />
+              <audio ref={sRef} src={songUrl} controls preload="auto" onLoadedMetadata={(e) => setSongDur(isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)} />
+              {songDur > 1 && <>
+                <Slider label="▶️ الأغنية تبدأ من" v={Math.min(cfg.s0 || 0, songDur)} min={0} max={Math.max(0, Math.floor((songDur - 1) * 10) / 10)} step={0.1} fmt={mmss}
+                  onChange={(x) => { setCfg((c) => ({ ...c, s0: x, s1: c.s1 && c.s1 < x + 0.5 ? 0 : c.s1 })); setReplay((r) => r + 1) }} />
+                <Slider label="⏹️ وتقف عند" hint="آخر الشريط = لحد ما الدخلة تخلص" v={cfg.s1 || songDur} min={Math.min(songDur, (cfg.s0 || 0) + 0.5)} max={songDur} step={0.1} fmt={(x) => (x >= songDur - 0.05 ? 'آخر الدخلة' : mmss(x))}
+                  onChange={(x) => { set('s1', x >= songDur - 0.05 ? 0 : x); setReplay((r) => r + 1) }} />
+                <Slider label="🔊 صوت الأغنية" v={cfg.svol ?? 90} min={0} max={100} step={5} fmt={(x) => `${x}%`} onChange={(x) => { set('svol', x); if (sRef.current) sRef.current.volume = x / 100 }} />
+                <div className="vgs-row">
+                  <button type="button" className="es-chip" onClick={() => { const a = sRef.current; if (a) { set('s0', Math.round(a.currentTime * 10) / 10); setReplay((r) => r + 1) } }}>📍 ابدأ من اللحظة اللي واقف عندها</button>
+                  <button type="button" className="es-chip" onClick={() => setCfg((c) => ({ ...c, s1: Math.min(songDur, Math.round(((c.s0 || 0) + showSec(c)) * 10) / 10) }))}>🎯 على قد الدخلة</button>
+                </div>
+                <p className="vgs-info">🎵 هتشتغل من {mmss(cfg.s0)} لحد {cfg.s1 ? mmss(cfg.s1) : `آخر الدخلة (${mmss((cfg.s0 || 0) + showSec(cfg))})`} — الأغنية كلها {mmss(songDur)}</p>
+              </>}
               <div className="vgs-row">
                 <button type="button" className="es-chip" onClick={() => sInp.current?.click()}>🔁 غيّر الأغنية</button>
                 <button type="button" className="es-chip" onClick={() => { setSongFile(null); setNoSong(true); setInfo('🗑️ الأغنية اتشالت') }}>🗑️ شيل الأغنية</button>
               </div>
             </div>
           ) : <div className="vgs-row"><button type="button" className="es-chip" onClick={() => sInp.current?.click()}>🎵 ضيف أغنية للدخلة</button></div>}
-          <small className="vgs-info">الأغنية بتبدأ مع الدخلة وبتقف لما تخلص. ارفع أغنية من حقك تستخدمها.</small>
+          <small className="vgs-info">الأغنية بتبدأ مع الدخلة من التوقيت اللي تختاره، وبتقف لما الدخلة تخلص أو عند النهاية اللي تحددها. ارفع أغنية من حقك تستخدمها.</small>
           <p className="vgs-info">⏱️ مدة الدخلة: {ar(Math.round(showSec(cfg) * 10) / 10)} ثانية — واسم العضو بيظهر تحت</p>
           <span className="vgs-lbl">{isNew ? 'المدة' : 'تمديد'}</span>
           <div className="vgs-row">{DAYS.map((d) => <button key={d} type="button" className={`es-chip ${isNew && days === d ? 'on' : ''}`} disabled={busy} onClick={() => (isNew ? setDays(d) : save({ addDays: d }))}>{isNew ? '' : '+'}{ar(d)} يوم</button>)}</div>

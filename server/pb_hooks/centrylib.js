@@ -38,6 +38,31 @@ function revoke(tx, uid, rid) {
   tx.save(p)
 }
 
+// 🎵 توقيت الأغنية: s0 بداية (ثانية)، s1 نهاية (0 = لحد آخر الدخلة)، svol صوتها %
+function songCfg(raw) {
+  let c = raw
+  if (typeof c === "string") { try { c = JSON.parse(c) } catch (_) { c = {} } }
+  if (!c || typeof c !== "object") c = {}
+  const num = (v, lo, hi, d) => { const n = Number(v); return isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d }
+  const s0 = Math.round(num(c.s0, 0, 3600, 0) * 10) / 10
+  let s1 = Math.round(num(c.s1, 0, 3600, 0) * 10) / 10
+  if (s1 && s1 < s0 + 0.5) s1 = 0
+  return { s0, s1, svol: Math.round(num(c.svol, 0, 100, 90)) }
+}
+function entryCfg(raw) {
+  const { vgCfg } = require(`${__hooks}/vgiftlib.js`)
+  return Object.assign(vgCfg(raw), songCfg(raw))
+}
+// رسالة مفهومة بدل «Something went wrong»
+function saveErr(err) {
+  const s = String(err)
+  if (/song/.test(s) && /mime/.test(s)) return "نوع ملف الأغنية مش مدعوم — جرّب MP3"
+  if (/song/.test(s) && /size/.test(s)) return "الأغنية كبيرة — أقصى حجم ١٥ ميجا"
+  if (/video/.test(s) && /mime/.test(s)) return "نوع ملف الفيديو مش مدعوم — جرّب MP4"
+  if (/video/.test(s) && /size/.test(s)) return "الفيديو كبير — أقصى حجم ٤٠ ميجا"
+  return "مقدرناش نحفظ: " + s.slice(0, 160)
+}
+
 const daysOf = (v) => Math.max(1, Math.min(3650, parseInt(v, 10) || 30))
 
-module.exports = { ceOut, grantDays, revoke, daysOf, DAY }
+module.exports = { ceOut, grantDays, revoke, daysOf, DAY, entryCfg, saveErr }

@@ -15,7 +15,6 @@ routerAdd("POST", "/api/kemet/centry/give", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const C = require(`${__hooks}/centrylib.js`)
   const P = require(`${__hooks}/perkslib.js`)
-  const { vgCfg } = require(`${__hooks}/vgiftlib.js`)
   if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
   const b = e.requestInfo().body || {}
   const raw = String(b.to == null ? "" : b.to).trim()
@@ -31,16 +30,18 @@ routerAdd("POST", "/api/kemet/centry/give", (e) => {
   const days = C.daysOf(b.days)
   const name = String(b.name || "").trim().slice(0, 40) || ("دخلة " + to.getString("name")).slice(0, 40)
   let out = null
+  try {
   e.app.runInTransaction((tx) => {
     const r = new Record(tx.findCollectionByNameOrId("centries"))
     r.set("uid", to.id); r.set("uname", to.getString("name").slice(0, 60)); r.set("name", name)
-    r.set("cfg", vgCfg(b.cfg)); r.set("video", video[0]); r.set("by", e.auth.id)
+    r.set("cfg", C.entryCfg(b.cfg)); r.set("video", video[0]); r.set("by", e.auth.id)
     if (poster.length) r.set("poster", poster[0])
     if (song.length) r.set("song", song[0])
     tx.save(r)
     C.grantDays(tx, to.id, r.id, days, b.wear !== false && String(b.wear) !== "false")
     out = r
   })
+  } catch (err) { console.log("centry give: " + err); lib.fail(C.saveErr(err)) }
   P.giftNotify(e.app, e.auth, to, "دخلة خاصة بيك «" + name + "»", days)
   return e.json(200, C.ceOut(e.app, out))
 }, $apis.requireAuth("users"))
@@ -49,7 +50,6 @@ routerAdd("POST", "/api/kemet/centry/give", (e) => {
 routerAdd("POST", "/api/kemet/centry/update", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const C = require(`${__hooks}/centrylib.js`)
-  const { vgCfg } = require(`${__hooks}/vgiftlib.js`)
   if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
   const b = e.requestInfo().body || {}
   let r
@@ -57,15 +57,17 @@ routerAdd("POST", "/api/kemet/centry/update", (e) => {
   let song = []
   try { song = e.findUploadedFiles("song") || [] } catch (_) {}
   const wear = b.wear === true || String(b.wear) === "true"
+  try {
   e.app.runInTransaction((tx) => {
     if (song.length) r.set("song", song[0])
     else if (b.noSong === true || String(b.noSong) === "true") r.set("song", "")
     if (b.name !== undefined) { const n = String(b.name).trim().slice(0, 40); if (n) r.set("name", n) }
-    if (b.cfg !== undefined) r.set("cfg", vgCfg(b.cfg))
+    if (b.cfg !== undefined) r.set("cfg", C.entryCfg(b.cfg))
     tx.save(r)
     const add = parseInt(b.addDays, 10) || 0
     if (add > 0 || wear) C.grantDays(tx, r.getString("uid"), r.id, add > 0 ? C.daysOf(add) : 0, wear)
   })
+  } catch (err) { console.log("centry update: " + err); lib.fail(C.saveErr(err)) }
   return e.json(200, C.ceOut(e.app, r))
 }, $apis.requireAuth("users"))
 
