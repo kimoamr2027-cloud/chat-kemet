@@ -5,7 +5,7 @@ import { pb } from '../pb/client.js'
 import { Sheet } from './ui.jsx'
 import { ChromaScene } from './ChromaVideo.jsx'
 import { DEF_CFG, cropOf, detectCrop, detectKey, inWindow, posterOf, showSec, trimOf } from '../chroma.js'
-import { GIFT_TABS, loadVGifts } from '../gifts.js'
+import { BUILTIN_GIFTS, GIFT_TABS, giftOf, loadVGifts, useVGifts } from '../gifts.js'
 import { ar } from '../utils.js'
 
 const ST = { published: ['منشورة', '#2ECC71'], hidden: ['مخفية', '#8A8F98'], draft: ['مسودة', '#E9B23A'] }
@@ -257,11 +257,88 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
   )
 }
 
+function GiftSection({ value, onChange, disabled = false }) {
+  return <select aria-label="قسم الهدية" value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
+    {GIFT_TABS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+  </select>
+}
+
+function ImageGiftEditor({ item, onClose, onSaved, showToast }) {
+  const [name, setName] = useState(item?.name || '')
+  const [price, setPrice] = useState(item?.price ?? '')
+  const [cat, setCat] = useState(item?.cat || 'pop')
+  const [file, setFile] = useState(null)
+  const [busy, setBusy] = useState(false)
+  async function save(status) {
+    if (busy || !name.trim() || !Number.isInteger(Number(price)) || Number(price) < (status === 'published' ? 1 : 0) || Number(price) > 1000000 || (!item && !file)) return
+    setBusy(true)
+    try {
+      const body = new FormData()
+      body.append('name', name.trim())
+      body.append('price', String(price || 0))
+      body.append('cat', cat)
+      if (file) body.append('poster', file)
+      if (item) {
+        body.append('id', item.id)
+        body.append('status', status)
+        await pb.send('/api/kemet/vgift/update', { method: 'POST', body })
+      } else {
+        const draft = await pb.send('/api/kemet/vgift/upload', { method: 'POST', body })
+        try {
+          if (status === 'published') await pb.send('/api/kemet/vgift/update', { method: 'POST', body: { id: draft.id, status } })
+        } catch (error) {
+          onSaved()
+          throw error
+        }
+      }
+      await loadVGifts(true)
+      onSaved()
+      showToast(status === 'published' ? 'اتنشرت الهدية' : status === 'hidden' ? 'اتخفت الهدية' : 'اتحفظت المسودة')
+    } catch (error) { showToast(err(error)) }
+    finally { setBusy(false) }
+  }
+  return <Sheet onClose={busy ? () => {} : onClose}>
+    <h2 className="sheet-title">{item ? 'تعديل هدية صورة' : 'إضافة هدية صورة'}</h2>
+    {item?.poster && <img src={fileUrl(item, item.poster)} width="72" height="72" alt="" style={{ objectFit: 'contain' }} />}
+    <form className="new-room" onSubmit={(event) => { event.preventDefault(); save('published') }}>
+      <label>اسم الهدية<input className="input" required maxLength={40} value={name} disabled={busy} onChange={(event) => setName(event.target.value)} /></label>
+      <label>السعر<input className="input" required type="number" min={1} max={1000000} step={1} value={price} disabled={busy} onChange={(event) => setPrice(event.target.value)} /></label>
+      <label>القسم<GiftSection value={cat} onChange={setCat} disabled={busy} /></label>
+      <label>صورة الهدية<input type="file" required={!item} accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(event) => {
+        const next = event.target.files?.[0]
+        if (next && (!['image/png','image/jpeg','image/webp'].includes(next.type) || next.size > 2 * 1024 * 1024)) {
+          event.target.value = ''
+          setFile(null)
+          showToast('اختار صورة PNG أو JPEG أو WebP بحد أقصى ٢ ميجا')
+        } else setFile(next || null)
+      }} /></label>
+      <button type="submit" className="btn-primary" disabled={busy}>نشر الهدية</button>
+      {(!item || item.status === 'draft') && <button type="button" disabled={busy} onClick={() => save('draft')}>حفظ مسودة</button>}
+      {item?.status === 'published' && <button type="button" disabled={busy} onClick={() => save('hidden')}>إخفاء</button>}
+    </form>
+  </Sheet>
+}
+
 export default function VGiftStudio({ showToast }) {
   const [list, setList] = useState(null)
   const [stats, setStats] = useState({})
   const [open, setOpen] = useState(null) // { item } | { file }
   const inp = useRef(null)
+  const [categoryBusy, setCategoryBusy] = useState(false)
+  useVGifts()
+  async function changeSection(gift, cat, builtin = false) {
+    if (categoryBusy) return
+    setCategoryBusy(true)
+    try {
+      await pb.send(builtin ? '/api/kemet/vgift/categories' : '/api/kemet/vgift/update', {
+        method: 'POST', body: builtin ? { gift: gift.id, cat } : { id: gift.id, cat },
+      })
+      await loadVGifts(true)
+      await reload()
+      showToast('اتنقلت الهدية للقسم')
+    } catch (error) { showToast(err(error)) }
+    finally { setCategoryBusy(false) }
+  }
   const reload = () => pb.send('/api/kemet/vgift/all', { method: 'GET', requestKey: null }).then(setList).catch((e) => { setList([]); showToast(err(e)) })
   useEffect(() => { reload(); pb.send('/api/kemet/vgift/stats', { method: 'GET', requestKey: null }).then(setStats).catch(() => {}) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // ↕️ الترتيب في تاب الهدايا
@@ -286,11 +363,19 @@ export default function VGiftStudio({ showToast }) {
       <p className="sheet-sub">ارفع فيديو MP4 بخلفية خضرا (زي Google Flow). السيستم بيعرف لون الخلفية ويشيلها لوحده، وتقدر تعاين وتظبط قبل الاعتماد. السعر اللي بيتخصم هو اللي هنا.</p>
       <input ref={inp} type="file" accept="video/mp4,video/webm,video/quicktime" hidden onChange={(e) => { choose(e.target.files?.[0]); e.target.value = '' }} />
       <button type="button" className="btn-primary" onClick={() => inp.current?.click()}>⬆️ رفع فيديو هدية جديد</button>
-      {list === null ? <p className="empty">بيحمّل...</p> : !list.length ? <p className="empty">لسه مفيش هدايا فيديو</p> : (
+      <button type="button" className="pill-btn" onClick={() => setOpen({ image: true })}>＋ إضافة هدية صورة</button>
+      <details>
+        <summary>نقل الهدايا الموجودة بين الأقسام</summary>
+        {BUILTIN_GIFTS.map((gift) => <div className="mod-tools" key={gift.id}>
+          <span>{gift.e} {gift.name}</span>
+          <GiftSection value={giftOf(gift.id)?.cat || gift.cat} disabled={categoryBusy} onChange={(cat) => changeSection(gift, cat, true)} />
+        </div>)}
+      </details>
+      {list === null ? <p className="empty">بيحمّل...</p> : !list.length ? <p className="empty">لسه مفيش هدايا مضافة</p> : (
         <div className="vgs-list">
           {list.map((x, i) => (
             <div key={x.id} className="vgs-cell">
-              <button type="button" className="vgs-item" onClick={() => setOpen({ item: x })}>
+              <button type="button" className="vgs-item" onClick={() => setOpen({ item: x, image: !x.video })}>
                 <span className="vgs-thumb">{x.poster ? <img src={fileUrl(x, x.poster)} alt="" /> : '🎬'}</span>
                 <b>{x.name}</b>
                 <small>🪙 {ar(x.price)}</small>
@@ -298,6 +383,7 @@ export default function VGiftStudio({ showToast }) {
                 {(x.cfg?.from || x.cfg?.to) ? <small>{inWindow(x.cfg) ? '🗓️ ظاهرة' : '⏳ مستنية معادها'}</small> : null}
                 <i className="es-st" style={{ background: ST[x.status][1] }}>{ST[x.status][0]}</i>
               </button>
+              <GiftSection value={x.cat || 'star'} disabled={categoryBusy} onChange={(cat) => changeSection(x, cat)} />
               <span className="vgs-ord">
                 <button type="button" aria-label="قدّم" disabled={!i} onClick={() => move(i, -1)}>▲</button>
                 <button type="button" aria-label="أخّر" disabled={i === list.length - 1} onClick={() => move(i, 1)}>▼</button>
@@ -306,7 +392,8 @@ export default function VGiftStudio({ showToast }) {
           ))}
         </div>
       )}
-      {open && <Editor key={open.item?.id || 'new'} item={open.item} file={open.file} showToast={showToast} onClose={() => setOpen(null)} onSaved={(r) => { reload(); setOpen(r ? { item: r } : null) }} />}
+      {open?.image && <ImageGiftEditor key={open.item?.id || 'new-image'} item={open.item} onClose={() => setOpen(null)} showToast={showToast} onSaved={() => { setOpen(null); reload() }} />}
+      {open && !open.image && <Editor key={open.item?.id || 'new'} item={open.item} file={open.file} showToast={showToast} onClose={() => setOpen(null)} onSaved={(r) => { reload(); setOpen(r ? { item: r } : null) }} />}
     </section>
   )
 }
