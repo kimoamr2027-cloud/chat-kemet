@@ -367,6 +367,6 @@
 .v-q3d.on .v-q3d-ic { background: radial-gradient(circle at 35% 25%, #fff8 0 8%, #fff0 30%), linear-gradient(160deg, #2f8a63, #145238 60%, #0b2d1f); }
 .v-q3d-danger .v-q3d-ic { background: radial-gradient(circle at 35% 25%, #fff8 0 8%, #fff0 30%), radial-gradient(circle at 50% 120%, #00000080 0 40%, #0000 70%), linear-gradient(160deg, #b8323f, #6d1220 60%, #3a0710); }
 .v-q3d-danger small { color: #ffb3b8; }
-.v-q3d-ic .q3d-svg { position: relative; z-index: 1; margin-top: -2px; filter: drop-shadow(0 3px 2px #000a) drop-shadow(0 0 4px #f4c95d55); }
-.v-q3d:active .q3d-svg { transform: scale(.94); }
+.v-q3d-ic .q3d-img { position: relative; z-index: 1; width: 46px; height: 46px; object-fit: contain; pointer-events: none; filter: drop-shadow(0 3px 3px #000b) drop-shadow(0 0 5px #f4c95d44); }
+.v-q3d:active .q3d-img { transform: scale(.93); }
 @media (prefers-reduced-motion: reduce) { .v-q3d-ic { transition: none; } }
