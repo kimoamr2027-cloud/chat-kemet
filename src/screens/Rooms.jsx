@@ -13,7 +13,7 @@ import { useUnreadNotifs } from '../notifs.js'
 import { PushPrompt } from '../components/PushPrompt.jsx'
 import { IosInstallCard } from '../components/InstallPrompt.jsx'
 import AppUpdate from '../components/AppUpdate.jsx'
-import VoiceCard from '../components/VoiceCard.jsx'
+import { useVoiceRoom, VOICE_ROOM } from '../voice.js'
 import { Faces, PartyCard, OpenPartySheet } from '../components/Party.jsx'
 import EventBanners from '../components/EventBanners.jsx'
 import { useParties } from '../party.js'
@@ -74,7 +74,10 @@ export default function Rooms() {
   const myParty = (parties || []).find((p) => p.owner === user.uid)
   // ❤️ الحفلات اللي بتابعها فوق
   const favs = useFollowedParties()
-  const partyList = (parties || [])
+  // 👑 الغرفة الرسمية (الملوك القدماء) بتظهر كارت زي باقي الغرف وبتترتب معاهم
+  const kings = useVoiceRoom(VOICE_ROOM)
+  const official = kings ? [{ ...kings, seated: [...(kings.seats?.center || []), ...(kings.seats?.ring || [])].filter(Boolean) }] : []
+  const partyList = [...official, ...(parties || []).filter((p) => p.id !== kings?.id)]
     .map((p) => ({ ...p, fav: favs.includes(p.id) }))
     .sort((a, b) => (b.fav - a.fav) || (Math.max(b.here, b.seated.length) - Math.max(a.here, a.seated.length)))
   const partyBusy = partyList.filter(busyParty)
@@ -111,7 +114,6 @@ export default function Rooms() {
           <EventBanners parties={parties} showToast={showToast} admin={iAdmin} />
           <IosInstallCard />
           <PushPrompt showToast={showToast} />
-          <VoiceCard />
           <section className="party-sec">
             <div className="party-head"><h3>🎉 حفلات الأعضاء</h3>
               {!guest && (myParty ? <Link to={`/voice/${myParty.id}`} className="pill-btn pill-gold">🎙 ادخل حفلتك</Link> : <button type="button" className="pill-btn pill-gold" onClick={() => setPartyOpen(true)}>＋ افتح حفلتك</button>)}
