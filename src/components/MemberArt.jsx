@@ -30,24 +30,32 @@ export function MemberWave({ id }) {
 }
 
 // الفقاعة: نفس طريقة فقاعة VIP (الأطراف ثابتة والنص بيتمد مع الكلام)
+// المقاسات بتتحسب من طول الكلام نفسه (مش من طول الفقاعة) علشان الفقاعة ماتكبرش لوحدها وتعصر الكلام حرف حرف
 export function MemberBubble({ id, children }) {
   const art = useMemberArt(id)
   const ref = useRef(null)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    for (let i = 0, h = 0; i < 8; i++) {
-      const now = el.offsetHeight
-      if (Math.abs(now - h) < 1) break
-      h = now; el.style.setProperty('--bh', `${h}px`)
-    }
-  }, [children, art])
-  if (!art) return children
-  const c = art.cfg, r = (c.fw || 3) / (c.fh || 1)
+  const c = art?.cfg || {}, r = Math.min(4, Math.max(0.5, (c.fw || 3) / (c.fh || 1)))
   const [x, y, w, h] = c.t || [0.3, 0.3, 0.57, 0.4]
-  return <span ref={ref} className="royal-msg" dir="rtl" style={{
+  useLayoutEffect(() => {
+    const el = ref.current, txt = el?.firstChild
+    if (!el || !txt) return
+    const hf = Math.max(0.4, h), top = Math.max(0, y), bot = Math.max(0, 1 - y - h), side = top + bot || 1
+    for (let i = 0, last = -1; i < 4; i++) {
+      const t = txt.offsetHeight
+      if (Math.abs(t - last) < 1) break
+      last = t
+      const H = Math.min(Math.max(t / hf, 40), t + 90)
+      const extra = H - t
+      el.style.paddingTop = `${(extra * top / side).toFixed(1)}px`
+      el.style.paddingBottom = `${(extra * bot / side).toFixed(1)}px`
+      const sideH = Math.min(H, 70)
+      el.style.borderLeftWidth = `${Math.min(56, sideH * x * r).toFixed(1)}px`
+      el.style.borderRightWidth = `${Math.min(56, sideH * (1 - x - w) * r).toFixed(1)}px`
+    }
+  }, [children, art, x, y, w, h, r])
+  if (!art) return children
+  return <span ref={ref} className="royal-msg member-msg" dir="rtl" style={{
     borderImageSource: `url(${art.poster || art.url})`,
     borderImageSlice: `0 ${((1 - x - w) * 100).toFixed(1)}% 0 ${(x * 100).toFixed(1)}% fill`,
-    '--bl': (x * r).toFixed(3), '--br': ((1 - x - w) * r).toFixed(3), '--bt': y, '--bb': (1 - y - h).toFixed(3),
   }}><span dir="auto">{children}</span></span>
 }
