@@ -571,6 +571,9 @@ function VoiceRoomInner({ id }) {
   const perksAll = usePerks()
   const theme = v?.owner && !v.look.room ? itemOn(perksAll, v.owner, 'theme') : '' // 🏛 خلفية الحفلة اللي صاحبها شاريها
   const [envSheet, setEnvSheet] = useState(false) // 🧧
+  // عمود الاختصارات (الألعاب/العيدية/الموسيقى): بيتقفل ويتفتح بسهم، وبيفتكر اختيارك
+  const [sideOpen, setSideOpen] = useState(() => { try { return localStorage.getItem('kemet.vside') !== '0' } catch { return true } })
+  const toggleSide = () => setSideOpen((o) => { try { localStorage.setItem('kemet.vside', o ? '0' : '1') } catch { /* مش مهم */ } return !o })
   // 💞 هدية بين اتنين مرتبطين: قلب فوق الكرسيين
   const [love, setLove] = useState(null)
   const loveOf = (uid) => (love && (love.a === uid || love.b === uid) ? love.at : null)
@@ -981,7 +984,7 @@ function VoiceRoomInner({ id }) {
           <b>{v.name || 'الملوك القدماء'}</b>
           <small>
             {v.locked && <span aria-label="الغرفة مقفولة">🔒</span>}
-            {v.num ? <bdi dir="ltr">ID {ar(v.num)}</bdi> : null}
+            {v.num ? <button type="button" className="v-room-id" dir="ltr" aria-label={`نسخ رقم الغرفة ${v.num}`} onClick={(e) => { e.stopPropagation(); try { navigator.clipboard?.writeText(String(v.num)); showToast('📋 اتنسخ رقم الغرفة') } catch { /* مش مهم */ } }}>ID {ar(v.num)}<i aria-hidden="true">⧉</i></button> : null}
             {st.status === 'reconnecting' && <span role="status">بيرجع يتصل…</span>}
           </small>
         </div>
@@ -992,10 +995,10 @@ function VoiceRoomInner({ id }) {
             <span aria-hidden="true">🏆</span>
           </button>
           <button type="button" aria-label={`الموجودين: ${ar(roomPeople.length)}`} onClick={() => setSheet({ kind: 'people' })}>{ar(roomPeople.length)}</button>
-          <button type="button" aria-label="مشاركة الغرفة" onClick={() => setSheet({ kind: 'invite' })}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-4 4 4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg>
+          <button type="button" className="v-ic-min" aria-label="صغّر الغرفة وكمّل استماع" onClick={() => navigate('/rooms')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 8.5 15.5M8 8.5v7.5h7.5" /><path d="M4 20h7" opacity=".55" /></svg>
           </button>
-          <button type="button" aria-label="خيارات الخروج" onClick={() => setSheet({ kind: 'exit' })}>
+          <button type="button" aria-label="غادر الغرفة" onClick={leave}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9m5.5-6a8 8 0 1 1-11 0" /></svg>
           </button>
         </div>
@@ -1121,6 +1124,10 @@ function VoiceRoomInner({ id }) {
             <MicIcon off={!st.mic || iMuted} />
           </button>
         )}
+        <button type="button" className={`v-btn v-bar-headphones${roomMuted ? ' is-muted' : ''}`} aria-pressed={!roomMuted}
+          aria-label={roomMuted ? 'شغّل صوت الغرفة' : 'اكتم صوت الغرفة عندك'} onClick={toggleRoomSound}>
+          <RoomHeadphones muted={roomMuted} />
+        </button>
         <form className={`v-inp${swanComposer ? " swan-vip-composer" : ""}${swanComposer && composerVip === 6 ? " vip6-chat-composer" : ""}${draft.trim() ? ' v-inp-has-draft' : ''}`} onSubmit={(e) => { e.preventDefault(); sendText() }}>
           {swanComposer && <SwanArt level={composerVip} name="emblem" className="swan-vip-composer-mark" />}
           <input ref={inpRef} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={200} aria-label="رسالة للغرفة"
@@ -1130,22 +1137,31 @@ function VoiceRoomInner({ id }) {
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12H5m0 0 6-6m-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>}
         </form>
-        <button type="button" className="v-btn v-toolbar-gift" aria-label="هدية" onClick={() => openGift()}><GoldIcon name="gift" size={28} /></button>
+        <button type="button" className="v-btn" aria-label="الرسائل الخاصة" onClick={() => navigate('/messages')}>
+          <GoldIcon name="nav-messages" size={26} />
+        </button>
         <button type="button" className="v-btn v-room-settings-trigger" aria-label="إعدادات الغرفة" aria-haspopup="dialog"
           aria-expanded={sheet?.kind === 'topic'} onClick={() => { if (neonPalace && !roomMuted) playThemeSound(4, { inRoom: true }); setSheet({ kind: 'topic' }) }}>
           <span className="v-settings-petals" aria-hidden="true"><i /><i /><i /><i /></span>
         </button>
-        <button type="button" className="v-btn" aria-label="الرسائل الخاصة" onClick={() => navigate('/messages')}>
-          <GoldIcon name="nav-messages" size={26} />
-        </button>
+        <button type="button" className="v-btn v-toolbar-gift" aria-label="هدية" onClick={() => openGift()}><GoldIcon name="gift" size={28} /></button>
         {/* اختصارات الغرفة في العمود فوق المايك */}
-        <div className="v-side">
+        <div className={`v-side${sideOpen ? '' : ' v-side-closed'}`}>
+          <div className="v-side-items" id="v-side-items" aria-hidden={!sideOpen} inert={sideOpen ? undefined : ''}>
           <button type="button" className="v-btn v-btn-games" aria-label="الألعاب" onClick={() => setSheet({ kind: 'games' })}><GoldIcon name="games" size={30} /></button>
           {!play && <button type="button" className="v-btn v-btn-env" aria-label="عيدية" onClick={() => setEnvSheet(true)}><EnvIcon size={24} /></button>}
           <button type="button" className={`v-btn v-btn-music${music.now?.playing || lk.roomAudio.sharing || lk.roomAudio.remoteSharing ? ' v-btn-music-on' : ''}`}
             aria-label="موسيقى الغرفة" aria-haspopup="dialog" aria-expanded={sheet?.kind === 'topic' && sheet.section === 'موسيقى الغرفة'}
             onClick={() => setSheet({ kind: 'topic', section: 'موسيقى الغرفة' })}>
             <RoomMusicIcon />
+          </button>
+          {royal && !pk.cur && <button type="button" className="v-btn v-btn-pk" aria-label="PK" onClick={() => setSheet({ kind: 'teams' })}>
+            <b className="v-side-pk" dir="ltr" aria-hidden="true"><i>P</i><i>K</i></b>
+          </button>}
+          </div>
+          <button type="button" className={`v-side-toggle${!sideOpen && (music.now?.playing || lk.roomAudio.sharing || lk.roomAudio.remoteSharing) ? ' has-dot' : ''}`}
+            aria-label={sideOpen ? 'اقفل الاختصارات' : 'افتح الاختصارات'} aria-expanded={sideOpen} aria-controls="v-side-items" onClick={toggleSide}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" /></svg>
           </button>
         </div>
       </footer>
@@ -1338,9 +1354,6 @@ function VoiceRoomInner({ id }) {
                 {royal && <RoomSettingsTile label="تأثير الهدية" description="المؤثرات في الغرفة" icon={<GoldIcon name="gift" size={24} />} pressed={roomGiftEffects} onClick={() => act('look', { key: 'effects', value: roomGiftEffects ? 'off' : 'on' })} />}
                 <RoomSettingsTile label="أغنية من موبايلك" description={lk.roomAudio.fileShare ? 'شغّالة في الغرفة' : 'شغّلها للغرفة كلها'}
                   icon={<PhoneMusicIcon />} pressed={!!lk.roomAudio.fileShare} onClick={() => setSheet({ kind: 'audio' })} />
-                <RoomSettingsTile className="v-settings-headphone-tile" label="السماعة"
-                  description={roomMuted ? 'مكتومة عندك' : 'صوت الغرفة شغّال'}
-                  icon={<RoomHeadphones muted={roomMuted} />} pressed={!roomMuted} onClick={toggleRoomSound} />
 
               </div>
             </div>

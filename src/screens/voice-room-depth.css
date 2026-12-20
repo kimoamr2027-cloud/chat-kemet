@@ -151,6 +151,13 @@
   color: #efe4f9;
   font-size: 11px;
 }
+.v-room-header-info > small .v-room-id {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border: 1px solid #d7a65980; border-radius: 999px;
+  background: #00000040; color: #f7dc8c; font: inherit; font-size: 13.5px; font-weight: 800; letter-spacing: .3px; cursor: pointer;
+}
+.v-room-header-info > small .v-room-id i { font-style: normal; font-size: 12px; opacity: .85; }
+.v-room-header-info > small .v-room-id:active { transform: scale(.95); }
 .v-room-header-actions { display: flex; align-items: center; gap: 3px; flex: none; }
 .v-room-header-actions button {
   display: grid;
