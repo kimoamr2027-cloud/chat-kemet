@@ -15,7 +15,6 @@ import { IosInstallCard } from '../components/InstallPrompt.jsx'
 import AppUpdate from '../components/AppUpdate.jsx'
 import VoiceCard from '../components/VoiceCard.jsx'
 import { Faces, PartyCard, OpenPartySheet } from '../components/Party.jsx'
-import RewardsPill from '../components/welcome/RewardsPill.jsx'
 import EventBanners from '../components/EventBanners.jsx'
 import { useParties } from '../party.js'
 import { useFollowedParties } from '../follow.js'
@@ -112,7 +111,6 @@ export default function Rooms() {
           <EventBanners parties={parties} showToast={showToast} admin={iAdmin} />
           <IosInstallCard />
           <PushPrompt showToast={showToast} />
-          <RewardsPill />
           <VoiceCard />
           <section className="party-sec">
             <div className="party-head"><h3>🎉 حفلات الأعضاء</h3>
