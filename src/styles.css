@@ -4506,7 +4506,9 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .pv3-card h4 small { font-size: 12px; font-weight: 700; opacity: .75; color: #fff; }
 .pv3-sub { display: block; font-size: 12px; color: #E9D7F0; margin-top: 6px; }
 .pv3-empty { margin: 4px 0; font-size: 13px; color: #E9D7F0; text-align: center; padding: 10px 0; }
-.pv3-gw { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pv3-gw { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; min-width: 0; }
+/* اسم طويل من غير مسافات (زي اسم ملف) كان بيوسّع العمود ويخلي الصفحة تتهز يمين وشمال */
+.pv3-gw button { min-width: 0; overflow: hidden; }
 .pv3-gw button { position: relative; border: 0; border-radius: 14px; padding: 8px 4px 5px; background: rgba(255, 255, 255, .06); font: inherit; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
 .pv3-gw span { width: 52px; height: 52px; display: grid; place-items: center; font-size: 34px; }
 .pv3-gw img { width: 52px; height: 52px; object-fit: contain; border-radius: 12px; }
