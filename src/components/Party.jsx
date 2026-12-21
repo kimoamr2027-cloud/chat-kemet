@@ -105,20 +105,20 @@ export function QuickCards({ honor, events }) {
     <nav className="quick-cards" aria-label="أقسام سريعة">
       <Link to="/honor" className="qc qc-rank">
         <img className="qc-art" src={qcRank} alt="" aria-hidden="true" draggable="false" />
-        <Hole box={[37.8, 24.8, 24.4, 40.3]} uid={g[0]?.uid} name={g[0]?.name} />
-        <Hole box={[75.6, 32.1, 14.4, 23.7]} uid={g[1]?.uid} name={g[1]?.name} />
+        <Hole box={[37.8, 24.8, 24.6, 40.8]} uid={g[0]?.uid} name={g[0]?.name} />
+        <Hole box={[75.7, 32, 14.7, 24.3]} uid={g[1]?.uid} name={g[1]?.name} />
         <b className="qc-label" style={pos([25.6, 79.1, 48.6, 14.6])}>الترتيب</b>
       </Link>
       <Link to="/honor" className="qc qc-cp" aria-label={cp ? `الثنائي: ${cp.aName} و${cp.bName}` : 'الثنائي'}>
         <img className="qc-art" src={qcCp} alt="" aria-hidden="true" draggable="false" />
-        <Hole box={[9.6, 28.7, 15.2, 30.4]} uid={cp?.a} name={cp?.aName}><i>💞</i></Hole>
-        <Hole box={[74.8, 28.7, 15.2, 29.8]} uid={cp?.b} name={cp?.bName}><i>💞</i></Hole>
-        <b className="qc-label" style={pos([25.6, 76, 46.5, 17.5])}>الثنائي</b>
+        <Hole box={[9.7, 31.1, 15.5, 25.7]} uid={cp?.a} name={cp?.aName}><i>💞</i></Hole>
+        <Hole box={[74.8, 31.1, 15.5, 25.2]} uid={cp?.b} name={cp?.bName}><i>💞</i></Hole>
+        <b className="qc-label" style={pos([25.6, 80.1, 46.5, 14.6])}>الثنائي</b>
       </Link>
       <Link to="/events" className="qc qc-events">
         <img className="qc-art" src={qcEvents} alt="" aria-hidden="true" draggable="false" />
-        {[[75.5, 20.4, 12.5, 15.1], [11.3, 38, 13.1, 15.8], [75.3, 54.2, 12.8, 15.1]].map((b, k) => <Hole key={k} box={b} sq><i>{ev[k]?.e || ['🎉', '🎁', '🎤'][k]}</i></Hole>)}
-        <b className="qc-label" style={pos([23.6, 81.4, 52.5, 11.8])}>الأحداث</b>
+        {[[81.8, 20.4, 9.4, 16], [8.5, 37.9, 10, 16], [81.8, 53.9, 9.4, 16]].map((b, k) => <Hole key={k} box={b} sq><i>{ev[k]?.e || ['🎉', '🎁', '🎤'][k]}</i></Hole>)}
+        <b className="qc-label" style={pos([17.5, 81.4, 64.8, 11.8])}>الأحداث</b>
       </Link>
     </nav>
   )
