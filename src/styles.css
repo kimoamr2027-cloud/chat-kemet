@@ -2971,15 +2971,6 @@ html { touch-action: manipulation; }
 
 /* 🖼 صورة الثيم خلفية للشات كله (باهتة علشان الكلام يفضل واضح) */
 :root[data-skin='white'] { --veil: rgba(250, 249, 245, .80); }
-:root[data-art='pearl'] { --veil: rgba(255, 255, 255, .12); }
-/* ✨ اللؤلؤي: الخلفية بالنقوش الدهبي ورا كل الصفحات (حتى صفحة الغرف)، ماعدا الصفحات اللي ليها خلفية خاصة */
-:root[data-art='pearl'] .screen:not(.voice-screen):not(.live-screen):not(.games-screen):not(.ludo-screen):not(.admin-screen):not(.ln) {
-  background: linear-gradient(var(--veil), var(--veil)), var(--skin-img) center / cover no-repeat fixed, var(--bg) !important;
-}
-:root[data-art='pearl'] .screen.rooms-screen .kemet-bg.list,
-:root[data-art='pearl'] .kemet-bg, :root[data-art='pearl'] .scroll.me-page {
-  background: transparent !important;
-}
 /* 🌙 صفحة الدخول/التسجيل ليها خلفيتها الليلي (كلامها فاتح)، فالثيمات الفاتحة ماتغطيهاش */
 :root[data-skin] .screen.ln { background: radial-gradient(ellipse 120% 60% at 50% 100%, #3A2A55 0, #1A1430 45%, #0B0A18 100%) !important; }
 :root[data-skin='pink'] { --veil: rgba(255, 246, 248, .78); }
