@@ -23,8 +23,8 @@ function Face({ uid, name, size }) {
 // 🏆 منصّة التتويج: الأول في النص بإطار الجناحات، والتاني (وردي) والتالت (سماوي) تحته
 const POD = [
   { img: top1Img, hole: [21.4, 18.8, 56.9, 60.2], plate: [26, 81, 48, 9] },
-  { img: card2Img, hole: [35.6, 14.6, 35.4, 24.4], plate: [22, 44.5, 56, 9], amt: 62 },
-  { img: card3Img, hole: [29.4, 16.6, 41.6, 27.6], plate: [22, 50, 56, 8.5], amt: 68 },
+  { img: card2Img, hole: [29.3, 13.3, 41.7, 27], plate: [12, 48.5, 76, 10], amt: 69 },
+  { img: card3Img, hole: [26.7, 13.9, 47.3, 29.8], plate: [14, 51.5, 72, 10.5], amt: 69 },
 ]
 function Podium({ top, unit }) {
   return (

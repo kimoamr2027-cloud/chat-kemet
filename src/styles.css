@@ -2357,8 +2357,8 @@ html:has(.voice-screen), html:has(.voice-screen) body { background: #0F0B22; }
 }
 .hn-spot { position: relative; display: block; text-decoration: none; color: #fff; min-width: 0; }
 .hn-spot-1 { grid-column: 1 / -1; justify-self: center; width: 62%; margin-bottom: 26px; }
-.hn-spot-2 { grid-column: 1; grid-row: 2; }
-.hn-spot-3 { grid-column: 2; grid-row: 2; margin-top: 18px; }
+.hn-spot-2 { grid-column: 1; grid-row: 2; width: 84%; justify-self: center; }
+.hn-spot-3 { grid-column: 2; grid-row: 2; width: 84%; justify-self: center; }
 .hn-spot-art { position: relative; z-index: 1; display: block; width: 100%; height: auto; pointer-events: none; filter: drop-shadow(0 6px 10px #000a); }
 .hn-spot-face { position: absolute; z-index: 0; display: grid; place-items: center; border-radius: 50%; overflow: hidden; background: #2a1d45; }
 .hn-spot-face > * { width: 100% !important; height: 100% !important; font-size: 30px; }
