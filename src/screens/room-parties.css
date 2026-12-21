@@ -75,7 +75,7 @@
 .trio {
   position: relative; display: grid; grid-template-columns: 1fr 1.12fr 1fr; align-items: end; gap: 6px;
   flex: none; margin: 4px 0 10px; padding: 14px 8px 22px; border-radius: 18px; isolation: isolate; overflow: hidden;
-  background: #cfd3da url('../assets/rank/crystal-stage.webp') center bottom / cover no-repeat;
+  background: #0d0905 url('../assets/rank/stage.webp') center bottom / cover no-repeat;
   border: 1px solid #d9a84a66; box-shadow: inset 0 1px 0 #ffe7a133, 0 6px 16px #0008;
 }
 .trio-card { position: relative; min-width: 0; display: block; aspect-ratio: 284 / 400; text-decoration: none; color: #fff3d6; filter: drop-shadow(0 6px 8px #000b); }
@@ -123,19 +123,3 @@
 .party-top b { font: 900 14px/1 system-ui, sans-serif; }
 .party-top-1 { color: #6b4300; }
 .has-top .party-tile-top { padding-left: 30px; }
-
-/* 💎 كروت الكريستال: مقاسات الفتحات على الرسمة الجديدة + كلام غامق علشان يبان على الزجاج */
-.trio { border-color: #f1d79a99; box-shadow: inset 0 1px 0 #ffffff66, 0 6px 16px #0008; }
-.trio-card { aspect-ratio: 1008 / 1431; filter: drop-shadow(0 6px 10px #0006); }
-.trio-1 { aspect-ratio: 994 / 1552; }
-.trio-ring { left: 28.5%; top: 15.8%; width: 43.3%; background: #2a2236; }
-.trio-1 .trio-ring { left: 28.4%; top: 22.7%; width: 43.3%; }
-.trio-name { top: 54.6%; width: 38%; max-width: 38% !important; color: #3a2405; }
-.trio-1 .trio-name { top: 59%; }
-.trio-title { top: 63.6%; font-size: clamp(9px, 2.6vw, 11.5px); color: #5a3a00; text-shadow: 0 0 3px #fff, 0 0 6px #fff; }
-.trio-1 .trio-title { top: 67.6%; }
-/* الوصف الصغير (الأكثر دعماً…) مستخبي هنا لأن المسافة بين اللوحة والدايرة مكفياش سطرين */
-.trio-chip { display: none; }
-.trio-rank { top: 73.6%; width: 20%; color: #6b4300; text-shadow: 0 1px 0 #fff; }
-.trio-1 .trio-rank { top: 76.2%; }
-.party-top { width: 38px; height: 56px; padding-top: 19px; }
