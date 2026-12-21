@@ -14,6 +14,7 @@ import { IdShop, FrameShop, Bag } from './Store.jsx'
 import { EntryShop } from './Entries.jsx'
 import { WaveShop, ThemeShop } from './Shop2.jsx'
 import { CoupleShop } from './CoupleGifts.jsx'
+import { FeaturedShop } from './FeaturedShop.jsx'
 
 export const fmtCoins = (n) => ar(Number(n || 0).toLocaleString('en-US').replace(/,/g, ','))
 
@@ -81,7 +82,7 @@ export function WalletSheet({ uid, wallet, admin, onClose, showToast, start = 'f
   const { user, profile } = useAuth()
   const guest = isGuest(user, profile)
   // الشحن وVIP والفقاعات للمسجّلين بس
-  const locked = guest && (tab === 'top' || tab === 'vip' || tab === 'bub' || tab === 'id' || tab === 'frame' || tab === 'bag')
+  const locked = guest && (tab === 'top' || tab === 'vip' || tab === 'bub' || tab === 'id' || tab === 'frame' || tab === 'bag' || tab === 'feat')
   return (
     <Sheet onClose={onClose}>
       <span className="grabber" aria-hidden="true" />
@@ -93,6 +94,7 @@ export function WalletSheet({ uid, wallet, admin, onClose, showToast, start = 'f
       {walletOnly ? (locked ? <GuestWall icon="🔒" title="الشحن للأعضاء المسجّلين" why="سجّل حسابك ببلاش وخد 200 كوين كمان، وهدايا كل يوم لمدة أسبوع" /> : !play && <TopupPanel uid={uid} Coin={Coin} showToast={showToast || ((m) => alert(m))} />) : <>
       <div className="coin-tabs">
         <button type="button" className={`coin-tab-vip ${tab === 'vip' ? 'on' : ''}`} onClick={() => setTab('vip')}>👑 VIP</button>
+        <button type="button" className={`coin-tab-vip ${tab === 'feat' ? 'on' : ''}`} onClick={() => setTab('feat')}>⭐ مميز</button>
         <button type="button" className={`coin-tab-vip ${tab === 'bub' ? 'on' : ''}`} onClick={() => setTab('bub')}>💬 فقاعات</button>
         <button type="button" className={`coin-tab-vip ${tab === 'frame' ? 'on' : ''}`} onClick={() => setTab('frame')}>🖼 إطارات</button>
         <button type="button" className={`coin-tab-vip ${tab === 'entry' ? 'on' : ''}`} onClick={() => setTab('entry')}>🎬 دخلات</button>
@@ -102,7 +104,7 @@ export function WalletSheet({ uid, wallet, admin, onClose, showToast, start = 'f
         <button type="button" className={`coin-tab-vip ${tab === 'id' ? 'on' : ''}`} onClick={() => setTab('id')}>🆔 ID مميز</button>
         <button type="button" className={`coin-tab-vip ${tab === 'bag' ? 'on' : ''}`} onClick={() => setTab('bag')}>🎒 حقيبتي</button>
       </div>
-      {locked ? <GuestWall icon="🔒" title={play ? 'VIP والفقاعات للأعضاء المسجّلين' : 'الشحن وVIP والفقاعات للأعضاء المسجّلين'} why="سجّل حسابك ببلاش وخد 200 كوين كمان، وهدايا كل يوم لمدة أسبوع" /> : tab === 'cgift' ? <CoupleShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'wave' ? <WaveShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'theme' ? <ThemeShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'entry' ? <EntryShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'frame' ? <FrameShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'bag' ? <Bag showToast={showToast || ((m) => alert(m))} /> : tab === 'id' ? <IdShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'bub' ? <BubbleShop uid={uid} wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} /> : tab === 'vip' ? <VipShop uid={uid} wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : null}
+      {locked ? <GuestWall icon="🔒" title={play ? 'VIP والفقاعات للأعضاء المسجّلين' : 'الشحن وVIP والفقاعات للأعضاء المسجّلين'} why="سجّل حسابك ببلاش وخد 200 كوين كمان، وهدايا كل يوم لمدة أسبوع" /> : tab === 'feat' ? <FeaturedShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} goEntries={() => setTab('entry')} /> : tab === 'cgift' ? <CoupleShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'wave' ? <WaveShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'theme' ? <ThemeShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'entry' ? <EntryShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'frame' ? <FrameShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'bag' ? <Bag showToast={showToast || ((m) => alert(m))} /> : tab === 'id' ? <IdShop wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : tab === 'bub' ? <BubbleShop uid={uid} wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} /> : tab === 'vip' ? <VipShop uid={uid} wallet={wallet} admin={admin} showToast={showToast || ((m) => alert(m))} Coin={Coin} /> : null}
       </>}
     </Sheet>
   )

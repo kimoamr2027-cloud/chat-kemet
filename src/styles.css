@@ -2554,6 +2554,7 @@ html { touch-action: manipulation; }
 .fr-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 14px 4px 8px; border-radius: 14px; border: 1.5px solid var(--line, #e5ddd0); background: var(--card); color: inherit; font: inherit; cursor: pointer; }
 .fr-item.on { border-color: #E9B23A; background: rgba(233, 178, 58, .1); }
 .fr-item b { font-size: 12px; }
+.feat-img { object-fit: contain; }
 .fr-item span { font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 3px; }
 .fr-on { position: absolute; top: 4px; left: 4px; font-style: normal; font-size: 10px; font-weight: 800; background: #2E7D4F; color: #fff; border-radius: 8px; padding: 1px 6px; }
 .bag-list { display: flex; flex-direction: column; gap: 8px; }
