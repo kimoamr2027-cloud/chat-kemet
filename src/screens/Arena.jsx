@@ -19,7 +19,7 @@ const base = import.meta.env.BASE_URL
 const art = (path) => base + path
 const periods = [['day', 'يومي'], ['week', 'أسبوعي'], ['month', 'شهري'], ['last-month', 'الشهر الماضي']]
 const kinds = [['givers', 'الداعمون'], ['takers', 'المستلمون'], ['rooms', 'الغرف']]
-const paths = [['rank', 'الترتيب', 'gifts/trophy.webp'], ['couples', 'الكابل', 'couple/heart.webp'], ['events', 'الأحداث', 'gifts/diamond.webp'], ['agencies', 'الوكالات', 'gifts/yacht.webp'], ['prizes', 'المكافآت', 'gifts/chest.jpg'], ['topups', 'نشاط الشحن', 'coin.webp'], ['id', 'الرقم المميز', 'assets/profile-premium/plate-id.webp']]
+const paths = [['rank', 'الترتيب', 'icons/purple-trophy.webp'], ['couples', 'الكابل', 'couple/heart.webp'], ['events', 'الأحداث', 'gifts/g_crown.webp'], ['agencies', 'الوكالات', 'gifts/g_yacht.webp'], ['prizes', 'المكافآت', 'games/chest.webp'], ['topups', 'نشاط الشحن', 'coin.webp'], ['id', 'الرقم المميز', 'assets/profile-premium/plate-id.webp']]
 const rules = {
   givers: 'إجمالي قيمة الهدايا الظاهرة باسم مرسلها خلال الفترة.',
   takers: 'إجمالي قيمة الهدايا اللي وصلتك خلال الفترة.',
@@ -131,7 +131,7 @@ function ArenaEvents({ list, selected, now, guest, showToast }) {
     if (!event) return <p className="arena-notice">الحدث مش متاح دلوقتي. <Link to={arena('events')}>ارجع للأحداث</Link></p>
     const status = evState(event, now)
     return <section className="arena-panel">
-      <div className="arena-hero"><img src={art('gifts/trophy.webp')} alt="" /><div><h2>{event.title}</h2>{event.sub && <p>{event.sub}</p>}</div></div>
+      <div className="arena-hero"><img src={art('icons/purple-trophy.webp')} alt="" /><div><h2>{event.title}</h2>{event.sub && <p>{event.sub}</p>}</div></div>
       {status === 'upcoming' && <Countdown ms={event.at - now} label="يبدأ بعد" />}
       {status === 'live' && <Countdown ms={event.end - now} label="ينتهي بعد" />}
       {status === 'done' && <p>{event.winner ? 'الفائز: ' + event.winner : 'الحدث انتهى.'}</p>}
@@ -218,7 +218,7 @@ export default function Arena() {
           <div className="arena-actions"><Link to="/rewards">مكافآتي</Link><button type="button" onClick={() => setStore('frame')}>افتح المتجر</button></div>
         </> : <>
           <Link className="arena-hero" to={featured ? arena('events') + '&event=' + encodeURIComponent(featured.id) : arena('rank')}>
-            <img src={art('gifts/trophy.webp')} alt="" /><div><h2>{featured?.title || 'ترتيب الأسبوع'}</h2><p>{featured?.sub || 'شوف ترتيب الداعمين والغرف'}</p></div>
+            <img src={art('icons/purple-trophy.webp')} alt="" /><div><h2>{featured?.title || 'ترتيب الأسبوع'}</h2><p>{featured?.sub || 'شوف ترتيب الداعمين والغرف'}</p></div>
           </Link>
           <nav className="arena-tiles" aria-label="أقسام الميدان">{paths.map(([key, label, src]) => <Link className="arena-tile" to={arena(key)} key={key}><img src={art(src)} alt="" /><b>{label}</b></Link>)}</nav>
           <div className="arena-actions"><Link to="/square">حالاتي وتحدي الصور</Link><Link to="/events">صفحة الأحداث</Link></div>
