@@ -25,6 +25,8 @@ export const showSec = (c) => { const [a, b] = trimOf(c); return ((b - a) / (c.r
 
 // القناة الغالبة في لون الخلفية: 1 = أخضر، 2 = أزرق
 const chOf = (k) => (k[2] > k[1] ? 2 : 1)
+// شيل الأخضر شغال بس لو الخلفية فعلاً خضرا/زرقا (لو خلفية سودا أو بيضا مثلاً بنقفله علشان مانشيلش ألوان صح)
+const spillOf = (cfg) => { const k = cfg.key || [0, 255, 0], c = chOf(k), o = c === 1 ? Math.max(k[0], k[2]) : Math.max(k[0], k[1]); return k[c] - o >= 60 ? Math.min(1, Math.max(0, cfg.spill ?? 1)) : 0 }
 const kdOf = (k) => { const c = chOf(k), o = c === 1 ? Math.max(k[0], k[2]) : Math.max(k[0], k[1]); return Math.max(20, k[c] - o) / 255 }
 
 // يستنى الفيديو يوصل لثانية معينة
@@ -130,9 +132,17 @@ void main(){
   vec2 e = smoothstep(0., .06, uv) * smoothstep(0., .06, 1. - uv);
   a *= e.x * e.y;
   if (distanceKey) {
-    a = clamp((distance(c, key) - cut) / soft, 0., 1.);
-    vec3 unmixed = clamp(c - (1. - a) * key, 0., 1.);
-    gl_FragColor = vec4(min(unmixed, vec3(a)), a);
+    // الدخلات: بُعد اللون عن الخلفية + الأخضر الزيادة (الطرحة الشفافة والحواف اللي واخدة لون الخلفية بتبقى نص شفافة)
+    // spill = قوة شيل الأخضر (0 = زي الأول بالظبط)
+    float aC = clamp((.9 - t) / .5, 0., 1.);
+    a = min(clamp((distance(c, key) - cut) / soft, 0., 1.), mix(1., aC, spill));
+    a = clamp((a - edge) / (1. - edge), 0., 1.);
+    vec3 um = clamp(c - (1. - a) * key, 0., 1.);
+    float ov = mix(max(0., um.g - max(um.r, um.b)), max(0., um.b - max(um.r, um.g)), blue);
+    um -= vec3(0., ov * spill * (1. - blue), ov * spill * blue);
+    um.g = mix(max(um.g, min(um.r, um.b)), um.g, blue);
+    um.b = mix(um.b, max(um.b, min(um.r, um.g)), blue);
+    gl_FragColor = vec4(min(um, vec3(a)), a);
     return;
   }
   vec3 pm = clamp(c - (1. - a) * key, 0., 1.);
@@ -174,7 +184,7 @@ function glKeyer(cv) {
       gl.uniform4f(uCrop, l, t, 1 - l - r, 1 - t - b)
       const k = cfg.key
       gl.uniform3f(uKey, k[0] / 255, k[1] / 255, k[2] / 255); gl.uniform1f(uKd, kdOf(k)); gl.uniform1f(uBl, chOf(k) === 2 ? 1 : 0)
-      gl.uniform1f(uCut, cfg.cut); gl.uniform1f(uSoft, Math.max(0.02, cfg.soft)); gl.uniform1f(uSp, cfg.spill); gl.uniform1f(uEd, Math.min(0.9, Math.max(0, cfg.edge || 0)))
+      gl.uniform1f(uCut, cfg.cut); gl.uniform1f(uSoft, Math.max(0.02, cfg.soft)); gl.uniform1f(uSp, spillOf(cfg)); gl.uniform1f(uEd, Math.min(0.9, Math.max(0, cfg.edge || 0)))
       gl.uniform1i(uDistance, cfg.keyMode === 'distance' ? 1 : 0)
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
@@ -206,16 +216,23 @@ export function cpuKeyer(cv, opts = {}) {
       ctx.clearRect(0, 0, w, h)
       ctx.drawImage(video, sx, sy, vw, vh, 0, 0, w, h)
       const im = ctx.getImageData(0, 0, w, h), px = im.data
-      const k = cfg.key.map((x) => x / 255), kd = kdOf(cfg.key), bl = chOf(cfg.key) === 2, { cut, spill } = cfg, soft = Math.max(0.02, cfg.soft), ed = Math.min(0.9, Math.max(0, cfg.edge || 0))
+      const k = cfg.key.map((x) => x / 255), kd = kdOf(cfg.key), bl = chOf(cfg.key) === 2, { cut } = cfg, spill = spillOf(cfg), soft = Math.max(0.02, cfg.soft), ed = Math.min(0.9, Math.max(0, cfg.edge || 0))
       const distanceKey = cfg.keyMode === 'distance'
       for (let i = 0; i < px.length; i += 4) {
         const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255
         if (distanceKey) {
-          const a = Math.min(1, Math.max(0, (Math.hypot(r - k[0], g - k[1], b - k[2]) - cut) / soft))
+          // نفس معادلة WebGL: بُعد اللون + الأخضر الزيادة (spill = قوة شيل الأخضر)
+          const tC = (bl ? b - Math.max(r, g) : g - Math.max(r, b)) / kd
+          const aC = Math.min(1, Math.max(0, (0.9 - tC) / 0.5))
+          let a = Math.min(Math.min(1, Math.max(0, (Math.hypot(r - k[0], g - k[1], b - k[2]) - cut) / soft)), 1 + (aC - 1) * spill)
+          a = Math.min(1, Math.max(0, (a - ed) / (1 - ed)))
+          const ur = Math.max(0, r - (1 - a) * k[0])
+          let ug = Math.max(0, g - (1 - a) * k[1]), ub = Math.max(0, b - (1 - a) * k[2])
+          if (bl) { ub -= Math.max(0, ub - Math.max(ur, ug)) * spill; ub = Math.max(ub, Math.min(ur, ug)) } else { ug -= Math.max(0, ug - Math.max(ur, ub)) * spill; ug = Math.max(ug, Math.min(ur, ub)) }
           const inv = a > 0.004 ? 255 / a : 0
-          px[i] = Math.min(a, Math.max(0, r - (1 - a) * k[0])) * inv
-          px[i + 1] = Math.min(a, Math.max(0, g - (1 - a) * k[1])) * inv
-          px[i + 2] = Math.min(a, Math.max(0, b - (1 - a) * k[2])) * inv
+          px[i] = Math.min(a, ur) * inv
+          px[i + 1] = Math.min(a, ug) * inv
+          px[i + 2] = Math.min(a, ub) * inv
           px[i + 3] = a * 255
           continue
         }

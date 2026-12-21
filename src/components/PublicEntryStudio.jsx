@@ -144,6 +144,8 @@ function EntryEditor({ item, sections, close, saved, showToast }) {
         </div>
         <Slider label="قوة إزالة اللون" v={cfg.cut} min={0.025} max={0.5} step={0.005} onChange={(cut) => change({ cut })} fmt={(value) => `${Math.round(value * 100)}%`} />
         <Slider label="نعومة الحواف" v={cfg.soft} min={0.02} max={0.5} step={0.01} onChange={(soft) => change({ soft })} fmt={(value) => `${Math.round(value * 100)}%`} />
+        <Slider label="قوة شيل الأخضر" v={cfg.spill ?? 1} min={0} max={1} step={0.05} onChange={(spill) => change({ spill })} fmt={(value) => `${Math.round(value * 100)}%`} />
+        <Slider label="تنضيف الحواف" v={cfg.edge || 0} min={0} max={0.6} step={0.02} onChange={(edge) => change({ edge })} fmt={(value) => `${Math.round(value * 100)}%`} />
         <Slider label="الحجم" v={cfg.size} min={20} max={140} step={1} onChange={(size) => change({ size })} fmt={(value) => `${value}%`} />
         <label><input type="checkbox" checked={cfg.sound} onChange={(event) => change({ sound: event.target.checked })} /> شغّل صوت الفيديو وقت الدخلة</label>
         <div className="vgs-row">
