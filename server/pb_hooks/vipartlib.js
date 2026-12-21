@@ -17,6 +17,22 @@ function vaCfg(raw) {
     scale: num(c.scale, 50, 400, 235), dx: num(c.dx, -50, 50, 0), dy: num(c.dy, -50, 50, 0),
   }
 }
+// ⭐ «مميز»: قطعة أعضاء (مستوى 0) بتتباع بالكوينز — السعر والمدة بيحددهم اللي معاه صلاحية «المحتوى» (زي أسعار الدخلات)
+function vaShop(raw) {
+  const s = raw && typeof raw === "object" ? raw : null
+  const price = s ? parseInt(s.price, 10) : 0
+  if (!(price > 0)) return null
+  return { price: Math.min(10000000, price), days: Math.max(1, Math.min(365, parseInt(s.days, 10) || 30)) }
+}
+// الكونفج الجديد + السعر (القطع اللي مش مستوى 0 مالهاش سعر)
+function vaCfgWithShop(app, uid, raw, old, level) {
+  let c = raw
+  if (typeof c === "string") { try { c = JSON.parse(c) } catch (_) { c = {} } }
+  const out = vaCfg(c)
+  const shop = level === 0 ? vaShop(c && c.shop) : null
+  if (shop) out.shop = shop
+  return out
+}
 function vaOut(r) {
   const lib = require(`${__hooks}/lib.js`)
   return { id: r.id, level: r.getInt("level"), piece: r.getString("piece"), name: r.getString("name"), status: r.getString("status"), art: r.getString("art"), poster: r.getString("poster"), cfg: lib.readJSON(r, "cfg") || {}, updated: r.getString("updated"), collectionId: r.collection().id }
@@ -28,4 +44,4 @@ function vaPublishOnly(app, r) {
   const old = app.findRecordsByFilter("vip_art", "level = {:l} && piece = {:p} && status = 'published' && id != {:id}", "", 50, 0, { l: r.getInt("level"), p: r.getString("piece"), id: r.id })
   for (const o of old) { o.set("status", "hidden"); app.save(o) }
 }
-module.exports = { VA_PIECES, vaCfg, vaOut, vaPublishOnly }
+module.exports = { VA_PIECES, vaCfg, vaShop, vaCfgWithShop, vaOut, vaPublishOnly }

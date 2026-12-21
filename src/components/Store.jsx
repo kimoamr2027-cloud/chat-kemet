@@ -16,7 +16,7 @@ import { GiftBox, ItemBag } from './Shop2.jsx'
 const daysLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000))
 
 // صورتي جوه إطار معيّن (للعرض في المتجر)
-function MyFace({ frame, size = 64 }) {
+export function MyFace({ frame, size = 64 }) {
   const { user, profile } = useAuth()
   const face = (s) => <Avatar text={(profile?.name || '؟').charAt(0)} c={colorIndex(user?.uid || '')} size={s} round src={profile?.avatar} />
   return frame ? <Framed id={frame} size={size}>{face(innerSize(size, frame))}</Framed> : face(size)

@@ -1,6 +1,6 @@
 // VIP كيمت: صفحة الشراء (جوه المحفظة) وشريط «منوّر» لما VIP يدخل الغرفة الصوتية
 import { useEffect, useRef, useState } from 'react'
-import { VIP_LEVELS, vipVars, buyVip, useVips, vipLevelOf, vipPieceOn } from '../vip.js'
+import { VIP_LEVELS, vipVars, buyVip, useVips, vipLevelOf, vipPieceOn, vipOwnedOf, wearVip, hideVip, VIP_ALL_HIDDEN } from '../vip.js'
 import { ar } from '../utils.js'
 import { SwanArt } from './SwanVip.jsx'
 import { VipBadge } from './ui.jsx'
@@ -90,13 +90,16 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
   const [busy, setBusy] = useState(0)
   const [upgraded, setUpgraded] = useState(0)
   const coins = wallet?.coins ?? 0
+  const owned = vipOwnedOf(all, uid)
+  const hidden = cur > 0 && (all[uid]?.hiddenPieces & VIP_ALL_HIDDEN) === VIP_ALL_HIDDEN
+  const run = async (key, fn, ok) => { setBusy(key); try { await fn(); showToast?.(ok) } catch (e) { showToast?.(e?.response?.message || 'مقدرناش نكمّل، جرب تاني') } setBusy(0) }
   async function buy(lv) {
     setBusy(lv)
     try {
       await buyVip(lv)
       // ✨ الترقية بتظهر بعد ما السيرفر يأكد الشراء بس
       if (royalKit(lv) && lv > cur) setUpgraded(lv)
-      showToast?.(`👑 مبروك! بقيت VIP ${VIP_LEVELS[lv - 1].name}`)
+      showToast?.(cur > lv ? `🎒 VIP ${VIP_LEVELS[lv - 1].name} اتضافت للباقات اللي معاك — تقدر تلبسها في أي وقت` : `👑 مبروك! بقيت VIP ${VIP_LEVELS[lv - 1].name}`)
     } catch (e) { showToast?.(e?.response?.message || 'مقدرناش نكمّل، جرب تاني') }
     setBusy(0)
   }
@@ -108,13 +111,32 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
           <span><b>انت VIP {VIP_LEVELS[cur - 1].name}</b><small>فاضل {ar(daysLeft(until))} يوم</small></span>
         </div>
       ) : <p className="vip-hint">اشترك في VIP بالكوينز لمدة 30 يوم. كل باقة ليها طقمها وتأثيراتها.</p>}
+      {cur > 0 && (
+        <div className="vip-mine">
+          <div className="vip-mine-row">
+            <b>{hidden ? '🙈 قالع الـ VIP دلوقتي' : `👑 لابس دلوقتي: VIP ${ar(cur)}`}</b>
+            <button type="button" className="pill-btn" disabled={!!busy} onClick={() => run('hide', () => hideVip(uid, !hidden), hidden ? '👑 لبست الـ VIP تاني' : '🙈 قلعت الـ VIP — الاشتراك شغال')}>{hidden ? '👑 البس VIP' : '🙈 اقلع VIP'}</button>
+          </div>
+          <small>لما تقلعه: الشارة والإطار والفقاعة والدخلة بيختفوا، والاشتراك فاضل زي ما هو وتقدر تلبسه تاني في أي وقت.</small>
+          {owned.length > 1 && <>
+            <b className="vip-mine-h">🎒 الباقات اللي معاك</b>
+            <div className="vip-mine-list">{owned.map((o) => (
+              <span key={o.level} className={`vip-mine-chip ${o.level === cur ? 'on' : ''}`} style={vipVars(o.level)}>
+                VIP {ar(o.level)} — فاضل {ar(daysLeft(o.until))} يوم
+                {o.level === cur ? <i>✓ لابسه</i> : <button type="button" disabled={!!busy} onClick={() => run('w' + o.level, () => wearVip(uid, o.level), `👑 لبست VIP ${ar(o.level)}`)}>البسه</button>}
+              </span>
+            ))}</div>
+          </>}
+        </div>
+      )}
       {VIP_LEVELS.map((l) => {
-        const lower = cur > l.level
+        // 🎒 أي باقة تتشري عادي حتى لو معاك أعلى (بتروح «الباقات اللي معاك» وتقدر تلبسها)
+        const have = owned.some((o) => o.level === l.level)
         const same = cur === l.level
         const poor = !admin && coins < l.price
         const action = (
-          <button type="button" className="vip-buy" disabled={busy || lower || poor} onClick={() => buy(l.level)}>
-            {busy === l.level ? 'لحظة...' : lower ? 'عندك أعلى' : <>{same ? 'جدّد' : 'اشترك'}<span><Coin size="sm" /> {admin ? 'ببلاش' : fmt(l.price)}</span></>}
+          <button type="button" className="vip-buy" disabled={!!busy || poor} onClick={() => buy(l.level)}>
+            {busy === l.level ? 'لحظة...' : <>{have ? 'جدّد' : 'اشترك'}<span><Coin size="sm" /> {admin ? 'ببلاش' : fmt(l.price)}</span></>}
           </button>
         )
         return <VipKitCard key={l.level} tier={l} active={same} action={action} />

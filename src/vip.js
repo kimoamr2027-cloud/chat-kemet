@@ -48,8 +48,8 @@ function start() {
   let soon = null
   const load = async () => {
     try {
-      const list = await pb.collection('vips').getFullList({ filter: `until > ${Date.now()}`, fields: 'id,level,until,hiddenPieces', batch: 500 })
-      emit(Object.fromEntries(list.map((x) => [x.id, { level: x.level, until: x.until, hiddenPieces: x.hiddenPieces }])))
+      const list = await pb.collection('vips').getFullList({ filter: `until > ${Date.now()}`, fields: 'id,level,until,hiddenPieces,owned', batch: 500 })
+      emit(Object.fromEntries(list.map((x) => [x.id, { level: x.level, until: x.until, hiddenPieces: x.hiddenPieces, owned: x.owned || {} }])))
     } catch { started = false }
   }
   load()
@@ -82,5 +82,22 @@ export async function setVipPiece(uid, level, piece, enabled) {
 }
 export const vipOf = (uid) => (uid && state[uid]) || null
 
+// 🎒 الباقات اللي معايا وشغالة [{ level, until }] (الأعلى الأول)
+export const vipOwnedOf = (all, uid) => {
+  const v = uid && all[uid]
+  if (!v) return []
+  const o = { ...(v.owned || {}) }
+  if (v.level && v.until > Date.now() && !(o[v.level] >= v.until)) o[v.level] = v.until
+  return Object.entries(o).map(([k, u]) => ({ level: Number(k), until: Number(u) })).filter((x) => x.until > Date.now()).sort((a, b) => b.level - a.level)
+}
+export const VIP_ALL_HIDDEN = 255
+export async function wearVip(uid, level) {
+  const r = await pb.send('/api/kemet/vip/wear', { method: 'POST', body: { level } })
+  emit({ ...state, [uid]: { ...state[uid], level: r.level, until: r.until, hiddenPieces: r.hiddenPieces, owned: r.owned } })
+}
+export async function hideVip(uid, hidden) {
+  const r = await pb.send('/api/kemet/vip/hide', { method: 'POST', body: { hidden } })
+  emit({ ...state, [uid]: { ...state[uid], hiddenPieces: r.hiddenPieces } })
+}
 export const buyVip = (level, to) => pb.send('/api/kemet/vip/buy', { method: 'POST', body: { level, to: to || '' } })
 export const grantVip = (uid, level, days = 30) => pb.send('/api/kemet/vip/grant', { method: 'POST', body: { uid, level, days } })
