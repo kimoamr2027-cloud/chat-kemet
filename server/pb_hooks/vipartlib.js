@@ -17,25 +17,19 @@ function vaCfg(raw) {
     scale: num(c.scale, 50, 400, 235), dx: num(c.dx, -50, 50, 0), dy: num(c.dy, -50, 50, 0),
   }
 }
-// ⭐ «مميز»: قطعة أعضاء (مستوى 0) بتتباع بالكوينز — السعر والمدة بيحددهم الأدمن/المالك بس
+// ⭐ «مميز»: قطعة أعضاء (مستوى 0) بتتباع بالكوينز — السعر والمدة بيحددهم اللي معاه صلاحية «المحتوى» (زي أسعار الدخلات)
 function vaShop(raw) {
   const s = raw && typeof raw === "object" ? raw : null
   const price = s ? parseInt(s.price, 10) : 0
   if (!(price > 0)) return null
   return { price: Math.min(10000000, price), days: Math.max(1, Math.min(365, parseInt(s.days, 10) || 30)) }
 }
-// الكونفج الجديد + السعر: لو مش أدمن/مالك بيفضل السعر القديم زي ما هو
+// الكونفج الجديد + السعر (القطع اللي مش مستوى 0 مالهاش سعر)
 function vaCfgWithShop(app, uid, raw, old, level) {
-  const lib = require(`${__hooks}/lib.js`)
-  const O = require(`${__hooks}/ownerlib.js`)
   let c = raw
   if (typeof c === "string") { try { c = JSON.parse(c) } catch (_) { c = {} } }
   const out = vaCfg(c)
-  const boss = lib.isAdmin(app, uid) || O.isOwner(app, uid)
-  const want = level === 0 ? vaShop(c && c.shop) : null, had = vaShop(old && old.shop)
-  // ⭐ المشرف مايقدرش يحط سعر أو يغيّره أو يشيله: بنرفض بوضوح بدل ما القطعة تتحفظ من غير سعر
-  if (!boss && JSON.stringify(want) !== JSON.stringify(level === 0 ? had : null) && (want || had)) lib.fail("سعر «⭐ مميز» بيحطه الأدمن أو المالك بس")
-  const shop = want
+  const shop = level === 0 ? vaShop(c && c.shop) : null
   if (shop) out.shop = shop
   return out
 }
