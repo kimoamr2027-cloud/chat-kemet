@@ -10,9 +10,6 @@ import { useBanners, openParty } from '../party.js'
 import frame1 from '../assets/rank/frame1.webp'
 import frame2 from '../assets/rank/frame2.webp'
 import frame3 from '../assets/rank/frame3.webp'
-import qcRank from '../assets/rank/qc-rank.webp'
-import qcCp from '../assets/rank/qc-cp.webp'
-import qcEvents from '../assets/rank/qc-events.webp'
 import { useAuth } from '../auth.jsx'
 
 function Face({ uid, name, size }) {
@@ -70,7 +67,7 @@ export function PartyCard({ p, rank = 0 }) {
   const count = Math.max(p.here, p.seated.length)
   const microphones = p.seated.filter((s) => !p.muted?.[s.uid]).map((s) => s.name)
   return (
-    <div className={`party-tile-wrap${rank ? ` party-rank party-rank-${rank}` : ''}`}>
+    <div className={`party-tile-wrap${rank ? ' has-top' : ''}${rank && rank < 4 ? ` party-rank party-rank-${rank}` : ''}`}>
     <Link to={`/voice/${p.id}`} className="party-tile" aria-label={rank ? `${p.name} — المركز ${ar(rank)} في هدايا الأسبوع` : undefined}>
       {src
         ? <img className="party-tile-cover" src={src} alt="" loading="lazy" decoding="async" />
@@ -85,41 +82,43 @@ export function PartyCard({ p, rank = 0 }) {
         {microphones.length > 0 && <small className="party-tile-mics">🎤 {microphones.slice(0, 3).join('، ')}{microphones.length > 3 ? ` +${ar(microphones.length - 3)}` : ''}</small>}
       </span>
     </Link>
-    {rank > 0 && <img className="party-rank-frame" src={FRAMES[rank - 1]} alt="" aria-hidden="true" draggable="false" />}
+    {rank > 0 && rank < 4 && <img className="party-rank-frame" src={FRAMES[rank - 1]} alt="" aria-hidden="true" draggable="false" />}
+    {rank > 0 && <span className={`party-top party-top-${rank}`} aria-hidden="true"><small>توب</small><small>TOP</small><b>{ar(rank)}</b></span>}
     </div>
   )
 }
 
 const FRAMES = [frame1, frame2, frame3]
 
-// 🏆💞🎉 كروت الأقسام: صور جاهزة وجواها وشوش أعلى ناس الأسبوع
-const pos = (v) => ({ left: `${v[0]}%`, top: `${v[1]}%`, width: `${v[2]}%`, height: `${v[3]}%` })
-function Hole({ box, uid, name, sq, children }) {
-  return <span className={`qc-hole${sq ? ' qc-sq' : ''}`} style={pos(box)}>{uid ? <Face uid={uid} name={name} size={44} /> : children}</span>
-}
-export function QuickCards({ honor, events }) {
-  const g = honor?.givers || []
-  const cp = honor?.couple
-  const ev = (events || []).filter((b) => b.e).slice(0, 3)
+// 🏆 أعلى ٣ في الأسبوع فوق الحفلات: توب الدعم (في النص)، توب الكابل، توب الحدث
+function TrioCard({ to, rank, title, icon, name, chip, children }) {
   return (
-    <nav className="quick-cards" aria-label="أقسام سريعة">
-      <Link to="/honor" className="qc qc-rank">
-        <img className="qc-art" src={qcRank} alt="" aria-hidden="true" draggable="false" />
-        <Hole box={[37.8, 22.8, 24.6, 44.7]} uid={g[0]?.uid} name={g[0]?.name} />
-        <Hole box={[75.7, 34, 14.7, 26.2]} uid={g[1]?.uid} name={g[1]?.name} />
-        <b className="qc-label" style={pos([28.5, 83, 43.5, 14.5])}>الترتيب</b>
-      </Link>
-      <Link to="/honor" className="qc qc-cp" aria-label={cp ? `الثنائي: ${cp.aName} و${cp.bName}` : 'الثنائي'}>
-        <img className="qc-art" src={qcCp} alt="" aria-hidden="true" draggable="false" />
-        <Hole box={[9.7, 31.1, 15.5, 25.7]} uid={cp?.a} name={cp?.aName}><i>💞</i></Hole>
-        <Hole box={[74.8, 31.1, 15.5, 25.2]} uid={cp?.b} name={cp?.bName}><i>💞</i></Hole>
-        <b className="qc-label" style={pos([25.6, 80.1, 46.5, 14.6])}>الثنائي</b>
-      </Link>
-      <Link to="/events" className="qc qc-events">
-        <img className="qc-art" src={qcEvents} alt="" aria-hidden="true" draggable="false" />
-        {[[81.8, 20.4, 9.4, 16], [8.5, 37.9, 10, 16], [81.8, 53.9, 9.4, 16]].map((b, k) => <Hole key={k} box={b} sq><i>{ev[k]?.e || ['🎉', '🎁', '🎤'][k]}</i></Hole>)}
-        <b className="qc-label" style={pos([17.5, 81.4, 64.8, 11.8])}>الأحداث</b>
-      </Link>
+    <Link to={to} className={`trio-card trio-${rank}`} aria-label={`${title}${name ? `: ${name}` : ''}`}>
+      {rank === 1 && <span className="trio-crown" aria-hidden="true">👑</span>}
+      <span className="trio-ring">{children}</span>
+      <b className="trio-title">{title} <i aria-hidden="true">{icon}</i></b>
+      <span className="trio-name"><bdi>{name || '—'}</bdi></span>
+      <small className="trio-chip">{chip}</small>
+      <span className="trio-rank" aria-hidden="true">{ar(rank)}</span>
+    </Link>
+  )
+}
+export function TopTrio({ honor, events }) {
+  const top = honor?.givers?.[0]
+  const cp = honor?.couple
+  const now = Date.now()
+  const ev = (events || []).find((b) => b.at && b.at <= now && (!b.end || b.end > now)) || (events || []).find((b) => b.at && b.at > now) || (events || [])[0]
+  return (
+    <nav className="trio" aria-label="أعلى الأسبوع">
+      <TrioCard to="/arena?view=events" rank={3} title="توب ١ الحدث" icon="🎉" name={ev?.title} chip="حدث مميز">
+        <i className="trio-ev">{ev?.e || '🎉'}</i>
+      </TrioCard>
+      <TrioCard to="/arena?view=rank" rank={1} title="توب ١ الدعم" icon="🎁" name={top?.name} chip="الأكثر دعماً">
+        {top ? <Face uid={top.uid} name={top.name} size={64} /> : <i className="trio-empty">🎁</i>}
+      </TrioCard>
+      <TrioCard to="/arena?view=couples" rank={2} title="توب ١ الكابل" icon="💞" name={cp ? `${cp.aName} و${cp.bName}` : ''} chip="كابل الأسبوع 👑">
+        {cp ? <span className="trio-pair"><Face uid={cp.a} name={cp.aName} size={40} /><Face uid={cp.b} name={cp.bName} size={40} /></span> : <i className="trio-empty">💞</i>}
+      </TrioCard>
     </nav>
   )
 }

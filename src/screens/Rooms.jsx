@@ -14,7 +14,7 @@ import { PushPrompt } from '../components/PushPrompt.jsx'
 import { IosInstallCard } from '../components/InstallPrompt.jsx'
 import AppUpdate from '../components/AppUpdate.jsx'
 import { useVoiceRoom, VOICE_ROOM } from '../voice.js'
-import { Faces, PartyCard, OpenPartySheet, QuickCards } from '../components/Party.jsx'
+import { Faces, PartyCard, OpenPartySheet, TopTrio } from '../components/Party.jsx'
 import EventBanners from '../components/EventBanners.jsx'
 import { useParties, useHonor, useBanners } from '../party.js'
 import { useFollowedParties } from '../follow.js'
@@ -86,7 +86,7 @@ export default function Rooms() {
   const honor = useHonor('week')
   const { list: events } = useBanners(false)
   const rankOf = {}
-  ;(honor?.voice || []).filter((v) => v.n > 0 && partyList.some((p) => p.id === v.id)).slice(0, 3).forEach((v, i) => { rankOf[v.id] = i + 1 })
+  ;(honor?.voice || []).filter((v) => v.n > 0 && partyList.some((p) => p.id === v.id)).slice(0, 4).forEach((v, i) => { rankOf[v.id] = i + 1 })
   const shownParties = filter === 'active' ? partyBusy : filter === 'fav' ? allParties.filter((p) => p.fav) : filter === 'mine' ? allParties.filter((p) => p.owner === user.uid) : [...allParties.filter((p) => rankOf[p.id]).sort((a, b) => rankOf[a.id] - rankOf[b.id]), ...allParties.filter((p) => !rankOf[p.id])]
   const lives = useLives()
   const setSec = (section) => { currentSection = section; setSecRaw(section) }
@@ -96,21 +96,21 @@ export default function Rooms() {
   return (
     <main className="screen rooms-screen">
       <header className="head head-col rooms-header">
-        <div className="head-row">
-          <h1 className="h-big">{sec === 'live' ? 'لايف' : 'الحفلات'}</h1>
+        <div className="head-row rooms-head-one">
+          <h1 className="sr-only">{sec === 'live' ? 'لايف' : 'الحفلات'}</h1>
+          <Link to="/honor" aria-label="لوحة الشرف" className="rooms-cup"><span className="circle-btn circle-trophy"><GoldIcon name="trophy" size={26} /></span><small>الترتيب</small></Link>
+          <div className="sec-bar rooms-sec" role="tablist">
+            {[['party', '🎙 الحفلات', partyBusy.length], ['live', '🔴 لايف', nLive]].map(([k, l, n]) => (
+              <button key={k} type="button" role="tab" aria-selected={sec === k} className={`sec-btn ${sec === k ? 'on' : ''}`} onClick={() => setSec(k)}>
+                {l}{n > 0 && <i className={`sec-n ${k === 'live' ? 'sec-n-live' : ''}`}>{ar(n)}</i>}
+              </button>
+            ))}
+          </div>
           <button type="button" className="circle-btn" aria-label="البحث عن غرفة" aria-haspopup="dialog" onClick={() => setFindOpen(true)}><Search size={22} /></button>
-          <Link to="/honor" aria-label="لوحة الشرف" className="circle-btn circle-trophy"><GoldIcon name="trophy" size={26} /></Link>
           <Link to="/notifications" aria-label={unreadNotifs ? 'الإشعارات، فيه جديد' : 'الإشعارات'} className="circle-btn">
             <Bell size={22} />{unreadNotifs > 0 && <span className="red-dot" aria-hidden="true" />}
           </Link>
           <Link to="/me" aria-label="صفحتي" className="circle-btn circle-gold"><User size={22} /></Link>
-        </div>
-        <div className="sec-bar" role="tablist">
-          {[['party', '🎙 الحفلات', partyBusy.length], ['live', '🔴 لايف', nLive]].map(([k, l, n]) => (
-            <button key={k} type="button" role="tab" aria-selected={sec === k} className={`sec-btn ${sec === k ? 'on' : ''}`} onClick={() => setSec(k)}>
-              {l}{n > 0 && <i className={`sec-n ${k === 'live' ? 'sec-n-live' : ''}`}>{ar(n)}</i>}
-            </button>
-          ))}
         </div>
       </header>
 
@@ -121,7 +121,7 @@ export default function Rooms() {
           <nav className="vgs-row" aria-label="الميدان"><Link className="pill-btn" to="/arena">الميدان</Link><Link className="pill-btn" to="/arena?view=rank">الترتيب</Link><Link className="pill-btn" to="/arena?view=couples">الكابل</Link><Link className="pill-btn" to="/arena?view=events">الأحداث</Link></nav>
           <IosInstallCard />
           <PushPrompt showToast={showToast} />
-          <QuickCards honor={honor} events={events} />
+          <TopTrio honor={honor} events={events} />
           <section className="party-sec">
             <div className="party-head"><h3>🎉 حفلات الأعضاء</h3>
               {!guest && (myParty ? <Link to={`/voice/${myParty.id}`} className="pill-btn pill-gold">🎙 ادخل حفلتك</Link> : <button type="button" className="pill-btn pill-gold" onClick={() => setPartyOpen(true)}>＋ افتح حفلتك</button>)}
