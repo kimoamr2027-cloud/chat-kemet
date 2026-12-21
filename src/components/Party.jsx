@@ -7,6 +7,12 @@ import { useAvatar } from '../dm.js'
 import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
 import { useBanners, openParty } from '../party.js'
+import frame1 from '../assets/rank/frame1.webp'
+import frame2 from '../assets/rank/frame2.webp'
+import frame3 from '../assets/rank/frame3.webp'
+import cardTop from '../assets/rank/card-top.webp'
+import cardSide from '../assets/rank/card-side.webp'
+import shield from '../assets/rank/shield.webp'
 import { useAuth } from '../auth.jsx'
 
 function Face({ uid, name, size }) {
@@ -58,19 +64,20 @@ export function BannerCarousel() {
   )
 }
 
-export function PartyCard({ p }) {
+export function PartyCard({ p, rank = 0 }) {
   const avatar = useAvatar(p.cover ? null : p.owner)
   const src = p.cover || avatar
   const count = Math.max(p.here, p.seated.length)
   const microphones = p.seated.filter((s) => !p.muted?.[s.uid]).map((s) => s.name)
   return (
-    <Link to={`/voice/${p.id}`} className="party-tile">
+    <div className={`party-tile-wrap${rank ? ' has-top' : ''}${rank && rank < 4 ? ` party-rank party-rank-${rank}` : ''}`}>
+    <Link to={`/voice/${p.id}`} className="party-tile" aria-label={rank ? `${p.name} — المركز ${ar(rank)} في هدايا الأسبوع` : undefined}>
       {src
         ? <img className="party-tile-cover" src={src} alt="" loading="lazy" decoding="async" />
         : <span className="party-tile-fallback" aria-hidden="true"><Temple size={49} /></span>}
       <span className="party-tile-top">
         <span className="party-tile-kind"><Mic size={12} /> غرفة صوتية</span>
-        <span className={`party-tile-count${count ? ' is-active' : ''}`} aria-label={`${ar(count)} موجودين`}><Members size={14} />{ar(count)}</span>
+        <span className={`party-tile-count${count ? ' is-active' : ''}`} aria-label={`${ar(count)} موجودين`}><Members size={14} />{ar(count)}{count > 0 && <span className="party-wave" aria-hidden="true"><i /><i /><i /><i /></span>}</span>
       </span>
       <span className="party-tile-info">
         <b className="party-tile-name">{p.fav ? '❤️ ' : ''}{p.locked ? '🔒 ' : ''}{p.name}</b>
@@ -78,6 +85,44 @@ export function PartyCard({ p }) {
         {microphones.length > 0 && <small className="party-tile-mics">🎤 {microphones.slice(0, 3).join('، ')}{microphones.length > 3 ? ` +${ar(microphones.length - 3)}` : ''}</small>}
       </span>
     </Link>
+    {rank > 0 && rank < 4 && <img className="party-rank-frame" src={FRAMES[rank - 1]} alt="" aria-hidden="true" draggable="false" />}
+    {rank > 0 && <span className={`party-top party-top-${rank}`} aria-hidden="true"><img src={shield} alt="" draggable="false" /><small>TOP</small><b>{ar(rank)}</b></span>}
+    </div>
+  )
+}
+
+const FRAMES = [frame1, frame2, frame3]
+
+// 🏆 أعلى ٣ في الأسبوع فوق الحفلات: توب الدعم (في النص)، توب الكابل، توب الحدث
+function TrioCard({ to, rank, title, icon, name, chip, children }) {
+  return (
+    <Link to={to} className={`trio-card trio-${rank}`} aria-label={`${title}${name ? `: ${name}` : ''}`}>
+      <span className="trio-ring">{children}</span>
+      <img className="trio-frame" src={rank === 1 ? cardTop : cardSide} alt="" aria-hidden="true" draggable="false" />
+      <span className="trio-name"><bdi>{name || '—'}</bdi></span>
+      <b className="trio-title">{title} <i aria-hidden="true">{icon}</i></b>
+      <small className="trio-chip">{chip}</small>
+      <span className="trio-rank" aria-hidden="true">{ar(rank)}</span>
+    </Link>
+  )
+}
+export function TopTrio({ honor, events }) {
+  const top = honor?.givers?.[0]
+  const cp = honor?.couple
+  const now = Date.now()
+  const ev = (events || []).find((b) => b.at && b.at <= now && (!b.end || b.end > now)) || (events || []).find((b) => b.at && b.at > now) || (events || [])[0]
+  return (
+    <nav className="trio" aria-label="أعلى الأسبوع">
+      <TrioCard to="/arena?view=events" rank={3} title="توب ١ الحدث" icon="🎉" name={ev?.title} chip="حدث مميز">
+        <i className="trio-ev">{ev?.e || '🎉'}</i>
+      </TrioCard>
+      <TrioCard to="/arena?view=rank" rank={1} title="توب ١ الدعم" icon="🎁" name={top?.name} chip="الأكثر دعماً">
+        {top ? <Face uid={top.uid} name={top.name} size={64} /> : <i className="trio-empty">🎁</i>}
+      </TrioCard>
+      <TrioCard to="/arena?view=couples" rank={2} title="توب ١ الكابل" icon="💞" name={cp ? `${cp.aName} و${cp.bName}` : ''} chip="كابل الأسبوع 👑">
+        {cp ? <span className="trio-pair"><Face uid={cp.a} name={cp.aName} size={40} /><Face uid={cp.b} name={cp.bName} size={40} /></span> : <i className="trio-empty">💞</i>}
+      </TrioCard>
+    </nav>
   )
 }
 
