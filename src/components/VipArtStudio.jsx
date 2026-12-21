@@ -70,8 +70,11 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
   const [size, setSize] = useState(piece === 'badge' ? 160 : piece === 'bubble' ? 360 : 256)
   const [still, setStill] = useState(0)
   // ⭐ مميز = قطعة أعضاء (مستوى 0) ليها سعر بالكوينز في المتجر
-  const shopMode = level === -1
-  const [lv, setLv] = useState(item?.level ?? (shopMode ? 0 : level))
+  // القسم: -1 = ⭐ مميز، 0 = 🎁 للأعضاء، ١–٦ = VIP — وتقدر تنقل القطعة من قسم لقسم من هنا
+  const [sec, setSec] = useState(item ? (item.level === 0 && item.cfg?.shop?.price > 0 ? -1 : item.level) : level)
+  const shopMode = sec === -1
+  const lv = shopMode ? 0 : sec
+  const moved = !!item && sec !== (item.level === 0 && item.cfg?.shop?.price > 0 ? -1 : item.level)
   const [shop, setShop] = useState({ price: item?.cfg?.shop?.price || '', days: item?.cfg?.shop?.days || 30 })
   const [name, setName] = useState(item?.name || '')
   const [out, setOut] = useState(() => (item ? { url: fileUrl(item, item.art), poster: fileUrl(item, item.poster), cfg: item.cfg } : null))
@@ -141,19 +144,24 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
         fd.append('art', blobs.blob, `art.${ext}`)
         if (blobs.poster) fd.append('poster', blobs.poster, blobs.poster.type === 'image/png' ? 'poster.png' : 'poster.webp')
       }
-      fd.append('name', name.trim()); fd.append('cfg', JSON.stringify(shopMode ? { ...out.cfg, shop: { price: Number(shop.price), days: Number(shop.days) || 30 } } : out.cfg)); fd.append('level', String(lv))
+      fd.append('name', name.trim()); const { shop: _old, ...base } = out.cfg || {}
+      fd.append('cfg', JSON.stringify(shopMode ? { ...base, shop: { price: Number(shop.price), days: Number(shop.days) || 30 } } : base)); fd.append('level', String(lv))
       if (isNew) {
         fd.append('piece', piece)
         r = await pb.send('/api/kemet/vipart/upload', { method: 'POST', body: fd })
-        // ⭐ لو السيرفر ماحفظش السعر (لسه ماتحدّثش أو الحساب مش أدمن) القطعة بتفضل مسودة ومابتتنشرش للأعضاء من غير سعر
-        if (shopMode && !(r?.cfg?.shop?.price > 0)) { await loadVipArt(); onSaved(r); setBusy(false); return showToast('⚠️ السعر ماتحفظش — القطعة اتحفظت مسودة. جرّب تاني بعد دقيقتين') }
+        // ⭐ لو السيرفر ماحفظش السعر: بنمسح القطعة اللي اترفعت علشان ماتروحش «للأعضاء» من غير سعر
+        if (shopMode && !(r?.cfg?.shop?.price > 0)) {
+          await pb.send('/api/kemet/vipart/delete', { method: 'POST', body: { id: r.id } }).catch(() => {})
+          setBusy(false); return showToast('⚠️ السعر ماتحفظش، والقطعة ماتنشرتش. جرّب تاني بعد دقيقتين')
+        }
         if (status) r = await pb.send('/api/kemet/vipart/update', { method: 'POST', body: { id: r.id, status } })
       } else {
         fd.append('id', item.id); if (status) fd.append('status', status)
         r = await pb.send('/api/kemet/vipart/update', { method: 'POST', body: fd })
+        if (shopMode && !(r?.cfg?.shop?.price > 0)) { await loadVipArt(); onSaved(r); setBusy(false); return showToast('⚠️ السعر ماتحفظش — جرّب تاني') }
       }
       await loadVipArt()
-      showToast(status === 'published' ? (shopMode ? '✅ اتنشرت في «⭐ مميز» في المتجر' : lv === 0 ? '✅ اتنشرت للأعضاء — اختارها من «الترحيب والمكافآت»' : `✅ اتنشرت لـ VIP ${ar(lv)} وحلّت مكان الأصلية`) : status === 'hidden' ? (lv === 0 ? '🙈 اتخفت' : '🙈 اتخفت ورجعت الأصلية') : '💾 اتحفظت مسودة')
+      showToast(moved && !status ? `↔️ اتنقلت لـ ${shopMode ? '«⭐ مميز»' : lv === 0 ? '«🎁 للأعضاء»' : `VIP ${ar(lv)}`}` : status === 'published' ? (shopMode ? '✅ اتنشرت في «⭐ مميز» في المتجر' : lv === 0 ? '✅ اتنشرت للأعضاء — اختارها من «الترحيب والمكافآت»' : `✅ اتنشرت لـ VIP ${ar(lv)} وحلّت مكان الأصلية`) : status === 'hidden' ? (lv === 0 ? '🙈 اتخفت' : '🙈 اتخفت ورجعت الأصلية') : '💾 اتحفظت مسودة')
       onSaved(r)
     } catch (e) { showToast(err(e)) }
     setBusy(false)
@@ -213,10 +221,11 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
           </>}
           <div className="vgs-fields">
             <label>{lv === 0 ? 'الاسم (الأعضاء بيشوفوه)' : 'الاسم (للوحة بس)'}<input value={name} maxLength={40} placeholder="مثلاً: تنين النار" onChange={(e) => setName(e.target.value)} /></label>
-            {shopMode ? <>
+            <label>القسم (تقدر تنقلها من هنا)<select value={sec} onChange={(e) => setSec(Number(e.target.value))}>{piece !== 'badge' && <><option value={-1}>⭐ مميز (بالكوينز)</option><option value={0}>🎁 للأعضاء (هدايا)</option></>}{VIP_LEVELS.map((v) => <option key={v.level} value={v.level}>VIP {v.level} — {v.name}</option>)}</select></label>
+            {shopMode && <>
               <label>السعر (كوينز)<input type="number" inputMode="numeric" min={1} max={10000000} value={shop.price} placeholder="مثلاً: 5000" onChange={(e) => setShop((x) => ({ ...x, price: e.target.value }))} /></label>
               <label>المدة (أيام)<input type="number" inputMode="numeric" min={1} max={365} value={shop.days} onChange={(e) => setShop((x) => ({ ...x, days: e.target.value }))} /></label>
-            </> : <label>لمين<select value={lv} onChange={(e) => setLv(Number(e.target.value))}>{piece !== 'badge' && <option value={0}>🎁 للأعضاء (هدايا)</option>}{VIP_LEVELS.map((v) => <option key={v.level} value={v.level}>VIP {v.level} — {v.name}</option>)}</select></label>}
+            </>}
           </div>
           <div className="vgs-row vgs-actions">
             <button type="button" className="pill-btn pill-gold" disabled={busy || !out} onClick={() => save()}>💾 حفظ</button>

@@ -32,7 +32,10 @@ function vaCfgWithShop(app, uid, raw, old, level) {
   if (typeof c === "string") { try { c = JSON.parse(c) } catch (_) { c = {} } }
   const out = vaCfg(c)
   const boss = lib.isAdmin(app, uid) || O.isOwner(app, uid)
-  const shop = level === 0 ? (boss ? vaShop(c && c.shop) : vaShop(old && old.shop)) : null
+  const want = level === 0 ? vaShop(c && c.shop) : null, had = vaShop(old && old.shop)
+  // ⭐ المشرف مايقدرش يحط سعر أو يغيّره أو يشيله: بنرفض بوضوح بدل ما القطعة تتحفظ من غير سعر
+  if (!boss && JSON.stringify(want) !== JSON.stringify(level === 0 ? had : null) && (want || had)) lib.fail("سعر «⭐ مميز» بيحطه الأدمن أو المالك بس")
+  const shop = want
   if (shop) out.shop = shop
   return out
 }
