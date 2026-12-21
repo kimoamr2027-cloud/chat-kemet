@@ -4,6 +4,7 @@ const BOTS = ["kemetbot", "nefertari"]
 const PARTY_MAX = 40 // أقصى عدد حفلات مفتوحة في نفس الوقت
 const PARTY_IDLE_DAYS = 3 // الحفلة اللي فضيت 3 أيام بتتقفل لوحدها
 const PARTY_MIN_DAYS = 0 // اتلغى: أي عضو مسجّل يفتح حفلة على طول
+const ARENA_EVENT_TYPES = ["general", "agency", "room-gifts", "couples"]
 const BANNER_COLORS = ["gold", "purple", "blue", "green", "red", "night"]
 
 // بداية اليوم بتوقيت مصر
@@ -50,10 +51,15 @@ function cleanBanner(app, x) {
     if (end - at > 30 * 86400000) lib.fail("الحدث أطول من 30 يوم")
     b.at = at; b.end = end; b.until = end + 86400000
     b.winner = s(x.winner, 40)
+    b.category = ARENA_EVENT_TYPES.includes(x.category) ? x.category : "general"
+    b.rules = s(x.rules, 600)
+    b.prizes = s(x.prizes, 420)
+    const goal = Number(x.goal || 0)
+    if (b.category === "room-gifts" && Number.isSafeInteger(goal) && goal > 0 && goal <= 1000000000) b.goal = goal
   }
   if (!b.title) lib.fail("اكتب عنوان البانر")
   if (b.link && !/^\/[\w\/-]*$/.test(b.link)) lib.fail("اللينك لازم يبدأ بـ / (صفحة جوه الشات)")
-  if (!lib.clean(app, b.title + " " + b.sub + " " + (b.winner || ""))) lib.fail("فيه كلمة ممنوعة")
+  if (!lib.clean(app, b.title + " " + b.sub + " " + (b.winner || "") + " " + (b.rules || "") + " " + (b.prizes || ""))) lib.fail("فيه كلمة ممنوعة")
   return b
 }
 

@@ -1,0 +1,23 @@
+routerAdd("GET", "/api/kemet/arena/rank", (e) => {
+  const A = require(`${__hooks}/arenalib.js`)
+  const query = e.request.url.query()
+  const kind = query.get("kind"), period = query.get("period")
+  if (!A.kinds.includes(kind) || !["day", "week", "month", "last-month"].includes(period)) {
+    require(`${__hooks}/lib.js`).fail("اختار ترتيب وفترة متاحين")
+  }
+  return e.json(200, A.ranking(e.app, kind, period, e.auth.id))
+}, $apis.requireAuth("users"))
+
+routerAdd("GET", "/api/kemet/arena/topups", (e) => {
+  const period = e.request.url.query().get("period")
+  if (!["day", "week", "month"].includes(period)) require(`${__hooks}/lib.js`).fail("اختار فترة متاحة")
+  return e.json(200, require(`${__hooks}/arenalib.js`).topups(e.app, period, e.auth.id))
+}, $apis.requireAuth("users"))
+
+routerAdd("GET", "/api/kemet/arena/room-event", (e) => {
+  const id = e.request.url.query().get("id")
+  const event = require(`${__hooks}/partylib.js`).banners(e.app).find((item) =>
+    item.id === id && item.category === "room-gifts" && item.at && item.end && item.goal && Date.now() < item.until)
+  if (!event) require(`${__hooks}/lib.js`).fail("الهدف مش متاح للحدث ده")
+  return e.json(200, require(`${__hooks}/arenalib.js`).roomEvent(e.app, event, e.auth.id))
+}, $apis.requireAuth("users"))

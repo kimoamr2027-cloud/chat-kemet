@@ -103,6 +103,7 @@ export default function Square() {
       </header>
       <div className="kemet-bg list sq-list" onScroll={(e) => { const el = e.currentTarget; if (feed.more && el.scrollTop + el.clientHeight > el.scrollHeight - 600) feed.loadMore() }}>
         {tab === 'new' && <StoriesBar showToast={showToast} />}
+          <nav className="vgs-row" aria-label="الميدان"><Link className="pill-btn" to="/arena">افتح الميدان</Link></nav>
         {tab === 'challenge' ? <ChallengeCard c={c} onJoin={() => open('challenge')} />
           : c && <button type="button" className="ch-strip" onClick={() => setTab('challenge')}><span>{c.e}</span> تحدي الأسبوع: <b>{c.tag}</b> <i>شارك ›</i></button>}
         {tab === 'new' && (
