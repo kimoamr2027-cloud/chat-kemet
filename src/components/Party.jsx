@@ -58,19 +58,20 @@ export function BannerCarousel() {
   )
 }
 
-export function PartyCard({ p }) {
+export function PartyCard({ p, rank = 0 }) {
   const avatar = useAvatar(p.cover ? null : p.owner)
   const src = p.cover || avatar
   const count = Math.max(p.here, p.seated.length)
   const microphones = p.seated.filter((s) => !p.muted?.[s.uid]).map((s) => s.name)
   return (
-    <Link to={`/voice/${p.id}`} className="party-tile">
+    <Link to={`/voice/${p.id}`} className={`party-tile${rank ? ` party-rank party-rank-${rank}` : ''}`}>
+      {rank > 0 && <span className="party-rank-badge" aria-label={`المركز ${ar(rank)}`}><i>{ar(rank)}</i></span>}
       {src
         ? <img className="party-tile-cover" src={src} alt="" loading="lazy" decoding="async" />
         : <span className="party-tile-fallback" aria-hidden="true"><Temple size={49} /></span>}
       <span className="party-tile-top">
         <span className="party-tile-kind"><Mic size={12} /> غرفة صوتية</span>
-        <span className={`party-tile-count${count ? ' is-active' : ''}`} aria-label={`${ar(count)} موجودين`}><Members size={14} />{ar(count)}</span>
+        <span className={`party-tile-count${count ? ' is-active' : ''}`} aria-label={`${ar(count)} موجودين`}><Members size={14} />{ar(count)}{count > 0 && <span className="party-wave" aria-hidden="true"><i /><i /><i /><i /></span>}</span>
       </span>
       <span className="party-tile-info">
         <b className="party-tile-name">{p.fav ? '❤️ ' : ''}{p.locked ? '🔒 ' : ''}{p.name}</b>
