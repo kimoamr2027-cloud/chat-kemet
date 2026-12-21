@@ -18,7 +18,7 @@ import './arena.css'
 const base = import.meta.env.BASE_URL
 const art = (path) => base + path
 const periods = [['day', 'يومي'], ['week', 'أسبوعي'], ['month', 'شهري'], ['last-month', 'الشهر الماضي']]
-const kinds = [['givers', 'الداعمون'], ['takers', 'المستلمون'], ['rooms', 'الغرف']]
+const kinds = [['givers', 'الثروة'], ['takers', 'السحر'], ['rooms', 'الغرف']]
 const paths = [['rank', 'الترتيب', 'icons/purple-trophy.webp'], ['couples', 'الكابل', 'couple/heart.webp'], ['events', 'الأحداث', 'gifts/g_crown.webp'], ['agencies', 'الوكالات', 'gifts/g_yacht.webp'], ['prizes', 'المكافآت', 'games/chest.webp'], ['topups', 'نشاط الشحن', 'coin.webp'], ['id', 'الرقم المميز', 'assets/profile-premium/plate-id.webp']]
 const rules = {
   givers: 'إجمالي قيمة الهدايا الظاهرة باسم مرسلها خلال الفترة.',
