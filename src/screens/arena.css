@@ -40,3 +40,7 @@
 .arena-shortcut>a{flex:1 0 auto;border-radius:13px;background:#292147;color:#f7f2ff;padding:8px 11px;text-align:center;text-decoration:none;font-weight:700}
 .arena-event-copy p{white-space:pre-wrap;overflow-wrap:anywhere}.arena-event-copy{margin:12px 0}
 .arena-room-progress{display:grid;gap:8px;margin:14px 0}.arena-room-progress>div{display:grid;gap:4px}.arena-room-progress span{font-size:.8rem;color:var(--arena-muted)}.arena-room-progress progress{width:100%;accent-color:#a483f0}
+/* Keep the arena palette independent of the selected chat skin. */
+.arena-screen .arena-head{background:#17142d}
+.arena-screen .arena-body{background:radial-gradient(ellipse at 85% 0,#2b2048 0%,#17152e 48%,#111020 100%)}
+:root[data-skin] .app .arena-screen .bottom-nav{background:#161329;border-color:var(--arena-line)}
