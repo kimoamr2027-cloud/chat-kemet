@@ -103,22 +103,22 @@ export function QuickCards({ honor, events }) {
   const ev = (events || []).filter((b) => b.e).slice(0, 3)
   return (
     <nav className="quick-cards" aria-label="أقسام سريعة">
-      <Link to="/honor" className="qc">
+      <Link to="/honor" className="qc qc-rank">
         <img className="qc-art" src={qcRank} alt="" aria-hidden="true" draggable="false" />
-        <Hole box={[38.6, 32.7, 23.1, 27.7]} uid={g[0]?.uid} name={g[0]?.name} />
-        <Hole box={[74.4, 37.7, 13.6, 16.3]} uid={g[1]?.uid} name={g[1]?.name} />
-        <b className="qc-label" style={pos([27, 70, 46, 10])}>الترتيب</b>
+        <Hole box={[37.8, 24.8, 24.4, 40.3]} uid={g[0]?.uid} name={g[0]?.name} />
+        <Hole box={[75.6, 32.1, 14.4, 23.7]} uid={g[1]?.uid} name={g[1]?.name} />
+        <b className="qc-label" style={pos([25.6, 79.1, 48.6, 14.6])}>الترتيب</b>
       </Link>
-      <Link to="/honor" className="qc" aria-label={cp ? `الثنائي: ${cp.aName} و${cp.bName}` : 'الثنائي'}>
+      <Link to="/honor" className="qc qc-cp" aria-label={cp ? `الثنائي: ${cp.aName} و${cp.bName}` : 'الثنائي'}>
         <img className="qc-art" src={qcCp} alt="" aria-hidden="true" draggable="false" />
-        <Hole box={[11.9, 38, 14.4, 17.3]} uid={cp?.a} name={cp?.aName}><i>💞</i></Hole>
-        <Hole box={[73.6, 38, 14.4, 17]} uid={cp?.b} name={cp?.bName}><i>💞</i></Hole>
-        <b className="qc-label" style={pos([27, 65, 44, 10])}>الثنائي</b>
+        <Hole box={[9.6, 28.7, 15.2, 30.4]} uid={cp?.a} name={cp?.aName}><i>💞</i></Hole>
+        <Hole box={[74.8, 28.7, 15.2, 29.8]} uid={cp?.b} name={cp?.bName}><i>💞</i></Hole>
+        <b className="qc-label" style={pos([25.6, 76, 46.5, 17.5])}>الثنائي</b>
       </Link>
-      <Link to="/events" className="qc">
+      <Link to="/events" className="qc qc-events">
         <img className="qc-art" src={qcEvents} alt="" aria-hidden="true" draggable="false" />
-        {[[74.4, 22.3, 11.9, 14], [13.3, 38.7, 12.5, 14.7], [74.2, 53.7, 12.2, 14]].map((b, k) => <Hole key={k} box={b} sq><i>{ev[k]?.e || ''}</i></Hole>)}
-        <b className="qc-label" style={pos([25, 79, 50, 11])}>الأحداث</b>
+        {[[75.5, 20.4, 12.5, 15.1], [11.3, 38, 13.1, 15.8], [75.3, 54.2, 12.8, 15.1]].map((b, k) => <Hole key={k} box={b} sq><i>{ev[k]?.e || ['🎉', '🎁', '🎤'][k]}</i></Hole>)}
+        <b className="qc-label" style={pos([23.6, 81.4, 52.5, 11.8])}>الأحداث</b>
       </Link>
     </nav>
   )
