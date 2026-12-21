@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   build:
+    # النشر من الريبو ده بس: الريبو الخاص بتاع السيرفر كان بينشر واجهة قديمة على نفس الموقع ويمسح التحديثات
+    if: github.repository == 'kimoamr2027-cloud/chat-kemet'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
