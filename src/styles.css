@@ -1562,6 +1562,16 @@ html:has(.voice-screen), html:has(.voice-screen) body { background: #0F0B22; }
 .coin-tab-vip { color: #B07A12 !important; font-weight: 900 !important; }
 .vip-shop { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; }
 .vip-hint { font-size: 13px; color: var(--sub); text-align: center; margin: 2px 0 4px; }
+.vip-mine { display: grid; gap: 8px; margin: 8px 0 12px; padding: 12px; border-radius: 16px; background: linear-gradient(180deg, #2a1748, #1b0f33); border: 1px solid #e6b85a88; color: #fff3d6; }
+.vip-mine-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.vip-mine-row b { font-size: 14px; }
+.vip-mine small { opacity: .8; font-size: 12px; line-height: 1.6; }
+.vip-mine-h { font-size: 13px; }
+.vip-mine-list { display: flex; gap: 6px; flex-wrap: wrap; }
+.vip-mine-chip { display: inline-flex; gap: 6px; align-items: center; padding: 6px 10px; border-radius: 12px; font-size: 12.5px; font-weight: 800; background: var(--vd2, #2a1a04); border: 1px solid var(--vc, #D4A23C); }
+.vip-mine-chip.on { background: linear-gradient(135deg, var(--vc), var(--vc2)); color: var(--vd1); }
+.vip-mine-chip i { font-style: normal; }
+.vip-mine-chip button { border: 0; border-radius: 999px; padding: 3px 10px; font: inherit; background: var(--vc, #D4A23C); color: var(--vd1, #2a1a04); cursor: pointer; }
 .vip-now { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; color: #fff; background: linear-gradient(135deg, var(--vd1), var(--vd2)); border: 1.5px solid var(--vc); box-shadow: 0 0 12px -2px var(--vc); }
 .vip-now-ic { font-size: 28px; }
 .vip-now b { display: block; font-size: 16px; color: var(--vc2); }

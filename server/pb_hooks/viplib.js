@@ -12,4 +12,18 @@ function level(app, uid) {
   } catch (_) { return 0 }
 }
 
-module.exports = { VIP_PRICES, VIP_NAMES, VIP_DAYS, DAY, level }
+// 🎒 الباقات اللي معاه وشغالة { "6": until, "3": until } (ومعاها الباقة اللابسها لو مش متسجّلة)
+function owned(r) {
+  let o = {}
+  try { o = JSON.parse(r.getString("owned") || "{}") || {} } catch (_) { o = {} }
+  const now = Date.now(), out = {}
+  for (const k in o) { const lv = parseInt(k, 10), u = Number(o[k]) || 0; if (lv >= 1 && lv <= 6 && u > now) out[String(lv)] = u }
+  const lv = r.getInt("level"), u = r.getInt("until")
+  if (lv >= 1 && u > now && !(out[String(lv)] >= u)) out[String(lv)] = u
+  return out
+}
+// أعلى باقة شغالة معاه (أو 0)
+function best(own) { let b = 0; for (const k in own) b = Math.max(b, parseInt(k, 10)); return b }
+const ALL_HIDDEN = 255   // كل قطع الطقم مستخبية = «قالع» الـ VIP
+
+module.exports = { VIP_PRICES, VIP_NAMES, VIP_DAYS, DAY, level, owned, best, ALL_HIDDEN }

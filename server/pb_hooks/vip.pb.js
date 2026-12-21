@@ -19,13 +19,17 @@ routerAdd("POST", "/api/kemet/vip/buy", (e) => {
     let r
     try { r = tx.findRecordById("vips", to.id) } catch (_) { r = new Record(tx.findCollectionByNameOrId("vips")); r.set("id", to.id) }
     const now = Date.now()
-    const curLv = r.getInt("until") > now ? r.getInt("level") : 0
-    if (curLv > lv) lib.fail(gto ? "العضو ده عنده VIP أعلى لسه شغال" : "عندك مستوى أعلى لسه شغال")
-    // نفس المستوى: بيتجدّد ٣٠ يوم زيادة. مستوى أعلى: بيبدأ ٣٠ يوم من النهارده
-    const from = curLv === lv ? Math.max(now, r.getInt("until")) : now
+    // 🎒 أي باقة تتشري عادي (حتى لو معاك أعلى) — كل باقة أيامها لوحدها من يوم ما اتشرت
+    const own = V.owned(r)
+    const worn = r.getInt("until") > now ? r.getInt("level") : 0
     if (!admin) g.addCoins(tx, me.id, -V.VIP_PRICES[lv - 1], "vip", (gto ? "هدية لـ " + to.getString("name") + ": " : "") + "VIP " + V.VIP_NAMES[lv - 1] + " (30 يوم)")
-    if (curLv !== lv) r.set("hiddenPieces", 0)
-    r.set("level", lv); r.set("until", from + V.VIP_DAYS * V.DAY); r.set("name", to.getString("name"))
+    own[String(lv)] = Math.max(now, own[String(lv)] || 0) + V.VIP_DAYS * V.DAY
+    // بيلبس الجديدة لو مش لابس حاجة أو لو هي أعلى أو نفس اللي لابسها — ولو أقل بتروح «الباقات اللي معاك»
+    if (!worn || lv >= worn) {
+      if (worn !== lv) r.set("hiddenPieces", 0)
+      r.set("level", lv); r.set("until", own[String(lv)])
+    }
+    r.set("owned", own); r.set("name", to.getString("name"))
     tx.save(r)
     out = { level: lv, until: r.getInt("until"), to: to.id, toName: to.getString("name") }
   })
@@ -47,7 +51,9 @@ routerAdd("POST", "/api/kemet/vip/grant", (e) => {
   let r
   try { r = e.app.findRecordById("vips", uid) } catch (_) { r = new Record(e.app.findCollectionByNameOrId("vips")); r.set("id", uid) }
   if (r.getInt("level") !== lv || r.getInt("until") <= Date.now()) r.set("hiddenPieces", 0)
-  r.set("level", lv); r.set("until", lv ? Date.now() + days * V.DAY : 0); r.set("name", name)
+  const own = lv ? V.owned(r) : {}
+  if (lv) own[String(lv)] = Date.now() + days * V.DAY
+  r.set("level", lv); r.set("until", lv ? own[String(lv)] : 0); r.set("owned", own); r.set("name", name)
   e.app.save(r)
   return e.json(200, { level: lv, until: r.getInt("until") })
 }, $apis.requireAuth("users"))
@@ -72,6 +78,43 @@ routerAdd("POST", "/api/kemet/vip/pieces", (e) => {
   return e.json(200, { hiddenPieces })
 }, $apis.requireAuth("users"))
 
+// 👑 البس باقة من اللي معاك
+routerAdd("POST", "/api/kemet/vip/wear", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const V = require(`${__hooks}/viplib.js`)
+  const lv = parseInt((e.requestInfo().body || {}).level, 10)
+  if (!(lv >= 1 && lv <= 6)) lib.fail("مستوى غلط")
+  let out = {}
+  e.app.runInTransaction((tx) => {
+    let r
+    try { r = tx.findRecordById("vips", e.auth.id) } catch (_) { lib.fail("الباقة دي مش معاك") }
+    const own = V.owned(r)
+    if (!(own[String(lv)] > Date.now())) lib.fail("الباقة دي مش معاك أو خلصت")
+    if (r.getInt("level") !== lv) r.set("hiddenPieces", 0)
+    r.set("level", lv); r.set("until", own[String(lv)]); r.set("owned", own)
+    tx.save(r)
+    out = { level: lv, until: own[String(lv)], hiddenPieces: r.getInt("hiddenPieces"), owned: own }
+  })
+  return e.json(200, out)
+}, $apis.requireAuth("users"))
+
+// 🙈 اقلع الـ VIP (كل قطع الطقم تستخبى والاشتراك شغال) أو البسه تاني
+routerAdd("POST", "/api/kemet/vip/hide", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const V = require(`${__hooks}/viplib.js`)
+  const hidden = (e.requestInfo().body || {}).hidden === true
+  let out = {}
+  e.app.runInTransaction((tx) => {
+    let r
+    try { r = tx.findRecordById("vips", e.auth.id) } catch (_) { lib.forbid("مفيش VIP فعّال") }
+    if (!(r.getInt("until") > Date.now() && r.getInt("level") > 0)) lib.forbid("مفيش VIP فعّال")
+    r.set("hiddenPieces", hidden ? V.ALL_HIDDEN : 0)
+    tx.save(r)
+    out = { hiddenPieces: r.getInt("hiddenPieces") }
+  })
+  return e.json(200, out)
+}, $apis.requireAuth("users"))
+
 // كل ساعة: إشعار قبل ما الـ VIP يخلص بـ ٣ أيام، وإشعار يوم ما يخلص
 cronAdd("kemetVipNotes", "7 * * * *", () => {
   const V = require(`${__hooks}/viplib.js`)
@@ -89,5 +132,18 @@ cronAdd("kemetVipNotes", "7 * * * *", () => {
     if (r.getInt("ended") === r.getInt("until")) continue
     try { push.send($app, r.id, { title: "👑 الـ VIP بتاعك خلص", body: "تقدر تجدد VIP " + V.VIP_NAMES[r.getInt("level") - 1] + " من المحفظة في أي وقت", url: "#/games", tag: "vip" }) } catch (_) {}
     r.set("ended", r.getInt("until")); $app.save(r)
+  }
+
+})
+
+// 🎒 كل ٥ دقايق: الباقة اللي لابسها خلصت ومعاه باقة تانية شغالة → بيلبس أعلى واحدة لوحده
+cronAdd("kemetVipSwitch", "*/5 * * * *", () => {
+  const V = require(`${__hooks}/viplib.js`)
+  const now = Date.now()
+  for (const r of $app.findRecordsByFilter("vips", "until <= {:now} && until > {:old} && level > 0", "", 500, 0, { now, old: now - 400 * V.DAY })) {
+    const own = V.owned(r), b = V.best(own)
+    if (!b) continue
+    r.set("level", b); r.set("until", own[String(b)]); r.set("owned", own); r.set("hiddenPieces", 0)
+    try { $app.save(r) } catch (_) {}
   }
 })
