@@ -21,3 +21,24 @@ routerAdd("GET", "/api/kemet/arena/room-event", (e) => {
   if (!event) require(`${__hooks}/lib.js`).fail("الهدف مش متاح للحدث ده")
   return e.json(200, require(`${__hooks}/arenalib.js`).roomEvent(e.app, event, e.auth.id))
 }, $apis.requireAuth("users"))
+
+routerAdd("GET", "/api/kemet/arena/prizes", (e) => {
+  const P = require(`${__hooks}/arenaawardlib.js`)
+  const result = P.summary(e.app)
+  const O = require(`${__hooks}/ownerlib.js`)
+  if (O.isOwner(e.app, e.auth.id) || require(`${__hooks}/lib.js`).isAdmin(e.app, e.auth.id)) {
+    result.catalog = require(`${__hooks}/rewardslib.js`).catalog(e.app)
+  }
+  return e.json(200, result)
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/kemet/arena/prizes", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const O = require(`${__hooks}/ownerlib.js`)
+  if (!O.isOwner(e.app, e.auth.id) && !lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  return e.json(200, require(`${__hooks}/arenaawardlib.js`).configure(e.app, e.requestInfo().body || {}))
+}, $apis.requireAuth("users"))
+
+cronAdd("arenaWeeklyPrizes", "*/15 * * * *", () => {
+  require(`${__hooks}/arenaawardlib.js`).run($app)
+})

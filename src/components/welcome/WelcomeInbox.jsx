@@ -11,6 +11,8 @@ const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
 const HEAD = {
   box: (b) => ['وصلك صندوق الترحيب!', b.byName ? `${b.byName} بيرحّب بيك في كيمت 🌱` : 'أهلاً بيك في كيمت 🌱', '🎁'],
   streak: () => ['🔥 مكافأة أيام الدخول!', 'علشان فتحت كيمت أيام ورا بعض — كمّل!', '🔥'],
+  'arena-wealth': () => ['جايزة ترتيب الثروة!', 'قطع جائزتك اتضافت للحقيبة', '🏆'],
+  'arena-charm': () => ['جايزة ترتيب السحر!', 'قطع جائزتك اتضافت للحقيبة', '✦'],
   level: () => ['⭐ مكافأة المستوى!', 'مبروك المستوى الجديد', '⭐'],
 }
 const ICON = { frame: '🖼️', entry: '🎬', wave: '🌊', theme: '🏛️', bubble: '💬' }
@@ -45,7 +47,7 @@ export default function WelcomeInbox({ hold = false }) {
           <div className="wg-burst" aria-hidden="true">✨🎉✨</div>
           <h3>مبروك! دي هداياك</h3>
           <ul className="wg-items wg-got">{box.items.map((it, i) => <li key={it.kind + it.id} style={{ animationDelay: `${i * 0.12}s` }}><i>{ICON[it.kind] || '🎁'}</i>{it.name} <b>{ar(it.days)} يوم</b></li>)}</ul>
-          <p className="wg-sub">لبسناك الهدايا لوحدها، وتقدر تغيّرها من المتجر ← الحقيبة.</p>
+          <p className="wg-sub">{box.kind.startsWith('arena-') ? 'تقدر تستخدم القطع من المتجر ← الحقيبة.' : 'لبسناك الهدايا لوحدها، وتقدر تغيّرها من المتجر ← الحقيبة.'}</p>
           <div className="wg-acts">
             <Link to="/me" className="btn-primary" onClick={close}>👤 شوف شكلك الجديد</Link>
             <button type="button" className="pill-btn" onClick={close}>تمام</button>

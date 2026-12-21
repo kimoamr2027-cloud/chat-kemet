@@ -81,6 +81,7 @@ function Ranking({ couples = false, initialKind = 'givers' }) {
     {!couples && <Filters options={kinds} selected={kind} onChange={setKind} label="نوع الترتيب" />}
     <Filters options={couples ? periods.slice(0, 3) : periods} selected={period} onChange={setPeriod} label="فترة الترتيب" />
     <p className="arena-rule">{rules[kind]}</p>
+    {!couples && kind !== 'rooms' && period === 'week' && <Link className="arena-prize-link" to={arena('prizes')}>جوائز {kind === 'givers' ? 'الثروة' : 'السحر'} الأسبوعية</Link>}
     {!data ? <Wait state={state} reload={reload} /> : <>
       {data.end > now && <Countdown ms={data.end - now} label="باقي على نهاية الفترة" />}
       {!data.rows.length ? <p className="arena-notice">لسه مفيش نقاط في الفترة دي.</p> : <>
@@ -194,6 +195,77 @@ const pieces = [
   ['إطار النجوم', frames[0]], ['دخلة الماس', 'entries/diamond-angel.jpg'], ['إطار التنين الجليدي', frames[1]],
 ]
 
+const prizeBoards = [['givers', 'الثروة'], ['takers', 'السحر']]
+const prizeKinds = [['frame', 'إطار'], ['entry', 'دخلة'], ['theme', 'خلفية غرفة']]
+
+function PrizeSettings({ data, reload, showToast }) {
+  const [enabled, setEnabled] = useState(data.enabled)
+  const [prizes, setPrizes] = useState(data.prizes)
+  const [busy, setBusy] = useState(false)
+  const update = (kind, index, row) => setPrizes((current) => ({
+    ...current, [kind]: current[kind].map((items, place) => place === index ? row : items),
+  }))
+  async function save(event) {
+    event.preventDefault()
+    setBusy(true)
+    try {
+      await pb.send('/api/kemet/arena/prizes', { method: 'POST', body: { enabled, prizes } })
+      showToast('إعدادات الجوائز اتحفظت')
+      reload()
+    } catch (error) { showToast(error?.response?.message || 'تعذّر حفظ الجوائز') }
+    finally { setBusy(false) }
+  }
+  return <details className="arena-panel arena-prize-admin">
+    <summary>إعدادات توزيع الجوائز</summary>
+    <form onSubmit={save}>
+      <label><input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} /> التوزيع الأسبوعي التلقائي</label>
+      {prizeBoards.map(([kind, label]) => <fieldset key={kind} disabled={busy}>
+        <legend>{label}</legend>
+        {prizes[kind].map((row, index) => <div className="arena-prize-place" key={index}>
+          <b>المركز {number(index + 1)}</b>
+          {row.map((item, itemIndex) => <div className="arena-prize-edit" key={itemIndex}>
+            <select aria-label="نوع الجايزة" value={item.kind} onChange={(event) => {
+              const next = event.target.value
+              update(kind, index, row.map((value, i) => i === itemIndex ? { ...value, kind: next, id: data.catalog[next][0]?.id || '' } : value))
+            }}>{prizeKinds.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select>
+            <select required aria-label="القطعة" value={item.id} onChange={(event) => update(kind, index, row.map((value, i) => i === itemIndex ? { ...value, id: event.target.value } : value))}>
+              <option value="" disabled>اختار القطعة</option>
+              {data.catalog[item.kind].map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+            </select>
+            <input required aria-label="المدة بالأيام" type="number" min={1} max={30} value={item.days} onChange={(event) => update(kind, index, row.map((value, i) => i === itemIndex ? { ...value, days: Number(event.target.value) || '' } : value))} />
+            {row.length > 1 && <button type="button" aria-label="إزالة القطعة" onClick={() => update(kind, index, row.filter((_, i) => i !== itemIndex))}>×</button>}
+          </div>)}
+          {row.length < 2 && <button type="button" onClick={() => update(kind, index, [...row, { kind: 'frame', id: '', days: 7 }])}>＋ إضافة قطعة</button>}
+        </div>)}
+      </fieldset>)}
+      <button type="submit" disabled={busy}>حفظ الجوائز</button>
+    </form>
+  </details>
+}
+
+function WeeklyPrizes({ showToast }) {
+  const [kind, setKind] = useState('givers')
+  const { state, reload } = useArenaData('prizes', '')
+  const data = state?.data
+  if (!data) return <Wait state={state} reload={reload} />
+  const last = data.last?.winners[kind]
+  return <>
+    <h2 className="arena-section-title">الجوائز الأسبوعية</h2>
+    <Filters options={prizeBoards} selected={kind} onChange={setKind} label="ترتيب الجوائز" />
+    <p className="arena-rule">{data.enabled ? 'الجوائز بتنزل في الحقيبة بعد نهاية الأسبوع بتوقيت مصر. لو كسبت نفس القطعة مرتين، المدة بتتضاف.' : 'التوزيع الأسبوعي متوقف حاليًا.'}</p>
+    <p className="arena-rule">هدايا الأدمن والهدايا لنفسك خارج احتساب الجوائز. الجوائز للأعضاء المسجّلين المتاحين.</p>
+    {data.prizes[kind].map((items, index) => <section className="arena-panel arena-prize-place" key={index}>
+      <h2>المركز {number(index + 1)}</h2>
+      <ul>{items.map((item) => <li key={item.kind + item.id}>{item.name} <b>{number(item.days)} يوم</b></li>)}</ul>
+    </section>)}
+    {last?.length > 0 && <section className="arena-panel arena-prize-place">
+      <h2>آخر فائزين</h2>
+      <ul>{last.map((winner) => <li key={winner.id}><Link to={'/u/' + winner.id}>{number(winner.rank)}. {winner.name}</Link><b>{number(winner.points)}</b></li>)}</ul>
+    </section>}
+    {data.catalog && <PrizeSettings data={data} reload={reload} showToast={showToast} />}
+  </>
+}
+
 export default function Arena() {
   const { user, profile } = useAuth()
   const uid = user?.uid
@@ -213,6 +285,7 @@ export default function Arena() {
       {view === 'rank' ? <Ranking initialKind={params.get('kind') === 'rooms' ? 'rooms' : 'givers'} /> : view === 'couples' ? <Ranking couples /> : view === 'events' ? <ArenaEvents list={list} selected={params.get('event')} now={now} guest={guest} showToast={showToast} />
         : view === 'agencies' ? <AgenciesRanking /> : view === 'topups' ? <Charging guest={guest} openWallet={() => setStore('top')} /> : view === 'id' ? <section className="arena-panel">{guest ? <p>سجّل حسابك الأول علشان تشتري رقم مميز.</p> : <IdShop wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} />}</section>
         : view === 'prizes' ? <>
+          <WeeklyPrizes showToast={showToast} />
           <p className="arena-rule">قطع من متجر شات كيمت تقدر تعاينها. كل مسابقة بتعرض جوائزها لما الإدارة تعتمدها.</p>
           <div className="arena-tiles">{pieces.map(([label, src]) => <div key={label} className="arena-tile"><img src={art(src)} alt="" /><b>{label}</b></div>)}</div>
           <div className="arena-actions"><Link to="/rewards">مكافآتي</Link><button type="button" onClick={() => setStore('frame')}>افتح المتجر</button></div>

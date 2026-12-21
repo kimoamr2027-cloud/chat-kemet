@@ -15,9 +15,16 @@ function periodBounds(period, now = Date.now()) {
 }
 
 const GIFT_WINDOW = "g.created >= {:start} AND g.created < {:end} AND g.price > 0"
+const ELIGIBLE_WEEK = `AND ({:weekly} = 0 OR (
+  u.guest = 0 AND u.id NOT IN ('kemetbot', 'nefertari')
+  AND u.id NOT IN (SELECT value FROM json_each({:admins}))
+  AND NOT EXISTS (SELECT 1 FROM bans WHERE id = u.id)
+  AND COALESCE(NULLIF(g.[[by]], ''), g.[[from]]) != g.[[to]]
+  AND COALESCE(NULLIF(g.[[by]], ''), g.[[from]]) NOT IN (SELECT value FROM json_each({:admins}))
+))`
 const PEOPLE = {
-  givers: `SELECT u.id, u.name, '' AS partner, '' AS partnerName, SUM(g.price) AS points FROM gifts g JOIN users u ON u.id = g.[[from]] WHERE ${GIFT_WINDOW} AND g.[[from]] != '' GROUP BY u.id`,
-  takers: `SELECT u.id, u.name, '' AS partner, '' AS partnerName, SUM(g.price) AS points FROM gifts g JOIN users u ON u.id = g.[[to]] WHERE ${GIFT_WINDOW} GROUP BY u.id`,
+  givers: `SELECT u.id, u.name, '' AS partner, '' AS partnerName, SUM(g.price) AS points FROM gifts g JOIN users u ON u.id = g.[[from]] WHERE ${GIFT_WINDOW} AND g.[[from]] != '' ${ELIGIBLE_WEEK} GROUP BY u.id`,
+  takers: `SELECT u.id, u.name, '' AS partner, '' AS partnerName, SUM(g.price) AS points FROM gifts g JOIN users u ON u.id = g.[[to]] WHERE ${GIFT_WINDOW} ${ELIGIBLE_WEEK} GROUP BY u.id`,
   rooms: `SELECT v.id, v.name, '' AS partner, '' AS partnerName, SUM(g.price) AS points FROM gifts g JOIN voice v ON v.id = g.room WHERE ${GIFT_WINDOW} AND v.locked = 0 AND coalesce(g.kind, '') IN ('', 'voice') GROUP BY v.id`,
   couples: `SELECT u.id, u.name, other.id AS partner, other.name AS partnerName, SUM(g.price) AS points
     FROM gifts g
@@ -32,11 +39,13 @@ const PEOPLE = {
 
 function ranking(app, kind, period, uid, now) {
   const bounds = periodBounds(period, now)
+  const weekly = period === "week" && (kind === "givers" || kind === "takers")
+  const admins = weekly ? require(`${__hooks}/lib.js`).roles(app).admins : []
   const rows = arrayOf(new DynamicModel({ id: "", name: "", partner: "", partnerName: "", points: 0, rank: 0 }))
   app.db().newQuery(`WITH totals AS (${PEOPLE[kind]}),
     positions AS (SELECT *, ROW_NUMBER() OVER (ORDER BY points DESC, id ASC) AS rank FROM totals)
     SELECT * FROM positions WHERE rank <= 20 OR id = {:uid} OR partner = {:uid} ORDER BY rank`)
-    .bind({ start: ISO(bounds.start), end: ISO(bounds.end), uid: kind === "rooms" ? "" : uid }).all(rows)
+    .bind({ start: ISO(bounds.start), end: ISO(bounds.end), uid: kind === "rooms" ? "" : uid, weekly: weekly ? 1 : 0, admins: JSON.stringify(admins) }).all(rows)
   const plain = rows.map((row) => Object.assign({}, row))
   return { ...bounds, rows: plain.filter((row) => row.rank <= 20), mine: kind === "rooms" ? null : plain.find((row) => row.id === uid || row.partner === uid) || null }
 }
