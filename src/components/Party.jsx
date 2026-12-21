@@ -10,6 +10,9 @@ import { useBanners, openParty } from '../party.js'
 import frame1 from '../assets/rank/frame1.webp'
 import frame2 from '../assets/rank/frame2.webp'
 import frame3 from '../assets/rank/frame3.webp'
+import cardTop from '../assets/rank/card-top.webp'
+import cardSide from '../assets/rank/card-side.webp'
+import shield from '../assets/rank/shield.webp'
 import { useAuth } from '../auth.jsx'
 
 function Face({ uid, name, size }) {
@@ -83,7 +86,7 @@ export function PartyCard({ p, rank = 0 }) {
       </span>
     </Link>
     {rank > 0 && rank < 4 && <img className="party-rank-frame" src={FRAMES[rank - 1]} alt="" aria-hidden="true" draggable="false" />}
-    {rank > 0 && <span className={`party-top party-top-${rank}`} aria-hidden="true"><small>توب</small><small>TOP</small><b>{ar(rank)}</b></span>}
+    {rank > 0 && <span className={`party-top party-top-${rank}`} aria-hidden="true"><img src={shield} alt="" draggable="false" /><small>TOP</small><b>{ar(rank)}</b></span>}
     </div>
   )
 }
@@ -94,10 +97,10 @@ const FRAMES = [frame1, frame2, frame3]
 function TrioCard({ to, rank, title, icon, name, chip, children }) {
   return (
     <Link to={to} className={`trio-card trio-${rank}`} aria-label={`${title}${name ? `: ${name}` : ''}`}>
-      {rank === 1 && <span className="trio-crown" aria-hidden="true">👑</span>}
       <span className="trio-ring">{children}</span>
-      <b className="trio-title">{title} <i aria-hidden="true">{icon}</i></b>
+      <img className="trio-frame" src={rank === 1 ? cardTop : cardSide} alt="" aria-hidden="true" draggable="false" />
       <span className="trio-name"><bdi>{name || '—'}</bdi></span>
+      <b className="trio-title">{title} <i aria-hidden="true">{icon}</i></b>
       <small className="trio-chip">{chip}</small>
       <span className="trio-rank" aria-hidden="true">{ar(rank)}</span>
     </Link>

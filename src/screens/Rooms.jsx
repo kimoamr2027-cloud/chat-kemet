@@ -1,4 +1,5 @@
 import './room-parties.css'
+import cupImg from '../assets/rank/cup.webp'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { pb } from '../pb/client.js'
 import { Link, useNavigate } from 'react-router-dom'
@@ -18,7 +19,6 @@ import { Faces, PartyCard, OpenPartySheet, TopTrio } from '../components/Party.j
 import EventBanners from '../components/EventBanners.jsx'
 import { useParties, useHonor, useBanners } from '../party.js'
 import { useFollowedParties } from '../follow.js'
-import { GoldIcon } from '../components/SkinArt.jsx'
 import { ar } from '../utils.js'
 import { LIVE_PRO } from '../livePro.js'
 import { useLives } from '../live.js'
@@ -98,7 +98,7 @@ export default function Rooms() {
       <header className="head head-col rooms-header">
         <div className="head-row rooms-head-one">
           <h1 className="sr-only">{sec === 'live' ? 'لايف' : 'الحفلات'}</h1>
-          <Link to="/honor" aria-label="لوحة الشرف" className="rooms-cup"><span className="circle-btn circle-trophy"><GoldIcon name="trophy" size={26} /></span><small>الترتيب</small></Link>
+          <Link to="/honor" aria-label="لوحة الشرف" className="rooms-cup"><img className="rooms-cup-ic" src={cupImg} alt="" draggable="false" /><small>الترتيب</small></Link>
           <div className="sec-bar rooms-sec" role="tablist">
             {[['party', '🎙 الحفلات', partyBusy.length], ['live', '🔴 لايف', nLive]].map(([k, l, n]) => (
               <button key={k} type="button" role="tab" aria-selected={sec === k} className={`sec-btn ${sec === k ? 'on' : ''}`} onClick={() => setSec(k)}>
