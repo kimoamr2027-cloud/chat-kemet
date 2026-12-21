@@ -105,9 +105,9 @@ export function QuickCards({ honor, events }) {
     <nav className="quick-cards" aria-label="أقسام سريعة">
       <Link to="/honor" className="qc qc-rank">
         <img className="qc-art" src={qcRank} alt="" aria-hidden="true" draggable="false" />
-        <Hole box={[37.8, 24.8, 24.6, 40.8]} uid={g[0]?.uid} name={g[0]?.name} />
-        <Hole box={[75.7, 32, 14.7, 24.3]} uid={g[1]?.uid} name={g[1]?.name} />
-        <b className="qc-label" style={pos([25.6, 79.1, 48.6, 14.6])}>الترتيب</b>
+        <Hole box={[37.8, 22.8, 24.6, 44.7]} uid={g[0]?.uid} name={g[0]?.name} />
+        <Hole box={[75.7, 34, 14.7, 26.2]} uid={g[1]?.uid} name={g[1]?.name} />
+        <b className="qc-label" style={pos([28.5, 83, 43.5, 14.5])}>الترتيب</b>
       </Link>
       <Link to="/honor" className="qc qc-cp" aria-label={cp ? `الثنائي: ${cp.aName} و${cp.bName}` : 'الثنائي'}>
         <img className="qc-art" src={qcCp} alt="" aria-hidden="true" draggable="false" />
