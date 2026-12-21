@@ -14,9 +14,9 @@ import { PushPrompt } from '../components/PushPrompt.jsx'
 import { IosInstallCard } from '../components/InstallPrompt.jsx'
 import AppUpdate from '../components/AppUpdate.jsx'
 import { useVoiceRoom, VOICE_ROOM } from '../voice.js'
-import { Faces, PartyCard, OpenPartySheet } from '../components/Party.jsx'
+import { Faces, PartyCard, OpenPartySheet, QuickCards } from '../components/Party.jsx'
 import EventBanners from '../components/EventBanners.jsx'
-import { useParties } from '../party.js'
+import { useParties, useHonor, useBanners } from '../party.js'
 import { useFollowedParties } from '../follow.js'
 import { GoldIcon } from '../components/SkinArt.jsx'
 import { ar } from '../utils.js'
@@ -82,7 +82,12 @@ export default function Rooms() {
     .sort((a, b) => (b.fav - a.fav) || (Math.max(b.here, b.seated.length) - Math.max(a.here, a.seated.length)))
   const partyBusy = partyList.filter(busyParty)
   const allParties = [...partyBusy, ...partyList.filter((p) => !busyParty(p))]
-  const shownParties = filter === 'active' ? partyBusy : filter === 'fav' ? allParties.filter((p) => p.fav) : filter === 'mine' ? allParties.filter((p) => p.owner === user.uid) : allParties
+  // 🥇 إطارات أعلى ٣ غرف في هدايا الأسبوع
+  const honor = useHonor('week')
+  const { list: events } = useBanners(false)
+  const rankOf = {}
+  ;(honor?.voice || []).filter((v) => v.n > 0 && partyList.some((p) => p.id === v.id)).slice(0, 3).forEach((v, i) => { rankOf[v.id] = i + 1 })
+  const shownParties = filter === 'active' ? partyBusy : filter === 'fav' ? allParties.filter((p) => p.fav) : filter === 'mine' ? allParties.filter((p) => p.owner === user.uid) : [...allParties.filter((p) => rankOf[p.id]).sort((a, b) => rankOf[a.id] - rankOf[b.id]), ...allParties.filter((p) => !rankOf[p.id])]
   const lives = useLives()
   const setSec = (section) => { currentSection = section; setSecRaw(section) }
   const nLive = (lives || []).length
@@ -115,11 +120,7 @@ export default function Rooms() {
           <EventBanners parties={parties} showToast={showToast} admin={iAdmin} />
           <IosInstallCard />
           <PushPrompt showToast={showToast} />
-          <nav className="quick-cards" aria-label="أقسام سريعة">
-            <Link to="/events" className="qc qc-events"><b>الأحداث</b><span aria-hidden="true">🎉</span></Link>
-            <Link to="/honor" className="qc qc-cp"><b>الكابلز</b><span aria-hidden="true">💞</span></Link>
-            <Link to="/honor" className="qc qc-rank"><b>الترتيب</b><span aria-hidden="true">🏆</span></Link>
-          </nav>
+          <QuickCards honor={honor} events={events} />
           <section className="party-sec">
             <div className="party-head"><h3>🎉 حفلات الأعضاء</h3>
               {!guest && (myParty ? <Link to={`/voice/${myParty.id}`} className="pill-btn pill-gold">🎙 ادخل حفلتك</Link> : <button type="button" className="pill-btn pill-gold" onClick={() => setPartyOpen(true)}>＋ افتح حفلتك</button>)}
@@ -132,7 +133,7 @@ export default function Rooms() {
             </div>
             {shownParties.length > 0 ? (
               <div className="party-tile-grid">
-                {shownParties.map((p, i) => <PartyCard key={p.id} p={p} rank={filter === 'all' && i < 3 ? i + 1 : 0} />)}
+                {shownParties.map((p, i) => <PartyCard key={p.id} p={p} rank={rankOf[p.id] || 0} />)}
               </div>
             ) : parties === null ? (
               <p className="party-none" role="status">بيحمّل الحفلات…</p>

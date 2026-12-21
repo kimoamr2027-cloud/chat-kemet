@@ -58,35 +58,31 @@
   background-blend-mode: normal !important;
 }
 
-/* ===== تجربة: إطارات أول 3 غرف + كروت الأقسام + موجة الصوت ===== */
-.party-rank { border-width: 2px; }
-.party-rank-1 { border-color: #f6d36b; box-shadow: 0 0 0 2px #8a5a14, 0 0 16px #f6c84d99, 0 4px 10px #0008; }
-.party-rank-2 { border-color: #dfe6f2; box-shadow: 0 0 0 2px #6b7894, 0 0 14px #cfd9ffaa, 0 4px 10px #0008; }
-.party-rank-3 { border-color: #e7a46a; box-shadow: 0 0 0 2px #7a3f1c, 0 0 14px #ee9b5c88, 0 4px 10px #0008; }
-.party-rank-1 { --rk: #f6d36b; } .party-rank-2 { --rk: #e6ecf7; } .party-rank-3 { --rk: #eaa56b; }
-.party-rank-badge {
-  position: absolute; top: 0; inset-inline-end: 0; z-index: 4; display: grid; place-items: center;
-  width: 30px; height: 34px; clip-path: polygon(50% 0, 100% 22%, 100% 70%, 50% 100%, 0 70%, 0 22%);
-  background: linear-gradient(160deg, #fff6, #0000 45%), var(--rk);
-  filter: drop-shadow(0 2px 2px #0009);
+/* ===== إطارات أعلى ٣ غرف (هدايا الأسبوع) + كروت الأقسام + موجة الصوت ===== */
+.party-tile-wrap { position: relative; min-width: 0; display: grid; }
+.party-rank .party-tile { border-color: transparent; padding: 11% 10% 10%; }
+.party-rank-frame {
+  position: absolute; inset: -8%; z-index: 3; width: 116%; height: 116%; max-width: none;
+  pointer-events: none; user-select: none; filter: drop-shadow(0 3px 6px #0008);
 }
-.party-rank-badge i { font-style: normal; font: 900 17px/1 system-ui, sans-serif; color: #3a1c05; text-shadow: 0 1px 0 #fff8; }
-.party-rank-2 .party-rank-badge i { color: #27304a; }
-.party-rank .party-tile-top { padding-inline-end: 24px; }
 .party-wave { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 11px; margin-inline-start: 3px; }
 .party-wave i { width: 2px; border-radius: 1px; background: #7ff0b9; animation: pwave 1s ease-in-out infinite; }
 .party-wave i:nth-child(1) { height: 5px; } .party-wave i:nth-child(2) { height: 10px; animation-delay: .2s; }
 .party-wave i:nth-child(3) { height: 7px; animation-delay: .4s; } .party-wave i:nth-child(4) { height: 9px; animation-delay: .1s; }
 @keyframes pwave { 50% { transform: scaleY(.4); } }
 @media (prefers-reduced-motion: reduce) { .party-wave i { animation: none; } }
-.quick-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
-.qc {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2px;
-  min-height: 78px; padding: 8px 6px 6px; border-radius: 14px; overflow: hidden; text-decoration: none; color: #fff;
-  border: 1px solid #ffffff55; box-shadow: inset 0 1px 0 #fff6, 0 4px 10px #0005;
+.quick-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: -6px 0 2px; }
+.qc { position: relative; display: block; aspect-ratio: 360 / 300; text-decoration: none; color: #fff; }
+.qc-art { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; user-select: none; }
+.qc-hole { position: absolute; z-index: 0; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: #2a1840; }
+.qc-hole.qc-sq { border-radius: 18%; background: #12305e; }
+.qc-hole > * { width: 100% !important; height: 100% !important; min-width: 0 !important; }
+.qc-hole img { object-fit: cover; }
+.qc-hole i { font-style: normal; font-size: clamp(11px, 4.2vw, 20px); display: grid; place-items: center; }
+.qc-label {
+  position: absolute; z-index: 2; display: grid; place-items: center;
+  font-size: clamp(9px, 2.7vw, 12px); line-height: 1; font-weight: 900; color: #fff; white-space: nowrap;
+  text-shadow: 0 0 3px #4a2b07, 0 1px 2px #4a2b07;
 }
-.qc b { font-size: 13px; font-weight: 900; text-shadow: 0 1px 2px #0007; }
-.qc span { font-size: 34px; line-height: 1; filter: drop-shadow(0 3px 3px #0006); }
-.qc-events { background: linear-gradient(160deg, #6fb6ff, #2f64d8); }
-.qc-cp { background: linear-gradient(160deg, #ff8fc0, #d2337a); }
-.qc-rank { background: linear-gradient(160deg, #ffd56b, #d98a12); }
+.qc:nth-child(2) .qc-label { text-shadow: 0 0 3px #8a1a50, 0 1px 2px #8a1a50; } .qc:nth-child(3) .qc-label { text-shadow: 0 0 3px #123a73, 0 1px 2px #123a73; }
+.qc:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 12px; }

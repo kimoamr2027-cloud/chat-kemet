@@ -7,6 +7,12 @@ import { useAvatar } from '../dm.js'
 import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
 import { useBanners, openParty } from '../party.js'
+import frame1 from '../assets/rank/frame1.webp'
+import frame2 from '../assets/rank/frame2.webp'
+import frame3 from '../assets/rank/frame3.webp'
+import qcRank from '../assets/rank/qc-rank.webp'
+import qcCp from '../assets/rank/qc-cp.webp'
+import qcEvents from '../assets/rank/qc-events.webp'
 import { useAuth } from '../auth.jsx'
 
 function Face({ uid, name, size }) {
@@ -64,8 +70,8 @@ export function PartyCard({ p, rank = 0 }) {
   const count = Math.max(p.here, p.seated.length)
   const microphones = p.seated.filter((s) => !p.muted?.[s.uid]).map((s) => s.name)
   return (
-    <Link to={`/voice/${p.id}`} className={`party-tile${rank ? ` party-rank party-rank-${rank}` : ''}`}>
-      {rank > 0 && <span className="party-rank-badge" aria-label={`المركز ${ar(rank)}`}><i>{ar(rank)}</i></span>}
+    <div className={`party-tile-wrap${rank ? ` party-rank party-rank-${rank}` : ''}`}>
+    <Link to={`/voice/${p.id}`} className="party-tile" aria-label={rank ? `${p.name} — المركز ${ar(rank)} في هدايا الأسبوع` : undefined}>
       {src
         ? <img className="party-tile-cover" src={src} alt="" loading="lazy" decoding="async" />
         : <span className="party-tile-fallback" aria-hidden="true"><Temple size={49} /></span>}
@@ -79,6 +85,42 @@ export function PartyCard({ p, rank = 0 }) {
         {microphones.length > 0 && <small className="party-tile-mics">🎤 {microphones.slice(0, 3).join('، ')}{microphones.length > 3 ? ` +${ar(microphones.length - 3)}` : ''}</small>}
       </span>
     </Link>
+    {rank > 0 && <img className="party-rank-frame" src={FRAMES[rank - 1]} alt="" aria-hidden="true" draggable="false" />}
+    </div>
+  )
+}
+
+const FRAMES = [frame1, frame2, frame3]
+
+// 🏆💞🎉 كروت الأقسام: صور جاهزة وجواها وشوش أعلى ناس الأسبوع
+const pos = (v) => ({ left: `${v[0]}%`, top: `${v[1]}%`, width: `${v[2]}%`, height: `${v[3]}%` })
+function Hole({ box, uid, name, sq, children }) {
+  return <span className={`qc-hole${sq ? ' qc-sq' : ''}`} style={pos(box)}>{uid ? <Face uid={uid} name={name} size={44} /> : children}</span>
+}
+export function QuickCards({ honor, events }) {
+  const g = honor?.givers || []
+  const cp = honor?.couple
+  const ev = (events || []).filter((b) => b.e).slice(0, 3)
+  return (
+    <nav className="quick-cards" aria-label="أقسام سريعة">
+      <Link to="/honor" className="qc">
+        <img className="qc-art" src={qcRank} alt="" aria-hidden="true" draggable="false" />
+        <Hole box={[38.6, 32.7, 23.1, 27.7]} uid={g[0]?.uid} name={g[0]?.name} />
+        <Hole box={[74.4, 37.7, 13.6, 16.3]} uid={g[1]?.uid} name={g[1]?.name} />
+        <b className="qc-label" style={pos([27, 70, 46, 10])}>الترتيب</b>
+      </Link>
+      <Link to="/honor" className="qc" aria-label={cp ? `الثنائي: ${cp.aName} و${cp.bName}` : 'الثنائي'}>
+        <img className="qc-art" src={qcCp} alt="" aria-hidden="true" draggable="false" />
+        <Hole box={[11.9, 38, 14.4, 17.3]} uid={cp?.a} name={cp?.aName}><i>💞</i></Hole>
+        <Hole box={[73.6, 38, 14.4, 17]} uid={cp?.b} name={cp?.bName}><i>💞</i></Hole>
+        <b className="qc-label" style={pos([27, 65, 44, 10])}>الثنائي</b>
+      </Link>
+      <Link to="/events" className="qc">
+        <img className="qc-art" src={qcEvents} alt="" aria-hidden="true" draggable="false" />
+        {[[74.4, 22.3, 11.9, 14], [13.3, 38.7, 12.5, 14.7], [74.2, 53.7, 12.2, 14]].map((b, k) => <Hole key={k} box={b} sq><i>{ev[k]?.e || ''}</i></Hole>)}
+        <b className="qc-label" style={pos([25, 79, 50, 11])}>الأحداث</b>
+      </Link>
+    </nav>
   )
 }
 

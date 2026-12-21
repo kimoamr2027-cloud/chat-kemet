@@ -8,6 +8,10 @@ import { colorIndex } from '../rooms.js'
 import { useAuth } from '../auth.jsx'
 import { ar } from '../utils.js'
 import { useHonor } from '../party.js'
+import stageBg from '../assets/rank/bg.webp'
+import top1Img from '../assets/rank/top1.webp'
+import card2Img from '../assets/rank/card2.webp'
+import card3Img from '../assets/rank/card3.webp'
 
 const fmt = (n) => (n >= 10000 ? `${ar(Math.round(n / 100) / 10)}k` : ar(n))
 
@@ -16,22 +20,27 @@ function Face({ uid, name, size }) {
   return <Avatar text={(name || '؟').charAt(0)} c={colorIndex(uid)} size={size} round src={src || undefined} uid={uid} />
 }
 
+// 🏆 منصّة التتويج: الأول في النص بإطار الجناحات، والتاني (وردي) والتالت (سماوي) تحته
+const POD = [
+  { img: top1Img, hole: [21.4, 18.8, 56.9, 60.2], plate: [26, 81, 48, 9] },
+  { img: card2Img, hole: [35.6, 14.6, 35.4, 24.4], plate: [22, 44.5, 56, 9], amt: 62 },
+  { img: card3Img, hole: [29.4, 16.6, 41.6, 27.6], plate: [22, 50, 56, 8.5], amt: 68 },
+]
 function Podium({ top, unit }) {
-  const order = [1, 0, 2] // التاني، الأول، التالت
-  const medal = ['🥇', '🥈', '🥉']
   return (
-    <div className="hn-podium">
-      {order.map((k) => {
+    <div className="hn-stage" style={{ backgroundImage: `url(${stageBg})` }}>
+      {[0, 1, 2].map((k) => {
         const x = top[k]
-        if (!x) return <span key={k} className="hn-pod hn-pod-empty" />
-        const name = x.name
+        const P = POD[k]
+        const box = (v) => ({ left: `${v[0]}%`, top: `${v[1]}%`, width: `${v[2]}%`, height: `${v[3]}%` })
         return (
-          <Link key={k} to={`/u/${x.uid}`} className={`hn-pod hn-pod-${k + 1}`}>
-            {k === 0 && <span className="hn-crown">👑</span>}
-            <span className="hn-ring"><Face uid={x.uid} name={name} size={k === 0 ? 76 : 60} /></span>
-            <b>{medal[k]} {name}</b>
-            <small>{unit} {fmt(x.n)}</small>
-            <span className="hn-step">{ar(k + 1)}</span>
+          <Link key={k} to={x ? `/u/${x.uid}` : '#'} className={`hn-spot hn-spot-${k + 1}${x ? '' : ' is-empty'}`} aria-label={x ? `المركز ${ar(k + 1)}: ${x.name}` : `المركز ${ar(k + 1)} لسه فاضي`}
+            onClick={x ? undefined : (e) => e.preventDefault()}>
+            <span className="hn-spot-face" style={box(P.hole)}>{x ? <Face uid={x.uid} name={x.name} size={k === 0 ? 110 : 80} /> : <i>؟</i>}</span>
+            <img className="hn-spot-art" src={P.img} alt="" aria-hidden="true" draggable="false" />
+            <b className="hn-spot-name" style={box(P.plate)}><bdi>{x ? x.name : '—'}</bdi></b>
+            {x && <small className="hn-spot-n" style={{ top: k === 0 ? '100%' : `${P.amt}%` }}>{unit} {fmt(x.n)}</small>}
+            {k > 0 && <span className="hn-spot-rank" style={{ top: k === 0 ? 0 : `${P.amt + 11}%` }}>{ar(k + 1)}</span>}
           </Link>
         )
       })}

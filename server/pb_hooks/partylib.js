@@ -32,8 +32,10 @@ function honor(app, period) {
   const takers = q("SELECT [[to]] AS uid, MAX(toName) AS name, SUM(price) AS n FROM gifts WHERE created >= {:a} AND [[to]] != '' GROUP BY [[to]] ORDER BY n DESC LIMIT 20", { uid: "", name: "", n: 0 })
   const rooms = q("SELECT m.room AS id, r.name AS name, r.photo AS photo, COUNT(*) AS n FROM messages m JOIN rooms r ON r.id = m.room WHERE m.created >= {:a} AND m.uid NOT IN ('kemetbot', 'nefertari') AND r.hidden = 0 GROUP BY m.room ORDER BY n DESC LIMIT 10", { id: "", name: "", photo: "", n: 0 })
   const voice = q("SELECT g.room AS id, v.name AS name, '' AS photo, SUM(g.price) AS n FROM gifts g JOIN voice v ON v.id = g.room WHERE g.created >= {:a} GROUP BY g.room ORDER BY n DESC LIMIT 10", { id: "", name: "", photo: "", n: 0 })
+  // 💞 أعلى ثنائي (مرتبطين couple) في الهدايا اللي بينهم في الفترة دي — قراية بس
+  const couples = q("SELECT p.id AS a, COALESCE(ua.name, '') AS aName, p.partner AS b, COALESCE(ub.name, p.partnerName) AS bName, SUM(g.price) AS n FROM perks p JOIN gifts g ON g.created >= {:a} AND ((g.[[from]] = p.id AND g.[[to]] = p.partner) OR (g.[[from]] = p.partner AND g.[[to]] = p.id)) LEFT JOIN users ua ON ua.id = p.id LEFT JOIN users ub ON ub.id = p.partner WHERE p.partner != '' AND p.id < p.partner AND COALESCE(p.rel, '') IN ('', 'couple') GROUP BY p.id, p.partner ORDER BY n DESC LIMIT 1", { a: "", aName: "", b: "", bName: "", n: 0 })
   const plain = (rs) => rs.map((r) => Object.assign({}, r))
-  return { givers: plain(givers), takers: plain(takers), rooms: plain(rooms), voice: plain(voice) }
+  return { givers: plain(givers), takers: plain(takers), rooms: plain(rooms), voice: plain(voice), couple: couples.length ? plain(couples)[0] : null }
 }
 
 function banners(app) {
