@@ -10,9 +10,10 @@ import { useBanners, openParty } from '../party.js'
 import frame1 from '../assets/rank/frame1.webp'
 import frame2 from '../assets/rank/frame2.webp'
 import frame3 from '../assets/rank/frame3.webp'
-import cardTop from '../assets/rank/card-top.webp'
-import cardSide from '../assets/rank/card-side.webp'
-import shield from '../assets/rank/shield.webp'
+// 💎 نسخة الكريستال (أبيض/دهبي)
+import cardTop from '../assets/rank/crystal-top.webp'
+import cardSide from '../assets/rank/crystal-side.webp'
+import shield from '../assets/rank/crystal-shield.webp'
 import { useAuth } from '../auth.jsx'
 
 function Face({ uid, name, size }) {
