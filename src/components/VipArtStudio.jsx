@@ -145,6 +145,8 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
       if (isNew) {
         fd.append('piece', piece)
         r = await pb.send('/api/kemet/vipart/upload', { method: 'POST', body: fd })
+        // ⭐ لو السيرفر ماحفظش السعر (لسه ماتحدّثش أو الحساب مش أدمن) القطعة بتفضل مسودة ومابتتنشرش للأعضاء من غير سعر
+        if (shopMode && !(r?.cfg?.shop?.price > 0)) { await loadVipArt(); onSaved(r); setBusy(false); return showToast('⚠️ السعر ماتحفظش — القطعة اتحفظت مسودة. جرّب تاني بعد دقيقتين') }
         if (status) r = await pb.send('/api/kemet/vipart/update', { method: 'POST', body: { id: r.id, status } })
       } else {
         fd.append('id', item.id); if (status) fd.append('status', status)
