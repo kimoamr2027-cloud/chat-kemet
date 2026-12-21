@@ -6,9 +6,10 @@
       // 🎨 الثيم اللي العضو اختاره بيتطبق قبل ما الصفحة تظهر (علشان مايبانش الثيم القديم لحظة)
       try {
         var ks = JSON.parse(localStorage.getItem('kemet-settings') || '{}')
-        var sk = ks.skin || (ks.dark ? 'night' : 'kimt')
-        document.documentElement.dataset.skin = sk
-        if (['kimt', 'sand', 'white', 'pink', 'blue', 'purple', 'green', 'black'].indexOf(sk) >= 0) document.documentElement.style.setProperty('--skin-img', 'url("%BASE_URL%skins/' + sk + '.webp")')
+        var sk = ks.skin || (ks.dark ? 'night' : 'pearl')
+        document.documentElement.dataset.art = sk
+        document.documentElement.dataset.skin = sk === 'pearl' ? 'white' : sk
+        if (['pearl', 'kimt', 'sand', 'white', 'pink', 'blue', 'purple', 'green', 'black'].indexOf(sk) >= 0) document.documentElement.style.setProperty('--skin-img', 'url("%BASE_URL%skins/' + sk + '.webp")')
         document.documentElement.dataset.theme = ['kimt', 'blue', 'purple', 'green', 'black', 'night'].indexOf(sk) >= 0 ? 'dark' : 'light'
       } catch (e) {}
     </script>
