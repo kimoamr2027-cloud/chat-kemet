@@ -2372,11 +2372,28 @@ html:has(.voice-screen), html:has(.voice-screen) body { background: #0F0B22; }
 .hn-spot-rank { position: absolute; z-index: 2; inset-inline: 0; text-align: center; font: 900 26px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 2px 6px #000; }
 .hn-spot-2 .hn-spot-rank { color: #ffb8d6; } .hn-spot-3 .hn-spot-rank { color: #a8f0ff; }
 .hn-spot.is-empty { opacity: .75; }
-.hn-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; text-decoration: none; color: inherit; }
-.hn-me { border: 2px solid #E8B54A; }
-.hn-rank { width: 26px; text-align: center; font-weight: 900; color: var(--sub); }
-.hn-name { flex: 1; min-width: 0; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hn-n { font-weight: 900; font-size: 13.5px; color: var(--accent-text); }
+/* صفوف من ٤ وطالع: زجاج بنفسجي ونيون زي المنصة */
+.hn-row {
+  position: relative; display: flex; align-items: center; gap: 10px; padding: 9px 12px; overflow: hidden;
+  text-decoration: none; color: #fff; border-radius: 16px; border: 1px solid #b58cff66;
+  background: linear-gradient(180deg, #ffffff1f, #ffffff05 45%), linear-gradient(135deg, #3a1d6bdd, #1c1240e6 60%, #2a1650e6);
+  box-shadow: inset 0 1px 0 #ffffff40, inset 0 0 0 1px #ffffff0d, 0 0 12px #8b5cf633, 0 4px 10px #0006;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.hn-row::before { content: ''; position: absolute; inset-inline: 14% 14%; top: 0; height: 1px; background: linear-gradient(90deg, transparent, #f3d27a, transparent); opacity: .8; }
+.hn-me { border-color: #f3d27a; box-shadow: inset 0 1px 0 #ffffff40, 0 0 14px #f3c95a66, 0 4px 10px #0006; }
+.hn-rank {
+  flex: none; display: grid; place-items: center; width: 30px; height: 34px; font-weight: 900; font-size: 15px; color: #fff;
+  clip-path: polygon(50% 0, 100% 24%, 100% 76%, 50% 100%, 0 76%, 0 24%);
+  background: linear-gradient(160deg, #ffffff66, #ffffff00 50%), linear-gradient(180deg, #9b6bff, #5b2bc4);
+  text-shadow: 0 1px 2px #0008;
+}
+.hn-row .avatar, .hn-row .avatar-wrap { border-radius: 50%; box-shadow: 0 0 0 2px #1c1240, 0 0 0 3.5px #c9a4ff, 0 0 10px #a77bff88; }
+.hn-name { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #0008; }
+.hn-n {
+  flex: none; font-weight: 900; font-size: 13px; color: #ffe39a; padding: 3px 9px; border-radius: 999px;
+  border: 1px solid #f3d27a66; background: linear-gradient(180deg, #ffffff1a, #0000), #2a1748cc; box-shadow: inset 0 1px 0 #ffffff30;
+}
 .hn-mine { margin: 4px 0 0; text-align: center; font-size: 13px; font-weight: 800; color: var(--accent-text); }
 
 /* ===== الأدمن: البانرات ===== */

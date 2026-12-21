@@ -78,7 +78,7 @@ export default function Honor() {
         {list?.length === 0 && <p className="empty">لسه مفيش حد هنا {p === 'day' ? 'النهارده' : 'الأسبوع ده'} — كن الأول! 🔥</p>}
         {list && kind !== 'rooms' && list.length > 0 && <Podium top={list} unit={unit} />}
         {list && kind !== 'rooms' && list.slice(3).map((x, i) => (
-          <Link key={x.uid} to={`/u/${x.uid}`} className={`card hn-row ${x.uid === user.uid ? 'hn-me' : ''}`}>
+          <Link key={x.uid} to={`/u/${x.uid}`} className={`hn-row ${x.uid === user.uid ? 'hn-me' : ''}`}>
             <span className="hn-rank">{ar(i + 4)}</span>
             <Face uid={x.uid} name={x.name} size={40} />
             <b className="hn-name">{x.name}</b>
@@ -86,7 +86,7 @@ export default function Honor() {
           </Link>
         ))}
         {list && kind === 'rooms' && [...list, ...(d.voice || []).map((v) => ({ ...v, voice: true }))].map((r, i) => (
-          <Link key={r.id} to={r.voice ? `/voice/${r.id}` : `/rooms/${r.id}`} className="card hn-row">
+          <Link key={r.id} to={r.voice ? `/voice/${r.id}` : `/rooms/${r.id}`} className="hn-row">
             <span className="hn-rank">{i < 3 && !r.voice ? ['🥇', '🥈', '🥉'][i] : ar(i + 1)}</span>
             <Avatar text={(r.name || '؟').replace(/^غرفة /, '').charAt(0)} c={i} size={40} src={r.photo || undefined} />
             <b className="hn-name">{r.voice ? '🎙 ' : ''}{r.name}</b>
