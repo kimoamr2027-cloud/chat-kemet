@@ -10,7 +10,7 @@ routerAdd("GET", "/api/kemet/jackpot", (e) => {
 routerAdd("GET", "/api/kemet/jackpot/admin", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const J = require(`${__hooks}/jackpotlib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "jackpot")) lib.forbid()
   const c = J.readCfg(e.app)
   const rows = arrayOf(new DynamicModel({ id: "", kind: "", pool: -0, start: 0, rnd: 0, mins: 0 }))
   e.app.db().newQuery("SELECT id, kind, pool, start, rnd, mins FROM jackpots WHERE status = 'open'").all(rows)
@@ -20,7 +20,7 @@ routerAdd("GET", "/api/kemet/jackpot/admin", (e) => {
 routerAdd("POST", "/api/kemet/jackpot/admin", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const J = require(`${__hooks}/jackpotlib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "jackpot")) lib.forbid()
   let c
   try { c = J.setCfg(e.app, e.auth.id, e.auth.getString("name"), e.requestInfo().body || {}) } catch (err) { lib.fail(String(err.message || err)) }
   // لو اتشغّل ومفيش جولة: نبدأ واحدة على طول (الجولة الشغالة بتكمّل بإعداداتها)

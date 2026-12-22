@@ -13,7 +13,7 @@ import { useUser } from '../dm.js'
 import { colorIndex, useRooms } from '../rooms.js'
 import { ago } from '../notifs.js'
 import FrameCatAdmin from '../components/FrameCatAdmin.jsx'
-import { isAdminUid, useAdminList, appBan, appUnban, deleteReport, setMod } from '../roles.js'
+import { useAdminList, appBan, appUnban, deleteReport, setMod } from '../roles.js'
 import { useFilter, saveFilter, hasBadWord } from '../filter.js'
 import { useMyStaff } from '../staff.js'
 import { loadStats } from '../stats.js'
@@ -378,7 +378,7 @@ function DiagLog({ showToast }) {
 
 // التابات اللي ينفع تتدي لفريق الإدارة من مركز القيادة (الباقي للأدمن الكامل بس)
 const ALL_TABS = [['stats', 'الإحصائيات'], ['gameeconomy', 'مكسب وخسارة الألعاب'], ['topups', '💳 الشحن'], ['reports', 'البلاغات'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['jackpot', '⚡ الجاكبوت'], ['gamecenter', '🎮 مركز الألعاب'], ['framecat', '👑 الإطارات'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 إدارة الهدايا'], ['centry', '🎬 دخلة خاصة'], ['vipart', '👑 قطع VIP'], ['welcome', '🎁 الترحيب والمكافآت'], ['mods', 'المشرفين'], ['words', 'الكلمات الممنوعة'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
-const TAB_PERM = { stats: 'stats', topups: 'topup', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', centry: 'content', vipart: 'content', diag: 'diag', live: 'live', stars: 'stars', banners: 'banners', words: 'words', gamecenter: 'games' }
+const TAB_PERM = { stats: 'stats', topups: 'topup', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', centry: 'content', vipart: 'content', diag: 'diag', live: 'live', stars: 'stars', banners: 'banners', words: 'words', gamecenter: 'games', gameeconomy: 'games', jackpot: 'jackpot', welcome: 'rewards', framecat: 'store', vipart: 'content' }
 
 export default function Admin() {
   const { user, profile, roles } = useAuth()
@@ -387,8 +387,9 @@ export default function Admin() {
   const [toast, showToast] = useToast()
   // على الكمبيوتر: اللوحة بتتفرد على عرض الشاشة (الكلاس بيتشال لما تخرج منها)
   useEffect(() => { document.body.classList.add('admin-wide'); return () => document.body.classList.remove('admin-wide') }, [])
-  const full = roles.loaded && isAdminUid(roles, user.uid)
-  if (!roles.loaded || (!full && !staff.loaded)) return <main className="screen" />
+  // المالك بس عنده كل التابات. أي حد تاني (حتى الأدمن) بيشوف اللي المالك عيّنه من مركز القيادة
+  const full = staff.loaded && staff.full
+  if (!roles.loaded || !staff.loaded) return <main className="screen" />
   const tabs = full ? ALL_TABS : ALL_TABS.filter(([k]) => staff.perms.includes(TAB_PERM[k]))
   if (!tabs.length) return <Navigate to="/settings" replace />
   if (!tabs.some(([k]) => k === tab)) { setTimeout(() => setTab(tabs[0][0])); return <main className="screen" /> }

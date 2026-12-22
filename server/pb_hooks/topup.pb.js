@@ -12,7 +12,7 @@ routerAdd("GET", "/api/kemet/pay", (e) => {
 // الأدمن بيغيّر الرقم
 routerAdd("POST", "/api/kemet/pay", (e) => {
   const lib = require(`${__hooks}/lib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid("للأدمن بس")
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "grant")) lib.forbid("للأدمن بس")
   const num = String((e.requestInfo().body || {}).vodafone || "").replace(/[^0-9]/g, "")
   if (num && !/^01[0125][0-9]{8}$/.test(num)) lib.fail("الرقم غلط")
   let r

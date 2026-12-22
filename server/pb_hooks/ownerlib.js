@@ -14,7 +14,15 @@ const PERMS = {
   stars: "المشاهير",
   banners: "البانرات",
   words: "الكلمات الممنوعة",
-  games: "مركز الألعاب: تشغيل وإيقاف وصيانة ومعاينة الألعاب",
+  games: "مركز الألعاب ومكسب وخسارة الألعاب",
+  jackpot: "الجاكبوت",
+  rewards: "الترحيب والمكافآت",
+  store: "كتالوج الإطارات",
+  grant: "منح كوينز وVIP وصناديق، ورقم الشحن",
+  rooms: "مسح شات الغرف",
+  arena: "جوايز الساحة",
+  liveops: "تقارير اللايف",
+  backup: "النسخة الاحتياطية",
 }
 // قوالب الرتب (المالك يقدر يعدّل عليها لكل شخص)
 const ROLES = {
@@ -70,10 +78,16 @@ function permsOf(app, uid) {
   return Array.isArray(p) ? p.filter((x) => PERMS[x]) : []
 }
 // الأدمن الكامل (القديم) أو المالك = كل حاجة، الفريق = حسب الصلاحية
+// 👑 المالك بس عنده كل الصلاحيات. أي حد تاني (حتى الأدمن) بياخد بس اللي المالك عيّنه من مركز القيادة
+// لو لسه مفيش مالك متسجل: الأدمن الكامل زي الأول (علشان محدش يتقفل قبل ما المالك يستلم)
+function isFull(app, uid) {
+  if (!uid) return false
+  if (owners(app).length) return isOwner(app, uid)
+  return require(`${__hooks}/lib.js`).isAdmin(app, uid)
+}
 function can(app, uid, perm) {
   if (!uid) return false
-  const lib = require(`${__hooks}/lib.js`)
-  if (lib.isAdmin(app, uid) || isOwner(app, uid)) return true
+  if (isFull(app, uid)) return true
   return permsOf(app, uid).indexOf(perm) >= 0
 }
 
@@ -125,4 +139,4 @@ function gate(e, needToken) {
   return uid
 }
 
-module.exports = { PERMS, ROLES, SWITCHES, kv, setKv, owners, isOwner, claimable, staffRec, permsOf, can, audit, switches, isOn, pinHash, token, gate, nameOf, SESSION_SEC }
+module.exports = { PERMS, ROLES, SWITCHES, kv, setKv, owners, isOwner, claimable, staffRec, permsOf, can, isFull, audit, switches, isOn, pinHash, token, gate, nameOf, SESSION_SEC }

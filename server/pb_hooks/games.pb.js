@@ -35,7 +35,7 @@ routerAdd("POST", "/api/kemet/daily", (e) => {
 routerAdd("POST", "/api/kemet/gift", (e) => {
   const g = require(`${__hooks}/gamelib.js`)
   const lib = require(`${__hooks}/lib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "grant")) lib.forbid()
   const b = e.requestInfo().body || {}
   const amount = parseInt(b.amount, 10)
   if (!(amount >= 1 && amount <= 100000)) lib.fail("المبلغ غلط")

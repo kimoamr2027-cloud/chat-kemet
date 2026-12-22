@@ -29,7 +29,7 @@ routerAdd("GET", "/api/kemet/backup/file", (e) => {
 // أول مرة بيتعمل مفتاح عشوائي (٤٨ حرف)، و rotate=1 بيعمل واحد جديد (القديم يبطل على طول)
 routerAdd("POST", "/api/kemet/backup/token", (e) => {
   const lib = require(`${__hooks}/lib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid("للأدمن بس")
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "backup")) lib.forbid("للأدمن بس")
   const BL = require(`${__hooks}/backuplib.js`)
   const dir = BL.dir(), tokenFile = BL.tokenFile()
   const b = e.requestInfo().body || {}

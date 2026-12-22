@@ -250,7 +250,7 @@ routerAdd("GET", "/api/kemet/framecat", (e) => {
 routerAdd("POST", "/api/kemet/framecat", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const P = require(`${__hooks}/perkslib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "store")) lib.forbid()
   const b = e.requestInfo().body || {}
   const RAR = ["rare", "epic", "legendary", "mythic", "imperial"]
   const out = { rarity: {}, frames: {} }

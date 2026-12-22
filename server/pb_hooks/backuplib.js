@@ -6,7 +6,7 @@ function access(e) {
   const lib = require(`${__hooks}/lib.js`)
   const ip = e.realIP()
   const uid = e.auth ? e.auth.id : ""
-  if (uid && lib.isAdmin(e.app, uid)) return { path: path(), who: "admin:" + uid }
+  if (uid && require(`${__hooks}/ownerlib.js`).can(e.app, uid, "backup")) return { path: path(), who: "admin:" + uid }
   const given = String(e.request.header.get("X-Kemet-Backup-Token") || "")
   let saved = ""
   try { saved = toString($os.readFile(tokenFile())).trim() } catch (_) {}
