@@ -2,7 +2,7 @@
 import './events.css'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useBanners } from '../party.js'
+import { useBannerImage, useBanners } from '../party.js'
 import { isGuest, useAuth } from '../auth.jsx'
 import { bannerItems, countdown, setReminder, useNow, useReminders } from '../events.js'
 
@@ -41,14 +41,17 @@ function Banner({ b, now, showToast, guest }) {
   else if (b.st === 'done') { sub = `🏆 الفايز: ${b.winner} — مبروك 🎉`; action = <button type="button" className="evb-btn ghost" onClick={go('/events')}>الأحداث ›</button> }
   else if (b.st === 'plain' && b.link) action = <span className="evb-go">›</span>
   const title = b.title
+  const img = useBannerImage(b)
+  const bare = img && b.imgOnly && b.st !== 'done' // الصورة عليها الكلام: مانكتبش فوقها
   return (
-    <div role="link" tabIndex={0} className={`evb bnr-${b.color || 'gold'} evs-${b.st}`} onClick={go(b.st === 'plain' ? b.link : body)} onKeyDown={(e) => e.key === 'Enter' && go(b.st === 'plain' ? b.link : body)()}>
+    <div role="link" tabIndex={0} aria-label={bare ? title : undefined} className={`evb bnr-${b.color || 'gold'} evs-${b.st}${img ? ' has-img' : ''}${bare ? ' img-only' : ''}`} onClick={go(b.st === 'plain' ? b.link : body)} onKeyDown={(e) => e.key === 'Enter' && go(b.st === 'plain' ? b.link : body)()}>
+      {img && <img className="evb-img" src={img} alt="" draggable="false" />}
       {b.st === 'live' && <span className="evb-live">● LIVE</span>}
       {(b.st === 'hot' || b.st === 'crown') && <span className="evb-auto">تلقائي</span>}
-      <span className="evb-e">{b.st === 'done' ? '🏆' : (b.e || '🎉')}</span>
+      {!img && <span className="evb-e">{b.st === 'done' ? '🏆' : (b.e || '🎉')}</span>}
       <span className="evb-t">
-        <b>{title}</b>
-        {sub && <small>{sub}</small>}
+        {!bare && <b>{title}</b>}
+        {!bare && sub && <small>{sub}</small>}
         {b.st === 'upcoming' && <Countdown ms={b.at - now} label="يبدأ بعد" />}
         {b.st === 'crown' && <Countdown ms={b.at - now} label="باقي" />}
       </span>

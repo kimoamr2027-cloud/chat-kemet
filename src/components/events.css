@@ -101,3 +101,21 @@
 .bn-when .input { width: 100%; min-width: 0; }
 .bn-win { display: flex; gap: 6px; margin-top: 8px; }
 .bn-win .input { flex: 1; }
+
+/* ===== 🖼 بانر بصورة ===== */
+.evb-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.bnr.has-img { position: relative; overflow: hidden; min-height: 100px; }
+.has-img > :not(.evb-img) { z-index: 1; }
+.has-img > .bnr-t, .has-img > .bnr-go, .has-img > .evb-t, .has-img > .evb-go { position: relative; }
+/* تعتيم ناحية الكلام علشان يتقري فوق أي صورة */
+.bnr.has-img::before, .evb-wrap > .evb-track > .evb-slide > .evb.has-img::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; background: linear-gradient(270deg, rgba(0, 0, 0, .72), rgba(0, 0, 0, .38) 55%, rgba(0, 0, 0, .08)); pointer-events: none; }
+.bnr.has-img.img-only::before, .evb-wrap > .evb-track > .evb-slide > .evb.has-img.img-only::before { display: none; }
+.evb.img-only { align-items: flex-end; }
+.evb.img-only .evb-cd { align-self: flex-start; background: rgba(0, 0, 0, .6); border-radius: 10px; padding: 2px 7px; }
+.bn-photo { display: flex; flex-direction: column; gap: 6px; }
+.bn-photo .row-sub { white-space: normal; }
+.bn-photo .photo-add { flex: 1; aspect-ratio: auto; height: auto; padding: 12px; }
+.bn-pick { position: relative; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.bn-check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.bn-check input { width: 20px; height: 20px; flex: none; accent-color: var(--accent, #b88a35); }
+.bn-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }

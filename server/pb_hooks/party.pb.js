@@ -91,6 +91,14 @@ routerAdd("GET", "/api/kemet/banners", (e) => {
   return e.json(200, out)
 }, $apis.requireAuth("users"))
 
+// 🖼 صورة بانر بالمفتاح (الصورة مابتتغيرش: أي صورة جديدة ليها مفتاح جديد، فبتتحفظ على الموبايل)
+routerAdd("GET", "/api/kemet/banners/img/{key}", (e) => {
+  const img = require(`${__hooks}/partylib.js`).bannerImage(e.app, e.request.pathValue("key"))
+  if (!img) throw new NotFoundError("الصورة مش موجودة")
+  e.response.header().set("Cache-Control", "private, max-age=2592000, immutable")
+  return e.json(200, { img })
+}, $apis.requireAuth("users"))
+
 // 🔔 فكّرني: {id, on} — إشعار قبل الحدث بـ10 دقايق
 routerAdd("POST", "/api/kemet/events/remind", (e) => {
   const lib = require(`${__hooks}/lib.js`)
@@ -137,11 +145,26 @@ routerAdd("POST", "/api/kemet/banners", (e) => {
   const list = (e.requestInfo().body || {}).list
   if (!Array.isArray(list) || list.length > 10) lib.fail("بانرات غلط (10 بالكتير)")
   const clean = list.map((x) => L.cleanBanner(e.app, x || {}))
-  let rec = null
-  try { rec = e.app.findRecordById("config", "banners") } catch (_) {}
-  if (!rec) { rec = new Record(e.app.findCollectionByNameOrId("config")); rec.set("id", "banners") }
-  rec.set("data", { list: clean })
-  e.app.save(rec)
+  e.app.runInTransaction((tx) => {
+    // 🖼 imgNew = صورة جديدة (base64)
+    list.forEach((x, i) => {
+      if (!x || !x.imgNew) return
+      clean[i].img = L.saveBannerImage(tx, x.imgNew)
+      if (x.imgOnly) clean[i].imgOnly = true
+    })
+    let rec = null
+    try { rec = tx.findRecordById("config", "banners") } catch (_) {}
+    const old = rec ? L.banners(tx) : []
+    if (!rec) { rec = new Record(tx.findCollectionByNameOrId("config")); rec.set("id", "banners") }
+    rec.set("data", { list: clean })
+    tx.save(rec)
+    // الصور اللي اتشالت أو اتبدّلت
+    const used = clean.map((b) => b.img)
+    for (const b of old) {
+      if (!b.img || used.indexOf(b.img) >= 0) continue
+      try { tx.delete(tx.findRecordById("config", b.img)) } catch (_) {}
+    }
+  })
   // الأحداث اللي اتشالت: امسح تفكيراتها
   const ids = clean.map((b) => b.id)
   try {
