@@ -12,7 +12,6 @@ import frame2 from '../assets/rank/frame2.webp'
 import frame3 from '../assets/rank/frame3.webp'
 import cardTop from '../assets/rank/card-top.webp'
 import cardSide from '../assets/rank/card-side.webp'
-import shield from '../assets/rank/shield.webp'
 import { useAuth } from '../auth.jsx'
 
 function Face({ uid, name, size }) {
@@ -70,7 +69,7 @@ export function PartyCard({ p, rank = 0 }) {
   const count = Math.max(p.here, p.seated.length)
   const microphones = p.seated.filter((s) => !p.muted?.[s.uid]).map((s) => s.name)
   return (
-    <div className={`party-tile-wrap${rank ? ' has-top' : ''}${rank && rank < 4 ? ` party-rank party-rank-${rank}` : ''}`}>
+    <div className={`party-tile-wrap${rank && rank < 4 ? ` party-rank party-rank-${rank}` : ''}`}>
     <Link to={`/voice/${p.id}`} className="party-tile" aria-label={rank ? `${p.name} — المركز ${ar(rank)} في هدايا الأسبوع` : undefined}>
       {src
         ? <img className="party-tile-cover" src={src} alt="" loading="lazy" decoding="async" />
@@ -86,7 +85,6 @@ export function PartyCard({ p, rank = 0 }) {
       </span>
     </Link>
     {rank > 0 && rank < 4 && <img className="party-rank-frame" src={FRAMES[rank - 1]} alt="" aria-hidden="true" draggable="false" />}
-    {rank > 0 && <span className={`party-top party-top-${rank}`} aria-hidden="true"><img src={shield} alt="" draggable="false" /><small>TOP</small><b>{ar(rank)}</b></span>}
     </div>
   )
 }
