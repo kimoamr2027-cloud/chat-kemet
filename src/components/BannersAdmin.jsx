@@ -1,6 +1,7 @@
 // 🎉 الأدمن: بانرات المناسبات والأحداث اللي بتلف فوق صفحة الغرف
 import './events.css'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { pb } from '../pb/client.js'
 import { useBanners, useBannerImage, saveBanners, BANNER_COLORS } from '../party.js'
 import { compressImage } from '../media.js'
 import { evState, whenText } from '../events.js'
@@ -8,7 +9,9 @@ import { evState, whenText } from '../events.js'
 const HOURS = [[0, '📌 ثابت على طول'], [1, 'ساعة'], [2, 'ساعتين'], [3, '3 ساعات'], [6, '6 ساعات'], [12, '12 ساعة'], [24, 'يوم'], [72, '3 أيام'], [168, 'أسبوع'], [720, 'شهر']]
 const STATE = { upcoming: '⏳ لسه', live: '🔴 شغال', done: '✅ خلص' }
 
-const LINKS = [['', 'من غير لينك'], ['/arena', 'الميدان'], ['/agencies', 'الوكالات'], ['/events', '📅 صفحة الأحداث'], ['/honor', '🏆 لوحة الشرف'], ['/square', '🏛 حالاتي'], ['/live', '🔴 اللايف'], ['/voice/kings', '👑 الغرفة الصوتية'], ['/games', '🎲 الألعاب والمحفظة'], ['/tribes', '🏺 القبائل']]
+const LINKS = [['', 'من غير لينك'], ['/arena', 'الميدان'], ['/agencies', 'الوكالات'], ['/events', '📅 صفحة الأحداث'], ['/honor', '🏆 لوحة الشرف'], ['/square', '🏛 حالاتي'], ['/live', '🔴 اللايف'], ['/voice/kings', '👑 الغرفة الصوتية'], ['/games', '🎲 الألعاب والمحفظة'], ['/tribes', '🏺 القبائل'], ['?', '🆔 غرفة بالـ ID']]
+// اللينك لغرفة معينة: '?' = لسه مااختارش الغرفة
+const isRoomLink = (l) => l === '?' || (/^\/voice\//.test(l || '') && l !== '/voice/kings')
 const TYPES = [['general', 'عام'], ['agency', 'الوكالات'], ['room-gifts', 'هدايا الغرف'], ['couples', 'الكابل']]
 const EMPTY = { title: '', sub: '', category: 'general', rules: '', prizes: '', goal: '', e: '🎉', color: 'gold', link: '', start: '', hours: 2, imgNew: '', imgOnly: false }
 
@@ -38,6 +41,52 @@ function Preview({ b }) {
   )
 }
 
+function LinkSelect({ value, onChange, disabled }) {
+  return <select className="input" aria-label="اللينك" value={isRoomLink(value) ? '?' : value || ''} disabled={disabled} onChange={(e) => onChange(e.target.value)}>{LINKS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+}
+// 🆔 اختيار الغرفة برقمها (أو اسمها)
+function RoomPick({ value, onPick, disabled }) {
+  const [q, setQ] = useState('')
+  const [res, setRes] = useState(null)
+  const [name, setName] = useState('')
+  const id = value === '?' ? '' : value.slice('/voice/'.length)
+  useEffect(() => {
+    if (!id) { setName(''); return }
+    let alive = true
+    pb.collection('voice').getOne(id, { requestKey: null }).then((v) => alive && setName(`${v.name}${v.num ? ` · ID ${v.num}` : ''}`)).catch(() => alive && setName('⚠️ الغرفة دي مابقتش موجودة'))
+    return () => { alive = false }
+  }, [id])
+  useEffect(() => {
+    const t = q.trim()
+    setRes(null)
+    if (!t) return
+    let alive = true
+    const h = setTimeout(() => {
+      pb.send('/api/kemet/rooms/find', { method: 'GET', query: { q: t }, requestKey: null }).then((r) => alive && setRes((r || []).filter((x) => x.kind === 'voice').slice(0, 5))).catch(() => alive && setRes([]))
+    }, 300)
+    return () => { alive = false; clearTimeout(h) }
+  }, [q])
+  return (
+    <div className="bn-room">
+      {id && <span className="bn-room-on">✅ بيفتح: <bdi>{name || '...'}</bdi></span>}
+      <input className="input" inputMode="search" maxLength={30} disabled={disabled} value={q} onChange={(e) => setQ(e.target.value)} placeholder={id ? 'غيّر الغرفة: اكتب رقمها (ID)' : 'اكتب رقم الغرفة (ID) أو اسمها'} aria-label="رقم الغرفة" />
+      {res?.length === 0 && <small className="row-sub">مفيش غرفة بالرقم أو الاسم ده</small>}
+      {res?.map((x) => <button key={x.id} type="button" className="bn-room-row" disabled={disabled} onClick={() => { onPick(`/voice/${x.id}`); setQ('') }}><bdi>{x.name}</bdi><i dir="ltr">ID {x.num}</i></button>)}
+    </div>
+  )
+}
+// تغيير لينك بانر نازل: بيتحفظ لما تختار (والغرفة لما تحددها)
+function LinkEdit({ b, busy, onSave }) {
+  const [room, setRoom] = useState(false)
+  const link = room && !isRoomLink(b.link) ? '?' : b.link || ''
+  return (
+    <>
+      <label className="bn-link">لما العضو يدوس عليه<LinkSelect value={link} disabled={busy} onChange={(v) => { setRoom(v === '?'); if (v !== '?') onSave(v) }} /></label>
+      {isRoomLink(link) && <RoomPick value={link} disabled={busy} onPick={onSave} />}
+    </>
+  )
+}
+
 // 📢 إعلانات وسط الغرف (بعد أول ٤ غرف)
 const AD_TIMES = [[1, 'ساعة'], [6, '6 ساعات'], [12, '12 ساعة'], [24, 'يوم'], [72, '3 أيام'], [168, 'أسبوع'], [336, 'أسبوعين'], [720, 'شهر'], [0, '📌 ثابت على طول']]
 const AD_SECS = [[0, 'بسحب الإيد بس'], [3, 'كل 3 ثواني'], [5, 'كل 5 ثواني'], [8, 'كل 8 ثواني'], [10, 'كل 10 ثواني'], [15, 'كل 15 ثانية']]
@@ -57,6 +106,7 @@ function AdsAdmin({ ads, busy, onAdd, onChange, onRemove, showToast }) {
   const [f, setF] = useState(EMPTY_AD)
   const add = () => {
     if (!f.imgNew) return showToast('اختار صورة الإعلان')
+    if (f.link === '?') return showToast('اكتب رقم الغرفة واختارها')
     onAdd({ id: String(Date.now()), place: 'rooms', imgNew: f.imgNew, secs: f.secs, link: f.link, until: adUntil(f.hours) }, () => setF(EMPTY_AD))
   }
   return (
@@ -70,7 +120,8 @@ function AdsAdmin({ ads, busy, onAdd, onChange, onRemove, showToast }) {
           <label>⏱ يفضل ظاهر<select className="input" value={f.hours} onChange={(e) => setF({ ...f, hours: Number(e.target.value) })}>{options(AD_TIMES)}</select></label>
           <label>🔄 بيقلب<select className="input" value={f.secs} onChange={(e) => setF({ ...f, secs: Number(e.target.value) })}>{options(AD_SECS)}</select></label>
         </div>
-        <label>لما العضو يدوس عليه<select className="input" value={f.link} onChange={(e) => setF({ ...f, link: e.target.value })}>{options(LINKS)}</select></label>
+        <label>لما العضو يدوس عليه<LinkSelect value={f.link} onChange={(link) => setF({ ...f, link })} /></label>
+        {isRoomLink(f.link) && <RoomPick value={f.link} disabled={busy} onPick={(link) => setF((x) => ({ ...x, link }))} />}
         <button type="button" className="btn-primary" disabled={busy} onClick={add}>نزّل الإعلان</button>
       </div>
       {ads.map((b) => (
@@ -81,6 +132,7 @@ function AdsAdmin({ ads, busy, onAdd, onChange, onRemove, showToast }) {
             <label>⏱ غيّر وقته من دلوقتي<select className="input" value="" disabled={busy} onChange={(e) => onChange(b.id, { until: adUntil(Number(e.target.value)) }, '⏱ وقت الإعلان اتغير')}><option value="" disabled>اختار</option>{options(AD_TIMES)}</select></label>
             <label>🔄 بيقلب<select className="input" value={b.secs || 0} disabled={busy} onChange={(e) => onChange(b.id, { secs: Number(e.target.value) }, 'اتحفظ')}>{options(AD_SECS)}</select></label>
           </div>
+          <LinkEdit b={b} busy={busy} onSave={(link) => onChange(b.id, { link }, '🔗 اللينك اتغير')} />
           <div className="bn-tools">
             <ImagePick label="🖼 غيّر الصورة" disabled={busy} showToast={showToast} onPick={(imgNew) => onChange(b.id, { imgNew }, '🖼 صورة الإعلان اتغيرت')} />
             <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={() => onRemove(b.id)}>شيل الإعلان</button>
@@ -103,6 +155,7 @@ export default function BannersAdmin({ showToast }) {
   }
   const add = () => {
     if (!f.title.trim() && !f.sub.trim() && !f.imgNew) return showToast('حط صورة أو اكتب عنوان')
+    if (f.link === '?') return showToast('اكتب رقم الغرفة واختارها')
     const fixed = !f.hours // 📌 بانر ثابت: من غير ميعاد، بيفضل لحد ما الأدمن يشيله
     const b = { id: String(Date.now()), title: f.title, sub: f.sub, e: f.e, color: f.color, link: f.link, category: f.category, rules: f.rules, prizes: f.prizes, goal: Number(f.goal || 0), imgNew: f.imgNew, imgOnly: f.imgOnly, until: 0 }
     if (!fixed) {
@@ -134,8 +187,9 @@ export default function BannersAdmin({ showToast }) {
         <input className="input" maxLength={90} placeholder="تحت العنوان (مثلًا: أكتر 3 يبعتوا هدايا ياخدوا VIP)" value={f.sub} onChange={set('sub')} />
         <div className="bn-row">
           <select className="input" value={f.color} onChange={set('color')}>{Object.entries(BANNER_COLORS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-          <select className="input" value={f.link} onChange={set('link')}>{LINKS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+          <LinkSelect value={f.link} onChange={(link) => setF({ ...f, link })} />
         </div>
+        {isRoomLink(f.link) && <RoomPick value={f.link} disabled={busy} onPick={(link) => setF((x) => ({ ...x, link }))} />}
         {f.hours > 0 && <>
         <label>نوع الحدث<select className="input" value={f.category} onChange={set('category')}>{TYPES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
         <label>قواعد المشاركة<textarea className="input" maxLength={600} value={f.rules} onChange={set('rules')} /></label>
@@ -155,9 +209,10 @@ export default function BannersAdmin({ showToast }) {
         <div key={b.id} className="card admin-card">
           <Preview b={b} />
           <div className="mod-tools">
-            <span className="row-sub">{b.at ? `${STATE[evState(b, Date.now())]} · ${whenText(b.at)}` : b.until ? (b.until > Date.now() ? `لحد ${new Date(b.until).toLocaleDateString('ar-EG-u-nu-latn')}` : '⏰ خلص') : 'على طول'}{b.link ? ` · ${b.link}` : ''}</span>
+            <span className="row-sub">{b.at ? `${STATE[evState(b, Date.now())]} · ${whenText(b.at)}` : b.until ? (b.until > Date.now() ? `لحد ${new Date(b.until).toLocaleDateString('ar-EG-u-nu-latn')}` : '⏰ خلص') : 'على طول'}</span>
             <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={() => save(list.filter((x) => x.id !== b.id), 'اتشال البانر')}>شيله</button>
           </div>
+          <LinkEdit b={b} busy={busy} onSave={(link) => save(list.map((x) => (x.id === b.id ? { ...x, link } : x)), '🔗 اللينك اتغير')} />
           <div className="bn-tools">
             <ImagePick label={b.img ? '🖼 غيّر الصورة' : '🖼 ضيف صورة'} disabled={busy} showToast={showToast} onPick={(imgNew) => save(list.map((x) => (x.id === b.id ? { ...x, imgNew } : x)), '🖼 الصورة ظهرت في البانر')} />
             {b.img && <button type="button" className="pill-btn" disabled={busy} onClick={() => save(list.map((x) => (x.id === b.id ? { ...x, imgOnly: !x.imgOnly } : x)), b.imgOnly ? 'الكلام رجع فوق الصورة' : 'الكلام اتشال من فوق الصورة')}>{b.imgOnly ? 'اكتب العنوان فوقها' : 'صورة من غير كلام'}</button>}

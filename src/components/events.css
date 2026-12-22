@@ -133,3 +133,8 @@ button.rad-slide { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .rad-dots button.on::before { width: 16px; background: #f2c66d; }
 .bn-ad { width: 100%; aspect-ratio: 3 / 1; border-radius: 16px; overflow: hidden; display: grid; place-items: center; border: 1.5px solid #d9a84a; background: rgba(0, 0, 0, .25); }
 .bn-ad img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bn-room { display: flex; flex-direction: column; gap: 6px; }
+.bn-room-on { font-size: 13.5px; font-weight: 800; color: var(--accent-text); }
+.bn-room-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 6px 12px; border: 1.5px solid var(--accent, #b88a35); border-radius: 12px; background: var(--card); color: var(--text); font: inherit; font-weight: 800; cursor: pointer; }
+.bn-room-row bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bn-room-row i { flex: none; font-style: normal; font-size: 12.5px; color: var(--accent-text); }
