@@ -61,7 +61,8 @@ function cleanBanner(app, x) {
   }
   // 🖼 صورة البانر: هنا المفتاح بس، والصورة نفسها في سجل لوحدها (config/bnimg-…)
   if (BANNER_IMG.test(String(x.img || ""))) { b.img = x.img; if (x.imgOnly) b.imgOnly = true }
-  if (!b.title) lib.fail("اكتب عنوان البانر")
+  // العنوان اختياري، بس البانر مايبقاش فاضي
+  if (!b.title && !b.sub && !b.img && !x.imgNew) lib.fail("حط صورة أو اكتب عنوان للبانر")
   if (b.link && !/^\/[\w\/-]*$/.test(b.link)) lib.fail("اللينك لازم يبدأ بـ / (صفحة جوه الشات)")
   if (!lib.clean(app, b.title + " " + b.sub + " " + (b.winner || "") + " " + (b.rules || "") + " " + (b.prizes || ""))) lib.fail("فيه كلمة ممنوعة")
   return b
@@ -113,7 +114,7 @@ function sendReminders(app) {
     app.db().newQuery("UPDATE event_reminders SET sent = 1 WHERE id = {:id}").bind({ id: r.id }).execute()
     if (now > b.end) continue
     const mins = Math.max(0, Math.round((b.at - now) / 60000))
-    const text = (b.e ? b.e + " " : "") + b.title + (mins > 0 ? " هيبدأ بعد " + (mins === 1 ? "دقيقة" : mins === 2 ? "دقيقتين" : mins <= 10 ? mins + " دقايق" : mins + " دقيقة") : " بدأ دلوقتي")
+    const text = (b.e ? b.e + " " : "") + (b.title || b.sub || "حدث كيمت") + (mins > 0 ? " هيبدأ بعد " + (mins === 1 ? "دقيقة" : mins === 2 ? "دقيقتين" : mins <= 10 ? mins + " دقايق" : mins + " دقيقة") : " بدأ دلوقتي")
     const link = b.link || "/events"
     try {
       const x = new Record(col)

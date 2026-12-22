@@ -108,10 +108,10 @@ export function TopTrio({ honor, events }) {
   const top = honor?.givers?.[0]
   const cp = honor?.couple
   const now = Date.now()
-  const ev = (events || []).find((b) => b.at && b.at <= now && (!b.end || b.end > now)) || (events || []).find((b) => b.at && b.at > now) || (events || [])[0]
+  const ev = (events || []).find((b) => b.at && b.at <= now && (!b.end || b.end > now)) || (events || []).find((b) => b.at && b.at > now) || (events || []).find((b) => b.at)
   return (
     <nav className="trio" aria-label="أعلى الأسبوع">
-      <TrioCard to="/arena?view=events" rank={3} title="توب ١ الحدث" icon="🎉" name={ev?.title} chip="حدث مميز">
+      <TrioCard to="/arena?view=events" rank={3} title="توب ١ الحدث" icon="🎉" name={ev && (ev.title || 'حدث كيمت')} chip="حدث مميز">
         <i className="trio-ev">{ev?.e || '🎉'}</i>
       </TrioCard>
       <TrioCard to="/arena?view=rank" rank={1} title="توب ١ الدعم" icon="🎁" name={top?.name} chip="الأكثر دعماً">
