@@ -89,6 +89,9 @@ function useFitProfile(ref, off) {
     const el = ref.current
     if (off || !el) return
     let raf = 0
+    let lastAvail = 0
+    let flips = 0
+    let prevZ = 0
     const check = () => {
       cancelAnimationFrame(raf)
       raf = requestAnimationFrame(() => {
@@ -104,7 +107,23 @@ function useFitProfile(ref, off) {
         const natural = top.getBoundingClientRect().height / z + ((end ? end.getBoundingClientRect().top : bottom.getBoundingClientRect().bottom) - bt) / z + 28 + pad
         const nz = Math.max(MIN_FIT, Math.min(1, Math.floor((avail / natural) * 100) / 100))
         const lock = natural * nz <= avail + 1
-        setFit((f) => (Math.abs(f.z - nz) < 0.015 && f.lock === lock ? f : { z: nz, lock }))
+        // 🛑 منع الهزّة: التصغير نفسه ممكن يغيّر طول المحتوى (كلام يلف على سطرين أو سطر)، فالحساب يتقلّب بين رقمين ورا بعض.
+        // فطول ما مساحة الشاشة زي ما هي، ماكبّرش تاني إلا لو الفرق كبير (٥٪)، وماترجعش تفتح السكرول بسبب فرق صغير.
+        const same = Math.abs(avail - lastAvail) < 2
+        if (!same) flips = 0
+        lastAvail = avail
+        setFit((f) => {
+          if (Math.abs(f.z - nz) < 0.015 && f.lock === lock) return f
+          // (التصغير بيوسّع السطر فالكلام يرجع سطر واحد، فيطلب تكبير، فيلف تاني… وهكذا)
+          if (same && nz > f.z && (nz - f.z < 0.05 || Math.abs(nz - prevZ) < 0.015)) return f
+          if (same && f.lock !== lock && Math.abs(f.z - nz) < 0.015) {
+            // القفل بيفتح ويقفل ورا بعض: بعد مرتين نسيب السكرول مفتوح ونثبت
+            flips += 1
+            if (flips > 2) return f.lock ? { z: f.z, lock: false } : f
+          }
+          prevZ = f.z
+          return { z: nz, lock }
+        })
       })
     }
     check()
