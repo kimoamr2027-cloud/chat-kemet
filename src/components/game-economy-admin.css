@@ -8,3 +8,12 @@
 .game-economy-table .input{width:4.7rem;max-width:100%;padding:5px}
 .game-economy-review{display:grid;gap:8px}
 .game-economy-review h3{margin:0}
+.game-economy-filters,.game-economy-list,.game-economy-history{display:grid;gap:10px}
+.game-economy-filters{grid-template-columns:minmax(0,1fr) minmax(7rem,.55fr)}
+.game-economy-game{display:grid;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px}
+.game-economy-game>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.game-economy-game h3,.game-economy-game dl,.game-economy-game dd{margin:0}
+.game-economy-game dl{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.game-economy-game dt,.game-economy-game time{font-size:.8rem;color:var(--muted)}
+.game-economy-game dd{font-weight:700}
+.game-economy-game .pill-btn{justify-self:start}

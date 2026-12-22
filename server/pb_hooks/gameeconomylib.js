@@ -12,7 +12,7 @@ function read(app) {
   } }
 }
 
-function save(app, input) {
+function save(app, input, actor) {
   const M = require(`${__hooks}/minilib.js`)
   const lib = require(`${__hooks}/lib.js`)
   const { wheel, mora } = input || {}
@@ -24,15 +24,34 @@ function save(app, input) {
   }
   if (!mora || typeof mora.enabled !== "boolean" || !integer(mora.maxBet, 10, M.MAX_BET)
     || !integer(mora.refundPercent, 0, 100)) lib.fail("راجع الحد الأقصى ونسبة استرداد الخاسر")
+  const wheelTerms = { enabled: wheel.enabled, cost: wheel.cost, weights: wheel.weights }
+  const moraTerms = { enabled: mora.enabled, maxBet: mora.maxBet, refundPercent: mora.refundPercent }
   let data
   app.runInTransaction((tx) => {
     const current = read(tx)
     if (input.revision !== current.data.revision) lib.fail("الإعدادات اتغيّرت. حمّلها تاني")
     const record = current.record || new Record(tx.findCollectionByNameOrId("config"))
     if (!current.record) record.set("id", CONFIG)
-    data = { revision: current.data.revision + 1, wheel, mora }
+    data = { revision: current.data.revision + 1, wheel: wheelTerms, mora: moraTerms }
+    const currentWheel = current.data.wheel
+    const currentMora = current.data.mora
+    if (currentWheel.enabled === wheelTerms.enabled && currentWheel.cost === wheelTerms.cost &&
+      currentWheel.weights.every((weight, index) => weight === wheelTerms.weights[index]) &&
+      currentMora.enabled === moraTerms.enabled && currentMora.maxBet === moraTerms.maxBet &&
+      currentMora.refundPercent === moraTerms.refundPercent) {
+      data = current.data
+      return
+    }
     record.set("data", data)
     tx.save(record)
+    const audit = new Record(tx.findCollectionByNameOrId("audit"))
+    audit.set("actor", actor.id)
+    audit.set("actorName", actor.getString("name").slice(0, 40))
+    audit.set("kind", "game-economy")
+    audit.set("action", "تعديل إعدادات مكسب وخسارة الألعاب")
+    audit.set("target", String(data.revision))
+    audit.set("detail", { previous: current.data, current: data })
+    tx.save(audit)
   })
   return data
 }
@@ -49,4 +68,12 @@ function report(app) {
   return rows.map((row) => ({ game: row.game, entries: row.entries, paid: row.paid, rounds: row.game === "mora" ? row.n / 2 : row.n }))
 }
 
-module.exports = { read, save, payout, report }
+function history(app) {
+  const lib = require(`${__hooks}/lib.js`)
+  return app.findRecordsByFilter("audit", "kind = 'game-economy'", "-created,-id", 30, 0).map((row) => {
+    const detail = lib.readJSON(row, "detail") || {}
+    return { id: row.id, actor: row.getString("actorName"), at: row.getString("created"), revision: row.getString("target"), previous: detail.previous || null, current: detail.current || null }
+  })
+}
+
+module.exports = { read, save, payout, report, history }

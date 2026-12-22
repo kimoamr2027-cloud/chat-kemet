@@ -11,7 +11,9 @@ export default function GameEconomyAdmin({ showToast }) {
   const [error, setError] = useState('')
   const [preview, setPreview] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [game, setGame] = useState('wheel')
+  const [game, setGame] = useState('')
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState('all')
   async function load() {
     try { const result = await pb.send(endpoint); setData({ ...result, saved: result.settings }); setError('') }
     catch (e) { setError(e?.response?.message || 'تعذّر تحميل الإعدادات') }
@@ -39,15 +41,39 @@ export default function GameEconomyAdmin({ showToast }) {
       const result = await pb.send(endpoint, { method: 'POST', body: settings })
       setData((current) => ({ ...current, settings: result, saved: result }))
       setPreview(false)
+      pb.send(endpoint).then((current) => setData((previous) => ({ ...previous, history: current.history, report: current.report }))).catch(() => {})
       showToast('إعدادات الألعاب اتحفظت للجولات الجديدة')
     } catch (e) { showToast(e?.response?.message || 'تعذّر حفظ الإعدادات') }
     finally { setBusy(false) }
   }
-  return <section className="card admin-card game-economy-admin">
-    <h2>المكسب والخسارة</h2>
-    <div className="vgs-row" role="group" aria-label="اللعبة">
-      {Object.entries(label).map(([key, name]) => <button key={key} type="button" className="pill-btn" aria-pressed={game === key} onClick={() => { setPreview(false); setGame(key) }}>{name}</button>)}
+  const findStats = (key) => report.find((row) => row.game === key)
+  const actual = (row) => row?.entries ? number(row.paid / row.entries * 100) + '٪' : '—'
+  const visible = Object.entries(label).filter(([key, name]) =>
+    name.includes(search.trim()) && (status === 'all' || saved[key].enabled === (status === 'enabled')))
+  const history = (data.history || []).filter((row) => !game || !row.previous || JSON.stringify(row.previous[game]) !== JSON.stringify(row.current?.[game]))
+  if (!game) return <section className="card admin-card game-economy-admin">
+    <h2>كل الألعاب</h2>
+    <p>مكسب وخسارة الألعاب المرتبطة باللوحة</p>
+    <div className="game-economy-filters">
+      <input type="search" className="input" aria-label="ابحث عن لعبة" placeholder="ابحث عن لعبة" value={search} onChange={(event) => setSearch(event.target.value)} />
+      <select className="input" aria-label="حالة اللعبة" value={status} onChange={(event) => setStatus(event.target.value)}>
+        <option value="all">كل الحالات</option><option value="enabled">مفعّلة</option><option value="disabled">متوقفة</option>
+      </select>
     </div>
+    <p>الإحصائيات الفعلية لآخر ٧ أيام</p>
+    {visible.length === 0 && <p>مفيش ألعاب مطابقة للبحث.</p>}
+    <div className="game-economy-list">{visible.map(([key, name]) => {
+      const activity = findStats(key)
+      return <article className="game-economy-game" key={key}>
+        <div><h3>{name}</h3><small>{saved[key].enabled ? 'مفعّلة' : 'متوقفة'}</small></div>
+        <dl><div><dt>الجولات</dt><dd>{number(activity?.rounds || 0)}</dd></div><div><dt>كوينز الدخول</dt><dd>{number(activity?.entries || 0)}</dd></div><div><dt>المكافآت</dt><dd>{number(activity?.paid || 0)}</dd></div><div><dt>العائد الفعلي</dt><dd>{actual(activity)}</dd></div></dl>
+        <button type="button" className="pill-btn" onClick={() => setGame(key)}>الإعدادات والسجل</button>
+      </article>
+    })}</div>
+  </section>
+  return <section className="card admin-card game-economy-admin">
+    <button type="button" className="pill-btn" disabled={busy} onClick={() => { setPreview(false); setGame('') }}>‹ كل الألعاب</button>
+    <h2>{label[game]}</h2>
     <form className="game-economy-form" onSubmit={save}>
       <fieldset disabled={busy || preview}>
         <legend>{label[game]}</legend>
@@ -90,6 +116,18 @@ export default function GameEconomyAdmin({ showToast }) {
       <button className="btn-primary" type="submit" disabled={busy || !valid || !dirty}>{preview ? 'اعتمد للجولات الجديدة' : 'عاين التغييرات'}</button>
     </form>
     <h3>آخر ٧ أيام</h3>
-    {stats ? <ul><li>الجولات {number(stats.rounds)}</li><li>كوينز الدخول {number(stats.entries)}</li><li>المدفوع للاعبين {number(stats.paid)}</li><li>العائد الفعلي {number(stats.entries ? stats.paid / stats.entries * 100 : 0)}٪</li></ul> : <p>لسه مفيش جولات مسجّلة في الفترة دي.</p>}
+    {stats ? <ul><li>الجولات {number(stats.rounds)}</li><li>كوينز الدخول {number(stats.entries)}</li><li>المدفوع للاعبين {number(stats.paid)}</li><li>العائد الفعلي {actual(stats)}</li></ul> : <p>لسه مفيش جولات مسجّلة في الفترة دي.</p>}
+    <section className="game-economy-history">
+      <h3>سجل التعديلات</h3>
+      {!history.length && <p>لسه مفيش تعديلات مسجّلة.</p>}
+      {history.map((row) => <article key={row.id} className="game-economy-game">
+        <div><b>{row.actor || 'الإدارة'}</b><small>الإصدار {row.revision}</small></div>
+        <time dateTime={row.at.replace(' ', 'T')}>{new Date(row.at.replace(' ', 'T')).toLocaleString('ar-EG')}</time>
+        {row.previous?.[game] && <button className="pill-btn" type="button" disabled={busy} onClick={() => {
+          setData((current) => ({ ...current, settings: { ...current.settings, [game]: row.previous[game] } }))
+          setPreview(JSON.stringify(row.previous[game]) !== JSON.stringify(saved[game]))
+        }}>عاين استرجاع الإعداد السابق</button>}
+      </article>)}
+    </section>
   </section>
 }
