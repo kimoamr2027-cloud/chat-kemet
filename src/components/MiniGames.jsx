@@ -67,7 +67,7 @@ function Dice({ room, mine, reload, showToast }) {
         <Die3D n={res?.d?.[0] || 6} rolling={res?.rolling} k={res?.d ? res.d.join() : 'a'} />
         <Die3D n={res?.d?.[1] || 1} rolling={res?.rolling} k={res?.d ? res.d.join() + 'b' : 'b'} />
       </div>
-      {res?.d && <p className={`mg-res ${res.won ? 'win' : 'lose'}`}>المجموع {ar(res.sum)} — <E3 t={res.won ? `🎉 كسبت ${ar(res.win)} 🪙` : res.sum === 7 ? '7 — البيت كسب' : 'خسرت المرة دي'} /></p>}
+      {res?.d && <p className={`mg-res ${res.won ? 'win' : 'lose'}`}>المجموع {ar(res.sum)} — <E3 t={res.won ? `🎉 كسبت ${ar(res.win)} 🪙` : res.sum === 7 ? '7 — البيت كسب' : last.payout > 0 ? `رجع لك ${ar(last.payout)} كوين` : 'خسرت المرة دي'} /></p>}
       <Bets bets={mine?.bets} bet={bet} setBet={setBet} />
       <div className="mg-two">
         <button type="button" className="mg-btn" disabled={busy} onClick={() => play('small')}>صغير<small>2 لـ 6</small></button>
@@ -101,7 +101,7 @@ function Wheel({ room, mine, reload, showToast }) {
   const spin = async () => {
     setBusy(true); setRes(null)
     try {
-      const r = await post('wheel', { room })
+      const r = await post('wheel', { room, revision: mine?.gameRevision })
       const target = 360 * 5 + (360 - (r.slot * seg + seg / 2))
       setRot((x) => x - (x % 360) + target)
       setTimeout(() => { setRes(r); setBusy(false); reload() }, 3200)
@@ -147,34 +147,37 @@ function Wheel({ room, mine, reload, showToast }) {
         <W3Img cls="mg-w3-hub" name="wheel-hub" />
       </div>
       {res && <p className={`mg-res ${res.win > (mine?.wheelCost || 50) ? 'win' : res.win ? '' : 'lose'}`}><E3 t={res.win ? `🎉 ${labels[res.slot]} — خدت ${ar(res.win)} 🪙` : 'حظ أوفر المرة الجاية'} /></p>}
-      <button type="button" className="btn-primary lk-go" disabled={busy} onClick={spin}>{<E3 t={busy ? 'بتلف...' : `🎡 لِف — ${ar(mine?.wheelCost || 50)} 🪙`} />}</button>
+      {mine?.wheelWeights && <details className="mg-note"><summary>فرص ونتائج العجلة</summary><ul>{labels.map((label, index) => <li key={label}>{label} — {ar(mine.wheelWeights[index])}٪</li>)}</ul></details>}
+      <button type="button" className="btn-primary lk-go" disabled={busy || mine?.wheelEnabled === false || !mine} onClick={spin}>{<E3 t={busy ? 'بتلف...' : `🎡 لِف — ${ar(mine?.wheelCost || 50)} 🪙`} />}</button>
     </div>
   )
 }
 
 function Mora({ room, me, mine, reload, showToast }) {
   const [bet, setBet] = useState(50)
+  const allowedBets = (mine?.bets || [10, 50, 100, 200, 500]).filter((value) => value <= (mine?.mora?.maxBet ?? 500))
+  const wager = allowedBets.includes(bet) ? bet : allowedBets[0]
   const [hand, setHand] = useState('rock')
   const [open, setOpen] = useState([])
   const [last, setLast] = useState(null)
   const load = () => pb.collection('moras').getList(1, 20, { filter: pb.filter("room = {:r} && status = 'open'", { r: room || '' }), sort: '-created', requestKey: null }).then((r) => setOpen(r.items)).catch(() => {})
   useEffect(() => { load(); return live('moras', '*', load) }, [room]) // eslint-disable-line react-hooks/exhaustive-deps
   const mineOpen = open.find((m) => m.a === me)
-  const start = () => post('mora', { action: 'open', bet, hand, room }).then(() => { showToast(`✊ فتحت تحدي بـ ${ar(bet)} 🪙 — استنى حد يقبل`); reload() }).catch((e) => showToast(err(e)))
+  const start = () => post('mora', { action: 'open', bet: wager, hand, room, revision: mine?.gameRevision }).then(() => { showToast(`✊ فتحت تحدي بـ ${ar(wager)} 🪙 — استنى حد يقبل`); reload() }).catch((e) => showToast(err(e)))
   const cancel = (id) => post('mora', { action: 'cancel', id }).then(() => { showToast('رجعتلك الكوينز'); reload() }).catch((e) => showToast(err(e)))
-  const accept = (m) => post('mora', { action: 'accept', id: m.id, hand }).then((r) => { setLast({ ...r, vs: m.aName }); reload() }).catch((e) => showToast(err(e)))
+  const accept = (m) => post('mora', { action: 'accept', id: m.id, hand, bet: m.bet, refundPercent: m.refundPercent || 0 }).then((r) => { setLast({ ...r, vs: m.aName }); reload() }).catch((e) => showToast(err(e)))
   return (
     <div className="mg-game">
       <p className="mg-lbl">اختار إيدك</p>
       <div className="mg-hands">
         {Object.keys(HANDS).map((h) => <button key={h} type="button" className={hand === h ? 'on' : ''} onClick={() => setHand(h)}><img className="mg-hand3d" src={HAND_IMG(h)} alt="" />{HAND_AR[h]}</button>)}
       </div>
-      {last && <p className={`mg-res ${last.winner === me ? 'win' : last.winner === 'tie' ? '' : 'lose'}`}><E3 t={`انت ${HANDS[last.b]} ضد ${last.vs} ${HANDS[last.a]} — `} /><E3 t={last.winner === me ? `🎉 كسبت ${ar(last.bet * 2)} 🪙` : last.winner === 'tie' ? '🤝 تعادل، رجعتلك الكوينز' : 'خسرت المرة دي'} /></p>}
+      {last && <p className={`mg-res ${last.winner === me ? 'win' : last.winner === 'tie' ? '' : 'lose'}`}><E3 t={`انت ${HANDS[last.b]} ضد ${last.vs} ${HANDS[last.a]} — `} /><E3 t={last.winner === me ? `🎉 كسبت ${ar(last.payout ?? last.bet * 2)} 🪙` : last.winner === 'tie' ? '🤝 تعادل، رجعتلك الكوينز' : last.payout > 0 ? `رجع لك ${ar(last.payout)} كوين` : 'خسرت المرة دي'} /></p>}
       {open.filter((m) => m.a !== me).length > 0 && (
         <div className="mg-open">
           <p className="mg-lbl">تحديات مستنية حد يقبلها</p>
           {open.filter((m) => m.a !== me).map((m) => (
-            <div key={m.id} className="mg-ch"><span><b>{m.aName}</b> متحدي بـ {ar(m.bet)} <E3 t="🪙" /></span><button type="button" className="pill-btn pill-gold" onClick={() => accept(m)}>اقبل بـ <E3 t={HANDS[hand]} /></button></div>
+            <div key={m.id} className="mg-ch"><span><b>{m.aName}</b> متحدي بـ {ar(m.bet)} <E3 t="🪙" />{m.refundPercent > 0 && <small> · الخاسر يسترد {ar(Math.floor(m.bet * m.refundPercent / 100))} كوين</small>}</span><button type="button" className="pill-btn pill-gold" onClick={() => accept(m)}>اقبل بـ <E3 t={HANDS[hand]} /></button></div>
           ))}
         </div>
       )}
@@ -182,11 +185,11 @@ function Mora({ room, me, mine, reload, showToast }) {
         <div className="mg-ch mine"><span>تحديك بـ {ar(mineOpen.bet)} <E3 t="🪙" /> مستني حد يقبل…</span><button type="button" className="pill-btn" onClick={() => cancel(mineOpen.id)}>إلغاء</button></div>
       ) : (
         <>
-          <Bets bets={mine?.bets} bet={bet} setBet={setBet} />
-          <button type="button" className="btn-primary lk-go" onClick={start}><E3 t={`✊✋✌️ افتح تحدي بـ ${ar(bet)} 🪙`} /></button>
+          <Bets bets={allowedBets} bet={wager} setBet={setBet} />
+          <button type="button" className="btn-primary lk-go" disabled={!mine || mine.mora?.enabled === false} onClick={start}><E3 t={`✊✋✌️ افتح تحدي بـ ${ar(wager)} 🪙`} /></button>
         </>
       )}
-      <small className="mg-note">اختيارك مستخبي لحد ما حد يقبل. الكسبان ياخد الرهانين، والتعادل بيرجّع لكل واحد فلوسه. لو محدش قبل في نص ساعة الكوينز بترجعلك.</small>
+      <small className="mg-note">اختيارك مستخبي لحد ما حد يقبل. الخاسر يسترد {ar(mine?.mora?.refundPercent ?? 0)}٪ من دخوله في تحديك الجديد، والفائز ياخد الباقي. التعادل بيرجّع لكل واحد دخوله. لو محدش قبل في نص ساعة الكوينز بترجعلك.</small>
     </div>
   )
 }
