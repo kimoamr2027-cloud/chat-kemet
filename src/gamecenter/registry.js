@@ -51,6 +51,18 @@ export const GC_GAMES = [
     },
     admin: () => import('./games/iceBattle/IceAdmin.jsx'),
   },
+  {
+    id: 'crazy-bomb',
+    cat: 'arcade',
+    order: 4,
+    name: { ar: 'القنبلة المجنونة', en: 'Crazy Bomb' },
+    icon: 'games/crazy-bomb/game_icon.webp',
+    latest: '1.0.0',
+    versions: {
+      '1.0.0': () => import('./games/crazyBomb/CrazyBomb.jsx'),
+    },
+    admin: () => import('./games/crazyBomb/BombAdmin.jsx'),
+  },
 ]
 
 const DEF = { on: false, maint: false, order: 100, name: null, icon: '', cat: '', ver: '' }
