@@ -13,9 +13,13 @@ routerAdd("POST", "/api/kemet/mini/dice", (e) => {
   const bet = parseInt(b.bet, 10)
   const pick = b.pick === "big" ? "big" : "small"
   M.check(e.app, me.id, bet)
+  // 📊 مكسب وخسارة الألعاب (luckeconomylib.js): تشغيل/إيقاف ونسبة المكسب
+  const LE = require(`${__hooks}/luckeconomylib.js`)
+  const eco = LE.terms(e.app, "dice")
+  if (!eco.enabled) lib.fail("اللعبة متوقفة دلوقتي")
   const d1 = M.rnd(6) + 1, d2 = M.rnd(6) + 1, sum = d1 + d2
   const won = (pick === "small" && sum <= 6) || (pick === "big" && sum >= 8)
-  const win = won ? bet * 2 : 0
+  const win = won ? LE.scale(bet * 2, eco.pay) : 0
   let coins = 0
   e.app.runInTransaction((tx) => {
     g.addCoins(tx, me.id, -bet, "mini", "🎲 رهان الزهر")
