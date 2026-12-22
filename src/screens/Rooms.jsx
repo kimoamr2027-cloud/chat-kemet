@@ -118,9 +118,9 @@ export default function Rooms() {
       {sec === 'party' && (
         <div className="kemet-bg list">
           <EventBanners parties={parties} showToast={showToast} admin={iAdmin} />
+          <TopTrio honor={honor} events={events} />
           <IosInstallCard />
           <PushPrompt showToast={showToast} />
-          <TopTrio honor={honor} events={events} />
           <section className="party-sec">
             <div className="party-head party-head-row">
               <div className="party-filters" role="group" aria-label="فلترة حفلات الأعضاء">

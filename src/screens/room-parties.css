@@ -128,13 +128,47 @@
 .party-head-row .party-filters { flex: 1 1 auto; min-width: 0; padding-inline: 0; }
 .party-head-row .party-filters button { flex: 1 1 0; min-width: 0; padding-inline: 8px !important; }
 .party-head-row > .pill-btn { flex: 0 0 auto; white-space: nowrap; }
-/* الشاشات القصيرة: الكروت أقصر شوية علشان أول ٤ غرف يبانوا كاملين */
-@media (max-height: 800px) {
-  .party-tile { aspect-ratio: 1 / 0.86; min-height: 128px; }
-  .trio { margin-bottom: 8px; padding-block: 10px 18px; }
+/* 📐 أول ٤ غرف يبانوا من غير سحب: اللي فاضل من طول الشاشة بيتقسم على كروت أعلى ٣ وصفّين غرف */
+.rooms-screen {
+  --rooms-vh: 100vh;
+  --rooms-left: calc(var(--rooms-vh) - 353px - var(--safe-top, 0px) - var(--safe-bottom, 0px));
+  --trio-h: clamp(92px, calc(var(--rooms-left) * .4), 200px);
+  --tile-h: clamp(76px, calc(var(--rooms-left) * .3), 156px);
+  --trio-card: calc(var(--trio-h) - 18px);
 }
-/* الشاشات القصيرة جداً (زي iPhone SE): كروت أعلى ٣ أصغر */
-@media (max-height: 700px) {
-  .trio { padding: 6px 12% 10px; margin-top: 2px; }
-  .party-tile { aspect-ratio: 1 / 0.8; min-height: 120px; }
+@supports (height: 1dvh) { .rooms-screen { --rooms-vh: 100dvh; } }
+.rooms-screen .kemet-bg.list { padding-top: 10px; gap: 8px; }
+.rooms-screen .evb-wrap { margin-bottom: 0; }
+.rooms-screen .evb-slide { padding-bottom: 18px; }
+.rooms-screen .evb-one .evb-slide { padding-bottom: 12px; }
+.rooms-screen .trio { grid-template-columns: auto auto auto; justify-content: center; gap: 12px; height: var(--trio-h); margin: 0; padding: 7px 8px 9px; }
+.rooms-screen .trio-card { height: calc(var(--trio-card) * .84); }
+.rooms-screen .trio-1 { height: var(--trio-card); }
+.rooms-screen .trio-ring { grid-template: 100% / 100%; }
+.rooms-screen .trio-ring .avatar { min-width: 0; min-height: 0; font-size: calc(var(--trio-card) * .15) !important; line-height: 1; }
+.rooms-screen .trio-title { max-width: 90%; font-size: clamp(8px, calc(var(--trio-card) * .08), 12.5px); }
+.rooms-screen .trio-name { font-size: clamp(7px, calc(var(--trio-card) * .066), 10.5px); }
+.rooms-screen .trio-chip { font-size: clamp(7.5px, calc(var(--trio-card) * .06), 9.5px); }
+.rooms-screen .trio-rank { font-size: clamp(9px, calc(var(--trio-card) * .095), 15px); }
+.rooms-screen .trio-empty, .rooms-screen .trio-ev { font-size: calc(var(--trio-card) * .19); }
+.rooms-screen .party-tile-grid { padding-top: 3px; }
+.rooms-screen .party-tile { aspect-ratio: auto; min-height: 0; height: var(--tile-h); }
+.rooms-screen .party-tile-info { gap: 1px; line-height: 1.4; }
+.rooms-screen .party-rank .party-tile { padding: calc(var(--tile-h) * .11) 10% calc(var(--tile-h) * .1); }
+/* الشاشات القصيرة: الكلام المكرر في كروت أعلى ٣ بيختفي علشان العنوان يتقري */
+@media (max-height: 760px) {
+  .rooms-screen .trio-chip, .rooms-screen .trio-title i, .rooms-screen .party-rank .party-tile-mics { display: none; }
+  .rooms-screen .trio-title { top: 67%; font-size: clamp(9px, calc(var(--trio-card) * .092), 12.5px); }
+  .rooms-screen .trio-1 .trio-title { top: 71.5%; }
+}
+@media (max-height: 640px) {
+  .rooms-screen { --rooms-left: calc(var(--rooms-vh) - 329px - var(--safe-top, 0px) - var(--safe-bottom, 0px)); }
+  .rooms-screen .evb-wrap > .evb-track > .evb-slide > .evb { min-height: 80px; height: 80px; }
+  .rooms-screen { --trio-card: calc(var(--trio-h) - 10px); }
+  .rooms-screen .trio { padding-block: 3px 5px; }
+  .rooms-screen .trio-title { max-width: 96%; font-size: calc(var(--trio-card) * .084); }
+  .rooms-screen .party-tile { padding: 5px 7px; }
+  .rooms-screen .party-tile-mics { display: none; }
+  .rooms-screen .party-tile-name { font-size: 13px; }
+  .rooms-screen .party-tile-info { line-height: 1.25; gap: 0; }
 }
