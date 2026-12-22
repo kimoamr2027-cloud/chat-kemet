@@ -119,3 +119,17 @@
 .bn-check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
 .bn-check input { width: 20px; height: 20px; flex: none; accent-color: var(--accent, #b88a35); }
 .bn-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+
+/* ===== 📢 إعلانات وسط الغرف ===== */
+.rad { grid-column: 1 / -1; position: relative; min-width: 0; margin: 4px 0; border-radius: 18px; overflow: hidden; border: 1.5px solid #d9a84a; box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
+.rad-track { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.rad-track::-webkit-scrollbar { display: none; }
+.rad-slide { flex: 0 0 100%; min-width: 0; aspect-ratio: 3 / 1; scroll-snap-align: start; scroll-snap-stop: always; display: block; padding: 0; border: none; background: #1a1208; }
+button.rad-slide { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rad-slide img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.rad-dots { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); display: flex; }
+.rad-dots button { padding: 7px 2.5px; border: none; background: none; cursor: pointer; }
+.rad-dots button::before { content: ''; display: block; width: 6px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .6); box-shadow: 0 0 3px rgba(0, 0, 0, .7); transition: width .2s; }
+.rad-dots button.on::before { width: 16px; background: #f2c66d; }
+.bn-ad { width: 100%; aspect-ratio: 3 / 1; border-radius: 16px; overflow: hidden; display: grid; place-items: center; border: 1.5px solid #d9a84a; background: rgba(0, 0, 0, .25); }
+.bn-ad img { display: block; width: 100%; height: 100%; object-fit: cover; }

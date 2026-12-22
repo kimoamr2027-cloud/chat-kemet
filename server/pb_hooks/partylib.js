@@ -61,6 +61,12 @@ function cleanBanner(app, x) {
   }
   // 🖼 صورة البانر: هنا المفتاح بس، والصورة نفسها في سجل لوحدها (config/bnimg-…)
   if (BANNER_IMG.test(String(x.img || ""))) { b.img = x.img; if (x.imgOnly) b.imgOnly = true }
+  // 📢 إعلان وسط الغرف: صورة بس، secs = بيقلب لوحده كل كام ثانية (0 = بالإيد بس)
+  if (x.place === "rooms") {
+    if (!b.img && !x.imgNew) lib.fail("حط صورة الإعلان")
+    b.place = "rooms"
+    b.secs = Math.min(60, Math.max(0, parseInt(x.secs, 10) || 0))
+  }
   // العنوان اختياري، بس البانر مايبقاش فاضي
   if (!b.title && !b.sub && !b.img && !x.imgNew) lib.fail("حط صورة أو اكتب عنوان للبانر")
   if (b.link && !/^\/[\w\/-]*$/.test(b.link)) lib.fail("اللينك لازم يبدأ بـ / (صفحة جوه الشات)")

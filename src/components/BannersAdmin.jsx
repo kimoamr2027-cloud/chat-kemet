@@ -38,6 +38,59 @@ function Preview({ b }) {
   )
 }
 
+// 📢 إعلانات وسط الغرف (بعد أول ٤ غرف)
+const AD_TIMES = [[1, 'ساعة'], [6, '6 ساعات'], [12, '12 ساعة'], [24, 'يوم'], [72, '3 أيام'], [168, 'أسبوع'], [336, 'أسبوعين'], [720, 'شهر'], [0, '📌 ثابت على طول']]
+const AD_SECS = [[0, 'بسحب الإيد بس'], [3, 'كل 3 ثواني'], [5, 'كل 5 ثواني'], [8, 'كل 8 ثواني'], [10, 'كل 10 ثواني'], [15, 'كل 15 ثانية']]
+const adUntil = (hours) => (hours ? Date.now() + hours * 3600000 : 0)
+const options = (rows) => rows.map(([v, l]) => <option key={v} value={v}>{l}</option>)
+const leftText = (until) => {
+  if (!until) return '📌 ثابت على طول'
+  const h = Math.ceil((until - Date.now()) / 3600000)
+  return h <= 0 ? '⏰ وقته خلص (مش ظاهر للأعضاء)' : h < 48 ? `⏳ باقي ${h} ساعة` : `⏳ باقي ${Math.ceil(h / 24)} يوم`
+}
+function AdPicture({ b }) {
+  const img = useBannerImage(b)
+  return <div className="bn-ad">{img ? <img src={img} alt="صورة الإعلان" /> : <span className="row-sub">صورة الإعلان هتظهر هنا</span>}</div>
+}
+function AdsAdmin({ ads, busy, onAdd, onChange, onRemove, showToast }) {
+  const EMPTY_AD = { imgNew: '', hours: 168, secs: 0, link: '' }
+  const [f, setF] = useState(EMPTY_AD)
+  const add = () => {
+    if (!f.imgNew) return showToast('اختار صورة الإعلان')
+    onAdd({ id: String(Date.now()), place: 'rooms', imgNew: f.imgNew, secs: f.secs, link: f.link, until: adUntil(f.hours) }, () => setF(EMPTY_AD))
+  }
+  return (
+    <>
+      <div className="card admin-card bn-form bn-photo">
+        <b>📢 إعلان وسط الغرف</b>
+        <small className="row-sub">بيظهر بعد أول 4 غرف، والأعضاء بيقلبوه بإيدهم. أحسن مقاس 1080×360 بالعرض.</small>
+        <AdPicture b={f} />
+        <ImagePick className={f.imgNew ? 'pill-btn' : 'photo-add'} label={f.imgNew ? '🔁 غيّر الصورة' : '＋ اختار صورة'} disabled={busy} showToast={showToast} onPick={(imgNew) => setF((x) => ({ ...x, imgNew }))} />
+        <div className="bn-when">
+          <label>⏱ يفضل ظاهر<select className="input" value={f.hours} onChange={(e) => setF({ ...f, hours: Number(e.target.value) })}>{options(AD_TIMES)}</select></label>
+          <label>🔄 بيقلب<select className="input" value={f.secs} onChange={(e) => setF({ ...f, secs: Number(e.target.value) })}>{options(AD_SECS)}</select></label>
+        </div>
+        <label>لما العضو يدوس عليه<select className="input" value={f.link} onChange={(e) => setF({ ...f, link: e.target.value })}>{options(LINKS)}</select></label>
+        <button type="button" className="btn-primary" disabled={busy} onClick={add}>نزّل الإعلان</button>
+      </div>
+      {ads.map((b) => (
+        <div key={b.id} className="card admin-card bn-form">
+          <AdPicture b={b} />
+          <span className="row-sub">📢 إعلان وسط الغرف · {leftText(b.until)}</span>
+          <div className="bn-when">
+            <label>⏱ غيّر وقته من دلوقتي<select className="input" value="" disabled={busy} onChange={(e) => onChange(b.id, { until: adUntil(Number(e.target.value)) }, '⏱ وقت الإعلان اتغير')}><option value="" disabled>اختار</option>{options(AD_TIMES)}</select></label>
+            <label>🔄 بيقلب<select className="input" value={b.secs || 0} disabled={busy} onChange={(e) => onChange(b.id, { secs: Number(e.target.value) }, 'اتحفظ')}>{options(AD_SECS)}</select></label>
+          </div>
+          <div className="bn-tools">
+            <ImagePick label="🖼 غيّر الصورة" disabled={busy} showToast={showToast} onPick={(imgNew) => onChange(b.id, { imgNew }, '🖼 صورة الإعلان اتغيرت')} />
+            <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={() => onRemove(b.id)}>شيل الإعلان</button>
+          </div>
+        </div>
+      ))}
+    </>
+  )
+}
+
 export default function BannersAdmin({ showToast }) {
   const { list, setList } = useBanners(true)
   const [f, setF] = useState(EMPTY)
@@ -59,6 +112,8 @@ export default function BannersAdmin({ showToast }) {
     }
     save([b, ...(list || [])], fixed ? '✅ البانر الثابت نزل فوق الحفلات' : '✅ الحدث نزل فوق الحفلات', () => setF(EMPTY))
   }
+  const events = (list || []).filter((b) => b.place !== 'rooms')
+  const ads = (list || []).filter((b) => b.place === 'rooms')
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   return (
     <>
@@ -95,8 +150,8 @@ export default function BannersAdmin({ showToast }) {
         <button type="button" className="btn-primary" disabled={busy} onClick={add}>{f.hours > 0 ? 'نزّل الحدث' : 'نزّل البانر'}</button>
       </div>
       {list === null && <p className="empty">بيحمّل...</p>}
-      {list?.length === 0 && <p className="empty">مفيش أحداث لسه. البانر مخفي عن الأعضاء لحد ما تعمل حدث.</p>}
-      {list?.map((b) => (
+      {list && !events.length && <p className="empty">مفيش أحداث لسه. البانر مخفي عن الأعضاء لحد ما تعمل حدث.</p>}
+      {events.map((b) => (
         <div key={b.id} className="card admin-card">
           <Preview b={b} />
           <div className="mod-tools">
@@ -124,6 +179,10 @@ export default function BannersAdmin({ showToast }) {
           )}
         </div>
       ))}
+      {list && <AdsAdmin ads={ads} busy={busy} showToast={showToast}
+        onAdd={(ad, done) => save([...list, ad], '✅ الإعلان نزل وسط الغرف', done)}
+        onChange={(id, patch, ok) => save(list.map((x) => (x.id === id ? { ...x, ...patch } : x)), ok)}
+        onRemove={(id) => save(list.filter((x) => x.id !== id), 'الإعلان اتشال')} />}
     </>
   )
 }

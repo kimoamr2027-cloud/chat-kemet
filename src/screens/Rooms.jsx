@@ -17,6 +17,7 @@ import AppUpdate from '../components/AppUpdate.jsx'
 import { useVoiceRoom, VOICE_ROOM } from '../voice.js'
 import { Faces, PartyCard, OpenPartySheet, TopTrio } from '../components/Party.jsx'
 import EventBanners from '../components/EventBanners.jsx'
+import RoomAds from '../components/RoomAds.jsx'
 import { useParties, useHonor, useBanners } from '../party.js'
 import { useFollowedParties } from '../follow.js'
 import { ar } from '../utils.js'
@@ -131,7 +132,9 @@ export default function Rooms() {
             </div>
             {shownParties.length > 0 ? (
               <div className="party-tile-grid">
-                {shownParties.map((p, i) => <PartyCard key={p.id} p={p} rank={rankOf[p.id] || 0} />)}
+                {shownParties.slice(0, 4).map((p) => <PartyCard key={p.id} p={p} rank={rankOf[p.id] || 0} />)}
+                <RoomAds list={events} />
+                {shownParties.slice(4).map((p) => <PartyCard key={p.id} p={p} rank={rankOf[p.id] || 0} />)}
               </div>
             ) : parties === null ? (
               <p className="party-none" role="status">بيحمّل الحفلات…</p>
