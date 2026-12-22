@@ -122,12 +122,12 @@ export default function Rooms() {
           <PushPrompt showToast={showToast} />
           <TopTrio honor={honor} events={events} />
           <section className="party-sec">
-            <div className="party-head"><h3>🎉 حفلات الأعضاء</h3>
+            <div className="party-head party-head-row">
+              <div className="party-filters" role="group" aria-label="فلترة حفلات الأعضاء">
+                <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>حفلات</button>
+                <button type="button" aria-pressed={filter === 'fav'} onClick={() => setFilter('fav')}>❤️ متابعين</button>
+              </div>
               {!guest && (myParty ? <Link to={`/voice/${myParty.id}`} className="pill-btn pill-gold">🎙 ادخل حفلتك</Link> : <button type="button" className="pill-btn pill-gold" onClick={() => setPartyOpen(true)}>＋ افتح حفلتك</button>)}
-            </div>
-            <div className="party-filters" role="group" aria-label="فلترة حفلات الأعضاء">
-              <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>حفلات</button>
-              <button type="button" aria-pressed={filter === 'fav'} onClick={() => setFilter('fav')}>❤️ متابعين</button>
             </div>
             {shownParties.length > 0 ? (
               <div className="party-tile-grid">
