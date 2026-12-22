@@ -249,7 +249,8 @@ export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '', 
   const [luck, reloadLuck] = useLuck()
   const play = isPlay()
   const gcOn = useGcVisible(!!onGameCenter && !play)
-  const games = play ? OLD_GAMES : OLD_GAMES.concat(LUCK_GAMES)
+  const off = luck?.off || []
+  const games = (play ? OLD_GAMES : OLD_GAMES.concat(LUCK_GAMES)).filter((g) => !off.includes(g.k))
   const cur = games.find((g) => g.k === tab)
   const isLuck = LUCK_GAMES.some((g) => g.k === tab)
   const left = mine ? Math.max(0, mine.maxLoss + Math.min(0, mine.net)) : null

@@ -1,4 +1,5 @@
 import GameEconomyAdmin from '../components/GameEconomyAdmin.jsx'
+import LuckEconomyAdmin from '../components/LuckEconomyAdmin.jsx'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { TopupAdmin, Earnings } from '../components/Topup.jsx'
 import BannersAdmin from '../components/BannersAdmin.jsx'
@@ -417,7 +418,7 @@ export default function Admin() {
         {tab === 'mods' && <Mods roles={roles} me={user.uid} myName={profile.name} showToast={showToast} />}
         {tab === 'live' && <LiveAdmin showToast={showToast} />}
         {tab === 'stars' && <StarsAdmin showToast={showToast} />}
-        {tab === 'gameeconomy' && <GameEconomyAdmin showToast={showToast} />}
+        {tab === 'gameeconomy' && <><GameEconomyAdmin showToast={showToast} /><LuckEconomyAdmin showToast={showToast} /></>}
         {tab === 'banners' && <BannersAdmin showToast={showToast} />}
         {tab === 'jackpot' && <JackpotAdmin showToast={showToast} />}
         {tab === 'gamecenter' && <GameCenterAdmin showToast={showToast} />}

@@ -13,6 +13,10 @@ routerAdd("POST", "/api/kemet/luck/play", (e) => {
   if (L.GAMES.indexOf(game) < 0) lib.fail("لعبة مش موجودة")
   // 🎮 ألعاب مركز الألعاب: مقفولة لو واقفة أو في صيانة (الأدمن يقدر يجرب)
   require(`${__hooks}/gamecenterlib.js`).check(e.app, game, lib.isAdmin(e.app, me.id))
+  // 📊 مكسب وخسارة الألعاب: اللعبة متوقفة؟ ونسبة المكسب كام؟ (١٠٠٪ = زي ما هي)
+  const LE = require(`${__hooks}/luckeconomylib.js`)
+  const eco = LE.terms(e.app, game)
+  if (!eco.enabled) lib.fail("اللعبة متوقفة دلوقتي")
   // 🦁 عجلة الأسد: ممكن تراهن على كذا أكلة في نفس اللفة { bets: { "رقم الأكلة": المبلغ } } والمجموع لحد ٥٠٠
   let lionBets = null
   if (game === "lion" && b.bets && typeof b.bets === "object") {
@@ -33,12 +37,12 @@ routerAdd("POST", "/api/kemet/luck/play", (e) => {
   let res
   try { res = L.play(game, lionBets ? "0" : String(b.pick == null ? "" : b.pick)) } catch (err) { lib.fail(String(err.message || err)) }
   let x = game === "fish" ? (res.r.caught ? res.fx : 0) : res.x
-  let won = Math.floor(bet * x)
+  let won = LE.scale(Math.floor(bet * x), eco.pay)
   if (lionBets) {
     const s = res.r.slot
-    won = s >= 0 && lionBets[s] ? Math.floor(lionBets[s] * L.LION_X[s]) : 0
-    x = won / bet
+    won = s >= 0 && lionBets[s] ? LE.scale(Math.floor(lionBets[s] * L.LION_X[s]), eco.pay) : 0
   }
+  if (lionBets || eco.pay !== 100) x = won / bet
   let out = {}
   e.app.runInTransaction((tx) => {
     const g = require(`${__hooks}/gamelib.js`)
@@ -67,6 +71,8 @@ routerAdd("GET", "/api/kemet/luck/me", (e) => {
     coins: w.getInt("coins"), lucky: w.getInt("lucky"), net: d.net, plays: L.playsToday(e.app, e.auth.id),
     maxPlays: L.DAY_PLAYS, maxLoss: M.DAY_LOSS, bets: M.BETS, lion: L.LION_X, chariotX: L.CHARIOT_X,
     lgiftLeft: Math.max(0, L.LGIFT_DAY - L.lgiftToday(e.app, e.auth.id)),
+    // الألعاب اللي الإدارة موقفاها (بتستخبى من القايمة)
+    off: (() => { const LE = require(`${__hooks}/luckeconomylib.js`); const s = LE.read(e.app).data.games; return LE.KEYS.filter((k) => !s[k].enabled) })(),
   })
 }, $apis.requireAuth("users"))
 
