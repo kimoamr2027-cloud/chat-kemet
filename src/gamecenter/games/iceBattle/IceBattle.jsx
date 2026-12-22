@@ -51,7 +51,12 @@ const CNAME = { ar: ['أصفر', 'أخضر', 'أحمر', 'أزرق'], en: ['Yell
 const LOW = 'kemet-ice-low', COLOR = 'kemet-ice-color'
 const fmt = (n) => Number(n || 0).toLocaleString('en-US')
 const errMsg = (e, t) => e?.response?.message || t.err
-const api = (path, body) => pb.send('/api/kemet/ice/' + path, body ? { method: 'POST', body, requestKey: null } : { requestKey: null })
+const api = (path, body, signal) => pb.send('/api/kemet/ice/' + path, body ? { method: 'POST', body, requestKey: null, signal } : { requestKey: null, signal })
+// طلب الماتش ليه مهلة ٣ ثواني: لو النت قطع والطلب علّق، مانفضلش مستنيينه للأبد
+function poll(body) {
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 3000)
+  return api('in', body, ac.signal).finally(() => clearTimeout(tm))
+}
 
 function Who({ uid, name, size = 34 }) {
   const u = useUser(uid)
@@ -196,14 +201,14 @@ export default function IceBattle({ ctx }) {
     if (matchRef.current === mid) return
     matchRef.current = mid
     setResult(null); setOut(false); setMode('online'); setScreen('play'); setHud(null)
-    let started = false, endAt = 0, fails = 0, cd = false, lastT = 0
+    let started = false, endAt = 0, lastOk = Date.now(), cd = false, lastT = 0
     while (matchRef.current === mid) {
       const sent = Date.now()
       try {
         const inp = watch ? {} : (h.current?.getInput() || {})
-        const s = await api('in', { m: mid, x: inp.x || 0, y: inp.y || 0, dn: inp.dn || 0, ev: Math.max(0, lastT - 10) })
+        const s = await poll({ m: mid, x: inp.x || 0, y: inp.y || 0, dn: inp.dn || 0, ev: Math.max(0, lastT - 10) })
         lastT = s.t
-        fails = 0
+        lastOk = Date.now()
         const off = s.now - (sent + Date.now()) / 2
         if (!started) {
           offRef.current = off; started = true
@@ -220,10 +225,13 @@ export default function IceBattle({ ctx }) {
             setTimeout(() => { if (matchRef.current === mid) setScreen('result') }, 1400)
             loadMe()
           }
-          if (Date.now() - endAt > 1500) break
+          // لو المتصفح بطّأ التايمرات، الشاشة لازم تظهر قبل ما نوقف (مانعتمدش على التايمر بس)
+          if (Date.now() - endAt > 1500) { setScreen('result'); break }
         }
       } catch (e) {
-        if (e?.status === 400 || ++fails > 30) { setMsg(errMsg(e, t)); break }
+        // النت قطع: نفضل نحاول (بهدوء) لحد ٤٥ ثانية، ونبطل بس لو السيرفر قال إن الماتش مش موجود
+        if (e?.status === 400 || Date.now() - lastOk > 45000) { setMsg(errMsg(e, t)); break }
+        await new Promise((r) => setTimeout(r, 400))
       }
       await new Promise((r) => setTimeout(r, Math.max(30, 100 - (Date.now() - sent))))
     }

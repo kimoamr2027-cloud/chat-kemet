@@ -1567,6 +1567,7 @@ function VoiceRoomInner({ id }) {
       {sheet?.kind === 'games' && <MiniGamesSheet room={id} me={me} onClose={() => setSheet(null)} showToast={showToast} onGameCenter={() => setSheet({ kind: 'gamecenter' })} />}
       {sheet?.kind === 'gamecenter' && <GameCenterSheet onClose={() => setSheet(null)} showToast={showToast} onOpen={(g) => { setSheet(null); setGcGame(g) }} />}
       {!gcGame && <IceInvite room={id} onOpen={() => { const g = GC_GAMES.find((x) => x.id === 'ice-battle'); if (g) setGcGame({ ...g, ver: g.latest }) }} />}
+      {!gcGame && <IceInvite room={id} prefix="bomblb_" api="bomb" emoji="💣" label="للقنبلة المجنونة" onOpen={() => { const g = GC_GAMES.find((x) => x.id === 'crazy-bomb'); if (g) setGcGame({ ...g, ver: g.latest }) }} />}
       {gcGame && <GameDock key={gcGame.id + '@' + gcGame.ver} game={gcGame} room={id} onClose={() => setGcGame(null)} onBack={() => { setGcGame(null); setSheet({ kind: 'gamecenter' }) }} />}
       {sheet?.kind === 'person' && (
         <>
