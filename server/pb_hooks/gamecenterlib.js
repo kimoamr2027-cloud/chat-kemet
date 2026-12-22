@@ -86,6 +86,11 @@ function stats(app) {
     const d = read(app, "archer"), day = require(`${__hooks}/cairo.js`).dateStr(), x = d.days && d.days[day]
     out["golden-archer"] = { plays: x ? x.rounds : 0, players: x ? x.players.length : 0 }
   } catch (_) {}
+  // 🐧 معركة الجليد
+  try {
+    const d = read(app, "ice"), day = require(`${__hooks}/cairo.js`).dateStr(), x = d.days && d.days[day]
+    out["ice-battle"] = { plays: x ? (x.solo || 0) + (x.online || 0) : 0, players: x ? x.players.length : 0 }
+  } catch (_) {}
   return out
 }
 function errors(app) { const d = read(app, "gamecenter_err"); return Array.isArray(d.list) ? d.list : [] }

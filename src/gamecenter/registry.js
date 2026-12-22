@@ -7,6 +7,7 @@ export const GC_CATEGORIES = [
   { id: 'all', ar: 'الكل', en: 'All' },
   { id: 'luck', ar: 'حظ', en: 'Luck' },
   { id: 'skill', ar: 'مهارة ورياضة', en: 'Skill & Sports' },
+  { id: 'arcade', ar: 'أركيد جماعي', en: 'Multiplayer Arcade' },
   { id: 'casual', ar: 'تسلية', en: 'Casual' },
   { id: 'cards', ar: 'ورق', en: 'Cards' },
   { id: 'board', ar: 'ترابيزة', en: 'Board' },
@@ -37,6 +38,18 @@ export const GC_GAMES = [
     },
     // إعدادات خاصة باللعبة في لوحة مركز الألعاب (مدة، نقاط، سرعة، أوضاع، تحديات، إحصائيات)
     admin: () => import('./games/goldenArcher/ArcherAdmin.jsx'),
+  },
+  {
+    id: 'ice-battle',
+    cat: 'arcade',
+    order: 3,
+    name: { ar: 'معركة الجليد', en: 'Ice Battle' },
+    icon: 'games/ice-battle/game_icon.webp',
+    latest: '1.0.0',
+    versions: {
+      '1.0.0': () => import('./games/iceBattle/IceBattle.jsx'),
+    },
+    admin: () => import('./games/iceBattle/IceAdmin.jsx'),
   },
 ]
 
