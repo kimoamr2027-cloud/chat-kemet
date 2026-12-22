@@ -1,5 +1,7 @@
 // 🎮 ألعاب الغرفة: الزهر، وعجلة الحظ الفرعونية، وحجر ورقة مقص (والحسبة كلها على السيرفر)
 import { useEffect, useState } from 'react'
+import { useGcConfig } from '../gamecenter/api.js'
+import { mergeGames } from '../gamecenter/registry.js'
 import { pb, live } from '../pb/client.js'
 import { Sheet } from './ui.jsx'
 import { GoldIcon } from './SkinArt.jsx'
@@ -235,11 +237,18 @@ const OLD_GAMES = [
   { k: 'mora', img: 'games/mora.webp', e: '✊', name: 'حجر ورقة مقص', c: '#5a7ad0' },
 ]
 // 🕹 مركز النشاط: شبكة الألعاب، ودوسة على أي لعبة تفتحها
-export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '' }) {
+// 🎮 مركز الألعاب: المدخل بيظهر بس لو فيه لعبة متاحة (أو للأدمن علشان المعاينة)
+function useGcVisible(on) {
+  const cfg = useGcConfig(on)
+  return !!cfg && mergeGames(cfg, { admin: cfg.admin, play: isPlay() }).length > 0
+}
+
+export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '', onGameCenter }) {
   const [tab, setTab] = useState(start)
   const [mine, reload] = useMine()
   const [luck, reloadLuck] = useLuck()
   const play = isPlay()
+  const gcOn = useGcVisible(!!onGameCenter && !play)
   const games = play ? OLD_GAMES : OLD_GAMES.concat(LUCK_GAMES)
   const cur = games.find((g) => g.k === tab)
   const isLuck = LUCK_GAMES.some((g) => g.k === tab)
@@ -251,6 +260,13 @@ export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '' }
       {!cur ? (
         <>
           <h2 className="sheet-title"><E3 t="🕹" size={34} /> مركز النشاط</h2>
+          {!play && onGameCenter && gcOn && (
+            <button type="button" className="gc-entry" onClick={onGameCenter}>
+              <img src={import.meta.env.BASE_URL + 'games/lucky-gems/game_icon.webp'} alt="" />
+              <span><b>🎮 مركز الألعاب</b><small>جديد: لاكي جيمز</small></span>
+              <i aria-hidden="true">‹</i>
+            </button>
+          )}
           {!play && luck && <p className="lk-bal"><E3 t={`رصيدك: ${ar(luck.coins)} 🪙 · كوينز الحظ: ${ar(luck.lucky)} 🍀`} /></p>}
           <div className="lk-grid">
             {games.map((g) => (
@@ -280,7 +296,7 @@ export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '' }
   )
 }
 
-const LUCK_NAMES = { lgift: '🍀 الهدية المحظوظة', ...Object.fromEntries(LUCK_GAMES.map((g) => [g.k, `${g.e} ${g.name}`])) }
+const LUCK_NAMES = { lgift: '🍀 الهدية المحظوظة', gems: '💎 لاكي جيمز', ...Object.fromEntries(LUCK_GAMES.map((g) => [g.k, `${g.e} ${g.name}`])) }
 // اللي بيكسب في الغرفة بيظهر للكل
 export function useRoomWins(room, onWin, { enabled = true, acrossRooms = false } = {}) {
   useEffect(() => {

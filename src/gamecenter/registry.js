@@ -1,0 +1,55 @@
+// 🎮 KEMET GAME CENTER — سجل الألعاب
+// علشان تضيف لعبة جديدة: سطر واحد هنا + فولدر في games/. المركز نفسه مش محتاج يتغيّر
+// - versions: كل إصدار بيتحمّل لوحده (import) لما العضو يفتح اللعبة بس
+// - الأدمن يقدر يختار الإصدار الشغال من اللوحة، يعني يرجع لإصدار قديم في ثانية
+// - luck: لعبة حظ (بتتخفي في نسخة جوجل بلاي)
+export const GC_CATEGORIES = [
+  { id: 'all', ar: 'الكل', en: 'All' },
+  { id: 'luck', ar: 'حظ', en: 'Luck' },
+  { id: 'casual', ar: 'تسلية', en: 'Casual' },
+  { id: 'cards', ar: 'ورق', en: 'Cards' },
+  { id: 'board', ar: 'ترابيزة', en: 'Board' },
+]
+
+export const GC_GAMES = [
+  {
+    id: 'lucky-gems',
+    cat: 'luck',
+    order: 1,
+    name: { ar: 'لاكي جيمز', en: 'Lucky Gems' },
+    icon: 'games/lucky-gems/game_icon.webp',
+    luck: true,
+    latest: '1.0.0',
+    versions: {
+      '1.0.0': () => import('./games/luckyGems/LuckyGems.jsx'),
+    },
+  },
+]
+
+const DEF = { on: false, maint: false, order: 100, name: null, icon: '', cat: '', ver: '' }
+
+// بيدمج السجل مع إعدادات الأدمن من السيرفر. اللعبة اللي مش متشغّلة بتظهر للأدمن بس (معاينة)
+export function mergeGames(cfg, { admin = false, play = false } = {}) {
+  const games = (cfg && cfg.games) || {}
+  return GC_GAMES
+    .filter((g) => !(play && g.luck))
+    .map((g) => {
+      const c = { ...DEF, ...(games[g.id] || {}) }
+      const ver = c.ver && g.versions[c.ver] ? c.ver : g.latest
+      return {
+        ...g,
+        name: { ar: c.name?.ar || g.name.ar, en: c.name?.en || g.name.en },
+        icon: c.icon || g.icon,
+        cat: c.cat || g.cat,
+        order: games[g.id]?.order != null ? games[g.id].order : g.order,
+        ver,
+        on: !!c.on,
+        maint: !!c.maint,
+        preview: !c.on,
+      }
+    })
+    .filter((g) => g.on || admin)
+    .sort((a, b) => a.order - b.order)
+}
+
+export const iconUrl = (icon) => (/^https:\/\//.test(icon) ? icon : import.meta.env.BASE_URL + icon)
