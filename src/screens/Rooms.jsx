@@ -128,8 +128,6 @@ export default function Rooms() {
             <div className="party-filters" role="group" aria-label="فلترة حفلات الأعضاء">
               <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>كل الحفلات</button>
               <button type="button" aria-pressed={filter === 'fav'} onClick={() => setFilter('fav')}>❤️ بتابعها</button>
-              <button type="button" aria-pressed={filter === 'mine'} onClick={() => setFilter('mine')}>🏠 غرفي</button>
-              <button type="button" aria-pressed={filter === 'active'} onClick={() => setFilter('active')}><i aria-hidden="true" /> نشطة الآن</button>
             </div>
             {shownParties.length > 0 ? (
               <div className="party-tile-grid">
