@@ -118,7 +118,6 @@ export default function Rooms() {
       {sec === 'party' && (
         <div className="kemet-bg list">
           <EventBanners parties={parties} showToast={showToast} admin={iAdmin} />
-          <nav className="vgs-row" aria-label="الميدان"><Link className="pill-btn" to="/arena">الميدان</Link><Link className="pill-btn" to="/arena?view=rank">الترتيب</Link><Link className="pill-btn" to="/arena?view=couples">الكابل</Link><Link className="pill-btn" to="/arena?view=events">الأحداث</Link></nav>
           <IosInstallCard />
           <PushPrompt showToast={showToast} />
           <TopTrio honor={honor} events={events} />
