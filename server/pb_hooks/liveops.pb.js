@@ -1,6 +1,6 @@
 routerAdd("GET", "/api/kemet/live/operations", (e) => {
   const lib = require(`${__hooks}/lib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id) || lib.appBanned(e.app, e.auth.id)) lib.forbid("للإدارة فقط")
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "liveops") || lib.appBanned(e.app, e.auth.id)) lib.forbid("للإدارة فقط")
   const sessions = e.app.findRecordsByFilter("lives", "status = 'ended'", "-endAt", 15, 0)
   const recent = sessions.map((rec) => {
     const reports = new DynamicModel({ total: 0 })

@@ -35,7 +35,7 @@ cronAdd("kemetChest", "* * * * *", () => {
 // الأدمن يرمي صندوق دلوقتي (للتجربة أو لحدث)
 routerAdd("POST", "/api/kemet/chest/drop", (e) => {
   const lib = require(`${__hooks}/lib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid("للأدمن بس")
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "grant")) lib.forbid("للأدمن بس")
   const c = require(`${__hooks}/funlib.js`).maybeChest(e.app, true)
   if (!c) lib.fail("مفيش غرفة فيها 2 متصلين دلوقتي، أو فيه صندوق مفتوح")
   return e.json(200, { room: c.getString("room"), coins: c.getInt("coins") })

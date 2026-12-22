@@ -12,7 +12,7 @@ routerAdd("POST", "/api/kemet/luck/play", (e) => {
   const game = String(b.game || "")
   if (L.GAMES.indexOf(game) < 0) lib.fail("لعبة مش موجودة")
   // 🎮 ألعاب مركز الألعاب: مقفولة لو واقفة أو في صيانة (الأدمن يقدر يجرب)
-  require(`${__hooks}/gamecenterlib.js`).check(e.app, game, lib.isAdmin(e.app, me.id))
+  require(`${__hooks}/gamecenterlib.js`).check(e.app, game, require(`${__hooks}/ownerlib.js`).can(e.app, me.id, "games"))
   // 🦁 عجلة الأسد: ممكن تراهن على كذا أكلة في نفس اللفة { bets: { "رقم الأكلة": المبلغ } } والمجموع لحد ٥٠٠
   let lionBets = null
   if (game === "lion" && b.bets && typeof b.bets === "object") {

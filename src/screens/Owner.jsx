@@ -199,7 +199,7 @@ function Home({ call, go }) {
 
 const ROLE_CLS = { manager: 'r1', admin: 'r2', mod: 'r3', support: 'r4', custom: 'r5' }
 // ترتيب الصلاحيات في الفورم والمصفوفة (السيرفر بيرجعها مترتبة أبجدياً)
-const PERM_ORDER = ['stats', 'topup', 'finance', 'reports', 'ban', 'live', 'stars', 'banners', 'words', 'content', 'diag']
+const PERM_ORDER = ['stats', 'topup', 'finance', 'reports', 'ban', 'live', 'stars', 'banners', 'words', 'games', 'jackpot', 'rewards', 'store', 'grant', 'rooms', 'arena', 'liveops', 'backup', 'content', 'diag']
 const permList = (perms) => [...PERM_ORDER.filter((k) => perms[k]), ...Object.keys(perms).filter((k) => !PERM_ORDER.includes(k))].map((k) => [k, perms[k]])
 function Team({ call, say }) {
   const [d, load, err] = useLoad(call, 'staff')

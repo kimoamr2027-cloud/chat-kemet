@@ -40,7 +40,7 @@ routerAdd("POST", "/api/kemet/vip/buy", (e) => {
 routerAdd("POST", "/api/kemet/vip/grant", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const V = require(`${__hooks}/viplib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid("للأدمن بس")
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "grant")) lib.forbid("للأدمن بس")
   const b = e.requestInfo().body || {}
   const uid = String(b.uid || "")
   const lv = parseInt(b.level, 10)

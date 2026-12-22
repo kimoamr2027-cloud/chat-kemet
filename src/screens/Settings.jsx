@@ -63,7 +63,8 @@ export default function Settings() {
             <div className="set-card"><SongEditor uid={user.uid} showToast={showToast} /></div>
           </section>
         )}
-        {(isAdminUid(roles, user.uid) || staff.perms.length > 0) && (
+        {/* لوحة الأدمن: المالك، أو اللي المالك إداله صلاحية من مركز القيادة */}
+        {(staff.full || staff.perms.length > 0) && (
           <section>
             <h2>الأدمن</h2>
             <div className="set-card">

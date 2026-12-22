@@ -309,7 +309,7 @@ routerAdd("GET", "/api/kemet/me/staff", (e) => {
   const ol = require(`${__hooks}/ownerlib.js`)
   const lib = require(`${__hooks}/lib.js`)
   const uid = e.auth.id
-  const full = lib.isAdmin(e.app, uid) || ol.isOwner(e.app, uid)
+  const full = ol.isFull(e.app, uid)
   const r = ol.staffRec(e.app, uid)
   return e.json(200, { full, perms: full ? Object.keys(ol.PERMS) : ol.permsOf(e.app, uid), role: r ? r.getString("role") : "", owner: ol.isOwner(e.app, uid) })
 }, $apis.requireAuth("users"))

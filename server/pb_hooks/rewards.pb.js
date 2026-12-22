@@ -15,7 +15,7 @@ routerAdd("GET", "/api/kemet/rewards/admin", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const O = require(`${__hooks}/ownerlib.js`)
   const R = require(`${__hooks}/rewardslib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id) && !O.isOwner(e.app, e.auth.id)) lib.forbid()
+  if (!O.can(e.app, e.auth.id, "rewards")) lib.forbid()
   const cfg = R.config(e.app)
   const name = (uid) => { try { return e.app.findRecordById("users", uid).getString("name") } catch (_) { return "" } }
   // الفريق (أي حد في جدول staff) + أي حد ليه حصة
@@ -41,7 +41,7 @@ routerAdd("POST", "/api/kemet/rewards/admin", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const O = require(`${__hooks}/ownerlib.js`)
   const R = require(`${__hooks}/rewardslib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id) && !O.isOwner(e.app, e.auth.id)) lib.forbid()
+  if (!O.can(e.app, e.auth.id, "rewards")) lib.forbid()
   const next = R.saveConfig(e.app, e.requestInfo().body || {})
   try { O.audit(e.app, e.auth.id, "rewards", "تعديل إعدادات الترحيب والمكافآت", "") } catch (_) {}
   return e.json(200, next)

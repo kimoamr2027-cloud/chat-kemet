@@ -26,7 +26,7 @@ routerAdd("GET", "/api/kemet/arena/prizes", (e) => {
   const P = require(`${__hooks}/arenaawardlib.js`)
   const result = P.summary(e.app)
   const O = require(`${__hooks}/ownerlib.js`)
-  if (O.isOwner(e.app, e.auth.id) || require(`${__hooks}/lib.js`).isAdmin(e.app, e.auth.id)) {
+  if (O.can(e.app, e.auth.id, "arena")) {
     result.catalog = require(`${__hooks}/rewardslib.js`).catalog(e.app)
   }
   return e.json(200, result)
@@ -35,7 +35,7 @@ routerAdd("GET", "/api/kemet/arena/prizes", (e) => {
 routerAdd("POST", "/api/kemet/arena/prizes", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const O = require(`${__hooks}/ownerlib.js`)
-  if (!O.isOwner(e.app, e.auth.id) && !lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  if (!O.can(e.app, e.auth.id, "arena")) lib.forbid()
   return e.json(200, require(`${__hooks}/arenaawardlib.js`).configure(e.app, e.requestInfo().body || {}))
 }, $apis.requireAuth("users"))
 

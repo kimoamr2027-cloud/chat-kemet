@@ -190,7 +190,7 @@ onRecordUpdateRequest((e) => {
 // الأدمن: امسح كل رسايل الغرفة مرة واحدة (والصور والفويسات بتاعتها)
 routerAdd("POST", "/api/kemet/room/clear", (e) => {
   const lib = require(`${__hooks}/lib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid("للأدمن بس")
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "rooms")) lib.forbid("للأدمن بس")
   const room = String((e.requestInfo().body || {}).room || "")
   try { e.app.findRecordById("rooms", room) } catch (_) { lib.fail("الغرفة مش موجودة") }
   let n = 0
