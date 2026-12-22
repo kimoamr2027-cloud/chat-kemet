@@ -60,6 +60,19 @@ export function useBanners(all) {
   useEffect(() => { load() }, [load])
   return { list, setList, reload: load }
 }
+// 🖼 صورة البانر: بتتحمّل مرة واحدة بالمفتاح
+const bannerImgs = new Map()
+export function useBannerImage(b) {
+  const key = b.imgNew ? '' : b.img || ''
+  const [got, setGot] = useState({})
+  useEffect(() => {
+    if (!key || bannerImgs.has(key)) return
+    let alive = true
+    pb.send(`/api/kemet/banners/img/${key}`, { requestKey: null }).then((r) => { bannerImgs.set(key, r.img); if (alive) setGot({ [key]: r.img }) }).catch(() => {})
+    return () => { alive = false }
+  }, [key])
+  return b.imgNew || bannerImgs.get(key) || got[key] || ''
+}
 export const saveBanners = (list) => pb.send('/api/kemet/banners', { method: 'POST', body: { list } })
 
 export function useLiveTop() {

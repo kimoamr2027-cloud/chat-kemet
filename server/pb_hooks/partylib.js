@@ -59,10 +59,29 @@ function cleanBanner(app, x) {
     const goal = Number(x.goal || 0)
     if (b.category === "room-gifts" && Number.isSafeInteger(goal) && goal > 0 && goal <= 1000000000) b.goal = goal
   }
+  // 🖼 صورة البانر: هنا المفتاح بس، والصورة نفسها في سجل لوحدها (config/bnimg-…)
+  if (BANNER_IMG.test(String(x.img || ""))) { b.img = x.img; if (x.imgOnly) b.imgOnly = true }
   if (!b.title) lib.fail("اكتب عنوان البانر")
   if (b.link && !/^\/[\w\/-]*$/.test(b.link)) lib.fail("اللينك لازم يبدأ بـ / (صفحة جوه الشات)")
   if (!lib.clean(app, b.title + " " + b.sub + " " + (b.winner || "") + " " + (b.rules || "") + " " + (b.prizes || ""))) lib.fail("فيه كلمة ممنوعة")
   return b
+}
+
+// 🖼 صور البانرات: كل صورة سجل في config علشان قايمة البانرات تفضل خفيفة
+const BANNER_IMG = /^bnimg-[a-z0-9]{12}$/
+function saveBannerImage(app, data) {
+  const img = String(data || "")
+  if (img.length > 190000 || !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+\/]+={0,2}$/.test(img)) require(`${__hooks}/lib.js`).fail("صورة البانر مش نافعة، جرب صورة تانية")
+  const rec = new Record(app.findCollectionByNameOrId("config"))
+  const key = "bnimg-" + $security.randomStringWithAlphabet(12, "abcdefghijklmnopqrstuvwxyz0123456789")
+  rec.set("id", key)
+  rec.set("data", { img })
+  app.save(rec)
+  return key
+}
+function bannerImage(app, key) {
+  if (!BANNER_IMG.test(key)) return ""
+  try { return (require(`${__hooks}/lib.js`).readJSON(app.findRecordById("config", key), "data") || {}).img || "" } catch (_) { return "" }
 }
 
 // 👑 بانر تلقائي: آخر 24 ساعة قبل تتويج ملك الأسبوع (بداية الأسبوع الجاي بتوقيت مصر)
@@ -118,4 +137,4 @@ function liveTop(app) {
   return out
 }
 
-module.exports = { iso, BOTS, PARTY_MAX, PARTY_IDLE_DAYS, PARTY_MIN_DAYS, BANNER_COLORS, dayStart, since, liveRooms, honor, banners, cleanBanner, liveTop, crownBanner, sendReminders, REMIND_BEFORE }
+module.exports = { iso, BOTS, PARTY_MAX, PARTY_IDLE_DAYS, PARTY_MIN_DAYS, BANNER_COLORS, dayStart, since, liveRooms, honor, banners, cleanBanner, saveBannerImage, bannerImage, liveTop, crownBanner, sendReminders, REMIND_BEFORE }

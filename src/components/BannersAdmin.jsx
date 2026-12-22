@@ -1,7 +1,8 @@
 // 🎉 الأدمن: بانرات المناسبات والأحداث اللي بتلف فوق صفحة الغرف
 import './events.css'
 import { useState } from 'react'
-import { useBanners, saveBanners, BANNER_COLORS } from '../party.js'
+import { useBanners, useBannerImage, saveBanners, BANNER_COLORS } from '../party.js'
+import { compressImage } from '../media.js'
 import { evState, whenText } from '../events.js'
 
 const HOURS = [[1, 'ساعة'], [2, 'ساعتين'], [3, '3 ساعات'], [6, '6 ساعات'], [12, '12 ساعة'], [24, 'يوم'], [72, '3 أيام'], [168, 'أسبوع'], [720, 'شهر']]
@@ -9,7 +10,33 @@ const STATE = { upcoming: '⏳ لسه', live: '🔴 شغال', done: '✅ خلص
 
 const LINKS = [['', 'من غير لينك'], ['/arena', 'الميدان'], ['/agencies', 'الوكالات'], ['/events', '📅 صفحة الأحداث'], ['/honor', '🏆 لوحة الشرف'], ['/square', '🏛 حالاتي'], ['/live', '🔴 اللايف'], ['/voice/kings', '👑 الغرفة الصوتية'], ['/games', '🎲 الألعاب والمحفظة'], ['/tribes', '🏺 القبائل']]
 const TYPES = [['general', 'عام'], ['agency', 'الوكالات'], ['room-gifts', 'هدايا الغرف'], ['couples', 'الكابل']]
-const EMPTY = { title: '', sub: '', category: 'general', rules: '', prizes: '', goal: '', e: '🎉', color: 'gold', link: '', days: 7, start: '', hours: 2 }
+const EMPTY = { title: '', sub: '', category: 'general', rules: '', prizes: '', goal: '', e: '🎉', color: 'gold', link: '', days: 7, start: '', hours: 2, imgNew: '', imgOnly: false }
+
+// 🖼 اختيار صورة البانر (بتتصغّر على الموبايل قبل الرفع)
+function ImagePick({ label, disabled, onPick, showToast, className = 'pill-btn' }) {
+  const [busy, setBusy] = useState(false)
+  const pick = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setBusy(true)
+    try { onPick((await compressImage(file, 1080, 180000)).dataUrl) } catch { showToast('الصورة دي مش نافعة، جرب صورة تانية') } finally { setBusy(false) }
+  }
+  return <label className={`${className} bn-pick`}>{busy ? 'بتتجهّز...' : label}<input type="file" accept="image/*" className="file-hidden" disabled={disabled || busy} onChange={pick} /></label>
+}
+
+// نفس شكل البانر اللي الأعضاء بيشوفوه
+function Preview({ b }) {
+  const img = useBannerImage(b)
+  const bare = img && b.imgOnly
+  return (
+    <div className={`bnr bnr-${b.color}${img ? ' has-img' : ''}${bare ? ' img-only' : ''}`}>
+      {img ? <img className="evb-img" src={img} alt="صورة البانر" /> : <span className="bnr-e">{b.e || '🎉'}</span>}
+      {!bare && <span className="bnr-t"><b>{b.title}</b>{b.sub && <small>{b.sub}</small>}</span>}
+      {!bare && b.go && <span className="bnr-go">›</span>}
+    </div>
+  )
+}
 
 export default function BannersAdmin({ showToast }) {
   const { list, setList } = useBanners(true)
@@ -17,21 +44,20 @@ export default function BannersAdmin({ showToast }) {
   const [busy, setBusy] = useState(false)
   const [win, setWin] = useState({})
   const [edit, setEdit] = useState(null)
-  const save = (next, ok) => {
+  const save = (next, ok, done) => {
     setBusy(true)
-    saveBanners(next).then((r) => { setList(r); showToast(ok) }).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة')).finally(() => setBusy(false))
+    saveBanners(next).then((r) => { setList(r); showToast(ok); done?.() }).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة')).finally(() => setBusy(false))
   }
   const add = () => {
     if (!f.title.trim()) return showToast('اكتب العنوان')
     if (!f.start) return showToast('حدد ميعاد الحدث')
-    const b = { id: String(Date.now()), title: f.title, sub: f.sub, e: f.e, color: f.color, link: f.link, category: f.category, rules: f.rules, prizes: f.prizes, goal: Number(f.goal || 0), until: f.days ? Date.now() + f.days * 86400000 : 0 }
+    const b = { id: String(Date.now()), title: f.title, sub: f.sub, e: f.e, color: f.color, link: f.link, category: f.category, rules: f.rules, prizes: f.prizes, goal: Number(f.goal || 0), imgNew: f.imgNew, imgOnly: f.imgOnly, until: f.days ? Date.now() + f.days * 86400000 : 0 }
     if (f.start) {
       const at = new Date(f.start).getTime()
       if (!at || at < Date.now() - 60000) return showToast('ميعاد الحدث لازم يكون جاي')
       Object.assign(b, { at, end: at + f.hours * 3600000, until: 0 })
     }
-    save([b, ...(list || [])], '✅ الحدث نزل فوق الحفلات')
-    setF(EMPTY)
+    save([b, ...(list || [])], '✅ الحدث نزل فوق الحفلات', () => setF(EMPTY))
   }
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   return (
@@ -39,7 +65,16 @@ export default function BannersAdmin({ showToast }) {
       <div className="card admin-card bn-form">
         <b>🎉 حدث جديد</b>
         <small className="row-sub">بيظهر لكل الناس فوق صفحة الحفلات ويقلب لوحده لو فيه أكتر من حدث. لو مفيش أحداث بيختفي عن الأعضاء.</small>
-        <div className={`bnr bnr-${f.color}`}><span className="bnr-e">{f.e || '🎉'}</span><span className="bnr-t"><b>{f.title || 'العنوان'}</b><small>{f.sub || 'الكلام اللي تحت العنوان'}</small></span>{f.link && <span className="bnr-go">›</span>}</div>
+        <Preview b={{ ...f, title: f.title || 'العنوان', sub: f.sub || 'الكلام اللي تحت العنوان', go: f.link }} />
+        <div className="bn-photo">
+          <b>🖼 صورة البانر</b>
+          <small className="row-sub">اختيارية. أحسن مقاس 1080×300 بالعرض، وخلي المهم في النص علشان الأطراف ممكن تتقص.</small>
+          <div className="bn-row">
+            <ImagePick className={f.imgNew ? 'pill-btn' : 'photo-add'} label={f.imgNew ? '🔁 غيّر الصورة' : '＋ اختار صورة'} disabled={busy} showToast={showToast} onPick={(imgNew) => setF((x) => ({ ...x, imgNew }))} />
+            {f.imgNew && <button type="button" className="pill-btn pill-danger" onClick={() => setF({ ...f, imgNew: '', imgOnly: false })}>شيل الصورة</button>}
+          </div>
+          {f.imgNew && <label className="bn-check"><input type="checkbox" checked={f.imgOnly} onChange={(e) => setF({ ...f, imgOnly: e.target.checked })} />الصورة عليها الكلام (ماتكتبش العنوان فوقها)</label>}
+        </div>
         <div className="bn-row"><input className="input bn-e" maxLength={8} value={f.e} onChange={set('e')} aria-label="إيموجي" /><input className="input" maxLength={40} placeholder="العنوان (مثلًا: 🎉 مهرجان الشتا)" value={f.title} onChange={set('title')} /></div>
         <input className="input" maxLength={90} placeholder="تحت العنوان (مثلًا: أكتر 3 يبعتوا هدايا ياخدوا VIP)" value={f.sub} onChange={set('sub')} />
         <div className="bn-row">
@@ -61,10 +96,15 @@ export default function BannersAdmin({ showToast }) {
       {list?.length === 0 && <p className="empty">مفيش أحداث لسه. البانر مخفي عن الأعضاء لحد ما تعمل حدث.</p>}
       {list?.map((b) => (
         <div key={b.id} className="card admin-card">
-          <div className={`bnr bnr-${b.color}`}><span className="bnr-e">{b.e || '🎉'}</span><span className="bnr-t"><b>{b.title}</b>{b.sub && <small>{b.sub}</small>}</span></div>
+          <Preview b={b} />
           <div className="mod-tools">
             <span className="row-sub">{b.at ? `${STATE[evState(b, Date.now())]} · ${whenText(b.at)}` : b.until ? (b.until > Date.now() ? `لحد ${new Date(b.until).toLocaleDateString('ar-EG-u-nu-latn')}` : '⏰ خلص') : 'على طول'}{b.link ? ` · ${b.link}` : ''}</span>
             <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={() => save(list.filter((x) => x.id !== b.id), 'اتشال البانر')}>شيله</button>
+          </div>
+          <div className="bn-tools">
+            <ImagePick label={b.img ? '🖼 غيّر الصورة' : '🖼 ضيف صورة'} disabled={busy} showToast={showToast} onPick={(imgNew) => save(list.map((x) => (x.id === b.id ? { ...x, imgNew } : x)), '🖼 الصورة ظهرت في البانر')} />
+            {b.img && <button type="button" className="pill-btn" disabled={busy} onClick={() => save(list.map((x) => (x.id === b.id ? { ...x, imgOnly: !x.imgOnly } : x)), b.imgOnly ? 'الكلام رجع فوق الصورة' : 'الكلام اتشال من فوق الصورة')}>{b.imgOnly ? 'اكتب العنوان فوقها' : 'صورة من غير كلام'}</button>}
+            {b.img && <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={() => save(list.map((x) => (x.id === b.id ? { ...x, img: '', imgOnly: false } : x)), 'الصورة اتشالت')}>شيل الصورة</button>}
           </div>
           {b.at && <button type="button" className="pill-btn" onClick={() => setEdit({ id: b.id, category: b.category || 'general', rules: b.rules || '', prizes: b.prizes || '', goal: b.goal || '' })}>تعديل القواعد والجوائز</button>}
           {edit?.id === b.id && <div className="bn-form">
