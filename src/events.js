@@ -83,7 +83,7 @@ export function bannerItems(list, parties, now) {
     .sort((a, b) => b.n - a.n)
     .slice(0, 2)
     .map(({ p, n }) => ({ id: `hot-${p.id}`, auto: true, hot: n, title: `حفلة «${p.name}» مولّعة!`, sub: `${n} واحد جوه دلوقتي`, e: '🔥', color: 'red', link: `/voice/${p.id}` }))
-  const all = (list || []).map((b) => ({ ...b, st: b.crown ? 'crown' : evState(b, now) }))
+  const all = (list || []).filter((b) => b.place !== 'rooms').map((b) => ({ ...b, st: b.crown ? 'crown' : evState(b, now) }))
   const pick = (st) => all.filter((b) => b.st === st)
   const upcoming = pick('upcoming').sort((a, b) => a.at - b.at)
   const winners = pick('done').filter((b) => b.winner)

@@ -143,7 +143,9 @@ routerAdd("POST", "/api/kemet/banners", (e) => {
   const L = require(`${__hooks}/partylib.js`)
   if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "banners")) lib.forbid()
   const list = (e.requestInfo().body || {}).list
-  if (!Array.isArray(list) || list.length > 10) lib.fail("بانرات غلط (10 بالكتير)")
+  if (!Array.isArray(list)) lib.fail("بانرات غلط")
+  const ads = list.filter((x) => x && x.place === "rooms").length
+  if (ads > 10 || list.length - ads > 10) lib.fail("10 بانرات و10 إعلانات بالكتير، شيل حاجة الأول")
   const clean = list.map((x) => L.cleanBanner(e.app, x || {}))
   e.app.runInTransaction((tx) => {
     // 🖼 imgNew = صورة جديدة (base64)
