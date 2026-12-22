@@ -72,3 +72,8 @@
 .gca-arch { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
 .gca-fs { border: 1px solid rgba(255, 255, 255, .15); border-radius: 10px; padding: 6px 8px; }
 .gca-fs legend { padding: 0 6px; color: #ffe07a; }
+.gc-invite { position: fixed; z-index: 59; inset-inline: 12px; top: calc(70px + env(safe-area-inset-top)); max-width: 520px; margin-inline: auto; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: linear-gradient(180deg, #1e5cc8, #123c8c); border: 1.5px solid #bfefff; color: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .4); animation: gc-inv .35s ease-out; }
+.gc-invite span { flex: 1; font-size: 14px; }
+.gc-invite button { border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; font-weight: 800; background: #ffe88a; color: #2a1600; cursor: pointer; }
+.gc-invite button.no { background: rgba(255, 255, 255, .15); color: #fff; padding: 6px 10px; }
+@keyframes gc-inv { from { transform: translateY(-14px); opacity: 0; } }
