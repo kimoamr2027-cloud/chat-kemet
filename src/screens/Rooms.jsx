@@ -118,19 +118,16 @@ export default function Rooms() {
       {sec === 'party' && (
         <div className="kemet-bg list">
           <EventBanners parties={parties} showToast={showToast} admin={iAdmin} />
-          <nav className="vgs-row" aria-label="الميدان"><Link className="pill-btn" to="/arena">الميدان</Link><Link className="pill-btn" to="/arena?view=rank">الترتيب</Link><Link className="pill-btn" to="/arena?view=couples">الكابل</Link><Link className="pill-btn" to="/arena?view=events">الأحداث</Link></nav>
           <IosInstallCard />
           <PushPrompt showToast={showToast} />
           <TopTrio honor={honor} events={events} />
           <section className="party-sec">
-            <div className="party-head"><h3>🎉 حفلات الأعضاء</h3>
+            <div className="party-head party-head-row">
+              <div className="party-filters" role="group" aria-label="فلترة حفلات الأعضاء">
+                <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>حفلات</button>
+                <button type="button" aria-pressed={filter === 'fav'} onClick={() => setFilter('fav')}>❤️ متابعين</button>
+              </div>
               {!guest && (myParty ? <Link to={`/voice/${myParty.id}`} className="pill-btn pill-gold">🎙 ادخل حفلتك</Link> : <button type="button" className="pill-btn pill-gold" onClick={() => setPartyOpen(true)}>＋ افتح حفلتك</button>)}
-            </div>
-            <div className="party-filters" role="group" aria-label="فلترة حفلات الأعضاء">
-              <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>كل الحفلات</button>
-              <button type="button" aria-pressed={filter === 'fav'} onClick={() => setFilter('fav')}>❤️ بتابعها</button>
-              <button type="button" aria-pressed={filter === 'mine'} onClick={() => setFilter('mine')}>🏠 غرفي</button>
-              <button type="button" aria-pressed={filter === 'active'} onClick={() => setFilter('active')}><i aria-hidden="true" /> نشطة الآن</button>
             </div>
             {shownParties.length > 0 ? (
               <div className="party-tile-grid">

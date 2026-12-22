@@ -123,3 +123,18 @@
 .party-top b { font: 900 14px/1 system-ui, sans-serif; }
 .party-top-1 { color: #6b4300; }
 .has-top .party-tile-top { padding-left: 30px; }
+/* صف واحد: فلتر الحفلات/المتابعين + زرار افتح حفلتك، علشان أول ٤ غرف تبان */
+.party-head-row { gap: 8px; }
+.party-head-row .party-filters { flex: 1 1 auto; min-width: 0; padding-inline: 0; }
+.party-head-row .party-filters button { flex: 1 1 0; min-width: 0; padding-inline: 8px !important; }
+.party-head-row > .pill-btn { flex: 0 0 auto; white-space: nowrap; }
+/* الشاشات القصيرة: الكروت أقصر شوية علشان أول ٤ غرف يبانوا كاملين */
+@media (max-height: 800px) {
+  .party-tile { aspect-ratio: 1 / 0.86; min-height: 128px; }
+  .trio { margin-bottom: 8px; padding-block: 10px 18px; }
+}
+/* الشاشات القصيرة جداً (زي iPhone SE): كروت أعلى ٣ أصغر */
+@media (max-height: 700px) {
+  .trio { padding: 6px 12% 10px; margin-top: 2px; }
+  .party-tile { aspect-ratio: 1 / 0.8; min-height: 120px; }
+}
