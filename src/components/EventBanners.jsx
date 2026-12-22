@@ -92,7 +92,7 @@ export default function EventBanners({ parties, showToast, admin }) {
   const k = i % n
   const go = (d) => { clearInterval(timer.current); setI((x) => (x + d + n) % n) }
   return (
-    <div className="evb-wrap" onTouchStart={(e) => { touch.current = e.touches[0].clientX }} onTouchEnd={(e) => { const d = e.changedTouches[0].clientX - touch.current; if (Math.abs(d) > 40) go(d > 0 ? 1 : -1) }}>
+    <div className={`evb-wrap${n > 1 ? '' : ' evb-one'}`} onTouchStart={(e) => { touch.current = e.touches[0].clientX }} onTouchEnd={(e) => { const d = e.changedTouches[0].clientX - touch.current; if (Math.abs(d) > 40) go(d > 0 ? 1 : -1) }}>
       <div className="evb-track" style={{ transform: `translateX(${k * 100}%)` }}>
         {items.map((b) => <div key={b.id} className="evb-slide"><Banner b={b} now={now} showToast={showToast} guest={guest} /></div>)}
       </div>
