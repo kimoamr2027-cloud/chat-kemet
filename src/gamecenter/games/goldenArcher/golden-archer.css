@@ -1,0 +1,68 @@
+/* 🏹 GOLDEN ARCHER — ذهبي معدني + أزرق ملكي + بنفسجي كريستال (من غير أي طابع فرعوني) */
+.gar { position: relative; height: 100%; display: flex; flex-direction: column; color: #fff; font-family: inherit; }
+.gar-stage { position: relative; flex: 1; min-height: 0; border-radius: 14px; overflow: hidden; background: #0b1a3a; }
+.gar-canvas { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+.gar-canvas canvas { display: block; margin: 0 auto; }
+.gar-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #ffe07a; font-weight: 700; background: #0b1a3a; }
+
+.gar-hud { position: absolute; top: 8px; inset-inline: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none; z-index: 3; }
+.gar-hud > span { background: rgba(9, 18, 58, .72); border: 1px solid rgba(255, 210, 90, .55); border-radius: 999px; padding: 4px 12px; font-weight: 800; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+.gar-time.warn { color: #ff8a8a; border-color: #ff8a8a; animation: gar-pulse .8s ease-in-out infinite; }
+.gar-score { font-size: 1.25em; color: #ffe07a; text-shadow: 0 0 10px rgba(255, 200, 60, .6); }
+.gar-combo { color: #ffd2a0; }
+.gar-hud2 { position: absolute; top: 46px; inset-inline: 8px; display: flex; justify-content: center; gap: 10px; font-size: 12px; pointer-events: none; z-index: 3; }
+.gar-hud2 span { background: rgba(9, 18, 58, .6); border-radius: 8px; padding: 2px 8px; }
+.gar-pause { position: absolute; inset: auto 10px 40% 10px; text-align: center; background: rgba(9, 18, 58, .85); border-radius: 12px; padding: 10px; z-index: 4; }
+.gar-count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 110px; font-weight: 900; color: #ffe07a; text-shadow: 0 0 28px rgba(255, 200, 60, .85), 0 6px 0 #6b3d00; z-index: 5; pointer-events: none; animation: gar-pop .9s ease-out; }
+
+.gar-panel { position: absolute; inset: 10px; z-index: 6; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 14px; border-radius: 18px;
+  background: linear-gradient(180deg, rgba(14, 26, 82, .93), rgba(28, 14, 74, .95)); border: 1.5px solid rgba(255, 210, 90, .7); box-shadow: 0 0 0 1px rgba(90, 140, 255, .25) inset, 0 10px 40px rgba(0, 0, 0, .5); animation: gar-in .28s ease-out; }
+.gar-home { justify-content: center; }
+.gar-logo { width: min(42%, 170px); aspect-ratio: 1; border-radius: 26px; box-shadow: 0 0 30px rgba(255, 200, 60, .55); animation: gar-glow 2.6s ease-in-out infinite; }
+.gar-title { margin: 0; font-size: clamp(22px, 7vw, 32px); letter-spacing: 1px; font-weight: 900; background: linear-gradient(180deg, #fff6c8, #ffd04a 45%, #b9780e); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 #4a2a00); }
+.gar-sub { margin: -6px 0 0; color: #bcd0ff; }
+.gar-bestrow { display: flex; gap: 14px; font-size: 13px; color: #dfe7ff; }
+.gar-bestrow b { color: #ffe07a; }
+.gar-btn { appearance: none; border: 1.5px solid rgba(255, 210, 90, .65); background: linear-gradient(180deg, #23408f, #152a68); color: #fff; font: inherit; font-weight: 700; border-radius: 14px; padding: 10px 12px; min-height: 44px; cursor: pointer; width: 100%; }
+.gar-btn:disabled { opacity: .5; cursor: default; }
+.gar-btn:active:not(:disabled) { transform: translateY(1px); }
+.gar-primary { background: linear-gradient(180deg, #ffe58a, #f2b628 55%, #c98a10); color: #2a1600; border-color: #fff1b8; font-size: 1.05em; box-shadow: 0 0 18px rgba(255, 200, 60, .45); max-width: 320px; }
+.gar-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 360px; }
+.gar-link { background: none; border: 0; color: #bcd0ff; font: inherit; text-decoration: underline; cursor: pointer; padding: 6px; }
+.gar-ach { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; max-width: 360px; }
+.gar-ach span { font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .2); color: rgba(255, 255, 255, .45); }
+.gar-ach span.on { color: #2a1600; background: linear-gradient(180deg, #ffe58a, #e9a91c); border-color: #fff1b8; }
+.gar-ach span.new { animation: gar-pop .6s ease-out; }
+.gar-msg { color: #ffb3b3; text-align: center; margin: 0; }
+.gar-muted { color: #c2ccef; text-align: center; margin: 0; }
+.gar-free { color: #a9b6e8; text-align: center; font-size: 11px; }
+.gar-how ol { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.5; }
+.gar-pts { display: flex; flex-direction: column; gap: 4px; width: 100%; font-size: 13px; }
+.gar-pts img { width: 26px; height: 26px; vertical-align: middle; }
+.gar-tabs { display: flex; gap: 6px; }
+.gar-tabs button { border: 1px solid rgba(255, 210, 90, .5); background: transparent; color: #fff; border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; }
+.gar-tabs button.on { background: #f2b628; color: #2a1600; }
+.gar-list { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 4px; }
+.gar-list li { display: flex; align-items: center; gap: 10px; background: rgba(255, 255, 255, .06); border-radius: 10px; padding: 7px 10px; }
+.gar-list li.me { outline: 1.5px solid #ffd04a; }
+.gar-list i { font-style: normal; width: 24px; text-align: center; color: #ffe07a; font-weight: 800; }
+.gar-list span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gar-list b { color: #ffe07a; }
+.gar-chhead { margin: 0; font-size: 13px; color: #dfe7ff; text-align: center; }
+.gar-chstate { margin: 0; font-weight: 800; color: #ffe07a; }
+.gar-trophy { width: min(34%, 130px); filter: drop-shadow(0 0 18px rgba(255, 200, 60, .7)); animation: gar-trophy .8s cubic-bezier(.2, 1.6, .4, 1); }
+.gar-big { font-size: 54px; font-weight: 900; color: #ffe07a; text-shadow: 0 0 20px rgba(255, 200, 60, .7); line-height: 1; }
+.gar-new { margin: 0; color: #fff3b0; font-weight: 800; }
+.gar-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; width: 100%; max-width: 380px; }
+.gar-stats span { display: flex; flex-direction: column; align-items: center; background: rgba(255, 255, 255, .07); border-radius: 10px; padding: 6px 4px; font-size: 11px; color: #c2ccef; }
+.gar-stats b { font-size: 16px; color: #fff; }
+.gar-pending { inset: auto 10px 30% 10px; }
+.gar-snd { inset: auto 10px 18% 10px; align-items: stretch; }
+.gar-snd label { display: flex; align-items: center; gap: 8px; }
+.gar-snd input[type=range] { flex: 1; }
+@keyframes gar-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+@keyframes gar-pop { from { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } }
+@keyframes gar-glow { 50% { box-shadow: 0 0 44px rgba(255, 200, 60, .85); } }
+@keyframes gar-pulse { 50% { transform: scale(1.08); } }
+@keyframes gar-trophy { from { transform: translateY(30px) scale(.3) rotate(-12deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .gar-panel, .gar-logo, .gar-count, .gar-trophy, .gar-time.warn { animation: none; } }

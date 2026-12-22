@@ -6,6 +6,7 @@
 export const GC_CATEGORIES = [
   { id: 'all', ar: 'الكل', en: 'All' },
   { id: 'luck', ar: 'حظ', en: 'Luck' },
+  { id: 'skill', ar: 'مهارة ورياضة', en: 'Skill & Sports' },
   { id: 'casual', ar: 'تسلية', en: 'Casual' },
   { id: 'cards', ar: 'ورق', en: 'Cards' },
   { id: 'board', ar: 'ترابيزة', en: 'Board' },
@@ -23,6 +24,19 @@ export const GC_GAMES = [
     versions: {
       '1.0.0': () => import('./games/luckyGems/LuckyGems.jsx'),
     },
+  },
+  {
+    id: 'golden-archer',
+    cat: 'skill',
+    order: 2,
+    name: { ar: 'الرامي الذهبي', en: 'Golden Archer' },
+    icon: 'games/golden-archer/game_icon.webp',
+    latest: '1.0.0',
+    versions: {
+      '1.0.0': () => import('./games/goldenArcher/GoldenArcher.jsx'),
+    },
+    // إعدادات خاصة باللعبة في لوحة مركز الألعاب (مدة، نقاط، سرعة، أوضاع، تحديات، إحصائيات)
+    admin: () => import('./games/goldenArcher/ArcherAdmin.jsx'),
   },
 ]
 

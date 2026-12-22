@@ -1,5 +1,5 @@
 // 🎮 لوحة إدارة مركز الألعاب: تشغيل/إيقاف، صيانة، ترتيب، اسم، صورة، تصنيف، إصدار + إحصائيات النهارده والأخطاء
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { GC_CATEGORIES, GC_GAMES, iconUrl } from './registry.js'
 import { gcAdmin, gcSave } from './api.js'
 import { GameDock } from './GameCenter.jsx'
@@ -25,6 +25,9 @@ function Row({ g, cfg, st, onSaved, showToast, onPreview }) {
       .finally(() => setBusy(false))
   }
   const vers = Object.keys(g.versions)
+  // إعدادات خاصة باللعبة (لو اللعبة عندها) بتتحمّل لما الأدمن يفتحها بس
+  const [more, setMore] = useState(false)
+  const Extra = useMemo(() => (g.admin ? lazy(g.admin) : null), [g])
   return (
     <div className="gca-row">
       <div className="gca-top">
@@ -60,8 +63,14 @@ function Row({ g, cfg, st, onSaved, showToast, onPreview }) {
         </label>
       </div>
       <button type="button" className="gca-save" disabled={busy} onClick={() => save({})}>حفظ</button>
-      {st && (
+      {st && (g.luck ? (
         <p className="gca-stats">النهارده: {fmt(st.plays)} لفة · {fmt(st.players)} لاعب · اتراهن {fmt(st.bet)} · اتكسب {fmt(st.win)}{st.bet ? ` · رجع للاعبين ${Math.round((st.win / st.bet) * 100)}٪` : ''}</p>
+      ) : <p className="gca-stats">النهارده: {fmt(st.plays)} جولة · {fmt(st.players)} لاعب</p>)}
+      {Extra && (
+        <>
+          <button type="button" className="gca-more" aria-expanded={more} onClick={() => setMore((v) => !v)}>⚙️ إعدادات اللعبة {more ? '▴' : '▾'}</button>
+          {more && <Suspense fallback={<p className="muted">بنحمّل…</p>}><Extra showToast={showToast} /></Suspense>}
+        </>
       )}
     </div>
   )

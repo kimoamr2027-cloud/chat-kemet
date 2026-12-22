@@ -81,6 +81,11 @@ function stats(app) {
     app.db().newQuery("SELECT COUNT(*) AS n, COUNT(DISTINCT uid) AS u, COALESCE(SUM(bet),0) AS bet, COALESCE(SUM(win),0) AS win FROM miniplays WHERE game = {:g} AND created >= {:t}").bind({ g: KNOWN[id].luck, t }).all(rows)
     out[id] = { plays: rows[0].n, players: rows[0].u, bet: rows[0].bet, win: rows[0].win }
   }
+  // 🏹 الرامي الذهبي (لعبة مهارة: جولات ولاعبين بس، من غير رهان)
+  try {
+    const d = read(app, "archer"), day = require(`${__hooks}/cairo.js`).dateStr(), x = d.days && d.days[day]
+    out["golden-archer"] = { plays: x ? x.rounds : 0, players: x ? x.players.length : 0 }
+  } catch (_) {}
   return out
 }
 function errors(app) { const d = read(app, "gamecenter_err"); return Array.isArray(d.list) ? d.list : [] }
