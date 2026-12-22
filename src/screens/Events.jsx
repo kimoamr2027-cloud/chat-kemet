@@ -20,7 +20,7 @@ function Row({ b, st, showToast, guest }) {
     <div className={`ev-row ${st}`} role="link" tabIndex={0} onClick={open} onKeyDown={(e) => e.key === 'Enter' && open()}>
       <span className={`evb-e bnr-${b.color || 'gold'}`}>{st === 'done' && b.winner ? '🏆' : (b.e || '🎉')}</span>
       <span className="evb-t">
-        <b>{b.title}</b>
+        <b>{b.title || 'حدث كيمت'}</b>
         {st === 'done' && b.winner ? <small>الفايز: {b.winner} 🎉</small> : b.sub && <small>{b.sub}</small>}
         {when && <span className="ev-when">{when}</span>}
       </span>

@@ -87,5 +87,5 @@ export function bannerItems(list, parties, now) {
   const pick = (st) => all.filter((b) => b.st === st)
   const upcoming = pick('upcoming').sort((a, b) => a.at - b.at)
   const winners = pick('done').filter((b) => b.winner)
-  return [...pick('live'), ...hot.map((b) => ({ ...b, st: 'hot' })), ...upcoming, ...pick('crown'), ...winners]
+  return [...pick('live'), ...hot.map((b) => ({ ...b, st: 'hot' })), ...upcoming, ...pick('crown'), ...winners, ...pick('plain')]
 }

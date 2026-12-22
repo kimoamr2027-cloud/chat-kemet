@@ -113,7 +113,7 @@
 .evb.img-only { align-items: flex-end; }
 .evb.img-only .evb-cd { align-self: flex-start; background: rgba(0, 0, 0, .6); border-radius: 10px; padding: 2px 7px; }
 .bn-photo { display: flex; flex-direction: column; gap: 6px; }
-.bn-photo .row-sub { white-space: normal; }
+.bn-photo .row-sub, .bn-form .bn-hint { white-space: normal; }
 .bn-photo .photo-add { flex: 1; aspect-ratio: auto; height: auto; padding: 12px; }
 .bn-pick { position: relative; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .bn-check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }

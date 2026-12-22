@@ -132,7 +132,7 @@ function ArenaEvents({ list, selected, now, guest, showToast }) {
     if (!event) return <p className="arena-notice">الحدث مش متاح دلوقتي. <Link to={arena('events')}>ارجع للأحداث</Link></p>
     const status = evState(event, now)
     return <section className="arena-panel">
-      <div className="arena-hero"><img src={art('icons/purple-trophy.webp')} alt="" /><div><h2>{event.title}</h2>{event.sub && <p>{event.sub}</p>}</div></div>
+      <div className="arena-hero"><img src={art('icons/purple-trophy.webp')} alt="" /><div><h2>{event.title || 'حدث كيمت'}</h2>{event.sub && <p>{event.sub}</p>}</div></div>
       {status === 'upcoming' && <Countdown ms={event.at - now} label="يبدأ بعد" />}
       {status === 'live' && <Countdown ms={event.end - now} label="ينتهي بعد" />}
       {status === 'done' && <p>{event.winner ? 'الفائز: ' + event.winner : 'الحدث انتهى.'}</p>}
@@ -156,7 +156,7 @@ function ArenaEvents({ list, selected, now, guest, showToast }) {
     {list === null && <p className="arena-notice" role="status">بيحمّل…</p>}
     {events?.length === 0 && <p className="arena-notice">مفيش أحداث في القسم ده دلوقتي.</p>}
     {events?.map((item) => <Link className="arena-row arena-event" key={item.id} to={arena('events') + '&event=' + encodeURIComponent(item.id)}>
-      <span>{item.e || '✦'}</span><div><b>{item.title}</b>{item.sub && <p>{item.sub}</p>}</div><small>{whenText(filter === 'upcoming' ? item.at : item.end)}</small>
+      <span>{item.e || '✦'}</span><div><b>{item.title || 'حدث كيمت'}</b>{item.sub && <p>{item.sub}</p>}</div><small>{whenText(filter === 'upcoming' ? item.at : item.end)}</small>
     </Link>)}
   </>
 }
