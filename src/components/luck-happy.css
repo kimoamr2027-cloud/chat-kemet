@@ -1,0 +1,7 @@
+.lh-strip{display:flex;align-items:center;gap:6px;margin:6px auto;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,214,102,.65);background:linear-gradient(90deg,rgba(120,40,190,.92),rgba(200,60,150,.92));color:#fff;font:inherit;font-size:13px;cursor:pointer;box-shadow:0 0 14px rgba(255,190,80,.35);animation:lh-glow 2.4s ease-in-out infinite;max-width:calc(100% - 24px)}
+.lh-strip b{color:#ffd666}
+.lh-strip span:last-child{opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lh-ic{font-size:16px}
+.lh-compact{font-size:12px;padding:4px 10px;margin:4px auto}
+@keyframes lh-glow{50%{box-shadow:0 0 22px rgba(255,190,80,.6)}}
+@media (prefers-reduced-motion:reduce){.lh-strip{animation:none}}
