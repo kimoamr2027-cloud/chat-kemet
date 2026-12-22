@@ -19,13 +19,13 @@ routerAdd("POST", "/api/kemet/mini/dice", (e) => {
   if (!eco.enabled) lib.fail("اللعبة متوقفة دلوقتي")
   const d1 = M.rnd(6) + 1, d2 = M.rnd(6) + 1, sum = d1 + d2
   const won = (pick === "small" && sum <= 6) || (pick === "big" && sum >= 8)
-  const win = won ? LE.scale(bet * 2, eco.pay) : 0
+  const win = won ? LE.final(bet * 2, eco) : 0
   let coins = 0
   e.app.runInTransaction((tx) => {
     g.addCoins(tx, me.id, -bet, "mini", "🎲 رهان الزهر")
     if (win) coins = g.addCoins(tx, me.id, win, "mini", "🎲 كسبت في الزهر")
     else coins = g.wallet(tx, me.id).getInt("coins")
-    M.log(tx, me.id, me.getString("name"), String(b.room || ""), "dice", bet, win, { d: [d1, d2], pick })
+    M.log(tx, me.id, me.getString("name"), String(b.room || ""), "dice", bet, win, { d: [d1, d2], pick, h: eco.happy ? 1 : 0 })
   })
   return e.json(200, { d: [d1, d2], sum, won, win, coins })
 }, $apis.requireAuth("users"))

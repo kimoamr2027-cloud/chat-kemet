@@ -58,6 +58,7 @@ import { VipEntry } from '../components/Vip.jsx'
 import { royalKit, RoyalMicWave, RoyalBubble } from '../components/VipRoyal.jsx'
 import { useWish, useWishDone, SeatGot } from '../components/Wish.jsx'
 import { JackpotPill } from '../components/Jackpot.jsx'
+import { LuckHappyStrip } from '../components/LuckHappy.jsx'
 import { closeParty, renameParty } from '../party.js'
 
 import { useMyCoins } from '../components/Coins.jsx'
@@ -1016,6 +1017,7 @@ function VoiceRoomInner({ id }) {
       }} />
       {!pk.cur && <PkResult pk={pk.last} />}
       <JackpotPill />
+      <LuckHappyStrip compact onClick={() => setSheet({ kind: 'games' })} />
 
 
       {st.status === 'nortc' && (

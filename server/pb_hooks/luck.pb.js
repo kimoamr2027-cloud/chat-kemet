@@ -37,19 +37,19 @@ routerAdd("POST", "/api/kemet/luck/play", (e) => {
   let res
   try { res = L.play(game, lionBets ? "0" : String(b.pick == null ? "" : b.pick)) } catch (err) { lib.fail(String(err.message || err)) }
   let x = game === "fish" ? (res.r.caught ? res.fx : 0) : res.x
-  let won = LE.scale(Math.floor(bet * x), eco.pay)
+  let won = LE.final(Math.floor(bet * x), eco)
   if (lionBets) {
     const s = res.r.slot
-    won = s >= 0 && lionBets[s] ? LE.scale(Math.floor(lionBets[s] * L.LION_X[s]), eco.pay) : 0
+    won = s >= 0 && lionBets[s] ? LE.final(Math.floor(lionBets[s] * L.LION_X[s]), eco) : 0
   }
-  if (lionBets || eco.pay !== 100) x = won / bet
+  if (lionBets || eco.pay !== 100 || eco.maxWin) x = won / bet
   let out = {}
   e.app.runInTransaction((tx) => {
     const g = require(`${__hooks}/gamelib.js`)
     L.spend(tx, me.id, bet, "luck", L.AR[game])
     if (won > 0) L.win(tx, me.id, won)
     const w = g.wallet(tx, me.id)
-    M.log(tx, me.id, me.getString("name"), String(b.room || "").slice(0, 40), game, bet, won, { r: res.r, pick: lionBets || b.pick, x })
+    M.log(tx, me.id, me.getString("name"), String(b.room || "").slice(0, 40), game, bet, won, { r: res.r, pick: lionBets || b.pick, x, h: eco.happy ? 1 : 0 })
     out = { r: res.r, x, win: won, coins: w.getInt("coins"), lucky: w.getInt("lucky") }
   })
   // 📣 مكسب كبير: يتعلن في شريط مكاسب الحظ للكل

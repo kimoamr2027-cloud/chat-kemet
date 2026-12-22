@@ -8,6 +8,7 @@ import { GoldIcon } from './SkinArt.jsx'
 import { ar } from '../utils.js'
 import { isPlay } from '../browser.js'
 import { E3 } from './E3.jsx'
+import { LuckHappyStrip } from './LuckHappy.jsx'
 import { LUCK_GAMES, LuckGame, useLuck } from './LuckGames.jsx'
 
 const post = (p, body) => pb.send(`/api/kemet/mini/${p}`, { method: 'POST', body, requestKey: null })
@@ -269,6 +270,7 @@ export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '', 
             </button>
           )}
           {!play && luck && <p className="lk-bal"><E3 t={`رصيدك: ${ar(luck.coins)} 🪙 · كوينز الحظ: ${ar(luck.lucky)} 🍀`} /></p>}
+          {!play && <LuckHappyStrip />}
           <div className="lk-grid">
             {games.map((g) => (
               <button key={g.k} type="button" className="lk-tile" style={{ '--c': g.c }} onClick={() => setTab(g.k)}>
