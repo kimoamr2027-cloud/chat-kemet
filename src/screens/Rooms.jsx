@@ -126,8 +126,8 @@ export default function Rooms() {
               {!guest && (myParty ? <Link to={`/voice/${myParty.id}`} className="pill-btn pill-gold">🎙 ادخل حفلتك</Link> : <button type="button" className="pill-btn pill-gold" onClick={() => setPartyOpen(true)}>＋ افتح حفلتك</button>)}
             </div>
             <div className="party-filters" role="group" aria-label="فلترة حفلات الأعضاء">
-              <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>كل الحفلات</button>
-              <button type="button" aria-pressed={filter === 'fav'} onClick={() => setFilter('fav')}>❤️ بتابعها</button>
+              <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>حفلات</button>
+              <button type="button" aria-pressed={filter === 'fav'} onClick={() => setFilter('fav')}>❤️ متابعين</button>
             </div>
             {shownParties.length > 0 ? (
               <div className="party-tile-grid">
