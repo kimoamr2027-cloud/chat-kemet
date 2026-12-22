@@ -3,8 +3,8 @@
 // ومابتدّيش اللي بيستلم الهدية نسبة (يعني مش بتتحسب في أرباح المضيف).
 const SR = require(`${__hooks}/securerand.js`) // عشوائية آمنة (crypto) بدل Math.random
 const DAY_PLAYS = 300
-const GAMES = ["chariot", "number", "horus", "lion", "roulette", "slots", "fish"]
-const AR = { chariot: "🏇 سباق العربات", number: "🔢 رقم الحظ", horus: "🦅 حورس ولا أنوبيس", lion: "🦁 عجلة الأسد", roulette: "🎯 روليت كيمت", slots: "🎰 سلوت الكنوز", fish: "🐟 صيد النيل", lgift: "🍀 الهدية المحظوظة" }
+const GAMES = ["chariot", "number", "horus", "lion", "roulette", "slots", "fish", "gems"]
+const AR = { chariot: "🏇 سباق العربات", number: "🔢 رقم الحظ", horus: "🦅 حورس ولا أنوبيس", lion: "🦁 عجلة الأسد", roulette: "🎯 روليت كيمت", slots: "🎰 سلوت الكنوز", fish: "🐟 صيد النيل", gems: "💎 لاكي جيمز", lgift: "🍀 الهدية المحظوظة" }
 
 const rnd = (n) => Math.floor(SR.random() * n)
 function weighted(ws) {
@@ -22,6 +22,15 @@ const LION_ROAR = 0.07
 const SLOT_W = [30, 24, 18, 12, 8, 5, 3]
 const SLOT_3 = [5, 10, 15, 25, 50, 120, 400]
 const SLOT_2 = [1, 1, 1.5, 2, 3, 4, 6]
+// 💎 لاكي جيمز: ٥ بكرات × ٣ صفوف و٥ خطوط ثابتة. الرهان بيتقسم على الخطوط بالتساوي
+// الرموز من الأرخص للأغلى: كريز، بطيخ، عنب، جرس، نجمة، ياقوت، تاج، ألماسة
+// الخط بيكسب لو أول ٣ أو ٤ أو ٥ رموز من الشمال زي بعض. المتوقع يرجع للاعب ≈ ٨٥٪ (قريب من سلوت الكنوز ٨٦٪)
+const GEMS_W = [30, 25, 18, 12, 7, 4, 2.6, 1.4]
+const GEMS_3 = [6, 10, 16, 25, 40, 60, 100, 200]
+const GEMS_4 = [20, 30, 50, 80, 120, 250, 500, 1000]
+const GEMS_5 = [50, 80, 120, 200, 400, 800, 2000, 5000]
+const GEMS_LINES = [[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2]]
+const GEMS_MAX_X = 1000 // أقصى مكسب في اللفة = الرهان × ١٠٠٠
 // 🐟 صيد النيل: كل سمكة ليها مضاعف، والفرصة إنك تصطادها ٠٫٩ ÷ المضاعف
 const FISH = { s: 2, m: 5, l: 10, c: 30, g: 100 }
 // 🎯 الروليت: ٠–٣٦
@@ -81,12 +90,35 @@ function play(game, pick) {
     else if (s[1] === s[2]) x = SLOT_2[s[1]]
     return { r: { s }, x }
   }
+  if (game === "gems") return gemsSpin()
   if (game === "fish") {
     const m = FISH[pick]
     if (!m) throw new Error("اختار سمكة")
     return { r: { caught: SR.random() < 0.9 / m }, x: 0, fx: m }
   }
   throw new Error("لعبة مش موجودة")
+}
+
+// g[بكرة][صف]، والمكسب لكل خط = (الرهان ÷ ٥) × مضاعف الخط
+function gemsSpin() {
+  const g = []
+  for (let c = 0; c < 5; c++) g.push([weighted(GEMS_W), weighted(GEMS_W), weighted(GEMS_W)])
+  const w = gemsLines(g)
+  return { r: { g, lines: w.lines }, x: w.x }
+}
+function gemsLines(g) {
+  const lines = []
+  let x = 0
+  GEMS_LINES.forEach((l, i) => {
+    const s = g[0][l[0]]
+    let k = 1
+    while (k < 5 && g[k][l[k]] === s) k++
+    if (k < 3) return
+    const m = (k === 5 ? GEMS_5 : k === 4 ? GEMS_4 : GEMS_3)[s] / GEMS_LINES.length
+    lines.push({ i, n: k, s, x: m })
+    x += m
+  })
+  return { lines, x: Math.min(GEMS_MAX_X, Math.round(x * 100) / 100) }
 }
 
 // كوينز الحظ
@@ -124,4 +156,4 @@ function lgiftRoll() {
   return LGIFT[i][0]
 }
 
-module.exports = { GAMES, AR, DAY_PLAYS, LION_X, SLOT_3, SLOT_2, FISH, REDS, CHARIOT_X, LGIFT, LGIFT_DAY, play, spend, win, lucky, playsToday, lgiftToday, lgiftRoll }
+module.exports = { GAMES, AR, GEMS_W, GEMS_3, GEMS_4, GEMS_5, GEMS_LINES, gemsLines, DAY_PLAYS, LION_X, SLOT_3, SLOT_2, FISH, REDS, CHARIOT_X, LGIFT, LGIFT_DAY, play, spend, win, lucky, playsToday, lgiftToday, lgiftRoll }
