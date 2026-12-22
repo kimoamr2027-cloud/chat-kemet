@@ -85,13 +85,18 @@ export function GameCenterSheet({ onClose, onOpen, showToast }) {
 }
 
 // النافذة السفلية: half (نص الشاشة علشان المايكات تفضل باينة) / full / mini (فقاعة صغيرة)
-export function GameDock({ game, room = '', onClose }) {
+export function GameDock({ game, room = '', onClose, onBack }) {
   const [lang] = useGcLang()
   const [mode, setMode] = useState('half')
   const t = T[lang] || T.ar
   const Game = loaderFor(game)
   const name = game.name[lang] || game.name.ar
-  const ctx = useMemo(() => ({ room, lang, active: mode !== 'mini', reportError: (e) => gcReport(game.id, game.ver, e) }), [room, lang, mode, game.id, game.ver])
+  // ctx للعبة: close يقفل النافذة، back يرجع لقايمة مركز الألعاب، expand يكبّر النافذة (لعبة طولية مثلاً)
+  const ctx = useMemo(() => ({
+    room, lang, active: mode !== 'mini', mode, preview: !!game.preview,
+    reportError: (e) => gcReport(game.id, game.ver, e),
+    close: onClose, back: onBack || onClose, expand: () => setMode('full'),
+  }), [room, lang, mode, game.id, game.ver, game.preview, onClose, onBack])
   return (
     <div className={`gc-dock gc-${mode}`} dir={lang === 'en' ? 'ltr' : 'rtl'} role="dialog" aria-label={name}>
       {mode === 'mini' ? (

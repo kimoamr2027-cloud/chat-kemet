@@ -1564,7 +1564,7 @@ function VoiceRoomInner({ id }) {
         onClose={() => setSheet(sheet.back === 'audio' ? { kind: 'audio' } : { kind: 'topic', section: 'موسيقى الغرفة' })} />}
       {sheet?.kind === 'games' && <MiniGamesSheet room={id} me={me} onClose={() => setSheet(null)} showToast={showToast} onGameCenter={() => setSheet({ kind: 'gamecenter' })} />}
       {sheet?.kind === 'gamecenter' && <GameCenterSheet onClose={() => setSheet(null)} showToast={showToast} onOpen={(g) => { setSheet(null); setGcGame(g) }} />}
-      {gcGame && <GameDock key={gcGame.id + '@' + gcGame.ver} game={gcGame} room={id} onClose={() => setGcGame(null)} />}
+      {gcGame && <GameDock key={gcGame.id + '@' + gcGame.ver} game={gcGame} room={id} onClose={() => setGcGame(null)} onBack={() => { setGcGame(null); setSheet({ kind: 'gamecenter' }) }} />}
       {sheet?.kind === 'person' && (
         <>
           <Sheet className="up-sheet v-member-profile" onClose={() => setSheet(null)}>
