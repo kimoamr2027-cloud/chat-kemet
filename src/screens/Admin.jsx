@@ -378,7 +378,7 @@ function DiagLog({ showToast }) {
 
 // التابات اللي ينفع تتدي لفريق الإدارة من مركز القيادة (الباقي للأدمن الكامل بس)
 const ALL_TABS = [['stats', 'الإحصائيات'], ['gameeconomy', 'مكسب وخسارة الألعاب'], ['topups', '💳 الشحن'], ['reports', 'البلاغات'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['jackpot', '⚡ الجاكبوت'], ['gamecenter', '🎮 مركز الألعاب'], ['framecat', '👑 الإطارات'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 إدارة الهدايا'], ['centry', '🎬 دخلة خاصة'], ['vipart', '👑 قطع VIP'], ['welcome', '🎁 الترحيب والمكافآت'], ['mods', 'المشرفين'], ['words', 'الكلمات الممنوعة'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
-const TAB_PERM = { stats: 'stats', topups: 'topup', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', centry: 'content', vipart: 'content', diag: 'diag', live: 'live', stars: 'stars', banners: 'banners', words: 'words' }
+const TAB_PERM = { stats: 'stats', topups: 'topup', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', centry: 'content', vipart: 'content', diag: 'diag', live: 'live', stars: 'stars', banners: 'banners', words: 'words', gamecenter: 'games' }
 
 export default function Admin() {
   const { user, profile, roles } = useAuth()

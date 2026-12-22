@@ -5,7 +5,8 @@
 routerAdd("GET", "/api/kemet/gamecenter", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const GC = require(`${__hooks}/gamecenterlib.js`)
-  const admin = lib.isAdmin(e.app, e.auth.id)
+  // الأدمن الكامل والمالك، أو حد من الفريق المالك إداله صلاحية «مركز الألعاب»
+  const admin = require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "games")
   const c = GC.cfg(e.app)
   const games = {}
   for (const id in c.games) {
@@ -18,7 +19,7 @@ routerAdd("GET", "/api/kemet/gamecenter", (e) => {
 routerAdd("GET", "/api/kemet/gamecenter/admin", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const GC = require(`${__hooks}/gamecenterlib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "games")) lib.forbid()
   const c = GC.cfg(e.app)
   return e.json(200, { games: c.games, log: c.log, stats: GC.stats(e.app), errors: GC.errors(e.app).slice(0, 30) })
 }, $apis.requireAuth("users"))
@@ -26,9 +27,12 @@ routerAdd("GET", "/api/kemet/gamecenter/admin", (e) => {
 routerAdd("POST", "/api/kemet/gamecenter/admin", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const GC = require(`${__hooks}/gamecenterlib.js`)
-  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "games")) lib.forbid()
   let c
-  try { c = GC.set(e.app, e.auth.id, e.auth.getString("name"), e.requestInfo().body || {}) } catch (err) { lib.fail(String(err.message || err)) }
+  const body = e.requestInfo().body || {}
+  try { c = GC.set(e.app, e.auth.id, e.auth.getString("name"), body) } catch (err) { lib.fail(String(err.message || err)) }
+  // بيتسجل في سجل التدقيق بتاع مركز القيادة
+  require(`${__hooks}/ownerlib.js`).audit(e.app, e.auth.id, "games", "تعديل لعبة في مركز الألعاب", String(body.id || ""), (c.log[0] && c.log[0].id === body.id) ? { diff: c.log[0].diff } : {})
   return e.json(200, { games: c.games, log: c.log })
 }, $apis.requireAuth("users"))
 

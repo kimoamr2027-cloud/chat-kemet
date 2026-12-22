@@ -14,10 +14,11 @@ const PERMS = {
   stars: "المشاهير",
   banners: "البانرات",
   words: "الكلمات الممنوعة",
+  games: "مركز الألعاب: تشغيل وإيقاف وصيانة ومعاينة الألعاب",
 }
 // قوالب الرتب (المالك يقدر يعدّل عليها لكل شخص)
 const ROLES = {
-  manager: { name: "مدير عام", perms: ["stats", "topup", "finance", "reports", "ban", "content", "diag", "live", "stars", "banners", "words"] },
+  manager: { name: "مدير عام", perms: ["stats", "topup", "finance", "reports", "ban", "content", "diag", "live", "stars", "banners", "words", "games"] },
   admin: { name: "أدمن", perms: ["stats", "topup", "reports", "ban"] },
   mod: { name: "مشرف", perms: ["reports"] },
   support: { name: "دعم فني", perms: ["reports"] },
