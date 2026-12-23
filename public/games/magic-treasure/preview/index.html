@@ -11,7 +11,7 @@
 html, body { margin: 0; height: 100%; background: var(--night); color: #fff; font-family: system-ui, "Segoe UI", Tahoma, sans-serif; -webkit-tap-highlight-color: transparent; }
 button { font: inherit; color: inherit; }
 .app { position: relative; max-width: 440px; min-height: 100%; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden;
-  background: radial-gradient(120% 60% at 50% 30%, #3a0f78 0%, var(--deep) 45%, var(--night) 100%); }
+  background: linear-gradient(180deg, rgba(8,5,16,.25), rgba(8,5,16,0) 30%, rgba(8,5,16,.55) 75%, var(--night)), url(../stage_background.webp) top center / cover no-repeat, var(--deep); }
 .warn { background: var(--gold); color: #2a1300; font-size: 11.5px; font-weight: 700; text-align: center; padding: 5px 8px; position: relative; z-index: 6; }
 /* دخان بنفسجي خفيف + نجوم */
 .smoke { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
@@ -39,15 +39,15 @@ button { font: inherit; color: inherit; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .wheelbox { position: relative; width: 82%; aspect-ratio: 1; }
 .wheel { position: absolute; inset: 0; border-radius: 50%; will-change: transform; }
-.wheel svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 6px 18px rgba(0,0,0,.6)); }
-.sym { position: absolute; width: 19%; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(var(--r)); display: grid; place-items: center; transition: filter .2s; }
+.wheel .wimg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(22.5deg); filter: drop-shadow(0 6px 18px rgba(0,0,0,.6)); } /* الصورة خطوطها على 0°، فبنلفها نص خانة علشان نص الخانة يبقى تحت المؤشر */
+.sym { position: absolute; width: 16%; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(var(--r)); display: grid; place-items: center; transition: filter .2s; }
 .sym img { width: 100%; height: 100%; object-fit: contain; transform: rotate(calc(-1 * var(--r) - var(--w))); filter: drop-shadow(0 3px 4px rgba(0,0,0,.6)); }
 .sym em { position: absolute; bottom: -12%; font-style: normal; font-size: 10px; font-weight: 800; color: #2a1300; background: linear-gradient(180deg, #ffe680, #d9a300); border-radius: 8px; padding: 0 5px; transform: rotate(calc(-1 * var(--r) - var(--w))); }
 .sym.mine img { filter: drop-shadow(0 0 8px var(--blue)) drop-shadow(0 0 3px #fff); }
 .sym.win img { filter: drop-shadow(0 0 12px var(--gold)) drop-shadow(0 0 4px #fff) brightness(1.2); animation: pop .6s ease-in-out infinite alternate; }
 @keyframes pop { to { scale: 1.15; } }
-.hub { position: absolute; left: 50%; top: 50%; width: 34%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center;
-  background: radial-gradient(circle at 40% 35%, #5b1fb0, #1c0640 70%); box-shadow: 0 0 0 4px #b8860b, 0 0 0 7px var(--gold), 0 0 24px rgba(139,32,255,.8); z-index: 2; }
+.hub { position: absolute; left: 50%; top: 50%; width: 30%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center;
+  z-index: 2; }
 .hat { width: 92%; margin-top: -8%; animation: bob 2.6s ease-in-out infinite; pointer-events: none; }
 @keyframes bob { 50% { transform: translateY(-6%) rotate(-4deg); } }
 .burst { position: absolute; left: 50%; top: 38%; width: 70%; transform: translate(-50%, -50%) scale(.3); opacity: 0; pointer-events: none; z-index: 4; }
@@ -183,24 +183,10 @@ const dstr = new Date().toISOString().slice(0, 10); if (st.day !== dstr) { st.da
 const save = () => localStorage.setItem(KEY, JSON.stringify(st))
 let R = null, angle = 0, hi = -1, lastSec = -1, lastPhase = '', raf = 0
 
-// العجلة: مرسومة بـ SVG (ذهبي وبنفسجي) — الرموز صور أصلية جوه كل خانة
+// العجلة: صورة wheel.webp الأصلية، والرموز صور أصلية جوه كل خانة
 function buildWheel() {
-  const n = SYM.length, cx = 100, cy = 100, r = 92
-  let seg = '', div = '', bulbs = ''
-  for (let i = 0; i < n; i++) {
-    const a0 = (i * SEG - 90 - SEG / 2) * Math.PI / 180, a1 = ((i + 1) * SEG - 90 - SEG / 2) * Math.PI / 180
-    const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0), x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1)
-    seg += `<path d="M${cx} ${cy} L${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z" fill="url(#g${i % 2})"/>`
-    div += `<line x1="${cx}" y1="${cy}" x2="${x0.toFixed(2)}" y2="${y0.toFixed(2)}" stroke="url(#gold)" stroke-width="2.2"/>`
-  }
-  for (let i = 0; i < 32; i++) { const a = i * Math.PI / 16; bulbs += `<circle class="bulb" cx="${(cx + 96.5 * Math.cos(a)).toFixed(2)}" cy="${(cy + 96.5 * Math.sin(a)).toFixed(2)}" r="1.9" fill="${i % 2 ? '#fff6c8' : '#ffd700'}"/>` }
-  $('wheel').innerHTML = `<svg viewBox="0 0 200 200"><defs>
-    <radialGradient id="g0" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#3b0d82"/><stop offset="1" stop-color="#1a0640"/></radialGradient>
-    <radialGradient id="g1" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#6a1fd0"/><stop offset="1" stop-color="#2c0a66"/></radialGradient>
-    <linearGradient id="gold" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff3a0"/><stop offset=".45" stop-color="#FFD700"/><stop offset="1" stop-color="#9a6400"/></linearGradient></defs>
-    <circle cx="100" cy="100" r="99" fill="url(#gold)"/><circle cx="100" cy="100" r="94" fill="#2a0858"/>${seg}${div}
-    <circle cx="100" cy="100" r="92" fill="none" stroke="url(#gold)" stroke-width="2"/>${bulbs}</svg>` +
-    SYM.map((s, i) => { const a = (i * SEG - 90) * Math.PI / 180; return `<div class="sym" data-i="${i}" style="left:${50 + 33 * Math.cos(a)}%;top:${50 + 33 * Math.sin(a)}%;--r:${i * SEG}deg"><img src="../${s.id}.webp" alt=""><em>${s.s}</em></div>` }).join('')
+  $('wheel').innerHTML = '<img class="wimg" src="../wheel.webp" alt="">' +
+    SYM.map((s, i) => { const a = (i * SEG - 90) * Math.PI / 180; return `<div class="sym" data-i="${i}" style="left:${50 + 29 * Math.cos(a)}%;top:${50 + 29 * Math.sin(a)}%;--r:${i * SEG}deg"><img src="../${s.id}.webp" alt=""><em>${s.s}</em></div>` }).join('')
 }
 function setAngle(a) { angle = a; $('wheel').style.transform = `rotate(${a}deg)`; $('wheel').style.setProperty('--w', a + 'deg') }
 
