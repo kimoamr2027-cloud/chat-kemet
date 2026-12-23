@@ -415,8 +415,16 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
         <span className="up-agency-name">{agency.name}</span>
       </Link>}
       {AGENCIES_ON && mine && !embedded && !agency && <Link className="up-agency-discover" to="/agencies">الوكالات</Link>}
+      {AGENCIES_ON && mine && !embedded && <EarnLink />}
     </header>
   )
+}
+
+// 💎 زرار «أرباحي»: بيظهر بس لو نظام الأرباح شغال أو العضو عنده أرباح
+function EarnLink() {
+  const [show, setShow] = useState(false)
+  useEffect(() => { let on = true; pb.send('/api/kemet/earn/me', { method: 'GET' }).then((x) => on && setShow(!!x?.show)).catch(() => {}); return () => { on = false } }, [])
+  return show ? <Link className="up-agency-discover" to="/earnings">💎 أرباحي</Link> : null
 }
 
 // ===== بطاقة الكابل (واحدة بس) =====
