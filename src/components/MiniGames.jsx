@@ -299,7 +299,7 @@ export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '', 
   )
 }
 
-const LUCK_NAMES = { lgift: '🍀 الهدية المحظوظة', gems: '💎 لاكي جيمز', ...Object.fromEntries(LUCK_GAMES.map((g) => [g.k, `${g.e} ${g.name}`])) }
+const LUCK_NAMES = { lgift: '🍀 الهدية المحظوظة', gems: '💎 لاكي جيمز', fruit: '🍇 فروت رويال', ...Object.fromEntries(LUCK_GAMES.map((g) => [g.k, `${g.e} ${g.name}`])) }
 // اللي بيكسب في الغرفة بيظهر للكل
 export function useRoomWins(room, onWin, { enabled = true, acrossRooms = false } = {}) {
   useEffect(() => {

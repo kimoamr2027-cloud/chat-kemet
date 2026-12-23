@@ -63,6 +63,19 @@ export const GC_GAMES = [
     },
     admin: () => import('./games/crazyBomb/BombAdmin.jsx'),
   },
+  {
+    id: 'fruit-royale',
+    cat: 'luck',
+    order: 6,
+    name: { ar: 'فروت رويال', en: 'Fruit Royale' },
+    icon: 'games/fruit-royale/game_icon.webp',
+    luck: true,
+    latest: '1.0.0',
+    versions: {
+      '1.0.0': () => import('./games/fruitRoyale/FruitRoyale.jsx'),
+    },
+    admin: () => import('./games/fruitRoyale/FruitAdmin.jsx'),
+  },
 ]
 
 const DEF = { on: false, maint: false, order: 100, name: null, icon: '', cat: '', ver: '' }
