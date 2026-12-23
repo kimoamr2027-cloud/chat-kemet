@@ -3,6 +3,8 @@ import { useSyncExternalStore } from 'react'
 import { pb, live } from './pb/client.js'
 
 export const startCall = (to) => pb.send('/api/kemet/call/start', { method: 'POST', body: { to } })
+// ⚡ المتصل بيه وهو بيرن: تصريح اتصال من غير سماع ولا كلام (بيتفتحوا بعد الرد)
+export const prepCall = (id) => pb.send('/api/kemet/call/prep', { method: 'POST', body: { id }, requestKey: null })
 export const answerCall = (id, ok) => pb.send('/api/kemet/call/answer', { method: 'POST', body: { id, ok: !!ok } })
 export const registerFcm = (token) => pb.send('/api/kemet/push/fcm', { method: 'POST', body: { token } }).catch(() => {})
 export const endCall = (id) => pb.send('/api/kemet/call/end', { method: 'POST', body: { id } }).catch(() => {})

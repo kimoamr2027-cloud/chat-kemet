@@ -7,7 +7,7 @@ import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
 import { useNativeVoice, nativeSpeaker, nativeSpeakerReady, nativeOutputsReady, nativeOutputs, nativeOutput, nativeFloatInfo, onNative } from '../native.js'
 import { useVoiceSession } from '../voiceSession.jsx'
-import { useCall, setCall, getCall, answerCall, endCall, remindLater } from '../calls.js'
+import { useCall, setCall, getCall, answerCall, endCall, remindLater, prepCall } from '../calls.js'
 import FloatBar from './FloatBar.jsx'
 import './call.css'
 
@@ -102,6 +102,10 @@ function useTone(kind) {
   }, [kind])
 }
 
+// محرك الصوت (livekit-client) بيتحمّل مرة واحدة ويفضل جاهز
+let lkP = null
+const loadLk = () => (lkP ||= import('livekit-client').catch((e) => { lkP = null; throw e }))
+
 export default function CallScreen() {
   const c = useCall()
   const person = useUser(c?.other)
@@ -109,6 +113,8 @@ export default function CallScreen() {
   const roomRef = useRef(null)
   const box = useRef(null)
   const [muted, setMuted] = useState(false)
+  const mutedRef = useRef(false)
+  mutedRef.current = muted
   const [q, setQ] = useState('')
   const [note, setNote] = useState('')
   const [now, setNow] = useState(Date.now())
@@ -130,22 +136,49 @@ export default function CallScreen() {
     return () => clearTimeout(t)
   }, [over, id])
 
-  // الصوت: أول ما يبقى معانا تصريح (المتصل على طول، والمتصل بيه بعد ما يرد)
+  // ⚡ بنحمّل محرك الصوت من أول ما المكالمة تبدأ ترن (بدل ما نستنى «رد»)
+  const ringingNow = c?.status === 'ringing' || c?.status === 'dialing'
+  useEffect(() => { if (ringingNow) loadLk().catch(() => {}) }, [ringingNow])
+  // 🔊 لحد ما صوت التاني يوصل فعلاً بنكتب «بنوصّل الصوت» بدل العداد
+  const [heard, setHeard] = useState(false)
+
+  // ⚡ المتصل بيه: بيتصل بالسيرفر في السر وهو بيرن (من غير ما يسمع حاجة ولا المايك يفتح)
+  // السيرفر مابيدّيلوش سماع ولا كلام غير لما يرد فعلاً — و«رد» بيبقى بس تشغيل الصوت والمايك
+  const preWant = c?.dir === 'in' && c?.status === 'ringing' && !c?.token && !c?.noPre && !!id
+  useEffect(() => {
+    if (!preWant) return
+    prepCall(id).then((r) => {
+      if (r?.token) setCall((x) => (x && x.id === id && x.status === 'ringing' && !x.token ? { ...x, url: r.url, token: r.token, pre: true } : x))
+    }).catch(() => { /* السيرفر القديم: بنتصل بعد «رد» زي الأول */ })
+  }, [preWant]) // eslint-disable-line react-hooks/exhaustive-deps
+  const liveRef = useRef(null) // تشغيل المايك (بعد الرد)
+  const micRef = useRef(null)  // فتح المايك بدري (أول ما يدوس رد)
+
+  // الصوت: أول ما يبقى معانا تصريح (المتصل على طول، والمتصل بيه وهو بيرن أو بعد ما يرد)
   const token = c?.token
   useEffect(() => {
     if (!token || !c?.url) return undefined
     let dead = false
     let room
-    if (voice?.roomId) voice.exit() // مايبقاش في غرفة صوتية ومكالمة في نفس الوقت
+    const pre = !!c.pre
+    const exitVoice = () => { if (voice?.roomId) voice.exit() } // مايبقاش في غرفة صوتية ومكالمة في نفس الوقت
+    if (!pre) exitVoice()
     ;(async () => {
+      // ⚡ المايك بيفتح في نفس الوقت اللي بنتصل فيه بالسيرفر (مش بعده)
+      let micP = null, published = false
       try {
-        const { Room, RoomEvent, Track } = await import('livekit-client')
+        const lk = await loadLk()
+        const { Room, RoomEvent, Track } = lk
         if (dead) return
+        const startMic = () => (micP ||= lk.createLocalAudioTrack({ echoCancellation: true, noiseSuppression: true, autoGainControl: true }).catch(() => null))
+        micRef.current = startMic
+        if (!pre) startMic()
         room = new Room({ adaptiveStream: false, dynacast: false, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
         roomRef.current = room
         room.on(RoomEvent.TrackSubscribed, (track) => {
           if (track.kind !== Track.Kind.Audio || !box.current) return
           const el = track.attach(); el.autoplay = true; box.current.appendChild(el)
+          setHeard(true)
           el.play?.().catch(() => setNote('دوس على الشاشة علشان تسمع'))
         })
         room.on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((el) => el.remove()))
@@ -155,14 +188,35 @@ export default function CallScreen() {
         room.on(RoomEvent.Reconnected, () => setQ('good'))
         room.on(RoomEvent.ParticipantDisconnected, () => { if (getCall()?.status === 'accepted') finish('ended') })
         room.on(RoomEvent.Disconnected, () => { if (!dead && getCall()?.status === 'accepted') finish('ended') })
+        // المايك بيتنشر: المتصل على طول، والمتصل بيه بعد الرد ولما السيرفر يدّيله إذن الكلام
+        const goLive = async () => {
+          if (dead || published || !room) return
+          if (pre && getCall()?.status !== 'accepted') return
+          if (pre && !room.localParticipant.permissions?.canPublish) return
+          published = true
+          if (pre) exitVoice()
+          const mic = await startMic()
+          if (dead) { mic?.stop(); return }
+          try {
+            if (mic) await room.localParticipant.publishTrack(mic, { source: Track.Source.Microphone, dtx: true, red: true })
+            else await room.localParticipant.setMicrophoneEnabled(true)
+            if (mutedRef.current) await room.localParticipant.setMicrophoneEnabled(false)
+          } catch { setNote('المايك مقفول — اسمح للمايك من إعدادات المتصفح') }
+        }
+        liveRef.current = goLive
+        room.on(RoomEvent.ParticipantPermissionsChanged, (_prev, p) => { if (!p || p.isLocal !== false) goLive() })
         await room.connect(c.url, token)
         if (dead) { room.disconnect(); return }
         // مستوى صوت التاني (للحلقات اللي في الشريط العائم)
         lvl.current = () => { let m = 0; room.remoteParticipants.forEach((p) => { m = Math.max(m, p.audioLevel || 0) }); return Math.min(1, m * 2.2) }
         setLinked(true)
-        try { await room.localParticipant.setMicrophoneEnabled(true) } catch { setNote('المايك مقفول — اسمح للمايك من إعدادات المتصفح') }
+        await goLive()
       } catch {
-        if (!dead) finish('failed')
+        micP?.then((m) => m?.stop())
+        if (dead) return
+        // الاتصال السري فشل وهو لسه بيرن: مش مشكلة، هنتصل عادي بعد «رد»
+        if (pre && getCall()?.status === 'ringing') setCall((x) => (x && x.id === id ? { ...x, token: null, url: null, pre: false, noPre: true } : x))
+        else finish('failed')
       }
     })()
     return () => {
@@ -170,7 +224,10 @@ export default function CallScreen() {
       if (room) Promise.resolve(room.disconnect()).catch(() => {})
       if (box.current) box.current.innerHTML = ''
       roomRef.current = null
+      liveRef.current = null
+      micRef.current = null
       setLinked(false)
+      setHeard(false)
     }
   }, [token]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -210,12 +267,15 @@ export default function CallScreen() {
 
   const accept = async () => {
     setBusyBtn(true)
+    micRef.current?.() // ⚡ المايك يبدأ يفتح مع الرد
     try {
       const r = await answerCall(id, true)
-      setCall((x) => (x && x.id === id ? { ...x, status: 'accepted', url: r.url, token: r.token, answeredAt: Date.now() } : x))
+      // لو كنا متصلين في السر وهو بيرن: نفس الاتصال بيكمّل (من غير ما نتصل تاني)
+      setCall((x) => (x && x.id === id ? { ...x, status: 'accepted', ...(x.pre && x.token ? {} : { url: r.url, token: r.token, pre: false }), answeredAt: Date.now() } : x))
     } catch { setCall((x) => (x && x.id === id ? { ...x, status: 'missed' } : x)) }
     setBusyBtn(false)
   }
+  useEffect(() => { if (status === 'accepted') liveRef.current?.() }, [status])
   // «رد» من إشعار الموبايل
   const auto = !!(c?.autoAnswer && c.dir === 'in' && status === 'ringing')
   useEffect(() => { if (auto) accept() }, [auto]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -285,7 +345,7 @@ export default function CallScreen() {
       <>
         {audio}
         <FloatBar kind="call" faces={[{ uid: c.other, name, speaking: talk }]} title={name}
-          sub={status === 'accepted' ? (q === 'lost' ? '📶 النت قطع — بنحاول نوصّل...' : q === 'poor' ? `📶 النت ضعيف · ${mmss(secs)}` : mmss(secs)) : sub}
+          sub={status === 'accepted' && !heard ? '🔊 بنوصّل الصوت...' : status === 'accepted' ? (q === 'lost' ? '📶 النت قطع — بنحاول نوصّل...' : q === 'poor' ? `📶 النت ضعيف · ${mmss(secs)}` : mmss(secs)) : sub}
           mic={status === 'accepted' ? { on: !muted, can: true, set: (on) => { if (on === muted) toggleMute() } } : null}
           end={{ label: status === 'accepted' ? 'إنهاء' : 'إلغاء', run: () => finish(status === 'accepted' ? 'ended' : 'canceled') }}
           open={() => setMin(false)} net={net} level={getLevel}
@@ -310,7 +370,7 @@ export default function CallScreen() {
         <div className="call-name">{name}</div>
         {status === 'accepted' && !over ? (
           <>
-            <div className="call-time">{mmss(secs)}</div>
+            <div className="call-time">{heard ? mmss(secs) : "🔊 بنوصّل الصوت..."}</div>
             <div className={`call-q ${q === 'poor' || q === 'lost' ? 'bad' : ''}`}>
               {q === 'lost' ? '● بنحاول نوصّل الصوت...' : q === 'poor' ? '● النت ضعيف' : '● الصوت واضح'}
             </div>

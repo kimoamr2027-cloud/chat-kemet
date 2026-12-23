@@ -60,7 +60,22 @@ routerAdd("POST", "/api/kemet/call/answer", (e) => {
     out = b.ok ? { url: vl.publicUrl(), token: vl.token(e.auth.id, e.auth.getString("name"), cl.room(rec.id), true) } : { ok: true }
   })
   if (out.gone) lib.fail("المكالمة خلصت")
+  // ⚡ لو كان متصل في السر وهو بيرن: نفتحله السماع والكلام على نفس الاتصال
+  if (b.ok) vl.call("UpdateParticipant", { room: cl.room(String(b.id)), identity: e.auth.id, permission: { can_publish: true, can_subscribe: true, can_publish_data: true } })
   return e.json(200, out)
+}, $apis.requireAuth("users"))
+
+// ⚡ المتصل بيه وهو بيرن: {id} → { url, token } يدخل بيه الغرفة من غير سماع ولا كلام
+// علشان أول ما يرد الصوت يشتغل على طول بدل ما يستنى الاتصال بالسيرفر
+routerAdd("POST", "/api/kemet/call/prep", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const cl = require(`${__hooks}/callslib.js`)
+  const vl = require(`${__hooks}/voicelib.js`)
+  let rec
+  try { rec = e.app.findRecordById("calls", String((e.requestInfo().body || {}).id || "")) } catch (_) { lib.fail("المكالمة خلصت") }
+  if (rec.getString("callee") !== e.auth.id) lib.forbid()
+  if (rec.getString("status") !== "ringing" || cl.age(rec) > cl.RING_MS) lib.fail("المكالمة خلصت")
+  return e.json(200, { url: vl.publicUrl(), token: vl.token(e.auth.id, e.auth.getString("name"), cl.room(rec.id), false, null, true) })
 }, $apis.requireAuth("users"))
 
 // الإنهاء (أي طرف، في أي وقت)
