@@ -26,6 +26,7 @@ import { PhoneMusicIcon } from '../components/RoomPhoneMusic.jsx'
 import { isAdminUid } from '../roles.js'
 import { pb } from '../pb/client.js'
 import { Sticker, StickerPanel } from '../components/Chat.jsx'
+import { emojiOf } from '../emojis.jsx'
 import { usePerks, useFrame, coupleOf, itemOn } from '../perks.js'
 import { EnvelopeLayer, EnvIcon } from '../components/Envelope.jsx'
 import { RoomCoupleGifts } from '../components/CoupleGifts.jsx'
@@ -560,6 +561,7 @@ function VoiceRoomInner({ id }) {
   const [giftVibration, setGiftVibration] = useState(false)
   const [listenBusy, setListenBusy] = useState(false)
   const roomGiftEffects = v?.look.effects !== 'off'
+  const roomEmoSound = v?.look.esnd !== 'off'
   const showGiftEffects = roomGiftEffects && !speedMode
   useEffect(() => gq.clear, [id]) // الغرفة اتغيرت/اتقفلت: الهدايا القديمة تتشال
   const wish = useWish(id)
@@ -895,7 +897,8 @@ function VoiceRoomInner({ id }) {
   // 😀 قاعد على كرسي: الإيموشن بيظهر على كرسيك — مش قاعد: بيتبعت رسالة في الشات
   function sendReact(e) {
     setSheet(null)
-    if (mySeat) return lk.react(e)
+    // الإيموشن الصوتي/الفيديو بيعدي على السيرفر دايمًا (المهلة + قفل الصوت في الغرفة) حتى لو انت على كرسي
+    if (mySeat && !(typeof e === 'number' && emojiOf(e)?.noisy)) return lk.react(e)
     if (!canTalk(me)) return showToast('🔒 الشات مقفول دلوقتي — المشرفين بس اللي بيكتبوا')
     const why = (err) => showToast(err?.response?.message || 'الرسالة ماتبعتتش، جرب تاني')
     if (typeof e === 'number') lk.saySticker(e).catch(why)
@@ -1103,7 +1106,7 @@ function VoiceRoomInner({ id }) {
           const redDragon = !line.sys && vip === 6 && !royal
           const swan = !line.sys && hasVipKit(vip) && vipPieceOn(vipRanks, line.uid, 'message')
           const animated = !speedMode && animatedMessage === line.id
-          const message = line.s ? <Sticker i={line.s} size={56} /> : line.text
+          const message = line.s ? <Sticker i={line.s} size={56} auto={roomEmoSound && line.at > Date.now() - 5000} /> : line.text
           return <div key={line.id} className={`v-cm${line.sys ? ' v-sys' : ''}${swan ? ' swan-vip-message' : ''}${swan && royal ? ' royal-vip-message' : ''}${redDragon ? ' vip6-chat-message' : ''}${animated ? ' v-activity-animated' : ''}`}>
             {line.sys ? <>
               {ar(line.text ?? '')}
@@ -1364,6 +1367,7 @@ function VoiceRoomInner({ id }) {
                   setRoomAnnouncements(me, !announcements)
                 }} />
                 {royal && <RoomSettingsTile label="تأثير الهدية" description="المؤثرات في الغرفة" icon={<GoldIcon name="gift" size={24} />} pressed={roomGiftEffects} onClick={() => act('look', { key: 'effects', value: roomGiftEffects ? 'off' : 'on' })} />}
+                {royal && <RoomSettingsTile label="الإيموشنات الصوتية" description={roomEmoSound ? 'شغّالة' : 'مقفولة'} icon={roomEmoSound ? '🔊' : '🔇'} pressed={roomEmoSound} onClick={() => act('look', { key: 'esnd', value: roomEmoSound ? 'off' : 'on' }, roomEmoSound ? '🔇 الإيموشنات الصوتية اتقفلت في الغرفة' : '🔊 الإيموشنات الصوتية اتفتحت')} />}
                 <RoomSettingsTile label="أغنية من موبايلك" description={lk.roomAudio.fileShare ? 'شغّالة في الغرفة' : 'شغّلها للغرفة كلها'}
                   icon={<PhoneMusicIcon />} pressed={!!lk.roomAudio.fileShare} onClick={() => setSheet({ kind: 'audio' })} />
 
@@ -1382,6 +1386,7 @@ function VoiceRoomInner({ id }) {
               ))}
               <RoomText key={v.topic} label="موضوع الغرفة" hint="بيظهر مع بيانات الغرفة" value={v.topic} onSave={(text) => act('topic', { text }, 'موضوع الغرفة اتحفظ')} />
               <RoomSettingsTile label="تأثير هدية الغرفة" icon={<GoldIcon name="gift" size={24} />} pressed={roomGiftEffects} onClick={() => act('look', { key: 'effects', value: roomGiftEffects ? 'off' : 'on' })} />
+              <RoomSettingsTile label="الإيموشنات الصوتية" description={roomEmoSound ? 'شغّالة' : 'مقفولة'} icon={roomEmoSound ? '🔊' : '🔇'} pressed={roomEmoSound} onClick={() => act('look', { key: 'esnd', value: roomEmoSound ? 'off' : 'on' }, roomEmoSound ? '🔇 الإيموشنات الصوتية اتقفلت في الغرفة' : '🔊 الإيموشنات الصوتية اتفتحت')} />
             </div>}
             {sheet.section === 'سجل عمليات الغرفة' && <RoomOperations room={id} />}
             {sheet.section === 'مظهر المايك' && <div className="v-settings-grid">
