@@ -17,7 +17,7 @@ export function MemberFrame({ id, size, photo, children }) {
   return (
     <span className="framed caf" style={{ width: size, height: size }}>
       {children}
-      <AnimArt art={art} className="frame-img caf-img" style={{ ...style, maxWidth: 'none' }} motion={!reduced()} />
+      <AnimArt art={art} className="frame-img caf-img" style={{ ...style, maxWidth: 'none' }} motion={!reduced()} capped />
     </span>
   )
 }

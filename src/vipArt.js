@@ -12,12 +12,18 @@ const subs = new Set()
 const emit = () => subs.forEach((f) => f())
 const urlOf = (r, f) => (f ? pb.files.getURL({ id: r.id, collectionId: r.collectionId, collectionName: 'vip_art' }, f) : '')
 
+// 🐢 «وضع السرعة» في الغرفة: الإطارات المتحركة بتبان ثابتة
+let calm = false
+const calmSubs = new Set()
+export const setArtCalm = (on) => { if (calm === !!on) return; calm = !!on; calmSubs.forEach((f) => f()) }
+export const useArtCalm = () => useSyncExternalStore((f) => { calmSubs.add(f); return () => calmSubs.delete(f) }, () => calm, () => false)
+
 export function loadVipArt() {
   if (!IS_PB) return Promise.resolve()
   return pb.collection('vip_art').getFullList({ filter: "status = 'published'", requestKey: null }).then((rows) => {
     const m = {}, b = {}
     for (const r of rows) {
-      const a = { id: r.id, level: r.level, piece: r.piece, name: r.name, url: urlOf(r, r.art), poster: urlOf(r, r.poster), cfg: r.cfg || {} }
+      const a = { id: r.id, level: r.level, piece: r.piece, name: r.name, url: urlOf(r, r.art), poster: urlOf(r, r.poster), lite: urlOf(r, r.lite), cfg: r.cfg || {} }
       if (r.level > 0) m[`${r.level}:${r.piece}`] = a
       else b[r.id] = a
     }
@@ -70,19 +76,84 @@ export function findOpening(cv) {
   return [f(l / w), f(t / h), f((r - l + 1) / w), f((b - t + 1) / h)]
 }
 
-// opts: { fps, size (أطول ضلع للفريم), still (فريم واحد في ثانية معينة), onProgress }
-// بيرجع { blob, poster, cfg: { kind, cols, rows, n, fps, fw, fh, o } }
-export async function buildSprite(video, key, opts = {}) {
-  const fps = opts.fps || 10, size = opts.size || 256
+// ⬛ خلفية سودا: الشفافية من نور البكسل (زي «screen»)، واللون بيترجع لأصله بالقسمة على الشفافية
+function lumaKeyer(cv, max = 480) {
+  const ctx = cv.getContext('2d', { willReadFrequently: true })
+  return {
+    draw(video, cfg) {
+      const vw0 = video.videoWidth, vh0 = video.videoHeight
+      if (!vw0) return false
+      const [l, t, r, b] = cropOf(cfg), sx = vw0 * l, sy = vh0 * t, vw = vw0 * (1 - l - r), vh = vh0 * (1 - t - b)
+      const s = Math.min(1, max / vw), w = Math.max(1, Math.round(vw * s)), h = Math.max(1, Math.round(vh * s))
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h }
+      ctx.clearRect(0, 0, w, h)
+      ctx.drawImage(video, sx, sy, vw, vh, 0, 0, w, h)
+      const im = ctx.getImageData(0, 0, w, h), px = im.data
+      const cut = 0.03 + Math.min(0.6, cfg.edge || 0) * 0.3, soft = Math.max(0.05, 0.3 * (cfg.soft || 1))
+      for (let i = 0; i < px.length; i += 4) {
+        const mx = Math.max(px[i], px[i + 1], px[i + 2]) / 255
+        const a = Math.min(1, Math.max(0, (mx - cut) / soft))
+        const k = a > 0.004 ? 1 / Math.max(a, mx) : 0
+        px[i] = Math.min(255, px[i] * k); px[i + 1] = Math.min(255, px[i + 1] * k); px[i + 2] = Math.min(255, px[i + 2] * k); px[i + 3] = a * 255
+      }
+      ctx.putImageData(im, 0, 0)
+      return true
+    },
+  }
+}
+// ✨ من غير شيل خلفية: WebM شفاف (أو فيديو الإطار فيه شفافية أصلاً)
+function rawKeyer(cv, max = 480) {
+  const ctx = cv.getContext('2d')
+  return {
+    draw(video, cfg) {
+      const vw0 = video.videoWidth, vh0 = video.videoHeight
+      if (!vw0) return false
+      const [l, t, r, b] = cropOf(cfg), sx = vw0 * l, sy = vh0 * t, vw = vw0 * (1 - l - r), vh = vh0 * (1 - t - b)
+      const s = Math.min(1, max / vw), w = Math.max(1, Math.round(vw * s)), h = Math.max(1, Math.round(vh * s))
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h }
+      ctx.clearRect(0, 0, w, h)
+      ctx.drawImage(video, sx, sy, vw, vh, 0, 0, w, h)
+      return true
+    },
+  }
+}
+export const KEY_BLACK = 'black', KEY_NONE = 'none'
+const keyerFor = (cv, key) => (key.key === KEY_BLACK ? lumaKeyer(cv) : key.key === KEY_NONE ? rawKeyer(cv) : cpuKeyer(cv, { max: 480, fade: false }))
+
+// خلط فريمين (للّف الناعم)
+const mix = (a, b, t) => { const c = canvas(a.width, a.height), x = c.getContext('2d'); x.globalAlpha = 1 - t; x.drawImage(a, 0, 0); x.globalAlpha = t; x.drawImage(b, 0, 0); return c }
+// 🔁 طريقة اللف: cut = زي ما هي، fade = آخر الحركة بتدوب في أولها، pingpong = رايح جاي
+export function loopFrames(frames, loop) {
+  const n = frames.length
+  if (n < 4 || loop === 'cut' || !loop) return frames
+  if (loop === 'pingpong') return [...frames, ...frames.slice(1, -1).reverse()]
+  const k = Math.max(1, Math.round(n * 0.2))
+  const head = []
+  for (let j = 0; j < k; j++) head.push(mix(frames[n - k + j], frames[j], (j + 1) / (k + 1)))
+  return [...head, ...frames.slice(k, n - k)]
+}
+// 🔍 الحركة بتقطع عند اللف؟ (فرق آخر فريم عن أول فريم، من ٠ لـ ١)
+export function seamOf(frames) {
+  if (frames.length < 2) return 0
+  const g = (c) => { const s = canvas(32, 32), x = s.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0, 32, 32); return x.getImageData(0, 0, 32, 32).data }
+  const a = g(frames[frames.length - 1]), b = g(frames[0])
+  let d = 0
+  for (let i = 0; i < a.length; i++) d += Math.abs(a[i] - b[i])
+  return Math.round((d / a.length / 255) * 1000) / 1000
+}
+
+// ١) الفريمات من الفيديو بعد شيل الخلفية. opts: { fps, still, loop, onProgress }
+export async function grabFrames(video, key, opts = {}) {
+  const fps = opts.fps || 10
   const dur = video.duration || 1
   const [a, b] = trimOf(key, dur)
   const times = []
   if (opts.still != null) times.push(Math.min(b - 0.05, Math.max(a, opts.still)))
   // عدد الفريمات مضاعف ٨ (الصفوف كاملة، علشان الحركة ماتعديش على خانات فاضية)
   else { let n = Math.max(2, Math.min(96, Math.round((b - a) * fps))); if (n > 8) n = Math.round(n / 8) * 8; for (let i = 0; i < n; i++) times.push(a + (i / n) * (b - a)) }
-  // ١) نشيل الخلفية من كل فريم (من غير تنعيم أطراف علشان الأجنحة والتاج مايتقطعوش)
-  const work = canvas(1, 1), keyer = cpuKeyer(work, { max: 480, fade: false })
-  const frames = []
+  // من غير تنعيم أطراف علشان الأجنحة والتاج مايتقطعوش
+  const work = canvas(1, 1), keyer = keyerFor(work, key)
+  let frames = []
   const t0 = video.currentTime
   for (let i = 0; i < times.length; i++) {
     await seek(video, times[i])
@@ -92,28 +163,71 @@ export async function buildSprite(video, key, opts = {}) {
     opts.onProgress?.((i + 1) / times.length)
   }
   await seek(video, t0)
+  const seam = seamOf(frames)
+  if (opts.still == null) frames = loopFrames(frames, opts.loop)
   // ٢) المستطيل اللي فيه حاجة في أي فريم (بنقص الفاضي حواليه)
   const W = work.width, H = work.height
   let x0 = W, y0 = H, x1 = -1, y1 = -1
   for (const c of frames) {
-    const px = c.getContext('2d').getImageData(0, 0, W, H).data
+    const px = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data
     for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (px[(y * W + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
   }
   if (x1 < x0) { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1 }
   const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.02)
   x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(W - 1, x1 + pad + 1); y1 = Math.min(H - 1, y1 + pad + 1)
-  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, sc = size / Math.max(bw, bh)
+  return { frames, box: [x0, y0, x1 - x0 + 1, y1 - y0 + 1], fps, seam }
+}
+// ٢) نرصّ الفريمات في صورة واحدة (٨ في الصف). step = ناخد فريم كل كام (للنسخة الأخف)
+export async function packFrames(g, { size = 256, q = 0.82, step = 1 } = {}) {
+  const [x0, y0, bw, bh] = g.box, sc = size / Math.max(bw, bh)
+  const frames = step > 1 ? g.frames.filter((_, i) => i % step === 0) : g.frames
   const fw = Math.max(16, Math.round(bw * sc)), fh = Math.max(16, Math.round(bh * sc))
-  // ٣) نرصّ الفريمات في صورة واحدة (٨ في الصف)
   const n = frames.length, cols = Math.min(8, n), rows = Math.ceil(n / cols)
   const sheet = canvas(fw * cols, fh * rows), sx = sheet.getContext('2d')
   sx.imageSmoothingQuality = 'high'
   frames.forEach((c, i) => sx.drawImage(c, x0, y0, bw, bh, (i % cols) * fw, Math.floor(i / cols) * fh, fw, fh))
-  // الفريم اللي في النص: للصورة المصغّرة ولفتحة الإطار
-  const mid = canvas(fw, fh); mid.getContext('2d').drawImage(frames[n >> 1], x0, y0, bw, bh, 0, 0, fw, fh)
-  const blob = await toBlob(sheet, 0.82)
+  const blob = await toBlob(sheet, q)
+  return { blob, cfg: { kind: n > 1 ? 'sprite' : 'img', cols, rows, n, fps: Math.max(1, Math.round((g.fps / step) * 10) / 10), fw, fh } }
+}
+// بنصغّر الجودة ثم المقاس لحد ما الملف يدخل في الحجم المطلوب
+export async function packWithin(g, { size, q = 0.82, step = 1, max }) {
+  let s = size, qq = q, out = null
+  for (let i = 0; i < 6; i++) {
+    out = await packFrames(g, { size: s, q: qq, step })
+    if (!max || out.blob.size <= max) break
+    if (qq > 0.62) qq = Math.round((qq - 0.1) * 100) / 100
+    else s = Math.max(96, Math.round(s * 0.85))
+  }
+  return out
+}
+// الفريم اللي في النص (للصورة الثابتة ولفتحة الإطار)
+export function midFrame(g, size) {
+  const [x0, y0, bw, bh] = g.box, sc = size / Math.max(bw, bh)
+  const fw = Math.max(16, Math.round(bw * sc)), fh = Math.max(16, Math.round(bh * sc))
+  const mid = canvas(fw, fh); mid.getContext('2d').drawImage(g.frames[g.frames.length >> 1], x0, y0, bw, bh, 0, 0, fw, fh)
+  return mid
+}
+
+// opts: { fps, size (أطول ضلع للفريم), still (فريم واحد في ثانية معينة), loop, onProgress }
+// بيرجع { blob, poster, cfg: { kind, cols, rows, n, fps, fw, fh, o } }
+export async function buildSprite(video, key, opts = {}) {
+  const g = await grabFrames(video, key, opts)
+  const { blob, cfg } = await packFrames(g, { size: opts.size || 256, q: 0.82 })
+  const mid = midFrame(g, opts.size || 256)
   const poster = await toBlob(mid, 0.9)
   // لو المتصفح مابيعملش webp (بيرجع png) بنكمّل عادي
-  return { blob, poster, mid, cfg: { kind: n > 1 ? 'sprite' : 'img', cols, rows, n, fps, fw, fh, o: findOpening(mid) || [0.25, 0.25, 0.5, 0.5] } }
+  return { blob, poster, mid, seam: g.seam, cfg: { ...cfg, o: findOpening(mid) || [0.25, 0.25, 0.5, 0.5] } }
+}
+
+// 🎞 الإطار من فيديو بـ ٣ جودات: عالية (أقل من ٤٠٠ ك.ب) + متوسطة (أقل من ١٥٠ ك.ب) + ثابتة (فريم واحد)
+export const HIGH_MAX = 400 * 1024, LITE_MAX = 150 * 1024
+export async function buildFrameSet(video, key, opts = {}) {
+  const size = opts.size || 256
+  const g = await grabFrames(video, key, opts)
+  const hi = await packWithin(g, { size, q: 0.82, max: HIGH_MAX })
+  const lite = g.frames.length > 1 ? await packWithin(g, { size: Math.round(size * 0.62), q: 0.72, step: g.frames.length >= 16 ? 2 : 1, max: LITE_MAX }) : null
+  const mid = midFrame(g, size)
+  const poster = await toBlob(mid, 0.9)
+  return { blob: hi.blob, lite: lite?.blob || null, poster, mid, seam: g.seam, cfg: { ...hi.cfg, ...(lite ? { lite: lite.cfg } : {}), o: findOpening(mid) || [0.25, 0.25, 0.5, 0.5] } }
 }
 export { cropOf }

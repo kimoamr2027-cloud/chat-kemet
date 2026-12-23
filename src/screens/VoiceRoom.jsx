@@ -38,7 +38,7 @@ import { useUser } from '../dm.js'
 import NewbieTag from '../components/welcome/NewbieTag.jsx'
 import { MemberWave } from '../components/MemberArt.jsx'
 import Quick3dIcon from '../components/Quick3dIcon.jsx'
-import { isMemberArt } from '../vipArt.js'
+import { isMemberArt, setArtCalm } from '../vipArt.js'
 import { colorIndex } from '../rooms.js'
 import { hasBadWord, useFilter } from '../filter.js'
 import { logDiag } from '../diag.js'
@@ -526,6 +526,8 @@ function VoiceRoomInner({ id }) {
   const announcements = useRoomAnnouncements(me)
   const gravity = useRoomGravity(me)
   const speedMode = useRoomSpeedMode(me)
+  // 🐢 وضع السرعة: الإطارات المتحركة بتبان ثابتة جوه الغرفة بس
+  useEffect(() => { setArtCalm(speedMode); return () => setArtCalm(false) }, [speedMode])
   const [confirmSpeedMode, setConfirmSpeedMode] = useState(false)
   const [gameAnnouncement, setGameAnnouncement] = useState(null)
   useRoomWins(id, (text) => setGameAnnouncement({ text }), { enabled: announcements, acrossRooms: true })

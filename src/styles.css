@@ -4643,6 +4643,34 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .vas-name { display: inline-flex; align-items: center; gap: 6px; align-self: center; }
 .vas-name img { height: 22px; width: auto; }
 .vas-big img { height: 64px; }
+/* 🎞 معاينة الإطار في كل الأماكن */
+.vas-stage:has(.vas-fs) { display: block; padding: 10px; }
+.vas-fs { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.vas-fs-bar { justify-content: center; }
+.vas-pick { cursor: pointer; }
+.vas-fs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 16px 10px; padding: 22px 10px 14px; border-radius: 14px; }
+.vas-fs-dark { background: radial-gradient(circle at 50% 25%, #3b2366, #120a22 75%); color: #fff; }
+.vas-fs-light { background: linear-gradient(#f6f2fb, #e6def2); color: #24163d; }
+.vas-fs-grid figure { margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; min-height: 120px; }
+.vas-fs-grid figcaption { font-size: 11px; opacity: .7; text-align: center; }
+.vas-fs-big { grid-column: 1 / -1; min-height: 190px !important; }
+.vas-av > .vas-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.vas-drag { cursor: grab; touch-action: none; }
+.vas-drag:active { cursor: grabbing; }
+.vas-fs-seat { display: grid; place-items: center; padding: 14px; border-radius: 50%; }
+.vas-fs-nm { font-size: 12px; margin-top: -4px; }
+.vas-fs-line, .vas-fs-row { display: flex; align-items: center; gap: 12px; padding: 6px 4px; }
+.vas-fs-msg { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.vas-fs-msg span { background: rgba(127, 127, 127, .2); border-radius: 12px; padding: 5px 9px; }
+.vas-fs-row small { display: block; font-size: 10px; opacity: .6; }
+.vas-hint { opacity: .7; font-size: 11px; }
+.vas-fx-row > b { font-size: 12px; min-width: 52px; align-self: center; }
+.vas-check { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.vas-qc { list-style: none; margin: 6px 0 0; padding: 8px 10px; border-radius: 12px; background: rgba(127, 127, 127, .12); font-size: 12px; display: grid; gap: 4px; }
+.vas-qc .warn { color: #f0b429; }
+.vas-twin { display: grid; gap: 8px; padding: 10px; border: 1px dashed rgba(247, 220, 140, .45); border-radius: 12px; }
+.vas-kind { font-size: 10px; opacity: .75; }
+
 
 .vgs-thumb { width: 72px; height: 72px; display: grid; place-items: center; font-size: 32px; background: repeating-conic-gradient(#3a3350 0 25%, #2a2440 0 50%) 0 0 / 14px 14px; border-radius: 10px; overflow: hidden; }
 .vgs-thumb img { width: 100%; height: 100%; object-fit: contain; }

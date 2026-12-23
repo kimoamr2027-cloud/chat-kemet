@@ -2,3 +2,25 @@
 .va-sprite { display: block; background-repeat: no-repeat; background-position: 0% 0%; pointer-events: none; }
 @keyframes va-x { from { background-position-x: 0%; } to { background-position-x: 100%; } }
 @keyframes va-y { from { background-position-y: 0%; } to { background-position-y: 100%; } }
+
+/* ✨ تأثيرات فوق الإطار */
+.va-fx { pointer-events: none; }
+.va-fx.royal-frame, .va-fx.caf-img { z-index: 4; }
+.va-shine { display: block; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  background: linear-gradient(115deg, transparent 35%, var(--va-sh, rgba(255, 226, 140, .85)) 50%, transparent 65%) 0 0 / 300% 100% no-repeat;
+  mix-blend-mode: screen; animation: va-shine 2.8s ease-in-out infinite; }
+.va-shine-silver { --va-sh: rgba(235, 244, 255, .9); }
+@keyframes va-shine { 0% { background-position: 100% 0; } 60%, 100% { background-position: 0% 0; } }
+.va-parts { display: block; }
+.va-parts i { position: absolute; transform: translate(-50%, -50%); font-style: normal; font-size: clamp(6px, 11%, 14px); line-height: 1; opacity: 0;
+  animation: va-tw 2.2s ease-in-out infinite; text-shadow: 0 0 6px currentColor; }
+.va-parts-stars i { color: #FFE39A; }
+.va-parts-sparks i { color: #FFB04A; font-size: clamp(5px, 9%, 11px); }
+.va-parts-hearts i { color: #FF6FA8; }
+@keyframes va-tw { 0%, 100% { opacity: 0; scale: .4; } 45% { opacity: 1; scale: 1; } }
+.va-off, .va-off i { animation-play-state: paused !important; }
+.va-off.va-parts i { opacity: .7; scale: .8; }
+/* 🗣 نبض الإطار والعضو بيتكلم */
+.vs-talk .va-pulse, .va-talk .va-pulse { --va-pp: running; }
+@keyframes va-pulse { from { scale: 1; } to { scale: 1.07; } }
+@media (prefers-reduced-motion: reduce) { .va-shine, .va-parts i, .va-pulse { animation: none !important; } }
