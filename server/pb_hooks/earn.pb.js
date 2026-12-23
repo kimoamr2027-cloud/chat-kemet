@@ -1,5 +1,5 @@
 /// <reference path="../pb_data/types.d.ts" />
-// 💎 سياسة الأرباح — المرحلة الأولى (حساب وعرض بس، مفيش سحب)
+// 💎 سياسة الأرباح — المرحلة الأولى (الحساب والعرض) + التانية (السحب، في wdlib.js)
 
 // ===== لوحة المالك (المالك بس + الرقم السري) =====
 routerAdd("GET", "/api/kemet/oc/earn", (e) => {
@@ -12,13 +12,16 @@ routerAdd("GET", "/api/kemet/oc/earn", (e) => {
   const byKind = arrayOf(new DynamicModel({ kind: "", n: 0, base: 0, c: 0 }))
   app.db().newQuery("SELECT kind, COALESCE(SUM(amount),0) AS n, COALESCE(SUM(base),0) AS base, COUNT(DISTINCT uid) AS c FROM earnings WHERE month = {:m} GROUP BY kind").bind({ m: month }).all(byKind)
   const top = arrayOf(new DynamicModel({ uid: "", n: 0 }))
-  app.db().newQuery("SELECT uid, SUM(amount) AS n FROM earnings WHERE month = {:m} GROUP BY uid ORDER BY n DESC LIMIT 10").bind({ m: month }).all(top)
-  const all = E.sumQ(app, "SELECT COALESCE(SUM(amount),0) AS n FROM earnings")
+  app.db().newQuery("SELECT uid, SUM(amount) AS n FROM earnings WHERE month = {:m} AND kind IN ('gift','agent') GROUP BY uid ORDER BY n DESC LIMIT 10").bind({ m: month }).all(top)
+  const all = E.sumQ(app, "SELECT COALESCE(SUM(amount),0) AS n FROM earnings WHERE kind IN ('gift','agent')")
+  const owed = E.sumQ(app, "SELECT COALESCE(SUM(amount),0) AS n FROM earnings")
+  const W = require(`${__hooks}/wdlib.js`)
+  const payouts = { pending: E.sumQ(app, "SELECT COUNT(*) AS n FROM withdrawals WHERE status = 'pending'"), pendingEgp: W.sumEgp(app, "status = 'pending'", {}), paidEgp: W.sumEgp(app, "status = 'paid'", {}) }
   const history = app.findRecordsByFilter("audit", "kind = 'earn'", "-created", 15, 0).map((r) => ({ action: r.getString("action"), by: r.getString("actorName"), created: r.getString("created") }))
   return e.json(200, {
     schema: E.SCHEMA, presets: E.PRESETS, tiers: E.AGENT_TIERS, notice: E.NOTICE_DAYS,
     cfg: st.cfg, v: st.v, pending: st.pending,
-    stats: { month, byKind: byKind.map((k) => ({ kind: k.kind, n: k.n, base: k.base, c: k.c })), all, top: top.map((t) => ({ uid: t.uid, name: ol.nameOf(app, t.uid), n: t.n })) },
+    stats: { month, byKind: byKind.map((k) => ({ kind: k.kind, n: k.n, base: k.base, c: k.c })), all, owed, payouts, top: top.map((t) => ({ uid: t.uid, name: ol.nameOf(app, t.uid), n: t.n })) },
     history,
   })
 }, $apis.requireAuth("users"))
@@ -51,7 +54,19 @@ routerAdd("GET", "/api/kemet/earn/me", (e) => {
     if (m) { const a = app.findRecordById("agencies", m.getString("agency")); if (a.getString("status") === "active") agency = { id: a.id, name: a.getString("name"), owner: a.getString("owner") === me } }
   } catch (_) {}
   const eligible = P.on && (P.who === "all" || !!agency)
-  if (!(P.on || s.total > 0)) return e.json(200, { show: false })
+  if (!(P.on || s.total > 0 || s.available !== 0)) {
+    // اللي سحب كل أرباحه ولسه عنده طلبات قديمة يفضل شايف الصفحة
+    try { app.findFirstRecordByFilter("withdrawals", "uid = {:u}", { u: me }) } catch (_) { return e.json(200, { show: false }) }
+  }
+  const W = require(`${__hooks}/wdlib.js`)
+  const mine = app.findRecordsByFilter("withdrawals", "uid = {:u}", "-created", 10, 0, { u: me }).map((r) => W.row(r, false))
+  const last = mine[0] ? { method: mine[0].method, account: mine[0].account, holder: mine[0].holder, bank: mine[0].bank } : null
+  const ws = W.status(app, me, P)
+  const wd = {
+    on: !!P.wOn, minW: P.minW, freq: P.freq, freqText: W.FREQ[P.freq], monthMax: P.monthMax, age: P.age,
+    methods: (W.SETS[P.wMethods] || W.SETS.all).map((k) => [k, W.METHODS[k]]),
+    can: ws.can, why: ws.why, nextAt: ws.nextAt, monthUsed: ws.monthUsed, last, list: mine,
+  }
   const recent = app.findRecordsByFilter("earnings", "uid = {:u}", "-created", 30, 0, { u: me }).map((r) => {
     let from = ""
     try { from = app.findRecordById("gifts", r.getString("gift")).getString("fromName") } catch (_) {}
@@ -63,6 +78,29 @@ routerAdd("GET", "/api/kemet/earn/me", (e) => {
     show: true, on: P.on, eligible, agency,
     hostPct: P.hostPct, video: P.video, free: P.free, holdDays: P.holdDays, who: P.who,
     rate: P.rate, currency: P.currency, usdRate: P.usdRate,
-    recent, pending: pend && pend.changes.length ? pend : null,
+    recent, wd, pending: pend && pend.changes.length ? pend : null,
   }, s))
+}, $apis.requireAuth("users"))
+
+// ===== 💸 السحب =====
+routerAdd("POST", "/api/kemet/earn/withdraw", (e) => {
+  return e.json(200, require(`${__hooks}/wdlib.js`).request(e.app, e.auth.id, e.requestInfo().body || {}))
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/kemet/earn/withdraw/cancel", (e) => {
+  const b = e.requestInfo().body || {}
+  return e.json(200, { ok: require(`${__hooks}/wdlib.js`).cancel(e.app, e.auth.id, b.id) })
+}, $apis.requireAuth("users"))
+
+// المراجعة: المالك أو مساعد معاه صلاحية «السحب» (غير كده 404)
+routerAdd("GET", "/api/kemet/payouts", (e) => {
+  const W = require(`${__hooks}/wdlib.js`)
+  if (!W.canPay(e.app, e.auth.id)) throw new NotFoundError("")
+  return e.json(200, W.queue(e.app))
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/kemet/payouts/decide", (e) => {
+  const W = require(`${__hooks}/wdlib.js`)
+  if (!W.canPay(e.app, e.auth.id)) throw new NotFoundError("")
+  return e.json(200, W.decide(e.app, e.auth.id, e.requestInfo().body || {}))
 }, $apis.requireAuth("users"))

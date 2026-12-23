@@ -28,12 +28,13 @@ const SCHEMA = [
     { k: "usdRate", q: "سعر الدولار (يدوي من المالك)", opts: [[48, "48 ج"], [50, "50 ج"], [52, "52 ج"], [55, "55 ج"]], rec: 50, live: true },
     { k: "holdDays", q: "انتظار الأرباح الجديدة", opts: [[3, "3 أيام"], [7, "7 أيام"], [14, "14 يوم"]], rec: 7, live: true },
   ] },
-  { g: "withdraw", t: "📦 السحب (المرحلة الجاية)", items: [
-    { k: "minW", q: "أقل سحب", opts: [[250, "250 ج"], [500, "500 ج"], [1000, "1,000 ج"]], rec: 500, live: false },
-    { k: "freq", q: "مرات السحب", opts: [["daily", "يومي"], ["weekly", "أسبوعي"], ["half", "مرتين في الشهر"], ["monthly", "شهري"]], rec: "weekly", live: false },
-    { k: "monthMax", q: "حد أقصى في الشهر", opts: [[10000, "10K ج"], [20000, "20K ج"], [50000, "50K ج"], [0, "مفتوح"]], rec: 20000, live: false },
-    { k: "age", q: "أقل عمر للحساب", opts: [[7, "7 أيام"], [30, "30 يوم"], [60, "60 يوم"]], rec: 30, live: false },
-    { k: "pay", q: "طريقة الدفع", opts: [["manual", "يدوي من الإدارة"]], rec: "manual", live: false },
+  { g: "withdraw", t: "💸 السحب", items: [
+    { k: "wOn", q: "طلبات السحب", opts: [[false, "مقفولة"], [true, "مفتوحة"]], rec: false, live: false, hint: "فتح وقفل السحب فوري" },
+    { k: "minW", q: "أقل سحب", opts: [[250, "250 ج"], [500, "500 ج"], [1000, "1,000 ج"]], rec: 500, live: true },
+    { k: "freq", q: "مرات السحب", opts: [["daily", "يومي"], ["weekly", "أسبوعي"], ["half", "مرتين في الشهر"], ["monthly", "شهري"]], rec: "weekly", live: true },
+    { k: "monthMax", q: "حد أقصى في الشهر", opts: [[10000, "10K ج"], [20000, "20K ج"], [50000, "50K ج"], [0, "مفتوح"]], rec: 20000, live: true },
+    { k: "age", q: "أقل عمر للحساب", opts: [[7, "7 أيام"], [30, "30 يوم"], [60, "60 يوم"]], rec: 30, live: true },
+    { k: "wMethods", q: "طرق الاستلام", opts: [["all", "فودافون كاش + إنستاباي + بنك"], ["vc_ip", "فودافون كاش + إنستاباي"], ["vc", "فودافون كاش بس"]], rec: "all", live: true },
   ] },
   { g: "target", t: "🏅 التارجت والمكافآت (المرحلة الجاية)", items: [
     { k: "validH", q: "ساعات المايك لليوم الصالح", opts: [[1, "ساعة"], [2, "ساعتين"], [3, "3 ساعات"]], rec: 2, live: false },
@@ -61,7 +62,6 @@ const SCHEMA = [
     { k: "vip", q: "مكافأة VIP الشهرية", opts: [["frame", "إطار"], ["frame_entry", "إطار + دخولية"], ["all", "إطار + دخولية + ثيم"]], rec: "frame_entry", live: false, hint: "من غير كوينز" },
     { k: "flagPct", q: "مراجعة لو أرباح المضيف من عضو واحد أكتر من", opts: pct([70, 80, 90]), rec: 80, live: false },
     { k: "sameDevice", q: "هدايا بين حسابات نفس الجهاز", opts: [["review", "مراجعة"], ["block", "منع"]], rec: "block", live: false },
-    { k: "payer", q: "مين يوافق على السحب", opts: [["owner", "المالك بس"], ["finance", "المالك + الأدمن المالي"]], rec: "finance", live: false },
   ] },
 ]
 const ITEMS = {}
@@ -230,14 +230,16 @@ function summary(app, uid) {
   const now = Date.now()
   const CT = require(`${__hooks}/cairo.js`)
   const iso = (ms) => new Date(ms).toISOString().replace("T", " ")
+  // النهارده/الأسبوع/الشهر = اللي اتكسب بس (من غير قيود السحب)، والرصيد = الصافي بعد السحب
+  const K = " AND kind IN ('gift','agent')"
   const q = (where, p) => sumQ(app, "SELECT COALESCE(SUM(amount),0) AS n FROM earnings WHERE uid = {:u}" + where, Object.assign({ u: uid }, p || {}))
   return {
     total: q(""),
     available: q(" AND avail <= {:n}", { n: now }),
     held: q(" AND avail > {:n}", { n: now }),
-    today: q(" AND created >= {:t}", { t: iso(CT.todayStart(now)) }),
-    week: q(" AND created >= {:t}", { t: iso(CT.weekStart(now)) }),
-    month: q(" AND created >= {:t}", { t: iso(CT.monthStart(now)) }),
+    today: q(K + " AND created >= {:t}", { t: iso(CT.todayStart(now)) }),
+    week: q(K + " AND created >= {:t}", { t: iso(CT.weekStart(now)) }),
+    month: q(K + " AND created >= {:t}", { t: iso(CT.monthStart(now)) }),
   }
 }
 
