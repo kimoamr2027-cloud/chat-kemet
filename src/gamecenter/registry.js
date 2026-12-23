@@ -11,6 +11,7 @@ export const GC_CATEGORIES = [
   { id: 'casual', ar: 'تسلية', en: 'Casual' },
   { id: 'cards', ar: 'ورق', en: 'Cards' },
   { id: 'board', ar: 'ترابيزة', en: 'Board' },
+  { id: 'social', ar: 'جماعية', en: 'Social' },
 ]
 
 export const GC_GAMES = [
@@ -62,6 +63,18 @@ export const GC_GAMES = [
       '1.0.0': () => import('./games/crazyBomb/CrazyBomb.jsx'),
     },
     admin: () => import('./games/crazyBomb/BombAdmin.jsx'),
+  },
+  {
+    id: 'who-is-the-spy',
+    cat: 'social',
+    order: 5,
+    name: { ar: 'مين الجاسوس؟', en: 'Who Is The Spy?' },
+    icon: 'games/who-is-the-spy/game_icon.webp',
+    latest: '1.0.0',
+    versions: {
+      '1.0.0': () => import('./games/whoIsTheSpy/WhoIsTheSpy.jsx'),
+    },
+    admin: () => import('./games/whoIsTheSpy/SpyAdmin.jsx'),
   },
   {
     id: 'fruit-royale',
