@@ -8,7 +8,7 @@
 const GAME_ID = "who-is-the-spy"
 const ROOM_RE = /^[a-z0-9]{1,30}$/
 const UID_RE = /^[a-z0-9]{5,30}$/
-const LOBBY_MS = 20 * 60000, DONE_KEEP = 10 * 60000, ROLE_MS = 9000, ACT_GAP = 250, MAX_SEATS = 12
+const LOBBY_MS = 20 * 60000, DONE_KEEP = 10 * 60000, ROLE_MS = 12000, ACT_GAP = 250, MAX_SEATS = 12
 const MIN_TALK_BEFORE_VOTE = 30000, RECENT_KEEP = 40, OPTS = 12
 const DEFAULTS = {
   min: 4, max: 12, talk: 300, talks: [180, 300, 600], vote: 60, guess: 20, turn: 30, spies: 1,

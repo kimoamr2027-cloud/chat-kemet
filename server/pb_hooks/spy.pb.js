@@ -13,7 +13,7 @@ routerAdd("GET", "/api/kemet/spy/me", (e) => {
     if (!I.ROOM_RE.test(room)) lib.fail("الغرفة مش صح")
     out.lb = I.lbLive(e.app, room)
     out.mine = I.mine(e.app, out.lb, e.auth.id)
-    if (out.lb && out.lb.status === "lobby") out.members = I.roomMembers(e.app, room)
+    if (out.lb) out.members = I.roomMembers(e.app, room) // اللي على المايك (للدعوات وعلامة المايك)
   }
   return e.json(200, out)
 }, $apis.requireAuth("users"))
