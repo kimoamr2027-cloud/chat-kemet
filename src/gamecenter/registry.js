@@ -90,6 +90,17 @@ export const GC_GAMES = [
     admin: () => import('./games/fruitRoyale/FruitAdmin.jsx'),
   },
   {
+    id: 'rocket-galaxy',
+    cat: 'luck',
+    order: 7,
+    name: { ar: 'صاروخ المجرة', en: 'Rocket Galaxy' },
+    icon: 'games/rocket-galaxy/game_icon.webp',
+    luck: true,
+    latest: '1.0.0',
+    versions: {
+      '1.0.0': () => import('./games/rocketGalaxy/RocketGalaxy.jsx'),
+    },
+    admin: () => import('./games/rocketGalaxy/RocketAdmin.jsx'),
     id: 'food-royale',
     cat: 'luck',
     order: 8,
