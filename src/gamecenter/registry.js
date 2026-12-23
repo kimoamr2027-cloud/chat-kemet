@@ -115,6 +115,32 @@ export const GC_GAMES = [
     },
     admin: () => import('./games/foodRoyale/FoodAdmin.jsx'),
   },
+  {
+    id: 'magic-treasure',
+    cat: 'luck',
+    order: 9,
+    name: { ar: 'كنز الساحر', en: 'Magic Treasure' },
+    icon: 'games/magic-treasure/game_icon.webp',
+    luck: true,
+    latest: '1.0.0',
+    versions: {
+      '1.0.0': () => import('./games/pick8/MagicTreasure.jsx'),
+    },
+    admin: () => import('./games/pick8/MagicAdmin.jsx'),
+  },
+  {
+    id: 'dragon-treasure',
+    cat: 'luck',
+    order: 10,
+    name: { ar: 'كنوز التنين', en: 'Dragon Treasure' },
+    icon: 'games/dragon-treasure/game_icon.webp',
+    luck: true,
+    latest: '1.0.0',
+    versions: {
+      '1.0.0': () => import('./games/pick8/DragonTreasure.jsx'),
+    },
+    admin: () => import('./games/pick8/DragonAdmin.jsx'),
+  },
 ]
 
 const DEF = { on: false, maint: false, order: 100, name: null, icon: '', cat: '', ver: '' }
