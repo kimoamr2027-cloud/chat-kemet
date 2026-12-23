@@ -4784,3 +4784,7 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .vas-cur-members .vas-thumb { font-size: 34px; } .vas-cur-members small { display: block; margin-top: 3px; }
 .ce-song { display: grid; gap: 6px; margin: 4px 0; }
 .ce-song audio { width: 100%; height: 36px; }
+/* 🏪 وكيل الشحن */
+.tp-seller { display: flex; flex-direction: column; gap: 8px; padding: 12px; margin-bottom: 12px; border: 1px solid var(--accent); border-radius: 14px; background: var(--soft); }
+.tp-seller > b { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tp-seller .tp-tag { position: static; transform: none; }

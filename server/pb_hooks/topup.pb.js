@@ -84,6 +84,7 @@ routerAdd("POST", "/api/kemet/topup/decide", (e) => {
     r.set("proof", "") // الصورة مش محتاجينها بعد المراجعة
     tx.save(r)
     if (ok) g.addCoins(tx, r.getString("owner"), r.getInt("coins"), "topup", "شحن " + r.getInt("egp") + " جنيه بفودافون كاش")
+    if (ok) { try { require(`${__hooks}/p4lib.js`).topupBonus(tx, r.getString("owner"), r.getInt("coins")) } catch (err) { console.log("seller bonus: " + err) } }
   })
   require(`${__hooks}/ownerlib.js`).audit(e.app, e.auth.id, "money", (ok ? "قبل شحن " : "رفض شحن ") + r.getInt("egp") + " ج (" + r.getInt("coins") + " كوين) لـ " + r.getString("name"), r.getString("owner"), { id: r.id, note: r.getString("note") })
   const push = require(`${__hooks}/pushlib.js`)

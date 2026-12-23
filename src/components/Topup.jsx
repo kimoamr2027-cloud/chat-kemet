@@ -2,12 +2,45 @@
 import { useEffect, useRef, useState } from 'react'
 import { PACKS, bonusOf, getPay, setPayNumber, sendTopup, adminTopups, decideTopup, useMyTopups, getEarnings } from '../topup.js'
 import { compressImage } from '../media.js'
+import { pb } from '../pb/client.js'
 import { ar } from '../utils.js'
 import { fmtWhen } from '../rooms.js'
 
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG-u-nu-latn')
 const STATUS = { pending: ['⏳', 'مستني الأدمن'], approved: ['✅', 'الكوينز نزلت'], rejected: ['❌', 'اترفض'] }
 const when = (s) => { try { return fmtWhen(new Date(String(s).replace(' ', 'T'))) } catch { return '' } }
+
+// ===== وكيل الشحن: بيحوّل من رصيده المشحون لأعضاء برقم العضو =====
+function SellerCard({ Coin, showToast }) {
+  const [d, setD] = useState(null)
+  const [to, setTo] = useState('')
+  const [coins, setCoins] = useState('')
+  const [busy, setBusy] = useState(false)
+  const load = () => pb.send('/api/kemet/seller/me', { method: 'GET' }).then((x) => setD(x.seller)).catch(() => setD(null))
+  useEffect(() => { load() }, [])
+  if (!d) return null
+  const c = parseInt(String(coins).replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)), 10) || 0
+  const send = async () => {
+    if (!to.trim()) return showToast('اكتب رقم العضو')
+    if (c < 100) return showToast('أقل تحويل 100 كوين')
+    if (!window.confirm(`تحويل ${fmt(c)} كوين للعضو رقم ${to}؟ التحويل مابيرجعش.`)) return
+    setBusy(true)
+    try { const r = await pb.send('/api/kemet/seller/send', { method: 'POST', body: { to: to.trim(), coins: c } }); showToast(`✅ اتحوّل ${fmt(r.coins)} كوين لـ ${r.to.name}`); setCoins(''); load() } catch (e) { showToast(e?.response?.message || 'حصلت مشكلة') }
+    setBusy(false)
+  }
+  return (
+    <div className="tp-seller">
+      <b>🏪 وكيل شحن {d.pct > 0 && <span className="tp-tag">خصم {ar(d.pct)}% على شحنك</span>}</b>
+      <span className="tp-sub">رصيدك المشحون: <Coin size="sm" /> {fmt(d.paid)} (ده اللي تقدر تحوّله)</span>
+      <input className="input" inputMode="numeric" dir="ltr" placeholder="رقم العضو" value={to} onChange={(e) => setTo(e.target.value)} />
+      <input className="input" inputMode="numeric" dir="ltr" placeholder="عدد الكوينز" value={coins} onChange={(e) => setCoins(e.target.value)} />
+      <button type="button" className="btn-primary" disabled={busy || c < 100 || c > d.paid} onClick={send}>{busy ? 'لحظة...' : 'حوّل للعضو'}</button>
+      {d.recent.length > 0 && <div className="tp-mine">{d.recent.map((r, i) => (
+        <div key={i} className="tp-row tp-approved"><span>➡️</span><span className="tp-row-b"><b>{fmt(r.coins)} كوين</b><small>{r.note} · {when(r.created)}</small></span></div>
+      ))}</div>}
+    </div>
+  )
+}
 
 // ===== العضو =====
 export function TopupPanel({ uid, Coin, showToast }) {
@@ -43,9 +76,10 @@ export function TopupPanel({ uid, Coin, showToast }) {
   }
 
   if (pay === null) return <p className="game-hint">بيحمّل...</p>
-  if (!pay.vodafone) return <p className="game-hint">الشحن مش متاح دلوقتي — استنى الأدمن يفعّله 🙏</p>
+  if (!pay.vodafone) return <><SellerCard Coin={Coin} showToast={showToast} /><p className="game-hint">الشحن مش متاح دلوقتي — استنى الأدمن يفعّله 🙏</p></>
   return (
     <div className="tp">
+      <SellerCard Coin={Coin} showToast={showToast} />
       {step === 'pick' && (
         <>
           <p className="tp-sub">50 كوين بجنيه — والباقات الكبيرة عليها هدية زيادة 🎁</p>
