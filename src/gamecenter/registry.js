@@ -141,6 +141,19 @@ export const GC_GAMES = [
     },
     admin: () => import('./games/pick8/DragonAdmin.jsx'),
   },
+  {
+    id: 'beast-royale',
+    cat: 'luck',
+    order: 11,
+    name: { ar: 'معركة الوحوش', en: 'Beast Royale' },
+    icon: 'games/beast-royale/game_icon.webp',
+    luck: true,
+    latest: '1.0.0',
+    versions: {
+      '1.0.0': () => import('./games/pick8/BeastRoyale.jsx'),
+    },
+    admin: () => import('./games/pick8/BeastAdmin.jsx'),
+  },
 ]
 
 const DEF = { on: false, maint: false, order: 100, name: null, icon: '', cat: '', ver: '' }

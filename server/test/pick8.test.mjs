@@ -26,7 +26,7 @@ const A = await login(process.env.ADMIN_ID, 'المالك')
 const P = []; for (let i = 0; i < 8; i++) P.push(await login('p8' + i + tag, 'لاعب ' + (i + 1)))
 const wallet = (u) => api(`/api/collections/wallets/records/${u.id}`, { token: su }).then((r) => r.j)
 
-for (const G of [{ name: 'magic', id: 'magic-treasure', p: 'mgt', file: 'magiclib.js' }, { name: 'dragon', id: 'dragon-treasure', p: 'drg', file: 'dragonlib.js' }]) {
+for (const G of [{ name: 'magic', id: 'magic-treasure', p: 'mgt', file: 'magiclib.js' }, { name: 'dragon', id: 'dragon-treasure', p: 'drg', file: 'dragonlib.js' }, { name: 'beast', id: 'beast-royale', p: 'bst', file: 'beastlib.js' }]) {
   const L = load(G.file), IDS = L.IDS, SC = L.DEF.score
   const st = (u) => api(`/api/kemet/${G.name}/state`, { token: u.token }).then((r) => r.j)
   const pick = (u, f, k, room) => api(`/api/kemet/${G.name}/pick`, { method: 'POST', token: u.token, body: { f, ...(k != null ? { k } : {}), ...(room ? { room } : {}) } })
@@ -75,6 +75,10 @@ for (const G of [{ name: 'magic', id: 'magic-treasure', p: 'mgt', file: 'magicli
     const r = await pick(P[2], IDS[0]); ok(r.status === 400 && /قفل/.test(r.j.message))
     await at((D.sel + D.lock + 1) * 1000, K)
     const s = await st(P[0]); ok(s.phase === 'anim' && s.res && s.res.k === K && IDS[s.res.i] === s.res.f, s.phase); R1 = s.res
+    if (G.name === 'beast') { // قرعة البطولة: الـ٨ موجودين، كل كسبان من مواجهته، والبطل = النتيجة
+      const b = s.res.br, pairs = (l, w) => w.every((x, j) => x === l[2 * j] || x === l[2 * j + 1])
+      ok(b && [...b.qf].sort().join() === '0,1,2,3,4,5,6,7' && b.sf.length === 4 && b.fi.length === 2 && pairs(b.qf, b.sf) && pairs(b.sf, b.fi) && b.fi.includes(s.res.i), JSON.stringify(b))
+    } else ok(!s.res.br, 'no extra for ' + G.name)
     for (let i = 0; i < 5; i++) await st(P[i]) // طلبات كتير مايصرفوش تاني
     await at((D.sel + D.lock + D.anim + 1) * 1000, K)
     const v = await st(P[0]); ok(v.phase === 'show' && v.res.f === R1.f)
