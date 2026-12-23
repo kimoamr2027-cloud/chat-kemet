@@ -29,10 +29,11 @@ function isStaff(app, uid, rec) {
   return false
 }
 
-function token(uid, name, room, canPublish, sources) {
+// noSub = بيدخل الغرفة من غير ما يسمع (المكالمة وهي بترن)
+function token(uid, name, room, canPublish, sources, noSub) {
   return $security.createJWT({
     iss: KEY, sub: uid, name,
-    video: { room, roomJoin: true, canPublish: !!canPublish, ...(sources ? { canPublishSources: sources } : {}), canSubscribe: true, canPublishData: true },
+    video: { room, roomJoin: true, canPublish: !!canPublish, ...(sources ? { canPublishSources: sources } : {}), canSubscribe: !noSub, canPublishData: !noSub },
   }, secret(), 6 * 3600)
 }
 
