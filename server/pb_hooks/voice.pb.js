@@ -210,7 +210,7 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
         const key = String(b.key || "")
         const value = String(b.value || "")
         const themes = ["", "black", "blue", "green", "pink", "purple", "sand", "white"]
-        const choices = { seat: ["classic", "mic", "celebrate", "bear", "velvet", "pets", "lanterns", "crystals", "celestial"], room: [...themes, "neon-palace"], gift: themes, effects: ["on", "off"] }
+        const choices = { seat: ["classic", "mic", "celebrate", "bear", "velvet", "pets", "lanterns", "crystals", "celestial"], room: [...themes, "neon-palace"], gift: themes, effects: ["on", "off"], esnd: ["on", "off"] }
         if (!Object.prototype.hasOwnProperty.call(choices, key) || !choices[key].includes(value)) lib.fail("اختيار غير متاح")
         look[key] = value
         v.rec.set("roomLook", look)
@@ -614,6 +614,19 @@ routerAdd("POST", "/api/kemet/voice/say", (e) => {
   let text = sticker ? "✨" : String(b.text || "").trim().slice(0, 200)
   if (!text) lib.fail("الرسالة فاضية")
   if (!sticker) text = lib.guard(e.app, me.id, "room", text, me.getString("name"))
+  if (sticker) {
+    // 🗿 الستيكر لازم يكون منشور، والإيموشن الصوتي: صاحب الغرفة ممكن يقفله + مهلة بين كل واحد والتاني
+    const el = require(`${__hooks}/emojilib.js`)
+    const ok = el.allowed(e.app, sticker)
+    if (!ok.ok) lib.fail("الإيموشن ده مش متاح")
+    if (el.noisy(ok.rec)) {
+      if ((lib.readJSON(v.rec, "roomLook") || {}).esnd === "off") lib.fail("🔇 الإيموشنات الصوتية مقفولة في الغرفة دي")
+      const sk = "esnd:" + me.id, cd = el.cfg(e.app).soundCd * 1000, last = Number(st.get(sk) || 0)
+      if (Date.now() - last < cd) lib.fail(`⏳ استنى ${Math.ceil((cd - (Date.now() - last)) / 1000)} ثانية قبل إيموشن صوتي تاني`)
+      st.set(sk, Date.now())
+    }
+    el.count(e.app, sticker)
+  }
   // حد بسيط حتى للمشرفين: ١٠ رسايل كل ٥ ثواني
   const rk = "vsay:" + me.id, now = Date.now()
   const t = String(st.get(rk) || "").split(",").map(Number).filter((x) => x > now - 5000)
