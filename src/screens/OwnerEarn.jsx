@@ -9,6 +9,46 @@ const day = (ms) => new Date(ms).toLocaleDateString('ar-EG', { weekday: 'long', 
 // باقات الشحن الحالية: من ٥٠ لـ ٦٢٫٥ كوين بالجنيه
 const COINS_PER_EGP = [50, 62.5]
 
+// 🏅 بونص التارجت للشهر اللي فات: المالك بيراجع ويصرف (مرة واحدة)
+function BonusReview({ call, say, on }) {
+  const [b, setB] = useState(null)
+  const [skip, setSkip] = useState([])
+  const [why, setWhy] = useState('')
+  const [busy, setBusy] = useState(false)
+  const load = useCallback(() => { call('earn/bonus').then(setB).catch(() => setB(null)) }, [call])
+  useEffect(load, [load])
+  if (!b || (!on && !b.list.length && !b.history.length)) return null
+  const pay = async () => {
+    if (skip.length && why.trim().length < 3) { say('اكتب سبب الاستبعاد'); return }
+    const total = b.list.filter((x) => x.ok && !x.paid && !skip.includes(x.uid)).reduce((a, x) => a + x.bonus, 0)
+    if (!window.confirm(`صرف بونص شهر ${b.month}: ${n(total)} أرباح؟ (مرة واحدة ومش بيترجع)`)) return
+    setBusy(true)
+    try { const r = await call('earn/bonus/pay', { body: { month: b.month, skip, reason: why } }); say(`✅ اتصرف لـ ${n(r.n)} مضيف — ${n(r.total)} أرباح`); setSkip([]); setWhy(''); load() } catch (e) { say(e?.response?.message || e?.message || 'حصل خطأ') } finally { setBusy(false) }
+  }
+  return (
+    <div className="oc-card oe-bonus">
+      <h3>🏅 بونص التارجت — شهر {b.month} {b.done ? <i>اتصرف {new Date(b.done.at).toLocaleDateString('ar-EG')} · {n(b.done.n)} مضيف · {n(b.done.total)} أرباح</i> : <i>مستني مراجعتك</i>}</h3>
+      {b.list.length === 0 ? <p className="oc-mu sm">محدش وصل لأول مستوى الشهر ده.</p> : (
+        <div className="oe-bl">
+          {b.list.map((x) => (
+            <label key={x.uid} className={`oe-br ${!x.ok || x.paid ? 'dim' : ''}`}>
+              {!b.done && x.ok && !x.paid && <input type="checkbox" checked={!skip.includes(x.uid)} onChange={() => setSkip((s) => (s.includes(x.uid) ? s.filter((u) => u !== x.uid) : [...s, x.uid]))} />}
+              <span className="nm">{x.name || x.uid}</span>
+              <span>{x.tier} · {ar(x.pct)}%</span>
+              <span className="oc-mu sm">{ar(x.days)} يوم · {n(x.gifts)} أرباح</span>
+              <b>{x.paid ? `✅ ${n(x.paid)}` : !x.ok ? 'مش مستحق' : n(x.bonus)}</b>
+            </label>
+          ))}
+        </div>
+      )}
+      {!b.done && b.list.some((x) => x.ok && !x.paid) && <div className="oe-bpay">
+        {skip.length > 0 && <input className="oe-in" placeholder={`سبب استبعاد ${ar(skip.length)} (بيتسجل في سجل التدقيق)`} value={why} onChange={(e) => setWhy(e.target.value)} />}
+        <button type="button" className="oc-btn" disabled={busy} onClick={pay}>صرف البونص ({n(b.list.filter((x) => x.ok && !x.paid && !skip.includes(x.uid)).reduce((a, x) => a + x.bonus, 0))} أرباح)</button>
+      </div>}
+    </div>
+  )
+}
+
 export default function OwnerEarn({ call, say }) {
   const [d, setD] = useState(null)
   const [err, setErr] = useState(false)
@@ -86,6 +126,7 @@ export default function OwnerEarn({ call, say }) {
         <div><b>💸 طلبات السحب</b><span className={po.pending ? 'oe-po-n' : 'oc-mu sm'}>{po.pending ? `${n(po.pending)} طلب مستني · ${n(po.pendingEgp)} ج` : 'مفيش طلبات مستنية'}</span><small className="oc-mu sm">اتحوّل لحد دلوقتي {n(po.paidEgp)} ج · السحب {d.cfg.wOn ? 'مفتوح' : 'مقفول'}</small></div>
         <a className="oc-btn" href="#/admin?tab=payouts">افتح الطلبات</a>
       </div>
+      <BonusReview call={call} say={say} on={!!d.cfg.tOn} />
       <div className="oc-card">
         <h3>⚡ خطط جاهزة <i>دوسة واحدة وكل الإعدادات بتتظبط</i></h3>
         <div className="oe-plans">
