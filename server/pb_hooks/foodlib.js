@@ -160,6 +160,9 @@ function settle(tx, c, now) {
       }
       winners.sort((a, b) => b.n - a.n)
       res.w = winners.slice(0, 5); res.n = Object.keys(rd.p).length; res.won = winners.length
+      // نحتفظ بصور المشاركين وعدد كل أكلة علشان يفضلوا ظاهرين وقت القفل والعجلة والنتيجة
+      res.ppl = Object.keys(rd.p).slice(0, 30).map((u) => ({ u, name: rd.n[u] || "" }))
+      res.cnt = {}; for (const u in rd.p) res.cnt[rd.p[u]] = (res.cnt[rd.p[u]] || 0) + 1
       delete st.rounds[k]
       changed = true
     }
@@ -195,14 +198,17 @@ function state(app, uid, now) {
   const counts = {}; FOODS.forEach((f) => { counts[f] = 0 })
   const people = []
   if (rd) for (const u in rd.p) { counts[rd.p[u]]++; if (people.length < 30) people.push({ u, name: rd.n[u] || "" }) }
-  const res = cur.phase === "spin" || cur.phase === "show" ? (pub.res || []).find((r) => r.k === cur.k) || null : null
+  const done = !rd && cur.phase !== "select" ? (pub.res || []).find((r) => r.k === cur.k) : null
+  if (done && done.ppl) { done.ppl.forEach((p) => people.push(p)); FOODS.forEach((f) => { counts[f] = (done.cnt || {})[f] || 0 }) }
+  const rr = cur.phase === "spin" || cur.phase === "show" ? (pub.res || []).find((r) => r.k === cur.k) || null : null
+  const res = rr ? { k: rr.k, f: rr.f, ev: rr.ev, w: rr.w, n: rr.n, won: rr.won } : null
   const s = cur.set
   let mine = rd && rd.p[uid] ? rd.p[uid] : null, myPts = null
   if (!mine && res) { const h = myLast(app, uid, cur.k); if (h) { mine = h.p; myPts = h.n } } // بعد السحب الاختيار بيتنقل لسجل العضو
   if (res && cur.phase === "spin") myPts = null // النقاط بتبان مع النتيجة بس
   return {
     now, k: cur.k, phase: cur.phase, start: cur.start, selEnd: cur.selEnd, lockEnd: cur.lockEnd, spinEnd: cur.spinEnd, end: cur.end,
-    mine, myPts, counts, players: rd ? Object.keys(rd.p).length : 0, people,
+    mine, myPts, counts, players: rd ? Object.keys(rd.p).length : done ? done.n || 0 : 0, people,
     res, last: (pub.res || []).filter((r) => r.k < cur.k || (res && r.k === cur.k && cur.phase === "show")).slice(-20).reverse().map((r) => ({ k: r.k, f: r.f, ev: r.ev })),
     winners: res && cur.phase === "show" ? res.w : [],
     cfg: { foods: FOODS, x: X, stake: s.stake, cap: s.cap, sel: s.sel, lock: s.lock, spin: s.spin, show: s.show, salad: s.salad, pizza: s.pizza, probs: probs(s), next: c.next && now < c.next.start ? { k: c.next.k0 } : null },

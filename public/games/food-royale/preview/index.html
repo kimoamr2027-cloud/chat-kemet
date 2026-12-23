@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>فود رويال — معاينة محلية</title>
+<!-- نسخة من ستايل اللعبة (src/gamecenter/games/foodRoyale/food.css) علشان المعاينة تشتغل لوحدها -->
+<link rel="stylesheet" href="food.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0420; font-family: system-ui, "Segoe UI", Tahoma, sans-serif; }
+  .wrap { max-width: 430px; height: 100%; margin: 0 auto; display: flex; flex-direction: column; }
+  .warn { background: #ffcf3a; color: #3a1800; font-size: 12px; font-weight: 700; text-align: center; padding: 6px 8px; }
+  .fdr-root { flex: 1; }
+  .fdr-modal[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="warn">⚠️ نسخة محلية للتجربة — محاكاة على جهازك بس، مش متوصلة بالتطبيق ولا بالسيرفر، والنقاط هنا وهمية ومش بتتحفظ في حسابك</div>
+  <div class="fdr-root" id="root" style="background-image:url(../space_background.webp)">
+    <div class="fdr-top">
+      <img class="fdr-badge" src="../badge.webp" alt="">
+      <b class="fdr-name">فود رويال</b>
+      <span class="fdr-chip" id="round"></span>
+      <span class="fdr-sp"></span>
+      <span class="fdr-pts" id="pts">⭐ 0</span>
+      <button type="button" class="fdr-ib" id="bHelp" aria-label="إزاي بتلعب">?</button>
+      <button type="button" class="fdr-ib" id="bSnd" aria-label="الصوت">🔊</button>
+    </div>
+    <div class="fdr-sub"><span>محاكاة محلية</span><span>آخر ٢٠ جولة محفوظة على الجهاز ده بس</span></div>
+    <div class="fdr-wheel" id="wheel" style="background-image:url(../wheel.webp)">
+      <i class="fdr-ring"></i>
+      <img class="fdr-astro" src="../astronaut.webp" alt="">
+      <div class="fdr-timer" id="timer"></div>
+    </div>
+    <div id="result"></div>
+    <div class="fdr-panel">
+      <div class="fdr-mine" id="mine"></div>
+      <div class="fdr-last"><small>آخر النتايج</small><div id="last"></div></div>
+      <p class="fdr-note">نقاط ترفيهية مجانية: مش بتتشحن ولا بتتباع ولا بتتحول ولا بتتسحب، ومالهاش أي قيمة</p>
+    </div>
+    <div class="fdr-modal" id="help" hidden><div>
+      <b>إزاي بتلعب</b>
+      <ol>
+        <li>كل جولة: ٢٥ ثانية تختار فيها الأكلة اللي متوقع العجلة تقف عليها ← قفل ٢ ثانية ← العجلة ٦ ثواني ← النتيجة ٤ ثواني.</li>
+        <li>تقدر تغير اختيارك لحد ما الاختيارات تتقفل. اختيار واحد بس في الجولة.</li>
+        <li>المشاركة مجانية. التوقع الصح بيكسب ١٠ × المضاعف نقطة، والغلط صفر.</li>
+        <li>في اللعبة الحقيقية النتيجة بتتسحب على السيرفر. هنا في المعاينة بتتسحب على جهازك بنفس الاحتمالات.</li>
+      </ol>
+      <p class="fdr-subt">احتمالات كل نتيجة:</p>
+      <div class="fdr-probs" id="probs"></div>
+      <p class="fdr-subt">فعاليات السلطة والبيتزا مقفولة افتراضياً.</p>
+      <button type="button" class="fdr-btn" id="bClose">تمام</button>
+    </div></div>
+  </div>
+</div>
+<script>
+const FOODS = ['lobster', 'fish', 'shrimp', 'steak', 'onion', 'tomato', 'mushroom', 'lettuce']
+const X = { lobster: 45, fish: 25, shrimp: 15, steak: 10, onion: 5, tomato: 5, mushroom: 5, lettuce: 5 }
+const N = { lobster: 'لوبستر', fish: 'سمك', shrimp: 'جمبري', steak: 'ستيك', onion: 'بصل', tomato: 'طماطم', mushroom: 'مشروم', lettuce: 'خس' }
+const SLOTS = [[0.501, 0.113], [0.772, 0.228], [0.884, 0.459], [0.761, 0.689], [0.502, 0.78], [0.244, 0.689], [0.119, 0.458], [0.233, 0.225]]
+const SEL = 25, LOCK = 2, SPIN = 6, SHOW = 4, STAKE = 10
+const SUM = FOODS.reduce((a, f) => a + 1 / X[f], 0), P = {}; FOODS.forEach((f) => { P[f] = 1 / X[f] / SUM })
+const store = JSON.parse(localStorage.getItem('fr-preview') || '{"pts":0,"last":[],"k":1}')
+const save = () => localStorage.setItem('fr-preview', JSON.stringify(store))
+let mute = false, round = null, hi = -1, raf = 0, ac = null
+const $ = (id) => document.getElementById(id)
+function rnd() { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296 }
+function draw() { let u = rnd(); for (const f of FOODS) { if (u < P[f]) return f; u -= P[f] } return FOODS[7] }
+function sfx(k) {
+  if (mute) return
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)()
+    const t = ac.currentTime, tone = (type, f, at, d, p) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(p, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + d); o.connect(g).connect(ac.destination); o.start(at); o.stop(at + d + 0.05) }
+    if (k === 'pick') tone('triangle', 740, t, 0.1, 0.12)
+    if (k === 'tick') tone('square', 1000, t, 0.05, 0.05)
+    if (k === 'step') tone('triangle', 540, t, 0.05, 0.06)
+    if (k === 'reveal') { tone('sine', 660, t, 0.25, 0.1); tone('sine', 990, t + 0.12, 0.3, 0.09) }
+    if (k === 'win') [523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, t + i * 0.09, 0.35, 0.1))
+  } catch (_) {}
+}
+function newRound() { const s = Date.now(); round = { k: store.k++, start: s, selEnd: s + SEL * 1000, lockEnd: s + (SEL + LOCK) * 1000, spinEnd: s + (SEL + LOCK + SPIN) * 1000, end: s + (SEL + LOCK + SPIN + SHOW) * 1000, mine: null, res: null, pts: 0 }; save() }
+function phase(now) { return now < round.selEnd ? 'select' : now < round.lockEnd ? 'lock' : now < round.spinEnd ? 'spin' : now < round.end ? 'show' : 'next' }
+// الخانات
+const wheel = $('wheel'), slots = FOODS.map((f, i) => {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'fdr-slot'; b.setAttribute('aria-label', N[f])
+  b.style.left = SLOTS[i][0] * 100 + '%'; b.style.top = SLOTS[i][1] * 100 + '%'
+  b.innerHTML = `<img class="fdr-frame" src="../frame.webp" alt="" hidden><img class="fdr-food" src="../${f}.webp" alt=""><em>×${X[f]}</em>`
+  b.onclick = () => { if (phase(Date.now()) === 'select' && round.mine !== f) { round.mine = f; sfx('pick'); render() } }
+  wheel.insertBefore(b, wheel.querySelector('.fdr-astro')); return b
+})
+$('probs').innerHTML = FOODS.map((f) => `<span><img src="../${f}.webp" alt="">×${X[f]}<b>${(P[f] * 100).toFixed(2)}%</b></span>`).join('')
+$('bHelp').onclick = () => { $('help').hidden = false }
+$('bClose').onclick = () => { $('help').hidden = true }
+$('bSnd').onclick = () => { mute = !mute; $('bSnd').textContent = mute ? '🔇' : '🔊' }
+let lastPh = '', lastSec = -1
+function startSpin() {
+  const D = SPIN * 1000 - 300, end = FOODS.indexOf(round.res), N8 = 32 + end, t0 = round.lockEnd
+  let last = -1
+  const step = () => {
+    const u = Math.min(1, (Date.now() - t0) / D)
+    const e = u < 0.15 ? 0.5 * (u / 0.15) * (u / 0.15) * 0.15 : 0.075 + (1 - Math.pow(1 - (u - 0.15) / 0.85, 3)) * 0.925
+    const i = Math.floor(e * N8 + 1e-6) % 8
+    if (i !== last) { last = i; hi = i; sfx('step'); render() }
+    if (u < 1) raf = requestAnimationFrame(step)
+  }
+  raf = requestAnimationFrame(step)
+}
+function render() {
+  const now = Date.now(), ph = phase(now)
+  if (ph === 'next') { newRound(); hi = -1; return render() }
+  if (ph !== 'select' && !round.res) { round.res = draw(); if (round.mine === round.res) { round.pts = STAKE * X[round.res]; store.pts += round.pts } store.last = [round.res].concat(store.last).slice(0, 20); save() }
+  if (ph === 'spin' && lastPh !== 'spin') startSpin()
+  const showing = ph === 'show'
+  if (showing && lastPh !== 'show') { hi = -1; sfx('reveal'); if (round.pts) setTimeout(() => sfx('win'), 350) }
+  const left = Math.max(0, Math.ceil(((ph === 'select' ? round.selEnd : round.end) - now) / 1000))
+  if (ph === 'select' && left <= 5 && left !== lastSec) sfx('tick')
+  lastPh = ph; lastSec = left
+  $('round').textContent = 'جولة #' + round.k
+  $('pts').textContent = '⭐ ' + store.pts.toLocaleString('en-US')
+  slots.forEach((b, i) => {
+    const f = FOODS[i], win = showing && round.res === f
+    b.className = 'fdr-slot' + (round.mine === f ? ' mine' : '') + (hi === i ? ' hi' : '') + (win ? ' win' : '') + (showing && !win ? ' dim' : '')
+    b.disabled = ph !== 'select'
+    const fr = b.querySelector('.fdr-frame'); fr.hidden = !(round.mine === f || win); fr.src = win ? '../frame_win.webp' : '../frame.webp'
+  })
+  $('timer').className = 'fdr-timer ' + ph
+  $('timer').innerHTML = ph === 'select' ? `<small>اختار أكلة</small><b class="${left <= 5 ? 'hot' : ''}">${left}</b>` : ph === 'lock' ? '<small>الاختيارات اتقفلت</small>' : ph === 'spin' ? '<small>العجلة بتختار…</small>' : `<small>الجولة الجاية بعد</small><b>${left}</b>`
+  const resHtml = showing ? `<div class="fdr-result ${round.pts ? 'won' : ''}" style="background-image:url(../banner.webp)"><img class="fdr-evimg" src="../${round.res}.webp" alt=""><div><b>${N[round.res]} ×${X[round.res]}</b>${!round.mine ? '<small>مااخترتش في الجولة دي</small>' : round.pts ? `<strong>توقعك صح! +${round.pts} ⭐</strong>` : '<small>المرة الجاية إن شاء الله</small>'}</div>${round.pts ? '<img class="fdr-trophy" src="../trophy.webp" alt="">' : ''}</div>` : ''
+  if ($('result').dataset.h !== resHtml) { $('result').innerHTML = resHtml; $('result').dataset.h = resHtml }
+  $('mine').innerHTML = 'اختيارك: ' + (round.mine ? `<img src="../${round.mine}.webp" alt=""><b>${N[round.mine]} ×${X[round.mine]}</b>` : '<span>لسه مااخترتش</span>')
+  $('last').innerHTML = store.last.map((f) => `<img src="../${f}.webp" alt="${N[f]}">`).join('')
+}
+newRound(); render()
+setInterval(() => { if (!document.hidden) render() }, 200)
+</script>
+</body>
+</html>

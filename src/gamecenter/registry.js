@@ -89,6 +89,19 @@ export const GC_GAMES = [
     },
     admin: () => import('./games/fruitRoyale/FruitAdmin.jsx'),
   },
+  {
+    id: 'food-royale',
+    cat: 'luck',
+    order: 8,
+    name: { ar: 'فود رويال', en: 'Food Royale' },
+    icon: 'games/food-royale/game_icon.webp',
+    luck: true,
+    latest: '1.0.0',
+    versions: {
+      '1.0.0': () => import('./games/foodRoyale/FoodRoyale.jsx'),
+    },
+    admin: () => import('./games/foodRoyale/FoodAdmin.jsx'),
+  },
 ]
 
 const DEF = { on: false, maint: false, order: 100, name: null, icon: '', cat: '', ver: '' }
