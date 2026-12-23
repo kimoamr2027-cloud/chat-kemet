@@ -30,6 +30,42 @@ const HINT = {
   bank: { ph: 'رقم الحساب أو الـ IBAN (EG...)', mode: 'text' },
 }
 
+const hm = (m) => (m >= 60 ? `${ar(Math.floor(m / 60))} س ${m % 60 ? ar(m % 60) + ' د' : ''}` : `${ar(m)} د`)
+function Target({ t }) {
+  const need = t.validH * 60
+  const pctMic = Math.min(100, Math.round((t.today.mic / need) * 100))
+  const nx = t.next
+  return (
+    <div className="card ern-tg">
+      <b>🏅 التارجت الشهري</b>
+      <div className="ern-tg-today">
+        <div className="ern-tg-row"><span>النهارده على المايك</span><span>{hm(t.today.mic)} / {hm(need)}</span></div>
+        <div className="ern-bar"><i style={{ width: pctMic + '%' }} /></div>
+        <small>{t.today.valid ? '✅ النهارده يوم صالح' : `يبقى يوم صالح لما تكمّل ${hm(need)} على المايك${t.needEarn ? ' وتوصلك هدية مدفوعة' : ''}`}{t.needEarn && !t.today.valid ? (t.today.earn > 0 ? ' · ✓ الهدية وصلت' : '') : ''}</small>
+      </div>
+      <div className="ern-tg-kpis">
+        <div><small>أيام صالحة الشهر ده</small><b>{ar(t.days)}</b></div>
+        <div><small>أرباح هدايا الشهر</small><b>{n(t.gifts)}</b></div>
+        <div><small>مستواك</small><b>{t.tier ? t.tier.name : '—'}</b></div>
+      </div>
+      {t.tier && <div className="ern-tg-bonus">🎉 لو الشهر خلص كده: بونص {ar(t.tier.pct)}% ≈ <b>{n(t.bonus)}</b> أرباح</div>}
+      {nx && <div className="ern-tg-next">علشان توصل <b>{nx.name}</b> ({ar(nx.pct)}%): {t.days < nx.days ? `${ar(nx.days - t.days)} يوم صالح كمان` : '✓ الأيام'} · {t.gifts < nx.earn ? `${n(nx.earn - t.gifts)} أرباح هدايا كمان` : '✓ الأرباح'}</div>}
+      <div className="ern-tg-tiers">
+        {t.tiers.map((x) => (
+          <div key={x.n} className={t.tier && t.tier.n >= x.n ? 'on' : ''}>
+            <b>{x.name}</b><span>{ar(x.pct)}%</span><small>{ar(x.days)} يوم · {n(x.earn)}</small>
+          </div>
+        ))}
+      </div>
+      <small className="ern-wd-note">البونص بيتحسب من أرباح هدايا الشهر بعد ما يخلص ({day(Date.parse(t.monthEnd + 'T12:00:00Z'))})، والإدارة بتراجعه وتصرفه. لو مكملتش المستوى مفيش عقوبة.</small>
+      <div className="ern-tg-extra">
+        <div>🌱 مضيف جديد؟ {n(t.newAmt)} أرباح لكل يوم صالح في أول {ar(t.newDays)} يوم{t.newbieTotal ? ` — خدت ${n(t.newbieTotal)} لحد دلوقتي` : ''}.</div>
+        <div>🤝 جبت مضيف؟ {n(t.invite)} أرباح لما يكمّل {ar(t.inviteDays)} أيام صالحة.</div>
+      </div>
+    </div>
+  )
+}
+
 function Withdraw({ d, reload }) {
   const w = d.wd
   const readyEgp = Math.max(0, Math.floor((d.available || 0) / (d.rate || 100)))
@@ -120,6 +156,7 @@ export default function Earnings() {
               <div><small>في الانتظار ({ar(d.holdDays)} أيام)</small><b>{n(d.held)}</b></div>
             </div>
           </div>
+          {d.tgt && <Target t={d.tgt} />}
           {d.wd && <Withdraw d={d} reload={reload} />}
           <div className="ern-kpis">
             <div className="card"><small>النهارده</small><b>{n(d.today)}</b></div>
@@ -138,8 +175,8 @@ export default function Earnings() {
             <b>آخر الأرباح</b>
             {d.recent.length === 0 ? <p className="empty">لسه مفيش أرباح</p> : d.recent.map((r, i) => (
               <div key={i} className="ern-row">
-                {r.kind === 'withdraw' || r.kind === 'wd_back'
-                  ? <span>{r.kind === 'withdraw' ? '💸 طلب سحب' : '↩️ رجوع طلب سحب'}<small>{when(r.created)}</small></span>
+                {['withdraw', 'wd_back', 'newbie', 'invite', 'bonus'].includes(r.kind)
+                  ? <span>{({ withdraw: '💸 طلب سحب', wd_back: '↩️ رجوع طلب سحب', newbie: '🌱 مكافأة مضيف جديد', invite: '🤝 مكافأة جلب مضيف', bonus: '🏅 بونص التارجت' })[r.kind]}<small>{when(r.created)}{r.avail > Date.now() ? ' · في الانتظار' : ''}</small></span>
                   : <span>{r.kind === 'agent' ? '🏢 عمولة وكالة' : `🎁 هدية${r.from ? ' من ' + r.from : ''}`}<small>{when(r.created)} · {ar(r.pct)}% من {n(r.base)} كوين{r.avail > Date.now() ? ' · في الانتظار' : ''}</small></span>}
                 <b className={r.amount < 0 ? 'neg' : ''}>{r.amount > 0 ? '+' : ''}{n(r.amount)}</b>
               </div>

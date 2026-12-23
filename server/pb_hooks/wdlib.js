@@ -5,7 +5,7 @@ const DAY = 86400000
 const METHODS = { vodafone: "فودافون كاش", instapay: "إنستاباي", bank: "تحويل بنكي" }
 const SETS = { all: ["vodafone", "instapay", "bank"], vc_ip: ["vodafone", "instapay"], vc: ["vodafone"] }
 const FREQ = { daily: "مرة في اليوم", weekly: "مرة في الأسبوع", half: "مرتين في الشهر", monthly: "مرة في الشهر" }
-const EARN_KINDS = "('gift','agent')"
+const EARN_KINDS = "('gift','agent','newbie','invite','bonus')"
 
 const lib = () => require(`${__hooks}/lib.js`)
 const ol = () => require(`${__hooks}/ownerlib.js`)

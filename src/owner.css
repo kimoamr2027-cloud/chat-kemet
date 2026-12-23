@@ -100,3 +100,12 @@
 .oe-po>div{display:flex;flex-direction:column;gap:3px}
 .oe-po-n{color:var(--gold);font-weight:700}
 .oe-po .oc-btn{text-decoration:none;white-space:nowrap}
+.oe-bonus h3 i{font-style:normal;font-weight:400;color:var(--mu);font-size:12px;margin-inline-start:8px}
+.oe-bl{display:flex;flex-direction:column}
+.oe-br{display:grid;grid-template-columns:auto 1.4fr 1fr 1.4fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln);font-size:13px;cursor:pointer}
+.oe-br.dim{opacity:.55}
+.oe-br .nm{font-weight:700}
+.oe-br b{color:var(--gold)}
+.oe-bpay{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:flex-end}
+.oe-bpay input{flex:1;min-width:200px}
+@media (max-width:820px){.oe-br{grid-template-columns:auto 1fr auto}.oe-br span:nth-of-type(2),.oe-br span:nth-of-type(3){grid-column:2;font-size:12px}}

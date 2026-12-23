@@ -36,15 +36,17 @@ const SCHEMA = [
     { k: "age", q: "أقل عمر للحساب", opts: [[7, "7 أيام"], [30, "30 يوم"], [60, "60 يوم"]], rec: 30, live: true },
     { k: "wMethods", q: "طرق الاستلام", opts: [["all", "فودافون كاش + إنستاباي + بنك"], ["vc_ip", "فودافون كاش + إنستاباي"], ["vc", "فودافون كاش بس"]], rec: "all", live: true },
   ] },
-  { g: "target", t: "🏅 التارجت والمكافآت (المرحلة الجاية)", items: [
-    { k: "validH", q: "ساعات المايك لليوم الصالح", opts: [[1, "ساعة"], [2, "ساعتين"], [3, "3 ساعات"]], rec: 2, live: false },
-    { k: "needEarn", q: "لازم أرباح في اليوم الصالح؟", opts: [[false, "لا"], [true, "أيوه"]], rec: true, live: false },
-    { k: "tiers", q: "عدد مستويات البونص", opts: [[3, "3"], [4, "4"], [5, "5"]], rec: 4, live: false },
-    { k: "topBonus", q: "أعلى بونص شهري", opts: pct([8, 12, 15]), rec: 12, live: false },
-    { k: "missed", q: "لو فوّت التارجت", opts: [["none", "مفيش بونص بس"]], rec: "none", live: false, hint: "من غير عقوبة" },
-    { k: "newAmt", q: "مكافأة المضيف الجديد (لكل يوم صالح)", opts: [[1000, "1,000"], [2000, "2,000"], [3000, "3,000"]], rec: 2000, live: false },
-    { k: "newDays", q: "مدة مكافأة المضيف الجديد", opts: [[7, "7 أيام"], [14, "14 يوم"], [30, "30 يوم"]], rec: 14, live: false },
-    { k: "invite", q: "مكافأة جلب مضيف", opts: [[10000, "10K"], [20000, "20K"], [50000, "50K"]], rec: 20000, live: false },
+  { g: "target", t: "🏅 التارجت والمكافآت", items: [
+    { k: "tOn", q: "التارجت والمكافآت", opts: [[false, "مقفول"], [true, "شغال"]], rec: false, live: false, hint: "التشغيل والإيقاف فوري" },
+    { k: "validH", q: "ساعات المايك لليوم الصالح", opts: [[1, "ساعة"], [2, "ساعتين"], [3, "3 ساعات"]], rec: 2, live: true },
+    { k: "needEarn", q: "لازم أرباح في اليوم الصالح؟", opts: [[false, "لا"], [true, "أيوه"]], rec: true, live: true },
+    { k: "tierSet", q: "صعوبة مستويات البونص", opts: [["easy", "سهلة"], ["mid", "متوسطة"], ["hard", "صعبة"]], rec: "mid", live: true },
+    { k: "tiers", q: "عدد مستويات البونص", opts: [[3, "3"], [4, "4"], [5, "5"]], rec: 4, live: true },
+    { k: "topBonus", q: "أعلى بونص شهري", opts: pct([8, 12, 15]), rec: 12, live: true, hint: "من أرباح هدايا الشهر" },
+    { k: "missed", q: "لو فوّت التارجت", opts: [["none", "مفيش بونص بس"]], rec: "none", live: true, hint: "من غير عقوبة" },
+    { k: "newAmt", q: "مكافأة المضيف الجديد (لكل يوم صالح)", opts: [[1000, "1,000"], [2000, "2,000"], [3000, "3,000"]], rec: 2000, live: true },
+    { k: "newDays", q: "مدة مكافأة المضيف الجديد", opts: [[7, "7 أيام"], [14, "14 يوم"], [30, "30 يوم"]], rec: 14, live: true },
+    { k: "invite", q: "مكافأة جلب مضيف (بعد 7 أيام صالحة)", opts: [[10000, "10K"], [20000, "20K"], [50000, "50K"]], rec: 20000, live: true },
   ] },
   { g: "community", t: "🏠 الشحن والروم والأسر (المرحلة الجاية)", items: [
     { k: "topupExtra", q: "كوينز زيادة في باقات الشحن الكبيرة", opts: [[0, "مفيش"], [5, "لحد 5%"], [10, "لحد 10%"]], rec: 5, live: false, hint: "أي تغيير في أسعار الشحن بموافقة المالك" },
@@ -214,7 +216,10 @@ function accrue(tx, x) {
     tx.save(r)
   }
   out.host = Math.floor(base * hp / 100)
-  if (out.host > 0) put(x.to, out.host, "gift", hp)
+  if (out.host > 0) {
+    put(x.to, out.host, "gift", hp)
+    try { require(`${__hooks}/tgtlib.js`).onEarn(tx, x.to, out.host, P) } catch (err) { console.log("target earn: " + err) }
+  }
   // الوكيل (صاحب الوكالة): من نصيب الشات، والمضيف مايتخصمش منه
   if (agency && agency.getString("owner") && agency.getString("owner") !== x.to) {
     const mb = sumQ(tx, "SELECT COALESCE(SUM(base),0) AS n FROM earnings WHERE agency = {:a} AND month = {:m} AND kind = 'gift'", { a: agency.id, m: month })
@@ -231,7 +236,7 @@ function summary(app, uid) {
   const CT = require(`${__hooks}/cairo.js`)
   const iso = (ms) => new Date(ms).toISOString().replace("T", " ")
   // النهارده/الأسبوع/الشهر = اللي اتكسب بس (من غير قيود السحب)، والرصيد = الصافي بعد السحب
-  const K = " AND kind IN ('gift','agent')"
+  const K = " AND kind IN ('gift','agent','newbie','invite','bonus')"
   const q = (where, p) => sumQ(app, "SELECT COALESCE(SUM(amount),0) AS n FROM earnings WHERE uid = {:u}" + where, Object.assign({ u: uid }, p || {}))
   return {
     total: q(""),
