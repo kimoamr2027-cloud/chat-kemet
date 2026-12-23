@@ -130,7 +130,11 @@ function make(def) {
       if (k > cur.k || (k === cur.k && cur.phase === "select")) return
       let res = pub.res.find((r) => r.k === k)
       const set = k === cur.k ? cur.set : active(c, now)
-      if (!res) { const i = draw(); res = { k, i, f: IDS[i], n: 0, won: 0, w: [], ppl: [], cnt: {} }; pub.res.push(res); changed = true }
+      if (!res) {
+        const i = draw(); res = { k, i, f: IDS[i], n: 0, won: 0, w: [], ppl: [], cnt: {} }
+        if (def.extra) res.x = def.extra(i, () => SR().random()) // بيانات عرض إضافية حوالين النتيجة (زي قرعة البطولة) — مش بتغير النتيجة
+        pub.res.push(res); changed = true
+      }
       const rd = st.rounds[k]
       if (rd) {
         const winners = []
@@ -181,7 +185,7 @@ function make(def) {
     const done = !rd && cur.phase !== "select" ? (pub.res || []).find((r) => r.k === cur.k) : null
     if (done && done.ppl) { done.ppl.forEach((p) => people.push(p)); IDS.forEach((f) => { counts[f] = (done.cnt || {})[f] || 0 }) }
     const rr = cur.phase === "anim" || cur.phase === "show" ? (pub.res || []).find((r) => r.k === cur.k) || null : null
-    const res = rr ? { k: rr.k, i: rr.i, f: rr.f } : null // النتيجة بتتبعت بس بعد القفل
+    const res = rr ? { ...(rr.x || {}), k: rr.k, i: rr.i, f: rr.f } : null // النتيجة بتتبعت بس بعد القفل
     let mine = rd && rd.p[uid] ? rd.p[uid] : null, myPts = null
     if (!mine && rr) { const h = myLast(app, uid, cur.k); if (h) { mine = h.p; myPts = cur.phase === "show" ? h.n : null } }
     const s = cur.set

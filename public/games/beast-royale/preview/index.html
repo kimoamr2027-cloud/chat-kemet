@@ -210,7 +210,7 @@ function bracketFor(champ, rand) {
   const qf = o, sf = play(qf), fi = play(sf), ch = play(fi)
   return { qf, sf, fi, ch: ch[0] }
 }
-function stageOf(now) { const t = now - R.lockEnd; return ST.find((s) => t >= s.a && t < s.b) || ST[ST.length - 1] }
+function stageOf(now) { const t = (now - R.lockEnd) * 10000 / Math.max(1, R.animEnd - R.lockEnd); return ST.find((s) => t >= s.a && t < s.b) || ST[ST.length - 1] }
 
 function particles(n) {
   if (st.low) n = Math.ceil(n / 3)
