@@ -81,3 +81,9 @@
 .ern-tg-tiers span{display:block;color:var(--accent-text);font-weight:800}
 .ern-tg-tiers small{display:block;color:var(--sub);font-size:10px}
 .ern-tg-extra{font-size:12.5px;line-height:1.9;border-top:1px solid var(--line);padding-top:6px}
+/* 🪙 التحويل لكوينز */
+.card.ern-cv{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.ern-cv b .ern-chip{padding:2px 8px;font-size:11px;margin-inline-start:6px}
+.ern-cv-out{font-size:13px}
+.ern-cv-out b{color:var(--accent-text)}
+.ern-wd-msg{display:block;font-size:12.5px}

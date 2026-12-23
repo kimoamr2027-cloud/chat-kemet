@@ -49,6 +49,64 @@ function BonusReview({ call, say, on }) {
   )
 }
 
+// 💼 رواتب المشرفين (الشهر اللي فات) + 🏪 وكلاء الشحن — مرحلة ٤
+function Salaries({ call, say }) {
+  const [b, setB] = useState(null)
+  const [skip, setSkip] = useState([])
+  const [why, setWhy] = useState('')
+  const [busy, setBusy] = useState(false)
+  const load = useCallback(() => { call('earn/salaries').then(setB).catch(() => setB(null)) }, [call])
+  useEffect(load, [load])
+  if (!b || (!b.amount && !b.history.length)) return null
+  const n2 = b.list.filter((x) => !skip.includes(x.uid)).length
+  const pay = async () => {
+    if (skip.length && why.trim().length < 3) { say('اكتب سبب الاستبعاد'); return }
+    if (!window.confirm(`صرف رواتب شهر ${b.month}: ${n(n2)} × ${n(b.amount)} = ${n(n2 * b.amount)} أرباح؟ (مرة واحدة)`)) return
+    setBusy(true)
+    try { const r = await call('earn/salaries/pay', { body: { month: b.month, skip, reason: why } }); say(`✅ اتصرف لـ ${n(r.n)} — ${n(r.total)} أرباح`); setSkip([]); setWhy(''); load() } catch (e) { say(e?.response?.message || e?.message || 'حصل خطأ') } finally { setBusy(false) }
+  }
+  return (
+    <div className="oc-card oe-bonus">
+      <h3>💼 رواتب المشرفين — شهر {b.month} {b.done ? <i>اتصرفت · {n(b.done.n)} × {n(b.done.amount)}</i> : <i>{b.amount ? `${n(b.amount)} أرباح للفرد` : 'مقفولة'}</i>}</h3>
+      {b.list.length === 0 ? <p className="oc-mu sm">مفيش فريق إدارة (ضيفهم من قسم الفريق).</p> : (
+        <div className="oe-bl">{b.list.map((x) => (
+          <label key={x.uid} className={`oe-br ${b.done ? 'dim' : ''}`}>
+            {!b.done && b.amount > 0 && <input type="checkbox" checked={!skip.includes(x.uid)} onChange={() => setSkip((s) => (s.includes(x.uid) ? s.filter((u) => u !== x.uid) : [...s, x.uid]))} />}
+            <span className="nm">{x.name || x.uid}</span><span>{x.role}</span><span /><b>{b.done ? '✅' : n(b.amount)}</b>
+          </label>
+        ))}</div>
+      )}
+      {!b.done && b.amount > 0 && n2 > 0 && <div className="oe-bpay">
+        {skip.length > 0 && <input className="oe-in" placeholder={`سبب استبعاد ${ar(skip.length)}`} value={why} onChange={(e) => setWhy(e.target.value)} />}
+        <button type="button" className="oc-btn" disabled={busy} onClick={pay}>صرف الرواتب ({n(n2 * b.amount)} أرباح)</button>
+      </div>}
+    </div>
+  )
+}
+function Sellers({ call, say, pct }) {
+  const [list, setList] = useState(null)
+  const [who, setWho] = useState('')
+  const load = useCallback(() => { call('earn/sellers').then((x) => setList(x.list)).catch(() => setList([])) }, [call])
+  useEffect(load, [load])
+  if (!list) return null
+  const set = async (w, on) => {
+    if (!on && !window.confirm('تشيل الوكيل ده؟')) return
+    try { const r = await call('earn/sellers', { body: { who: w, on } }); setList(r.list); setWho(''); say(on ? '✅ اتضاف' : 'اتشال') } catch (e) { say(e?.response?.message || e?.message || 'حصل خطأ') }
+  }
+  return (
+    <div className="oc-card oe-bonus">
+      <h3>🏪 وكلاء الشحن <i>خصمهم {ar(pct)}% كوينز زيادة على شحنهم، وبيحوّلوا من رصيدهم المشحون لأعضاء</i></h3>
+      <div className="oe-bpay" style={{ justifyContent: 'flex-start', marginTop: 0 }}>
+        <input className="oe-in" inputMode="numeric" placeholder="رقم العضو" value={who} onChange={(e) => setWho(e.target.value)} />
+        <button type="button" className="oc-btn" disabled={!who.trim()} onClick={() => set(who.trim(), true)}>إضافة وكيل</button>
+      </div>
+      {list.length === 0 ? <p className="oc-mu sm">مفيش وكلاء شحن لسه.</p> : <div className="oe-bl">{list.map((x) => (
+        <div key={x.uid} className="oe-br"><span /><span className="nm">{x.name}</span><span className="oc-mu sm">رقم {x.num || '—'}</span><span /><button type="button" className="oc-btn sm" onClick={() => set(x.uid, false)}>شيل</button></div>
+      ))}</div>}
+    </div>
+  )
+}
+
 export default function OwnerEarn({ call, say }) {
   const [d, setD] = useState(null)
   const [err, setErr] = useState(false)
@@ -79,7 +137,7 @@ export default function OwnerEarn({ call, say }) {
   const onlyOff = changes.length === 1 && changes[0].k === 'on' && !draft.on
   const immediate = !d.cfg.on || !live.length || onlyOff
   const needReason = changes.length > 0 && !immediate
-  const plan = Object.entries(d.presets).find(([, p]) => Object.keys(items).every((k) => k === 'wOn' || same(p.cfg[k], draft[k])))?.[0]
+  const plan = Object.entries(d.presets).find(([, p]) => Object.keys(items).every((k) => ['wOn', 'tOn', 'cOn'].includes(k) || same(p.cfg[k], draft[k])))?.[0]
   const realPct = COINS_PER_EGP.map((c) => Math.round((draft.hostPct * c) / draft.rate))
   const kinds = Object.fromEntries((d.stats.byKind || []).map((k) => [k.kind, k]))
   const owed = (d.stats.owed ?? d.stats.all ?? 0) / (d.cfg.rate || 100)
@@ -127,11 +185,13 @@ export default function OwnerEarn({ call, say }) {
         <a className="oc-btn" href="#/admin?tab=payouts">افتح الطلبات</a>
       </div>
       <BonusReview call={call} say={say} on={!!d.cfg.tOn} />
+      <Salaries call={call} say={say} />
+      {d.cfg.on && d.cfg.cOn && <Sellers call={call} say={say} pct={d.cfg.seller} />}
       <div className="oc-card">
         <h3>⚡ خطط جاهزة <i>دوسة واحدة وكل الإعدادات بتتظبط</i></h3>
         <div className="oe-plans">
           {Object.entries(d.presets).map(([k, p]) => (
-            <button type="button" key={k} className={`oe-plan ${plan === k ? 'on' : ''}`} onClick={() => setDraft({ ...p.cfg, on: draft.on, wOn: draft.wOn })}>
+            <button type="button" key={k} className={`oe-plan ${plan === k ? 'on' : ''}`} onClick={() => setDraft({ ...p.cfg, on: draft.on, wOn: draft.wOn, tOn: draft.tOn, cOn: draft.cOn })}>
               <b>{p.name}</b><span className={k === 'balanced' ? 'oe-rec' : 'oc-mu sm'}>{k === 'balanced' ? '★ مقترحة' : p.note}</span>
               <small>المضيف {ar(p.cfg.hostPct)}% · {items.agent.opts.find((o) => o[0] === p.cfg.agent)?.[1]} · انتظار {items.holdDays.opts.find((o) => o[0] === p.cfg.holdDays)?.[1]}</small>
             </button>

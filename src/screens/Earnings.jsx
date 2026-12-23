@@ -66,6 +66,37 @@ function Target({ t }) {
   )
 }
 
+// 🪙 تحويل الأرباح لكوينز (مرحلة ٤)
+function Convert({ d, reload }) {
+  const c = d.conv
+  const [amt, setAmt] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const ready = Math.max(0, d.available || 0)
+  const v = parseInt(String(amt).replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)), 10) || 0
+  const coins = Math.floor(v / c.rate * c.per)
+  const go = async () => {
+    setMsg('')
+    if (v < c.min) { setMsg(`أقل تحويل ${n(c.min)} أرباح`); return }
+    if (!window.confirm(`تحويل ${n(v)} أرباح إلى ${n(coins)} كوين؟\nالتحويل مابيرجعش.`)) return
+    setBusy(true)
+    try { const r = await pb.send('/api/kemet/earn/convert', { method: 'POST', body: { amount: v } }); setAmt(''); setMsg(`✅ وصلك ${n(r.coins)} كوين`); reload() } catch (e) { setMsg(e?.response?.message || e?.message || 'حصل خطأ') } finally { setBusy(false) }
+  }
+  return (
+    <div className="card ern-cv">
+      <b>🪙 حوّل أرباحك لكوينز {c.mode === 'plus10' && <span className="ern-chip on">+10% زيادة</span>}</b>
+      <small className="ern-wd-note">كل {n(c.rate)} أرباح = {n(c.per)} كوين. من الأرباح الجاهزة بس ({n(ready)}).</small>
+      <div className="ern-wd-amt">
+        <input inputMode="numeric" placeholder={`عدد الأرباح (أقل حاجة ${n(c.min)})`} value={amt} onChange={(e) => setAmt(e.target.value)} />
+        <button type="button" className="ern-chip" disabled={ready < c.min} onClick={() => setAmt(String(ready))}>الكل</button>
+      </div>
+      {v > 0 && <div className="ern-cv-out">هتاخد <b>{n(coins)}</b> كوين</div>}
+      <button type="button" className="btn-primary" disabled={busy || v < c.min || v > ready} onClick={go}>{busy ? 'لحظة...' : 'حوّل'}</button>
+      {msg && <small className="ern-wd-msg">{msg}</small>}
+    </div>
+  )
+}
+
 function Withdraw({ d, reload }) {
   const w = d.wd
   const readyEgp = Math.max(0, Math.floor((d.available || 0) / (d.rate || 100)))
@@ -157,6 +188,7 @@ export default function Earnings() {
             </div>
           </div>
           {d.tgt && <Target t={d.tgt} />}
+          {d.conv && <Convert d={d} reload={reload} />}
           {d.wd && <Withdraw d={d} reload={reload} />}
           <div className="ern-kpis">
             <div className="card"><small>النهارده</small><b>{n(d.today)}</b></div>
@@ -175,9 +207,9 @@ export default function Earnings() {
             <b>آخر الأرباح</b>
             {d.recent.length === 0 ? <p className="empty">لسه مفيش أرباح</p> : d.recent.map((r, i) => (
               <div key={i} className="ern-row">
-                {['withdraw', 'wd_back', 'newbie', 'invite', 'bonus'].includes(r.kind)
-                  ? <span>{({ withdraw: '💸 طلب سحب', wd_back: '↩️ رجوع طلب سحب', newbie: '🌱 مكافأة مضيف جديد', invite: '🤝 مكافأة جلب مضيف', bonus: '🏅 بونص التارجت' })[r.kind]}<small>{when(r.created)}{r.avail > Date.now() ? ' · في الانتظار' : ''}</small></span>
-                  : <span>{r.kind === 'agent' ? '🏢 عمولة وكالة' : `🎁 هدية${r.from ? ' من ' + r.from : ''}`}<small>{when(r.created)} · {ar(r.pct)}% من {n(r.base)} كوين{r.avail > Date.now() ? ' · في الانتظار' : ''}</small></span>}
+                {['withdraw', 'wd_back', 'newbie', 'invite', 'bonus', 'convert', 'salary'].includes(r.kind)
+                  ? <span>{({ withdraw: '💸 طلب سحب', wd_back: '↩️ رجوع طلب سحب', newbie: '🌱 مكافأة مضيف جديد', invite: '🤝 مكافأة جلب مضيف', bonus: '🏅 بونص التارجت', convert: `🪙 تحويل لـ ${n(r.base)} كوين`, salary: '💼 راتب الشهر' })[r.kind]}<small>{when(r.created)}{r.avail > Date.now() ? ' · في الانتظار' : ''}</small></span>
+                  : <span>{r.kind === 'agent' ? '🏢 عمولة وكالة' : r.kind === 'room' ? `🏠 نصيب الروم${r.from ? ' — هدية من ' + r.from : ''}` : `🎁 هدية${r.from ? ' من ' + r.from : ''}`}<small>{when(r.created)} · {ar(r.pct)}% من {n(r.base)} كوين{r.avail > Date.now() ? ' · في الانتظار' : ''}</small></span>}
                 <b className={r.amount < 0 ? 'neg' : ''}>{r.amount > 0 ? '+' : ''}{n(r.amount)}</b>
               </div>
             ))}
