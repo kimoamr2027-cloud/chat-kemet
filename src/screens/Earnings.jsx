@@ -1,4 +1,4 @@
-// 💎 أرباحي (للمضيف والوكيل) — المرحلة الأولى: عرض بس، السحب لسه
+// 💎 أرباحي (للمضيف والوكيل): الرصيد + القواعد + السحب (فودافون كاش / إنستاباي / بنك — التحويل يدوي من الإدارة)
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Back } from '../components/Icons.jsx'
@@ -18,12 +18,80 @@ const when = (s) => new Date(String(s).replace(' ', 'T')).toLocaleString('ar-EG'
 
 export function useEarnings() {
   const [d, setD] = useState(null)
-  useEffect(() => { let on = true; pb.send('/api/kemet/earn/me', { method: 'GET' }).then((x) => on && setD(x)).catch(() => on && setD({ show: false })); return () => { on = false } }, [])
-  return d
+  const [k, setK] = useState(0)
+  useEffect(() => { let on = true; pb.send('/api/kemet/earn/me', { method: 'GET' }).then((x) => on && setD(x)).catch(() => on && setD({ show: false })); return () => { on = false } }, [k])
+  return [d, () => setK((x) => x + 1)]
+}
+
+const ST = { pending: ['⏳ بيتراجع', 'wait'], paid: ['✅ اتحوّل', 'ok'], rejected: ['❌ اترفض', 'no'], cancelled: ['↩️ اتلغى', 'mu'] }
+const HINT = {
+  vodafone: { ph: 'رقم فودافون كاش (010...)', mode: 'tel' },
+  instapay: { ph: 'عنوان إنستاباي (name@instapay) أو الرقم', mode: 'email' },
+  bank: { ph: 'رقم الحساب أو الـ IBAN (EG...)', mode: 'text' },
+}
+
+function Withdraw({ d, reload }) {
+  const w = d.wd
+  const readyEgp = Math.max(0, Math.floor((d.available || 0) / (d.rate || 100)))
+  const [f, setF] = useState(() => ({ egp: '', method: w.last?.method && w.methods.some((m) => m[0] === w.last.method) ? w.last.method : w.methods[0]?.[0], account: w.last?.account || '', holder: w.last?.holder || '', bank: w.last?.bank || '' }))
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
+  const left = w.monthMax ? Math.max(0, w.monthMax - w.monthUsed) : Infinity
+  const maxEgp = Math.min(readyEgp, left)
+  const send = async () => {
+    setMsg('')
+    const egp = parseInt(String(f.egp).replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)), 10)
+    if (!(egp >= w.minW)) { setMsg(`أقل سحب ${ar(w.minW)} جنيه`); return }
+    const label = w.methods.find((m) => m[0] === f.method)?.[1]
+    if (!window.confirm(`تأكيد طلب سحب ${ar(egp)} جنيه على ${label}\n${f.account}\n\nالمبلغ هيتخصم من أرباحك الجاهزة لحد ما الطلب يتراجع.`)) return
+    setBusy(true)
+    try { await pb.send('/api/kemet/earn/withdraw', { method: 'POST', body: { ...f, egp } }); setF((x) => ({ ...x, egp: '' })); setMsg('✅ الطلب اتبعت — هيوصلك إشعار لما يتحوّل'); reload() } catch (e) { setMsg(e?.response?.message || e?.message || 'حصل خطأ') } finally { setBusy(false) }
+  }
+  const cancel = async (id) => {
+    if (!window.confirm('تلغي طلب السحب؟ المبلغ هيرجع لأرباحك الجاهزة.')) return
+    setBusy(true)
+    try { await pb.send('/api/kemet/earn/withdraw/cancel', { method: 'POST', body: { id } }); reload() } catch (e) { setMsg(e?.response?.message || 'حصل خطأ') } finally { setBusy(false) }
+  }
+  return (
+    <div className="card ern-wd">
+      <b>💸 سحب الأرباح</b>
+      {w.can ? <>
+        <div className="ern-wd-ready">جاهز للسحب: <b>{ar(readyEgp)} ج</b>{w.monthMax ? <small> · باقي الشهر ده {ar(left)} ج</small> : null}</div>
+        <div className="ern-wd-amt">
+          <input inputMode="numeric" placeholder={`المبلغ بالجنيه (أقل حاجة ${ar(w.minW)})`} value={f.egp} onChange={(e) => set('egp', e.target.value)} />
+          <button type="button" className="ern-chip" disabled={maxEgp < w.minW} onClick={() => set('egp', String(maxEgp))}>الكل</button>
+        </div>
+        <div className="ern-chips">
+          {w.methods.map(([k, t]) => <button type="button" key={k} className={`ern-chip ${f.method === k ? 'on' : ''}`} onClick={() => set('method', k)}>{t}</button>)}
+        </div>
+        <input dir="ltr" inputMode={HINT[f.method]?.mode} placeholder={HINT[f.method]?.ph} value={f.account} onChange={(e) => set('account', e.target.value)} />
+        {f.method !== 'vodafone' && <input placeholder={f.method === 'bank' ? 'اسم صاحب الحساب زي ما هو في البنك' : 'الاسم اللي على حساب إنستاباي'} value={f.holder} onChange={(e) => set('holder', e.target.value)} />}
+        {f.method === 'bank' && <input placeholder="اسم البنك" value={f.bank} onChange={(e) => set('bank', e.target.value)} />}
+        <button type="button" className="btn btn-primary" disabled={busy || readyEgp < w.minW} onClick={send}>{readyEgp < w.minW ? `محتاج ${ar(w.minW)} ج جاهزين على الأقل` : 'اطلب السحب'}</button>
+        <small className="ern-wd-note">التحويل بيتعمل يدوي من الإدارة. السحب {w.freqText}{w.monthMax ? ` · حد أقصى ${ar(w.monthMax)} ج في الشهر` : ''}. بياناتك بتظهر للإدارة بس.</small>
+      </> : <div className="ern-wd-why">{w.why}{w.nextAt ? ` — تقدر تطلب تاني ${day(w.nextAt)}` : ''}</div>}
+      {msg && <div className="ern-wd-msg">{msg}</div>}
+      {w.list.length > 0 && <div className="ern-wd-list">
+        {w.list.map((r) => (
+          <div key={r.id} className="ern-row">
+            <span>
+              {ar(r.egp)} ج · {w.methods.find((m) => m[0] === r.method)?.[1] || ({ vodafone: 'فودافون كاش', instapay: 'إنستاباي', bank: 'تحويل بنكي' })[r.method]}
+              <small>{when(r.created)} · <i dir="ltr">{r.account}</i>{r.ref ? ` · رقم العملية ${r.ref}` : ''}{r.note ? ` · ${r.note}` : ''}</small>
+            </span>
+            <span className="ern-wd-side">
+              <em className={`ern-st ${ST[r.status]?.[1]}`}>{ST[r.status]?.[0]}</em>
+              {r.status === 'pending' && <button type="button" className="ern-chip" disabled={busy} onClick={() => cancel(r.id)}>إلغاء</button>}
+            </span>
+          </div>
+        ))}
+      </div>}
+    </div>
+  )
 }
 
 export default function Earnings() {
-  const d = useEarnings()
+  const [d, reload] = useEarnings()
   return (
     <main className="screen">
       <header className="head head-row">
@@ -51,8 +119,8 @@ export default function Earnings() {
               <div><small>جاهزة</small><b>{n(d.available)}</b></div>
               <div><small>في الانتظار ({ar(d.holdDays)} أيام)</small><b>{n(d.held)}</b></div>
             </div>
-            <p className="ern-soon">💳 السحب هيتفتح في المرحلة الجاية — أرباحك محفوظة.</p>
           </div>
+          {d.wd && <Withdraw d={d} reload={reload} />}
           <div className="ern-kpis">
             <div className="card"><small>النهارده</small><b>{n(d.today)}</b></div>
             <div className="card"><small>الأسبوع ده</small><b>{n(d.week)}</b></div>
@@ -64,14 +132,16 @@ export default function Earnings() {
             <div>🆓 الكوينز المجانية {d.free === 'no' ? 'وكوينز الألعاب وهدايا الحظ مابتعملش أرباح' : d.free === 'half' ? 'بتعمل نص النسبة' : 'بتعمل نفس النسبة'}.</div>
             <div>⏳ الأرباح الجديدة بتستنى {ar(d.holdDays)} أيام قبل ما تبقى جاهزة.</div>
             <div>🏢 عمولة الوكيل من نصيب الشات — مابتتخصمش منك.</div>
-            <div>🔒 أي تغيير في النسب بيتعلن هنا قبلها بـ٧ أيام.</div>
+            <div>🔒 أي تغيير في النسب أو قواعد السحب بيتعلن هنا قبلها بـ٧ أيام.</div>
           </div>
           <div className="card">
             <b>آخر الأرباح</b>
             {d.recent.length === 0 ? <p className="empty">لسه مفيش أرباح</p> : d.recent.map((r, i) => (
               <div key={i} className="ern-row">
-                <span>{r.kind === 'agent' ? '🏢 عمولة وكالة' : `🎁 هدية${r.from ? ' من ' + r.from : ''}`}<small>{when(r.created)} · {ar(r.pct)}% من {n(r.base)} كوين{r.avail > Date.now() ? ' · في الانتظار' : ''}</small></span>
-                <b>+{n(r.amount)}</b>
+                {r.kind === 'withdraw' || r.kind === 'wd_back'
+                  ? <span>{r.kind === 'withdraw' ? '💸 طلب سحب' : '↩️ رجوع طلب سحب'}<small>{when(r.created)}</small></span>
+                  : <span>{r.kind === 'agent' ? '🏢 عمولة وكالة' : `🎁 هدية${r.from ? ' من ' + r.from : ''}`}<small>{when(r.created)} · {ar(r.pct)}% من {n(r.base)} كوين{r.avail > Date.now() ? ' · في الانتظار' : ''}</small></span>}
+                <b className={r.amount < 0 ? 'neg' : ''}>{r.amount > 0 ? '+' : ''}{n(r.amount)}</b>
               </div>
             ))}
           </div>

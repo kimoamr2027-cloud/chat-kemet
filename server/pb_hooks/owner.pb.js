@@ -311,7 +311,10 @@ routerAdd("GET", "/api/kemet/me/staff", (e) => {
   const uid = e.auth.id
   const full = lib.isAdmin(e.app, uid) || ol.isOwner(e.app, uid)
   const r = ol.staffRec(e.app, uid)
-  return e.json(200, { full, perms: full ? Object.keys(ol.PERMS) : ol.permsOf(e.app, uid), role: r ? r.getString("role") : "", owner: ol.isOwner(e.app, uid) })
+  // «السحب» (فلوس حقيقية) للمالك أو اللي معاه الصلاحية صريحة بس — الأدمن الكامل القديم مش تلقائي
+  const pay = require(`${__hooks}/wdlib.js`).canPay(e.app, uid)
+  const perms = (full ? Object.keys(ol.PERMS) : ol.permsOf(e.app, uid)).filter((p) => p !== "payouts" || pay)
+  return e.json(200, { full, perms, role: r ? r.getString("role") : "", owner: ol.isOwner(e.app, uid) })
 }, $apis.requireAuth("users"))
 
 // شارات الفريق الظاهرة (المالك هو اللي بيختار مين شارته تظهر). المخفي مابيطلعش هنا خالص

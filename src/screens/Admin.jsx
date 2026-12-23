@@ -28,6 +28,7 @@ const VGiftStudio = lazy(() => import('../components/VGiftStudio.jsx'))
 const CustomEntryAdmin = lazy(() => import('../components/CustomEntryAdmin.jsx'))
 const VipArtStudio = lazy(() => import('../components/VipArtStudio.jsx'))
 const WelcomeAdmin = lazy(() => import('../components/welcome/WelcomeAdmin.jsx'))
+const WithdrawAdmin = lazy(() => import('../components/WithdrawAdmin.jsx'))
 
 function Name({ uid, fallback }) {
   const u = useUser(uid)
@@ -378,19 +379,20 @@ function DiagLog({ showToast }) {
 }
 
 // التابات اللي ينفع تتدي لفريق الإدارة من مركز القيادة (الباقي للأدمن الكامل بس)
-const ALL_TABS = [['stats', 'الإحصائيات'], ['gameeconomy', 'مكسب وخسارة الألعاب'], ['topups', '💳 الشحن'], ['reports', 'البلاغات'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['jackpot', '⚡ الجاكبوت'], ['gamecenter', '🎮 مركز الألعاب'], ['framecat', '👑 الإطارات'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 إدارة الهدايا'], ['centry', '🎬 دخلة خاصة'], ['vipart', '👑 قطع VIP'], ['welcome', '🎁 الترحيب والمكافآت'], ['mods', 'المشرفين'], ['words', 'الكلمات الممنوعة'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
-const TAB_PERM = { stats: 'stats', topups: 'topup', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', centry: 'content', vipart: 'content', diag: 'diag', live: 'live', stars: 'stars', banners: 'banners', words: 'words' }
+const ALL_TABS = [['stats', 'الإحصائيات'], ['gameeconomy', 'مكسب وخسارة الألعاب'], ['topups', '💳 الشحن'], ['payouts', '💸 السحب'], ['reports', 'البلاغات'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['jackpot', '⚡ الجاكبوت'], ['gamecenter', '🎮 مركز الألعاب'], ['framecat', '👑 الإطارات'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 إدارة الهدايا'], ['centry', '🎬 دخلة خاصة'], ['vipart', '👑 قطع VIP'], ['welcome', '🎁 الترحيب والمكافآت'], ['mods', 'المشرفين'], ['words', 'الكلمات الممنوعة'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
+const TAB_PERM = { stats: 'stats', topups: 'topup', payouts: 'payouts', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', centry: 'content', vipart: 'content', diag: 'diag', live: 'live', stars: 'stars', banners: 'banners', words: 'words' }
 
 export default function Admin() {
   const { user, profile, roles } = useAuth()
   const staff = useMyStaff(user?.uid)
-  const [tab, setTab] = useState(() => (new URLSearchParams(window.location.hash.split('?')[1] || '').get('tab') === 'banners' ? 'banners' : 'stats'))
+  const [tab, setTab] = useState(() => { const q = new URLSearchParams(window.location.hash.split('?')[1] || '').get('tab'); return q === 'banners' || q === 'payouts' ? q : 'stats' })
   const [toast, showToast] = useToast()
   // على الكمبيوتر: اللوحة بتتفرد على عرض الشاشة (الكلاس بيتشال لما تخرج منها)
   useEffect(() => { document.body.classList.add('admin-wide'); return () => document.body.classList.remove('admin-wide') }, [])
   const full = roles.loaded && isAdminUid(roles, user.uid)
-  if (!roles.loaded || (!full && !staff.loaded)) return <main className="screen" />
-  const tabs = full ? ALL_TABS : ALL_TABS.filter(([k]) => staff.perms.includes(TAB_PERM[k]))
+  if (!roles.loaded || !staff.loaded) return <main className="screen" />
+  // تاب السحب: بالصلاحية بس حتى للأدمن الكامل (السيرفر بيقرر)
+  const tabs = (full ? ALL_TABS : ALL_TABS.filter(([k]) => staff.perms.includes(TAB_PERM[k]))).filter(([k]) => k !== 'payouts' || staff.perms.includes('payouts'))
   if (!tabs.length) return <Navigate to="/settings" replace />
   if (!tabs.some(([k]) => k === tab)) { setTimeout(() => setTab(tabs[0][0])); return <main className="screen" /> }
 
@@ -408,6 +410,7 @@ export default function Admin() {
       <div className="kemet-bg list list-tight admin-main">
         {tab === 'stats' && <Stats roles={roles} full={full} perms={staff.perms} />}
         {tab === 'topups' && <TopupAdmin showToast={showToast} />}
+        {tab === 'payouts' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><WithdrawAdmin showToast={showToast} /></Suspense>}
         {tab === 'reports' && <Reports me={user.uid} showToast={showToast} />}
         {tab === 'framecat' && <FrameCatAdmin showToast={showToast} />}
         {tab === 'emoji' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><EmojiStudio showToast={showToast} /></Suspense>}
