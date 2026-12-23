@@ -1,0 +1,104 @@
+/* 🍲 فود رويال — كل الكلاسات بتبدأ بـ fdr- علشان ماتتلخبطش مع ستايلات التطبيق */
+.fdr-root { position: relative; height: 100%; min-height: 520px; overflow: hidden auto; color: #fff; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 12px;
+  background: #160a3a center/cover no-repeat; font-family: inherit; -webkit-tap-highlight-color: transparent; }
+.fdr-root::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,4,32,.55), rgba(10,4,32,.1) 30%, rgba(10,4,32,.35) 70%, rgba(10,4,32,.8)); pointer-events: none; }
+.fdr-root > * { position: relative; flex-shrink: 0; }
+.fdr-top { display: flex; align-items: center; gap: 6px; }
+.fdr-badge { width: 30px; height: 30px; object-fit: contain; }
+.fdr-name { font-size: 16px; white-space: nowrap; background: linear-gradient(180deg, #fff3b0, #f3b52a); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: 0 1px 0 rgba(0,0,0,.2); }
+.fdr-chip { white-space: nowrap; font-size: 11px; padding: 2px 8px; border-radius: 99px; background: rgba(120,60,255,.35); border: 1px solid rgba(190,150,255,.5); }
+.fdr-sp { flex: 1; }
+.fdr-pts { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: rgba(0,0,0,.4); border: 1px solid #f3c34a; color: #ffe08a; }
+.fdr-ib { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(243,195,74,.7); background: rgba(40,16,90,.75); color: #ffe08a; font-size: 14px; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.fdr-sub { display: flex; justify-content: space-between; font-size: 11.5px; color: #d9ccff; padding: 0 4px; }
+.fdr-sub b { color: #fff; }
+
+.fdr-wheel { width: min(100%, 380px); aspect-ratio: 760 / 817; margin: 2px auto 0; background: center/contain no-repeat; position: relative; }
+.fdr-ring { position: absolute; left: 50%; top: 45.8%; width: 92%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0 20%, rgba(88,200,255,.35) 25%, transparent 30% 70%, rgba(255,211,90,.35) 75%, transparent 80%); animation: fdr-rot 6s linear infinite; mix-blend-mode: screen; }
+@keyframes fdr-rot { to { transform: translate(-50%, -50%) rotate(360deg); } }
+.fdr-slot { position: absolute; width: 17%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 0; background: none; padding: 0; cursor: pointer; border-radius: 18%; transition: transform .15s, filter .2s, opacity .3s; }
+.fdr-slot:disabled { cursor: default; }
+.fdr-slot:not(:disabled):active { transform: translate(-50%, -50%) scale(.92); }
+.fdr-food { position: absolute; inset: 9%; width: 82%; height: 82%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); z-index: 2; }
+.fdr-frame { position: absolute; inset: -16%; width: 132%; height: 132%; object-fit: contain; z-index: 1; pointer-events: none; }
+.fdr-vic { position: absolute; inset: -55%; width: 210%; height: 210%; object-fit: contain; z-index: 0; pointer-events: none; animation: fdr-pulse 1s ease-in-out infinite alternate; }
+.fdr-slot em { position: absolute; bottom: -14%; left: 50%; transform: translateX(-50%); font-style: normal; font-weight: 800; font-size: 11px; padding: 0 6px; border-radius: 8px; background: linear-gradient(180deg, #ffe07a, #e0a020); color: #3a1800; z-index: 3; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.5); }
+.fdr-cnt { position: absolute; top: -10%; inset-inline-end: -10%; min-width: 18px; height: 18px; border-radius: 9px; background: #7b3cff; border: 1px solid #c9a8ff; font-size: 10px; display: grid; place-items: center; z-index: 3; }
+.fdr-slot.mine { filter: drop-shadow(0 0 8px #58c8ff); }
+.fdr-slot.mine .fdr-food { animation: fdr-bob 1.2s ease-in-out infinite; }
+.fdr-slot.hi { box-shadow: 0 0 0 3px #fff27a, 0 0 22px 6px rgba(255,230,110,.85); filter: brightness(1.4); transform: translate(-50%, -50%) scale(1.12); }
+.fdr-slot.win { transform: translate(-50%, -50%) scale(1.18); filter: drop-shadow(0 0 14px #ffd35a); z-index: 4; }
+.fdr-slot.dim { opacity: .45; filter: grayscale(.5); }
+@keyframes fdr-bob { 50% { transform: translateY(-6%); } }
+@keyframes fdr-pulse { from { transform: scale(.92); opacity: .75; } to { transform: scale(1.06); opacity: 1; } }
+.fdr-astro { position: absolute; left: 50%; top: 40%; width: 34%; transform: translate(-50%, -50%); pointer-events: none; animation: fdr-float 3.2s ease-in-out infinite; filter: drop-shadow(0 6px 10px rgba(0,0,0,.5)); z-index: 1; }
+@keyframes fdr-float { 50% { transform: translate(-50%, -56%) rotate(-3deg); } }
+.fdr-timer { position: absolute; left: 50%; top: 60.5%; transform: translateX(-50%); min-width: 34%; padding: 3px 10px; border-radius: 12px; text-align: center; background: rgba(20,6,60,.85); border: 1px solid #f3c34a; z-index: 2; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.fdr-timer small { font-size: 10.5px; color: #e8dcff; white-space: nowrap; }
+.fdr-timer b { font-size: 22px; color: #ffe08a; font-variant-numeric: tabular-nums; }
+.fdr-timer b.hot { color: #ff6a6a; animation: fdr-beat .5s ease-in-out infinite alternate; }
+.fdr-timer.spin, .fdr-timer.lock { border-color: #58c8ff; }
+@keyframes fdr-beat { to { transform: scale(1.15); } }
+
+.fdr-result { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 6px 18px; background: center/100% 100% no-repeat; margin: -4px auto 0; width: min(100%, 360px); animation: fdr-in .35s ease-out; }
+.fdr-result > div { flex: 1; display: flex; flex-direction: column; text-align: center; }
+.fdr-result b { font-size: 14px; color: #ffe9a8; }
+.fdr-result small { font-size: 11.5px; color: #d9ccff; }
+.fdr-result strong { font-size: 15px; color: #8dffb0; text-shadow: 0 0 8px rgba(80,255,150,.5); }
+.fdr-evimg { width: 44px; height: 44px; object-fit: contain; }
+.fdr-trophy { width: 42px; height: 48px; object-fit: contain; animation: fdr-pulse .8s ease-in-out infinite alternate; }
+@keyframes fdr-in { from { transform: scale(.8); opacity: 0; } }
+.fdr-confetti { position: absolute !important; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+.fdr-confetti i { position: absolute; top: -10px; width: 7px; height: 11px; border-radius: 2px; animation: fdr-fall 1.8s ease-in forwards; }
+@keyframes fdr-fall { to { transform: translateY(620px) rotate(540deg); opacity: .2; } }
+
+.fdr-panel { margin-top: auto; background: linear-gradient(180deg, rgba(48,18,110,.88), rgba(20,8,56,.92)); border: 1px solid rgba(243,195,74,.55); border-radius: 16px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 -4px 18px rgba(120,60,255,.25) inset; }
+.fdr-mine { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #d9ccff; }
+.fdr-mine img { width: 26px; height: 26px; object-fit: contain; }
+.fdr-mine b { color: #ffe08a; }
+.fdr-people { display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; min-height: 32px; }
+.fdr-people em { font-size: 11.5px; color: #a99ad8; font-style: normal; }
+.fdr-person { flex-shrink: 0; border-radius: 50%; box-shadow: 0 0 0 1.5px #f3c34a; display: inline-flex; }
+.fdr-more { font-size: 11px; color: #ffe08a; padding: 0 4px; }
+.fdr-winners { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 11.5px; }
+.fdr-winners small { color: #a99ad8; }
+.fdr-winners span { padding: 1px 7px; border-radius: 99px; background: rgba(80,255,150,.15); border: 1px solid rgba(80,255,150,.4); color: #b6ffd0; }
+.fdr-last { display: flex; align-items: center; gap: 6px; }
+.fdr-last small { font-size: 11px; color: #a99ad8; white-space: nowrap; }
+.fdr-last div { display: flex; gap: 3px; overflow-x: auto; scrollbar-width: none; }
+.fdr-last img { width: 24px; height: 24px; object-fit: contain; flex-shrink: 0; background: rgba(255,255,255,.07); border-radius: 6px; padding: 1px; }
+.fdr-last img:first-child { box-shadow: 0 0 0 1.5px #f3c34a; }
+.fdr-note { margin: 0; font-size: 10px; color: #8f82bf; text-align: center; }
+
+.fdr-toast { position: absolute !important; left: 50%; top: 52px; transform: translateX(-50%); z-index: 8; background: rgba(160,30,60,.92); padding: 6px 14px; border-radius: 12px; font-size: 12.5px; white-space: nowrap; }
+.fdr-toast.soft { background: rgba(60,30,140,.92); top: auto; bottom: 14px; }
+.fdr-modal { position: absolute !important; inset: 0; z-index: 9; background: rgba(6,2,20,.7); display: grid; place-items: center; padding: 14px; }
+.fdr-modal > div { width: min(100%, 360px); max-height: 92%; overflow: auto; background: linear-gradient(180deg, #2c1170, #160840); border: 1.5px solid #f3c34a; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; box-shadow: 0 0 30px rgba(120,60,255,.5); }
+.fdr-modal > div > b { font-size: 16px; color: #ffe08a; text-align: center; }
+.fdr-modal ol { margin: 0; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 5px; line-height: 1.6; }
+.fdr-subt { margin: 0; color: #c7b8f5; font-size: 11.5px; }
+.fdr-probs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.fdr-probs span { display: flex; flex-direction: column; align-items: center; background: rgba(255,255,255,.07); border-radius: 10px; padding: 4px 2px; font-size: 11px; }
+.fdr-probs img { width: 28px; height: 28px; object-fit: contain; }
+.fdr-probs b { color: #8dffb0; font-size: 11px; }
+.fdr-probs.ev { grid-template-columns: 1fr; }
+.fdr-probs.ev span { flex-direction: row; gap: 6px; padding: 4px 8px; text-align: start; }
+.fdr-tabs { display: flex; gap: 4px; justify-content: center; }
+.fdr-tabs button { flex: 1; border: 1px solid rgba(243,195,74,.5); background: transparent; color: #e8dcff; border-radius: 99px; padding: 4px 0; font: inherit; font-size: 12px; cursor: pointer; }
+.fdr-tabs button.on { background: linear-gradient(180deg, #ffe07a, #e0a020); color: #3a1800; font-weight: 700; }
+.fdr-lb { list-style: none; padding: 0 !important; margin: 0; }
+.fdr-lb li { display: flex; gap: 8px; align-items: center; padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,.07); }
+.fdr-lb i { font-style: normal; width: 20px; color: #ffe08a; font-weight: 700; }
+.fdr-lb span { flex: 1; }
+.fdr-lb b { color: #8dffb0; }
+.fdr-hist { display: flex; flex-wrap: wrap; gap: 4px; }
+.fdr-hist span { display: inline-flex; align-items: center; gap: 2px; font-size: 10.5px; padding: 2px 5px; border-radius: 8px; background: rgba(255,255,255,.06); color: #a99ad8; }
+.fdr-hist span.w { color: #8dffb0; background: rgba(80,255,150,.12); }
+.fdr-hist img { width: 18px; height: 18px; object-fit: contain; }
+.fdr-modal label { display: flex; flex-direction: column; gap: 4px; }
+.fdr-modal label.fdr-chk { flex-direction: row; align-items: center; gap: 6px; }
+.fdr-btn { border: 0; border-radius: 99px; padding: 9px; font: inherit; font-weight: 700; color: #3a1800; background: linear-gradient(180deg, #ffe07a, #e0a020); cursor: pointer; margin-top: 4px; }
+
+.fdr-root.low .fdr-astro, .fdr-root.low .fdr-slot.mine .fdr-food, .fdr-root.low .fdr-trophy { animation: none; }
+@media (prefers-reduced-motion: reduce) { .fdr-astro, .fdr-ring, .fdr-slot.mine .fdr-food, .fdr-vic, .fdr-trophy { animation: none !important; } }
