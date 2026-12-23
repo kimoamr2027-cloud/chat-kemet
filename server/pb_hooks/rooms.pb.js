@@ -32,7 +32,8 @@ onRecordUpdateRequest((e) => {
   if (changed.indexOf("owner") >= 0 || changed.indexOf("ownerName") >= 0 || changed.indexOf("boost") >= 0) lib.forbid()
   if (changed.indexOf("name") >= 0) {
     const n = r.getString("name").trim()
-    if (!lib.str(n, 1, 30) || !lib.clean(e.app, n)) lib.fail("اسم الغرفة غلط أو فيه كلمة ممنوعة")
+    if (!lib.str(n, 1, 30)) lib.fail("اسم الغرفة غلط")
+    if (!e.hasSuperuserAuth()) lib.guard(e.app, uid, "roomname", n, e.auth && e.auth.getString("name"))
     // صاحب الغرفة (مش الأدمن): حرفين على الأقل، ومن غير الأسامي المحجوزة
     if (!admin) {
       if (n.length < 2) lib.fail("اسم الغرفة لازم من 2 لـ 30 حرف")
@@ -89,7 +90,7 @@ onRecordCreateRequest((e) => {
 
   const rep = lib.readJSON(r, "replyTo")
   if (rep) {
-    if (!lib.str(rep.name, 1, 30) || !lib.str(rep.text, 1, 200)) lib.fail("الرد غلط")
+    if (!lib.str(rep.name, 1, 30) || !lib.str(rep.text, 1, 200) || !lib.clean(e.app, rep.name + " " + rep.text)) lib.fail("الرد غلط")
     r.set("replyTo", { name: rep.name, text: rep.text, uid: lib.str(rep.uid, 1, 64) ? rep.uid : "" })
   }
   e.next()
@@ -127,10 +128,11 @@ routerAdd("POST", "/api/kemet/react", (e) => {
 routerAdd("POST", "/api/kemet/edit", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const b = e.requestInfo().body || {}
-  const text = String(b.text || "").trim()
-  if (!lib.str(text, 1, 1000) || !lib.clean(e.app, text)) lib.fail("الرسالة غلط أو فيها كلمة ممنوعة")
+  let text = String(b.text || "").trim()
+  if (!lib.str(text, 1, 1000)) lib.fail("الرسالة غلط")
   const r = e.app.findRecordById("messages", String(b.id || ""))
   if (r.getString("uid") !== e.auth.id || r.getString("kind") !== "text") lib.forbid()
+  text = lib.guard(e.app, e.auth.id, "room", text, e.auth.getString("name"))
   if (Date.now() - new Date(r.getString("created").replace(" ", "T")).getTime() > 15 * 60 * 1000) lib.forbid("التعديل خلال 15 دقيقة بس")
   r.set("text", text)
   r.set("edited", true)

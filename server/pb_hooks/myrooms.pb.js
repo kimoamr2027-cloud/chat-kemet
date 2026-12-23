@@ -11,7 +11,7 @@ routerAdd("POST", "/api/kemet/myroom", (e) => {
   if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
   const name = String((e.requestInfo().body || {}).name || "").trim()
   if (!lib.str(name, 2, 30)) lib.fail("اسم الغرفة لازم من 2 لـ 30 حرف")
-  if (!lib.clean(e.app, name)) lib.fail("اسم الغرفة فيه كلمة ممنوعة")
+  lib.guard(e.app, me.id, "roomname", name, me.getString("name"))
   const flat = name.toLowerCase().replace(/[أإآ]/g, "ا").replace(/[\sـ._-]+/g, "")
   if (["ادمن", "admin", "مشرف", "الادارة", "شاتكيمت", "kemet"].some((w) => flat.indexOf(w) >= 0)) lib.fail("الاسم ده محجوز، اختار اسم تاني")
   if (e.app.countRecords("rooms", $dbx.exp("owner = {:u} AND hidden = FALSE", { u: me.id })) > 0) lib.fail("عندك غرفة مفتوحة بالفعل (غرفة واحدة بس لكل عضو)")

@@ -4,7 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from './auth.jsx'
-import { joinVoice, voiceAct, useVoiceRoom, seatOf, REACTS, THROWS, songUrl, musicAct } from './voice.js'
+import { joinVoice, voiceSay, voiceAct, useVoiceRoom, seatOf, REACTS, THROWS, songUrl, musicAct } from './voice.js'
 import { tierOf, SUPPORT_TIERS } from './pk.js'
 import { useAvatar } from './dm.js'
 import { logDiag } from './diag.js'
@@ -326,7 +326,8 @@ export function useLiveVoice(roomId, me, onSys) {
               if (d.t === 'couple-mic' && p?.identity && d.to === me) {
                 setCoupleInvite({ roomId, from: p.identity })
               }
-              if (d.t === 'chat' && typeof d.text === 'string') setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: p?.name || '', uid: p?.identity, text: d.text.slice(0, 200), s: Number.isInteger(d.s) && d.s >= 100 && d.s < 100000 ? d.s : null }])
+              // 🛡 الشات بيتقبل من السيرفر بس (مفيش participant)، علشان محدش يبعت كلام من غير ما يعدي على الفلتر
+              if (d.t === 'chat' && !p && d.srv === 1 && typeof d.text === 'string' && typeof d.uid === 'string' && d.uid !== me) setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: String(d.name || '').slice(0, 30), uid: d.uid, text: d.text.slice(0, 200), s: Number.isInteger(d.s) && d.s >= 100 && d.s < 100000 ? d.s : null }])
               if (d.t === 'react' && REACTS.includes(d.e)) fly(d.e, p?.name, p?.identity)
               if (d.t === 'react' && Number.isInteger(d.s) && d.s >= 100 && d.s < 100000) fly(d.s, p?.name, p?.identity)
               if (d.t === 'throw' && THROWS[d.e] && typeof d.to === 'string') {
@@ -475,9 +476,10 @@ export function useLiveVoice(roomId, me, onSys) {
       return op
     },
     micBusy: () => !!micOp.current,
-    say: (text) => { send({ t: 'chat', text }); setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: 'انت', uid: me, text, mine: true }]) },
+    // 🛡 الشات بيعدي على السيرفر (الفلتر + الحظر + قفل الشات) وبعدين يتبعت للكل. بيرجّع promise علشان الشاشة تعرض سبب الرفض
+    say: (text) => voiceSay(roomId, { text }).then((r) => { setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: 'انت', uid: me, text: r?.text || text, mine: true }]) }),
     // إيموشن كيمت كرسالة في الشات (للي مش قاعد على كرسي) — النسخ القديمة بتشوف ✨
-    saySticker: (sid) => { send({ t: 'chat', text: '✨', s: sid }); setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: 'انت', uid: me, text: '', s: sid, mine: true }]) },
+    saySticker: (sid) => voiceSay(roomId, { s: sid }).then(() => { setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: 'انت', uid: me, text: '', s: sid, mine: true }]) }),
     react: (e) => { send(typeof e === 'number' ? { t: 'react', s: e } : { t: 'react', e }); room()?.fly?.(e, 'انت', me) },
     throwAt: (to, toName, e) => { send({ t: 'throw', e, to, toName }); hitRef.current?.(to, e); sysRef.current?.(`${e} انت رميت ${THROWS[e]} على ${toName}`) },
   }
