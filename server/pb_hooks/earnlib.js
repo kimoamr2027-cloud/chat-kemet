@@ -48,15 +48,16 @@ const SCHEMA = [
     { k: "newDays", q: "مدة مكافأة المضيف الجديد", opts: [[7, "7 أيام"], [14, "14 يوم"], [30, "30 يوم"]], rec: 14, live: true },
     { k: "invite", q: "مكافأة جلب مضيف (بعد 7 أيام صالحة)", opts: [[10000, "10K"], [20000, "20K"], [50000, "50K"]], rec: 20000, live: true },
   ] },
-  { g: "community", t: "🏠 الشحن والروم والأسر (المرحلة الجاية)", items: [
-    { k: "topupExtra", q: "كوينز زيادة في باقات الشحن الكبيرة", opts: [[0, "مفيش"], [5, "لحد 5%"], [10, "لحد 10%"]], rec: 5, live: false, hint: "أي تغيير في أسعار الشحن بموافقة المالك" },
-    { k: "seller", q: "خصم وكيل الشحن", opts: pct([5, 8, 10]), rec: 8, live: false },
-    { k: "convert", q: "تحويل الأرباح لكوينز", opts: [["off", "مقفول"], ["same", "نفس السعر"], ["plus10", "+10% زيادة"]], rec: "plus10", live: false },
-    { k: "roomPct", q: "نصيب صاحب الروم من الهدايا", opts: pct([0, 2, 3, 5]), rec: 3, live: false },
-    { k: "mods", q: "رواتب المشرفين", opts: [["off", "مقفولة"], [20000, "20K"], [30000, "30K"]], rec: "off", live: false },
-    { k: "families", q: "الأسر", opts: [[false, "مقفولة"], [true, "مفتوحة"]], rec: true, live: false },
-    { k: "famMax", q: "أقصى أعضاء الأسرة", opts: [[30, "30"], [50, "50"], [100, "100"]], rec: 50, live: false },
-    { k: "famReward", q: "مكافأة مستوى الأسرة", opts: [["frame", "إطار"], ["frame_entry", "إطار + دخولية"], ["all", "إطار + دخولية + ثيم"]], rec: "frame_entry", live: false },
+  { g: "community", t: "🏠 الشحن والروم والأسر", items: [
+    { k: "cOn", q: "نصيب الروم + التحويل لكوينز + الرواتب + وكلاء الشحن", opts: [[false, "مقفول"], [true, "شغال"]], rec: false, live: false, hint: "التشغيل والإيقاف فوري" },
+    { k: "topupExtra", q: "كوينز زيادة في باقات الشحن الكبيرة", opts: [[0, "مفيش"], [5, "لحد 5%"], [10, "لحد 10%"]], rec: 5, live: false, hint: "مش شغال — أي تغيير في أسعار الشحن محتاج موافقتك" },
+    { k: "seller", q: "خصم وكيل الشحن", opts: pct([5, 8, 10]), rec: 8, live: true },
+    { k: "convert", q: "تحويل الأرباح لكوينز", opts: [["off", "مقفول"], ["same", "نفس السعر"], ["plus10", "+10% زيادة"]], rec: "plus10", live: true },
+    { k: "roomPct", q: "نصيب صاحب الروم من الهدايا", opts: pct([0, 2, 3, 5]), rec: 3, live: true },
+    { k: "mods", q: "رواتب المشرفين", opts: [["off", "مقفولة"], [20000, "20K"], [30000, "30K"]], rec: "off", live: true },
+    { k: "families", q: "الأسر", opts: [[false, "مقفولة"], [true, "مفتوحة"]], rec: true, live: false, hint: "بيشتغل في المرحلة الجاية" },
+    { k: "famMax", q: "أقصى أعضاء الأسرة", opts: [[30, "30"], [50, "50"], [100, "100"]], rec: 50, live: false, hint: "بيشتغل في المرحلة الجاية" },
+    { k: "famReward", q: "مكافأة مستوى الأسرة", opts: [["frame", "إطار"], ["frame_entry", "إطار + دخولية"], ["all", "إطار + دخولية + ثيم"]], rec: "frame_entry", live: false, hint: "بيشتغل في المرحلة الجاية" },
   ] },
   { g: "contests", t: "🏆 المسابقات والأمان (المرحلة الجاية)", items: [
     { k: "contest", q: "مدة المسابقة", opts: [["daily", "يومي"], ["weekly", "أسبوعي"], ["monthly", "شهري"]], rec: "weekly", live: false },
@@ -220,6 +221,8 @@ function accrue(tx, x) {
     put(x.to, out.host, "gift", hp)
     try { require(`${__hooks}/tgtlib.js`).onEarn(tx, x.to, out.host, P) } catch (err) { console.log("target earn: " + err) }
   }
+  // 🏠 نصيب صاحب الروم (مرحلة ٤): من نصيب الشات، والمضيف مايتخصمش منه
+  try { out.room = require(`${__hooks}/p4lib.js`).roomShare(tx, x, P, base, avail) } catch (err) { console.log("room share: " + err) }
   // الوكيل (صاحب الوكالة): من نصيب الشات، والمضيف مايتخصمش منه
   if (agency && agency.getString("owner") && agency.getString("owner") !== x.to) {
     const mb = sumQ(tx, "SELECT COALESCE(SUM(base),0) AS n FROM earnings WHERE agency = {:a} AND month = {:m} AND kind = 'gift'", { a: agency.id, m: month })
@@ -236,7 +239,7 @@ function summary(app, uid) {
   const CT = require(`${__hooks}/cairo.js`)
   const iso = (ms) => new Date(ms).toISOString().replace("T", " ")
   // النهارده/الأسبوع/الشهر = اللي اتكسب بس (من غير قيود السحب)، والرصيد = الصافي بعد السحب
-  const K = " AND kind IN ('gift','agent','newbie','invite','bonus')"
+  const K = " AND kind IN ('gift','agent','newbie','invite','bonus','room','salary')"
   const q = (where, p) => sumQ(app, "SELECT COALESCE(SUM(amount),0) AS n FROM earnings WHERE uid = {:u}" + where, Object.assign({ u: uid }, p || {}))
   return {
     total: q(""),

@@ -12,8 +12,8 @@ routerAdd("GET", "/api/kemet/oc/earn", (e) => {
   const byKind = arrayOf(new DynamicModel({ kind: "", n: 0, base: 0, c: 0 }))
   app.db().newQuery("SELECT kind, COALESCE(SUM(amount),0) AS n, COALESCE(SUM(base),0) AS base, COUNT(DISTINCT uid) AS c FROM earnings WHERE month = {:m} GROUP BY kind").bind({ m: month }).all(byKind)
   const top = arrayOf(new DynamicModel({ uid: "", n: 0 }))
-  app.db().newQuery("SELECT uid, SUM(amount) AS n FROM earnings WHERE month = {:m} AND kind IN ('gift','agent','newbie','invite','bonus') GROUP BY uid ORDER BY n DESC LIMIT 10").bind({ m: month }).all(top)
-  const all = E.sumQ(app, "SELECT COALESCE(SUM(amount),0) AS n FROM earnings WHERE kind IN ('gift','agent','newbie','invite','bonus')")
+  app.db().newQuery("SELECT uid, SUM(amount) AS n FROM earnings WHERE month = {:m} AND kind IN ('gift','agent','newbie','invite','bonus','room','salary') GROUP BY uid ORDER BY n DESC LIMIT 10").bind({ m: month }).all(top)
+  const all = E.sumQ(app, "SELECT COALESCE(SUM(amount),0) AS n FROM earnings WHERE kind IN ('gift','agent','newbie','invite','bonus','room','salary')")
   const owed = E.sumQ(app, "SELECT COALESCE(SUM(amount),0) AS n FROM earnings")
   const W = require(`${__hooks}/wdlib.js`)
   const payouts = { pending: E.sumQ(app, "SELECT COUNT(*) AS n FROM withdrawals WHERE status = 'pending'"), pendingEgp: W.sumEgp(app, "status = 'pending'", {}), paidEgp: W.sumEgp(app, "status = 'paid'", {}) }
@@ -78,7 +78,7 @@ routerAdd("GET", "/api/kemet/earn/me", (e) => {
     show: true, on: P.on, eligible, agency,
     hostPct: P.hostPct, video: P.video, free: P.free, holdDays: P.holdDays, who: P.who,
     rate: P.rate, currency: P.currency, usdRate: P.usdRate,
-    recent, wd, tgt: P.tOn ? require(`${__hooks}/tgtlib.js`).progress(app, me, P) : null, pending: pend && pend.changes.length ? pend : null,
+    recent, wd, conv: (() => { const c = require(`${__hooks}/p4lib.js`).convertInfo(P); return c ? { per: c.per, rate: c.rate, min: c.min, mode: c.mode } : null })(), roomPct: P.on && P.cOn ? Number(P.roomPct) || 0 : 0, tgt: P.tOn ? require(`${__hooks}/tgtlib.js`).progress(app, me, P) : null, pending: pend && pend.changes.length ? pend : null,
   }, s))
 }, $apis.requireAuth("users"))
 
@@ -115,4 +115,40 @@ routerAdd("POST", "/api/kemet/oc/earn/bonus/pay", (e) => {
   const uid = require(`${__hooks}/ownerlib.js`).gate(e)
   const b = e.requestInfo().body || {}
   return e.json(200, require(`${__hooks}/tgtlib.js`).pay(e.app, uid, String(b.month || ""), b.skip, b.reason))
+}, $apis.requireAuth("users"))
+
+// ===== 🏠 المرحلة الرابعة (p4lib.js) =====
+// تحويل الأرباح لكوينز (المضيف)
+routerAdd("POST", "/api/kemet/earn/convert", (e) => {
+  return e.json(200, require(`${__hooks}/p4lib.js`).convert(e.app, e.auth, e.requestInfo().body || {}))
+}, $apis.requireAuth("users"))
+
+// رواتب المشرفين: المالك بيراجع ويصرف للشهر اللي فات
+routerAdd("GET", "/api/kemet/oc/earn/salaries", (e) => {
+  require(`${__hooks}/ownerlib.js`).gate(e)
+  return e.json(200, require(`${__hooks}/p4lib.js`).salaryReview(e.app))
+}, $apis.requireAuth("users"))
+routerAdd("POST", "/api/kemet/oc/earn/salaries/pay", (e) => {
+  const uid = require(`${__hooks}/ownerlib.js`).gate(e)
+  const b = e.requestInfo().body || {}
+  return e.json(200, require(`${__hooks}/p4lib.js`).salaryPay(e.app, uid, String(b.month || ""), b.skip, b.reason))
+}, $apis.requireAuth("users"))
+
+// وكلاء الشحن: المالك بيضيف ويشيل (برقم العضو)
+routerAdd("GET", "/api/kemet/oc/earn/sellers", (e) => {
+  require(`${__hooks}/ownerlib.js`).gate(e)
+  return e.json(200, { list: require(`${__hooks}/p4lib.js`).sellerList(e.app) })
+}, $apis.requireAuth("users"))
+routerAdd("POST", "/api/kemet/oc/earn/sellers", (e) => {
+  const uid = require(`${__hooks}/ownerlib.js`).gate(e)
+  const b = e.requestInfo().body || {}
+  return e.json(200, { list: require(`${__hooks}/p4lib.js`).sellerSet(e.app, uid, b.who, !!b.on) })
+}, $apis.requireAuth("users"))
+
+// الوكيل نفسه: رصيده + آخر تحويلاته، والتحويل لعضو
+routerAdd("GET", "/api/kemet/seller/me", (e) => {
+  return e.json(200, { seller: require(`${__hooks}/p4lib.js`).sellerMe(e.app, e.auth.id) })
+}, $apis.requireAuth("users"))
+routerAdd("POST", "/api/kemet/seller/send", (e) => {
+  return e.json(200, require(`${__hooks}/p4lib.js`).sellerSend(e.app, e.auth, e.requestInfo().body || {}))
 }, $apis.requireAuth("users"))

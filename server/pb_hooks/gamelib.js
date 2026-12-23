@@ -67,7 +67,7 @@ function addCoins(tx, uid, amount, kind, note) {
   // يعني المدفوع بيقل بس لما الرصيد ينزل تحته. ومفيش أي تغيير في الرصيد نفسه.
   const before = w.getInt("coins")
   let paid = Math.min(w.getInt("paid"), before)
-  if (kind === "topup" && amount > 0) paid += amount
+  if ((kind === "topup" || kind === "earn-convert") && amount > 0) paid += amount
   else if (amount < 0) paid = Math.min(paid, before + amount)
   w.set("paid", Math.max(0, paid))
   w.set("coins", w.getInt("coins") + amount)
