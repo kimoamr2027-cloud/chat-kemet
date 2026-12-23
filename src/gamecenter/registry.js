@@ -101,6 +101,8 @@ export const GC_GAMES = [
       '1.0.0': () => import('./games/rocketGalaxy/RocketGalaxy.jsx'),
     },
     admin: () => import('./games/rocketGalaxy/RocketAdmin.jsx'),
+  },
+  {
     id: 'food-royale',
     cat: 'luck',
     order: 8,
