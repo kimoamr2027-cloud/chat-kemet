@@ -17,12 +17,21 @@ function canCall(app, me, to) {
   const lib = require(`${__hooks}/lib.js`)
   const st = lib.settingsOf(app, to)
   if (st.blocked[me]) return false
-  let who = "follow"
-  try { who = app.findRecordById("settings", to).getString("callWho") || "follow" } catch (_) {}
+  const who = callWho(app, to)
   if (who === "all") return true
   if (who === "none") return false
+  // 👫 الأصدقاء: صداقة مقبولة من الطرفين
+  return areFriends(app, me, to)
+}
+// «مين يقدر يتصل بيك؟»: all / friends / none (follow القديمة = friends، والفاضي = friends)
+function callWho(app, uid) {
+  let who = ""
+  try { who = app.findRecordById("settings", uid).getString("callWho") } catch (_) {}
+  return who === "all" || who === "none" ? who : "friends"
+}
+function areFriends(app, x, y) {
   const rows = arrayOf(new DynamicModel({ n: 0 }))
-  app.db().newQuery("SELECT COUNT(*) AS n FROM follows WHERE a = {:a} AND b = {:b}").bind({ a: to, b: me }).all(rows)
+  app.db().newQuery("SELECT COUNT(*) AS n FROM friends WHERE status = 'ok' AND ((a = {:x} AND b = {:y}) OR (a = {:y} AND b = {:x}))").bind({ x, y }).all(rows)
   return rows.length > 0 && rows[0].n > 0
 }
 
@@ -73,4 +82,4 @@ function finish(app, rec, by) {
   }
 }
 
-module.exports = { RING_MS, room, now, age, canCall, busy, endAll, finish, declineKey }
+module.exports = { RING_MS, room, now, age, canCall, callWho, busy, endAll, finish, declineKey }
