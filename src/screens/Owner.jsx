@@ -7,6 +7,7 @@ import { pb } from '../pb/client.js'
 import { useAuth } from '../auth.jsx'
 import { ar } from '../utils.js'
 import '../owner.css'
+import OwnerEarn from './OwnerEarn.jsx'
 
 const NAV = [
   ['home', '📊', 'النظرة العامة'],
@@ -15,6 +16,7 @@ const NAV = [
   ['members', '👤', 'الأعضاء'],
   ['rooms', '🗺️', 'الغرف الحية'],
   ['ledger', '💰', 'دفتر الكوينز'],
+  ['earn', '💎', 'سياسة الأرباح'],
   ['audit', '📜', 'سجل التدقيق'],
   ['security', '🛡️', 'الدرع والطوارئ'],
 ]
@@ -100,6 +102,7 @@ export default function Owner() {
           {page === 'members' && <Members call={call} say={say} />}
           {page === 'rooms' && <Rooms call={call} />}
           {page === 'ledger' && <Ledger call={call} />}
+          {page === 'earn' && <OwnerEarn call={call} say={say} />}
           {page === 'audit' && <Audit call={call} />}
           {page === 'security' && <Security call={call} say={say} onPin={(t) => { TOKEN = t; exp.current = Date.now() + 900000 }} />}
         </div>
