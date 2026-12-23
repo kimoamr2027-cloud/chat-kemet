@@ -306,6 +306,12 @@ cronAdd("kemetVoiceSweep", "* * * * *", () => {
     // الحفلة: آخر مرة كان فيها حد (علشان تتقفل لوحدها لو فضيت أيام)
     if (here.length && v.rec.getString("owner") && Date.now() - v.rec.getInt("lastAt") > 600000) { v.rec.set("lastAt", Date.now()); changed = true }
     if (changed) vl.save($app, v)
+    // 🏅 التارجت: دقيقة مايك لكل حد على كرسي وموجود فعلاً (ومش مكتوم من المشرفين)
+    try {
+      const onMic = []
+      for (const side of ["center", "ring"]) for (const s of v.seats[side]) if (s && !s.away && here.indexOf(s.uid) >= 0 && !v.muted[s.uid] && onMic.indexOf(s.uid) < 0) onMic.push(s.uid)
+      require(`${__hooks}/tgtlib.js`).tickMic($app, onMic)
+    } catch (err) { console.log("target tick: " + err) }
     // دقايق الغرفة الصوتية (مكافأة يومية)
     const g = require(`${__hooks}/gamelib.js`)
     const today = g.dayNum()

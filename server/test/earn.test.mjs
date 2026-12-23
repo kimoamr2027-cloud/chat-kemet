@@ -155,9 +155,9 @@ await t('when the date arrives the scheduled change applies by itself (and old e
   const p = await P()
   ok(p.j.cfg.hostPct === 45 && p.j.pending === null && p.j.history.some((h) => /اتطبق/.test(h.action)), JSON.stringify(p.j.history[0]))
 })
-await t('next-phase settings (targets etc.) apply immediately — nobody affected yet', async () => {
-  const r = await save({ validH: 3 }, '')
-  ok(r.status === 200 && r.j.immediate === true && r.j.cfg.validH === 3, JSON.stringify(r.j))
+await t('next-phase settings (community etc.) apply immediately — nobody affected yet', async () => {
+  const r = await save({ roomPct: 5 }, '')
+  ok(r.status === 200 && r.j.immediate === true && r.j.cfg.roomPct === 5, JSON.stringify(r.j))
 })
 await t('invalid values are ignored (only the offered choices are accepted)', async () => {
   const r = await save({ hostPct: 99, holdDays: 0, minW: 'x' }, '')
@@ -179,6 +179,6 @@ await t('earnings ledger is closed to the public API', async () => {
   ok((await api('/api/collections/earnings/records', { token: H.token })).status !== 200 || (await api('/api/collections/earnings/records', { token: H.token })).j.items.length === 0)
 })
 // ترجيع الحالة (محلي): السياسة مقفولة
-await save({ on: false, hostPct: 40, minW: 500, validH: 2 }, 'رجوع')
+await save({ on: false, hostPct: 40, minW: 500, roomPct: 3 }, 'رجوع')
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)
