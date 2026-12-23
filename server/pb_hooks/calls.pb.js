@@ -16,7 +16,7 @@ routerAdd("POST", "/api/kemet/call/start", (e) => {
   let other
   try { other = e.app.findRecordById("users", to) } catch (_) { lib.fail("العضو مش موجود") }
   if (!vl.secret() || !vl.publicUrl()) lib.fail("المكالمات مش شغالة دلوقتي")
-  if (!cl.canCall(e.app, me.id, to)) lib.forbid("العضو ده مش بيستقبل مكالمات منك")
+  if (!cl.canCall(e.app, me.id, to)) lib.forbid(cl.callWho(e.app, to) === "friends" ? "العضو ده بيستقبل مكالمات من أصدقائه بس — ابعتله طلب صداقة الأول" : "العضو ده مش بيستقبل مكالمات منك")
   // مكالماتي القديمة اللي لسه مفتوحة (قفلت التطبيق في النص مثلاً): تتقفل
   cl.endAll(e.app, me.id)
   if (cl.busy(e.app, to)) lib.fail("مشغول في مكالمة تانية، جرّب بعد شوية")
