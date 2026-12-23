@@ -41,7 +41,7 @@ export function RoyalFrame({ level, square = false, photo = 1, motion = true, cl
   const w = (photo / ow) * 100
   const h = w * (f.h / f.w)
   const style = { width: `${w}%`, height: `${h}%`, left: `${50 - (ox + ow / 2) * w}%`, top: `${50 - (oy + oh / 2) * h}%` }
-  if (ovr) return <AnimArt art={ovr} className={`royal-frame ${className}`} style={style} motion={motion} />
+  if (ovr) return <AnimArt art={ovr} className={`royal-frame ${className}`} style={style} motion={motion} capped />
   return <img className={`royal-frame ${className}`} src={royalArt(level, square ? 'square_avatar' : 'round_avatar', motion)} style={style} alt="" aria-hidden="true" draggable={false} />
 }
 

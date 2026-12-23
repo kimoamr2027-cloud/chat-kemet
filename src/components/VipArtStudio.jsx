@@ -6,8 +6,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { pb } from '../pb/client.js'
 import { Sheet } from './ui.jsx'
 import AnimArt from './AnimArt.jsx'
-import { DEF_CFG, detectCrop, detectKey, trimOf } from '../chroma.js'
-import { buildSprite, findOpening, loadVipArt } from '../vipArt.js'
+import { DEF_CFG, detectCrop, detectKey, seek, trimOf } from '../chroma.js'
+import { buildFrameSet, buildSprite, findOpening, loadVipArt, KEY_BLACK, KEY_NONE, HIGH_MAX, LITE_MAX } from '../vipArt.js'
+import { useAuth } from '../auth.jsx'
 import { royalArt } from '../vipRoyalKits.js'
 import { VIP_LEVELS } from '../vip.js'
 import { ar } from '../utils.js'
@@ -16,7 +17,12 @@ import './vip-royal.css'
 const PIECES = [['frame', '🖼️ الإطارات', 'إطار'], ['wave', '🌊 الموجات', 'موجة مايك'], ['bubble', '💬 الفقاعات', 'فقاعة رسالة'], ['badge', '🏅 الشارات', 'شارة']]
 const ORIG = { frame: 'round_avatar', wave: 'mic_wave', bubble: 'message_bubble', badge: 'badge' }
 const ST = { published: ['منشورة', '#2ECC71'], hidden: ['مخفية', '#8A8F98'], draft: ['مسودة', '#E9B23A'] }
-const KEYS = [['🟩 أخضر', [0, 255, 0]], ['🟦 أزرق', [0, 71, 187]]]
+const KEYS = [['🟩 أخضر', [0, 255, 0]], ['🟦 أزرق', [0, 71, 187]], ['⬛ أسود', KEY_BLACK], ['✨ شفاف (WebM)', KEY_NONE]]
+const LOOPS = [['cut', '✂️ زي ما هي'], ['fade', '🔁 دمج ناعم'], ['pingpong', '↔️ رايح جاي']]
+const SHINES = [['', 'من غير'], ['gold', '✨ دهب'], ['silver', '🤍 فضة']]
+const PARTS = [['', 'من غير'], ['stars', '✦ نجوم'], ['sparks', '🔥 شرار'], ['hearts', '♥ قلوب']]
+const TIERS = [['high', 'عالية'], ['mid', 'متوسطة'], ['still', 'ثابتة']]
+const sameKey = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const MAX_MB = 30
 const err = (e) => e?.response?.message || e?.message || 'حصلت مشكلة'
 const fileUrl = (r, f) => (f ? pb.files.getURL({ id: r.id, collectionId: r.collectionId, collectionName: 'vip_art' }, f) : '')
@@ -32,17 +38,56 @@ function Slider({ label, hint, v, min, max, step, onChange, fmt = (x) => x }) {
   )
 }
 
-// صورة العضو التجريبية جوه الإطار (نفس حسبة RoyalFrame)
-function FramePreview({ art, size }) {
+// صورة العضو التجريبية جوه الإطار (نفس حسبة RoyalFrame). onDrag = تحريك الإطار بالسحب
+function FramePreview({ art, size, photo, tier, onDrag, onZoom }) {
   const [ox, oy, ow, oh] = art.cfg.o || [0.25, 0.25, 0.5, 0.5]
   const w = (1 / ow) * 100, h = w * ((art.cfg.fh || 1) / (art.cfg.fw || 1))
   const style = { position: 'absolute', width: `${w}%`, height: `${h}%`, left: `${50 - (ox + ow / 2) * w}%`, top: `${50 - (oy + oh / 2) * h}%`, maxWidth: 'none' }
-  return <span className="vas-av" style={{ width: size, height: size }}><i>👤</i><AnimArt art={art} style={style} /></span>
+  const drag = useRef(null)
+  const down = (e) => { if (!onDrag) return; e.currentTarget.setPointerCapture?.(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, o: [ox, oy], W: size / ow, H: (size / ow) * ((art.cfg.fh || 1) / (art.cfg.fw || 1)) } }
+  const move = (e) => { const d = drag.current; if (!d) return; onDrag([d.o[0] - (e.clientX - d.x) / d.W, d.o[1] - (e.clientY - d.y) / d.H]) }
+  const up = () => { drag.current = null }
+  return (
+    <span className={`vas-av ${onDrag ? 'vas-drag' : ''}`} style={{ width: size, height: size }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+      onWheel={onZoom ? (e) => { e.preventDefault(); onZoom(e.deltaY < 0 ? 0.01 : -0.01) } : undefined}>
+      {photo ? <img className="vas-photo" src={photo} alt="" draggable={false} /> : <i>👤</i>}
+      <AnimArt art={art} style={style} tier={tier} />
+    </span>
+  )
 }
 
-function Preview({ piece, art, level }) {
+// 🖼 معاينة الإطار في كل الأماكن: الكرسي، والشات، والبروفايل، وقايمة الأعضاء — على خلفية فاتحة وغامقة وبالـ ٣ جودات
+function FrameStage({ art, onDrag, onZoom }) {
+  const { profile } = useAuth()
+  const mine = typeof profile?.avatar === 'string' && /^(https?:|\/)/.test(profile.avatar) ? profile.avatar : ''
+  const [photo, setPhoto] = useState('')
+  const [dark, setDark] = useState(true)
+  const [tier, setTier] = useState('high')
+  const [talk, setTalk] = useState(false)
+  useEffect(() => () => { if (photo.startsWith('blob:')) URL.revokeObjectURL(photo) }, [photo])
+  const pic = photo || mine
+  const P = (size, extra) => <FramePreview art={art} size={size} photo={pic} tier={tier} {...extra} />
+  return (
+    <div className="vas-fs">
+      <div className="vgs-row vas-fs-bar">
+        {TIERS.map(([k, l]) => <button key={k} type="button" className={`es-chip ${tier === k ? 'on' : ''}`} onClick={() => setTier(k)} disabled={k === 'mid' && !art.lite}>{l}</button>)}
+        <button type="button" className="es-chip" onClick={() => setDark((d) => !d)}>{dark ? '🌙 غامق' : '☀️ فاتح'}</button>
+        <button type="button" className={`es-chip ${talk ? 'on' : ''}`} onClick={() => setTalk((t) => !t)}>🗣 بيتكلم</button>
+        <label className="es-chip vas-pick">📷 صورة تجربة<input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setPhoto(URL.createObjectURL(f)); e.target.value = '' }} /></label>
+      </div>
+      <div className={`vas-fs-grid ${dark ? 'vas-fs-dark' : 'vas-fs-light'} ${talk ? 'va-talk' : ''}`}>
+        <figure className="vas-fs-big">{P(120, { onDrag, onZoom })}<figcaption>البروفايل{onDrag ? ' — اسحب الإطار علشان تظبطه' : ''}</figcaption></figure>
+        <figure><span className={`vas-fs-seat ${talk ? 'vs-talk' : ''}`}>{P(64)}</span><b className="vas-fs-nm">أحمد</b><figcaption>كرسي المايك</figcaption></figure>
+        <figure className="vas-fs-chat"><span className="vas-fs-line">{P(38)}<span className="vas-fs-msg"><b>أحمد</b><span>منورين يا جماعة 👋</span></span></span><figcaption>الشات</figcaption></figure>
+        <figure className="vas-fs-list"><span className="vas-fs-row">{P(44)}<span><b>أحمد</b><small>متصل الآن</small></span></span><figcaption>قايمة الأعضاء</figcaption></figure>
+      </div>
+    </div>
+  )
+}
+
+function Preview({ piece, art, level, onDrag, onZoom }) {
   if (!art) return null
-  if (piece === 'frame') return <div className="vas-pv">{[44, 64, 96].map((s) => <FramePreview key={s} art={art} size={s} />)}<small>البروفايل · الشات · الكرسي</small></div>
+  if (piece === 'frame') return <FrameStage art={art} onDrag={onDrag} onZoom={onZoom} />
   if (piece === 'wave') {
     const c = art.cfg
     return <div className="vas-pv"><span className="vas-seat"><AnimArt art={art} className="vas-wave" style={{ width: `${c.scale || 235}%`, transform: `translate(calc(-50% + ${c.dx || 0}%), calc(-50% + ${c.dy || 0}%))` }} /><i>👤</i></span><small>كرسي المايك والعضو بيتكلم</small></div>
@@ -57,6 +102,35 @@ function Preview({ piece, art, level }) {
   return <div className="vas-pv vas-pv-col"><span className="vas-name"><b>أحمد</b><img src={art.cfg.kind === 'sprite' ? art.poster : art.url} alt="" /></span><span className="vas-name vas-big"><img src={art.cfg.kind === 'sprite' ? art.poster : art.url} alt="" /></span><small>الشارة جنب الاسم وفي البروفايل (المستوى {ar(level)})</small></div>
 }
 
+// ⬛ أطراف الفيديو: «alpha» شفافة، «dark» خلفية سودا، null حاجة تانية
+async function edgeDark(v) {
+  try {
+    const t0 = v.currentTime
+    await seek(v, (v.duration || 1) * 0.3)
+    const cv = document.createElement('canvas'); cv.width = 48; cv.height = 48
+    const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(v, 0, 0, 48, 48)
+    const px = x.getImageData(0, 0, 48, 48).data
+    let sum = 0, al = 0, n = 0
+    for (let y = 0; y < 48; y++) for (let i = 0; i < 48; i++) { if (i > 3 && i < 44 && y > 3 && y < 44) continue; const k = (y * 48 + i) * 4; sum += Math.max(px[k], px[k + 1], px[k + 2]); al += px[k + 3]; n++ }
+    await seek(v, t0)
+    // الأطراف شفافة = WebM فيه شفافية أصلاً
+    return al / n < 40 ? 'alpha' : sum / n < 28 ? 'dark' : null
+  } catch { return null }
+}
+
+// ✅ فحص جودة الإطار
+function FrameQc({ qc }) {
+  const L = []
+  L.push([true, `المقاس ${ar(qc.w)}×${ar(qc.h)}${qc.n > 1 ? ` · ${ar(qc.n)} فريم` : ''}`])
+  if (qc.w < 160 || qc.h < 160) L[0][0] = false
+  if (qc.hi) L.push([qc.hi <= HIGH_MAX, `${qc.n > 1 ? 'الجودة العالية' : 'الحجم'} ${ar(Math.round(qc.hi / 1024))} ك.ب${qc.hi > HIGH_MAX ? ' — أكبر من ٤٠٠، قلّل المقاس أو الفريمات' : ''}`])
+  if (qc.lite) L.push([qc.lite <= LITE_MAX, `المتوسطة ${ar(Math.round(qc.lite / 1024))} ك.ب`])
+  if (qc.still) L.push([true, `الثابتة ${ar(Math.round(qc.still / 1024))} ك.ب`])
+  if (qc.seam != null && qc.n > 1) L.push(qc.loop !== 'cut' ? [true, 'اللف اتظبط ومش هيقطع'] : qc.seam <= 0.06 ? [true, 'الحركة بتلف من غير ما تقطع'] : [false, 'الحركة ممكن تقطع عند اللف — جرّب «🔁 دمج ناعم»'])
+  L.push([qc.o, qc.o ? 'فتحة صورة العضو اتعرفت' : 'مالقيناش الفتحة — ظبطها بالسحب'])
+  return <ul className="vas-qc">{L.map(([ok, t]) => <li key={t} className={ok ? 'ok' : 'warn'}>{ok ? '✅' : '⚠️'} {t}</li>)}</ul>
+}
+
 function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
   const [replacement, setReplacement] = useState(null)
   file = replacement || file
@@ -69,6 +143,14 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
   const [fps, setFps] = useState(10)
   const [size, setSize] = useState(piece === 'badge' ? 160 : piece === 'bubble' ? 360 : 256)
   const [still, setStill] = useState(0)
+  // 🎞 الإطار: متحرك أو ثابت، وطريقة اللف، ونسخة ثابتة كمان من نفس الفيديو
+  const isFrame = piece === 'frame'
+  const [fmode, setFmode] = useState(item?.cfg?.mode === 'still' ? 'still' : 'anim')
+  const [loop, setLoop] = useState(item?.cfg?.loop || 'cut')
+  const [twin, setTwin] = useState(false)
+  const [twinSec, setTwinSec] = useState(0)
+  const [twinShop, setTwinShop] = useState({ price: '', days: 30 })
+  const [qc, setQc] = useState(null)
   // ⭐ مميز = قطعة أعضاء (مستوى 0) ليها سعر بالكوينز في المتجر
   // القسم: -1 = ⭐ مميز، 0 = 🎁 للأعضاء، ١–٦ = VIP — وتقدر تنقل القطعة من قسم لقسم من هنا
   const [sec, setSec] = useState(item ? (item.level === 0 && item.cfg?.shop?.price > 0 ? -1 : item.level) : level)
@@ -77,7 +159,7 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
   const moved = !!item && sec !== (item.level === 0 && item.cfg?.shop?.price > 0 ? -1 : item.level)
   const [shop, setShop] = useState({ price: item?.cfg?.shop?.price || '', days: item?.cfg?.shop?.days || 30 })
   const [name, setName] = useState(item?.name || '')
-  const [out, setOut] = useState(() => (item ? { url: fileUrl(item, item.art), poster: fileUrl(item, item.poster), cfg: item.cfg } : null))
+  const [out, setOut] = useState(() => (item ? { url: fileUrl(item, item.art), poster: fileUrl(item, item.poster), lite: fileUrl(item, item.lite), cfg: item.cfg } : null))
   const [blobs, setBlobs] = useState(null) // { blob, poster } لما يتجهّز جديد
   const [busy, setBusy] = useState(false)
   const [prog, setProg] = useState(0)
@@ -88,7 +170,12 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
   const urls = useRef([])
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), [])
   const obj = (b) => { const u = URL.createObjectURL(b); urls.current.push(u); return u }
-  const staticOnly = piece === 'badge' || piece === 'bubble'
+  const staticOnly = piece === 'badge' || piece === 'bubble' || (isFrame && fmode === 'still')
+  const setFx = (k, v) => setOut((o) => ({ ...o, cfg: { ...o.cfg, fx: { ...(o.cfg.fx || {}), [k]: v } } }))
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
+  const resizeO = (x) => setOut((o) => { const r = [...(o.cfg.o || [0.25, 0.25, 0.5, 0.5])]; const cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, k = clamp(x, 0.15, 0.95) / r[2]; r[2] *= k; r[3] *= k; r[0] = cx - r[2] / 2; r[1] = cy - r[3] / 2; return { ...o, cfg: { ...o.cfg, o: r } } })
+  const dragO = ([x, y]) => setOut((o) => { const r = [...(o.cfg.o || [0.25, 0.25, 0.5, 0.5])]; r[0] = Math.round(clamp(x, -0.2, 0.9) * 10000) / 10000; r[1] = Math.round(clamp(y, -0.2, 0.9) * 10000) / 10000; return { ...o, cfg: { ...o.cfg, o: r } } })
+  const zoomO = (d) => resizeO((out?.cfg?.o?.[2] || 0.5) + d)
 
   // صورة جاهزة (PNG/WebP/GIF): مقاسها، ولو إطار نلاقي الفتحة
   useEffect(() => {
@@ -98,8 +185,14 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
       const cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight
       cv.getContext('2d').drawImage(img, 0, 0)
       const o = piece === 'frame' ? findOpening(cv) : null
+      // GIF/WebP ممكن تكون متحركة: بنعمل لها صورة ثابتة (أول فريم) للموبايلات الضعيفة ولما الإطارات تكتر
+      const moving = file.type !== 'image/png'
+      const mode = isFrame && moving ? 'anim' : 'still'
+      setFmode(mode)
       setBlobs({ blob: file, poster: null })
-      setOut({ url: src, poster: src, cfg: { kind: 'img', fw: img.naturalWidth, fh: img.naturalHeight, o: o || [0.25, 0.25, 0.5, 0.5], t: [0.3, 0.3, 0.57, 0.4], scale: 235, dx: 0, dy: 0 } })
+      if (isFrame && moving) cv.toBlob((pb0) => { if (pb0) { setBlobs({ blob: file, poster: pb0 }); setOut((x) => (x ? { ...x, poster: obj(pb0) } : x)) } }, 'image/webp', 0.9)
+      setQc(isFrame ? { w: img.naturalWidth, h: img.naturalHeight, hi: file.size, o: !!o } : null)
+      setOut({ url: src, poster: src, cfg: { kind: 'img', fw: img.naturalWidth, fh: img.naturalHeight, o: o || [0.25, 0.25, 0.5, 0.5], t: [0.3, 0.3, 0.57, 0.4], scale: 235, dx: 0, dy: 0, mode, loop: 'cut', fx: {} } })
       setInfo(piece === 'frame' ? (o ? '✅ فتحة الإطار اتعرفت' : '⚠️ مالقيناش فتحة الإطار، ظبطها من تحت') : '✅ الصورة جاهزة')
     }
     img.src = src
@@ -110,7 +203,14 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
     setKey((c) => ({ ...c, w: v.videoWidth, h: v.videoHeight, dur: Math.round(v.duration * 10) / 10 }))
     setStill(Math.round(v.duration * 5) / 10)
     const k = await detectKey(v)
-    if (!k) return setInfo('⚠️ مالقيناش خلفية خضرا/زرقا واضحة. اختار اللون من الأزرار')
+    if (!k) {
+      // ⬛ خلفية سودا؟ ولا WebM شفاف؟
+      const edge = await edgeDark(v)
+      if (edge === 'alpha') { setKey((c) => ({ ...c, key: KEY_NONE })); return setInfo('✅ WebM شفاف — من غير شيل خلفية. دوس «جهّز القطعة»') }
+      if (edge === 'dark') { setKey((c) => ({ ...c, key: KEY_BLACK })); return setInfo('✅ الخلفية سودا — اتشالت بالنور. دوس «جهّز القطعة»') }
+      if (file.type === 'video/webm') { setKey((c) => ({ ...c, key: KEY_NONE })); return setInfo('✅ WebM شفاف — من غير شيل خلفية. دوس «جهّز القطعة»') }
+      return setInfo('⚠️ مالقيناش خلفية خضرا/زرقا/سودا واضحة. اختار اللون من الأزرار')
+    }
     const cr = await detectCrop(v, k).catch(() => null)
     setKey((c) => ({ ...c, key: k, ...(cr ? { crop: cr } : {}) }))
     setInfo('✅ لون الخلفية اتعرف — دوس «جهّز القطعة»')
@@ -120,10 +220,21 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
     if (!v?.videoWidth) return
     setBusy(true); setProg(0); setInfo('بيجهّز القطعة...')
     try {
-      const r = await buildSprite(v, key, { fps, size, still: staticOnly ? still : null, onProgress: setProg })
-      setBlobs({ blob: r.blob, poster: r.poster })
-      setOut((o) => ({ url: obj(r.blob), poster: obj(r.poster), cfg: { ...(o?.cfg || {}), scale: o?.cfg?.scale ?? 235, dx: o?.cfg?.dx ?? 0, dy: o?.cfg?.dy ?? 0, t: o?.cfg?.t || [0.3, 0.3, 0.57, 0.4], ...r.cfg } }))
-      setInfo(`✅ جاهزة: ${ar(r.cfg.n)} فريم — الحجم ${kb(r.blob)}${r.blob.size > 3 * 1024 * 1024 ? ' ⚠️ كبيرة، قلّل الفريمات أو المقاس' : ''}`)
+      if (isFrame && !staticOnly) {
+        // 🎞 ٣ جودات: عالية + متوسطة + ثابتة
+        const r = await buildFrameSet(v, key, { fps, size, loop, onProgress: setProg })
+        setBlobs({ blob: r.blob, poster: r.poster, lite: r.lite })
+        const { lite: _l, ...prev } = out?.cfg || {}
+        setOut({ url: obj(r.blob), poster: obj(r.poster), lite: r.lite ? obj(r.lite) : '', cfg: { ...prev, fx: prev.fx || {}, ...r.cfg, mode: 'anim', loop } })
+        setQc({ w: r.cfg.fw, h: r.cfg.fh, n: r.cfg.n, hi: r.blob.size, lite: r.lite?.size || 0, still: r.poster?.size || 0, seam: r.seam, loop, o: !!findOpening(r.mid) })
+        setInfo(`✅ جاهز: ${ar(r.cfg.n)} فريم — عالية ${kb(r.blob)}${r.lite ? ` · متوسطة ${kb(r.lite)}` : ''} · ثابتة ${kb(r.poster)}`)
+      } else {
+        const r = await buildSprite(v, key, { fps, size, still: staticOnly ? still : null, onProgress: setProg })
+        setBlobs({ blob: r.blob, poster: r.poster })
+        setOut((o) => ({ url: obj(r.blob), poster: obj(r.poster), cfg: { ...(o?.cfg || {}), scale: o?.cfg?.scale ?? 235, dx: o?.cfg?.dx ?? 0, dy: o?.cfg?.dy ?? 0, t: o?.cfg?.t || [0.3, 0.3, 0.57, 0.4], ...r.cfg, ...(isFrame ? { mode: 'still', fx: o?.cfg?.fx || {} } : {}) } }))
+        if (isFrame) setQc({ w: r.cfg.fw, h: r.cfg.fh, n: 1, hi: r.blob.size, o: !!findOpening(r.mid) })
+        setInfo(`✅ جاهزة: ${ar(r.cfg.n)} فريم — الحجم ${kb(r.blob)}${r.blob.size > 3 * 1024 * 1024 ? ' ⚠️ كبيرة، قلّل الفريمات أو المقاس' : ''}`)
+      }
     } catch (e) { setInfo(`⚠️ ${err(e)}`) }
     setBusy(false)
   }
@@ -143,7 +254,11 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
         const ext = blobs.blob.type === 'image/png' ? 'png' : blobs.blob.type === 'image/gif' ? 'gif' : 'webp'
         fd.append('art', blobs.blob, `art.${ext}`)
         if (blobs.poster) fd.append('poster', blobs.poster, blobs.poster.type === 'image/png' ? 'poster.png' : 'poster.webp')
+        if (blobs.lite) fd.append('lite', blobs.lite, blobs.lite.type === 'image/png' ? 'lite.png' : 'lite.webp')
       }
+      const wantTwin = isNew && isFrame && twin && fmode === 'anim' && !!blobs?.poster
+      if (wantTwin && twinSec > 0 && twinSec === sec) { setBusy(false); return showToast('النسخة الثابتة لازم تبقى في قسم غير القسم المتحرك') }
+      if (wantTwin && twinSec === -1 && !(Number(twinShop.price) > 0)) { setBusy(false); return showToast('اكتب سعر النسخة الثابتة') }
       fd.append('name', name.trim()); const { shop: _old, ...base } = out.cfg || {}
       fd.append('cfg', JSON.stringify(shopMode ? { ...base, shop: { price: Number(shop.price), days: Number(shop.days) || 30 } } : base)); fd.append('level', String(lv))
       if (isNew) {
@@ -155,6 +270,19 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
           setBusy(false); return showToast('⚠️ السعر ماتحفظش، والقطعة ماتنشرتش. جرّب تاني بعد دقيقتين')
         }
         if (status) r = await pb.send('/api/kemet/vipart/update', { method: 'POST', body: { id: r.id, status } })
+        // 🖼 نسخة ثابتة من نفس الفيديو (فريم واحد) لقسم تاني
+        if (wantTwin) {
+          const t = new FormData()
+          t.append('art', blobs.poster, 'art.webp'); t.append('poster', blobs.poster, 'poster.webp'); t.append('piece', 'frame')
+          t.append('name', `${(name.trim() || 'إطار').slice(0, 30)} (ثابت)`); t.append('level', String(twinSec === -1 ? 0 : twinSec))
+          const tc = { kind: 'img', fw: out.cfg.fw, fh: out.cfg.fh, o: out.cfg.o, mode: 'still', fx: out.cfg.fx || {} }
+          if (twinSec === -1) tc.shop = { price: Number(twinShop.price), days: Number(twinShop.days) || 30 }
+          t.append('cfg', JSON.stringify(tc))
+          try {
+            const tr = await pb.send('/api/kemet/vipart/upload', { method: 'POST', body: t })
+            if (status) await pb.send('/api/kemet/vipart/update', { method: 'POST', body: { id: tr.id, status } })
+          } catch (e) { showToast(`⚠️ النسخة الثابتة ماتحفظتش: ${err(e)}`) }
+        }
       } else {
         fd.append('id', item.id); if (status) fd.append('status', status)
         r = await pb.send('/api/kemet/vipart/update', { method: 'POST', body: fd })
@@ -181,13 +309,17 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
       <div className="vgs-ed">
         <div className="vgs-col">
           {isVideo && <figure className="vgs-orig"><video ref={aRef} src={src} muted playsInline preload="auto" onLoadedMetadata={onMeta} /><figcaption>الأصل</figcaption></figure>}
-          <div className={`vas-stage ${piece === 'bubble' || piece === 'badge' ? 'vas-light' : ''}`}>{out ? <Preview piece={piece} art={out} level={lv} /> : <p className="empty">المعاينة هتظهر هنا بعد «جهّز القطعة»</p>}</div>
+          <div className={`vas-stage ${piece === 'bubble' || piece === 'badge' ? 'vas-light' : ''}`}>{out ? <Preview piece={piece} art={out} level={lv} onDrag={isFrame ? dragO : undefined} onZoom={isFrame ? zoomO : undefined} /> : <p className="empty">المعاينة هتظهر هنا بعد «جهّز القطعة»</p>}</div>
           {busy && prog > 0 && prog < 1 && <span className="uc-dl"><i className="uc-bar" style={{ width: pct(prog) }} /></span>}
           <p className="vgs-info">{info}</p>
         </div>
         <div className="vgs-col">
           {isVideo && <>
-            <div className="vgs-row">{KEYS.map(([l, k]) => <button key={l} type="button" className="es-chip" onClick={() => setK('key', k)}>{l}</button>)}</div>
+            {isFrame && <>
+              <span className="vgs-lbl">نوع الإطار</span>
+              <div className="vgs-row">{[['anim', '🎞 متحرك'], ['still', '🖼 ثابت (فريم من الفيديو)']].map(([k, l]) => <button key={k} type="button" className={`es-chip ${fmode === k ? 'on' : ''}`} onClick={() => setFmode(k)}>{l}</button>)}</div>
+            </>}
+            <div className="vgs-row">{KEYS.map(([l, k]) => <button key={l} type="button" className={`es-chip ${sameKey(key.key, k) ? 'on' : ''}`} onClick={() => setK('key', k)}>{l}</button>)}</div>
             <Slider label="حساسية إزالة الخلفية" hint="أقل = بيشيل أكتر" v={key.cut} min={0.4} max={1.1} step={0.01} onChange={(x) => setK('cut', x)} />
             <Slider label="نعومة الحواف والنور" v={key.soft} min={0.1} max={1.6} step={0.01} onChange={(x) => setK('soft', x)} />
             <Slider label="🧽 تنضيف الحواف" v={key.edge || 0} min={0} max={0.6} step={0.02} onChange={(x) => setK('edge', x)} fmt={pct} />
@@ -196,19 +328,29 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
               : <>
                 <Slider label="✂️ البداية" v={trimOf(key)[0]} min={0} max={Math.max(0, key.dur - 0.5)} step={0.1} onChange={(x) => setK('t0', x)} fmt={(x) => `${ar(Math.round(x * 10) / 10)} ث`} />
                 <Slider label="✂️ النهاية" v={trimOf(key)[1]} min={0.5} max={key.dur} step={0.1} onChange={(x) => setK('t1', x >= key.dur - 0.05 ? 0 : x)} fmt={(x) => `${ar(Math.round(x * 10) / 10)} ث`} />
+                {isFrame && <>
+                  <span className="vgs-lbl">🔁 نقطة اللف (علشان الحركة ماتقطعش لما تبتدي من الأول)</span>
+                  <div className="vgs-row">{LOOPS.map(([k, l]) => <button key={k} type="button" className={`es-chip ${loop === k ? 'on' : ''}`} onClick={() => setLoop(k)}>{l}</button>)}</div>
+                </>}
                 <span className="vgs-lbl">نعومة الحركة (فريم في الثانية) — أكتر = أنعم بس أتقل</span>
                 <div className="vgs-row">{[8, 10, 12, 15].map((n) => <button key={n} type="button" className={`es-chip ${fps === n ? 'on' : ''}`} onClick={() => setFps(n)}>{ar(n)}</button>)}</div>
               </>)}
             <span className="vgs-lbl">المقاس</span>
-            <div className="vgs-row">{(staticOnly ? [120, 160, 240, 360] : [192, 256, 320]).map((n) => <button key={n} type="button" className={`es-chip ${size === n ? 'on' : ''}`} onClick={() => setSize(n)}>{ar(n)}</button>)}</div>
+            <div className="vgs-row">{(staticOnly && !isFrame ? [120, 160, 240, 360] : [192, 256, 320]).map((n) => <button key={n} type="button" className={`es-chip ${size === n ? 'on' : ''}`} onClick={() => setSize(n)}>{ar(n)}</button>)}</div>
             <button type="button" className="btn-primary" disabled={busy || !key.dur} onClick={make}>⚙️ جهّز القطعة</button>
           </>}
           {out && piece === 'frame' && <>
             <span className="vgs-lbl">⭕ مكان صورة العضو جوه الإطار</span>
             <div className="vgs-row"><button type="button" className="es-chip" onClick={autoOpen}>🎯 اكتشاف الفتحة</button></div>
-            <Slider label="الحجم" v={c.o?.[2] || 0.5} min={0.15} max={0.95} step={0.005} onChange={(x) => setOut((o) => { const r = [...o.cfg.o]; const cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, k = x / r[2]; r[2] = x; r[3] = r[3] * k; r[0] = cx - r[2] / 2; r[1] = cy - r[3] / 2; return { ...o, cfg: { ...o.cfg, o: r } } })} fmt={pct} />
+            <small className="vas-hint">✋ اسحب الإطار في معاينة البروفايل، ولفّ عجلة الماوس للتكبير</small>
+            <Slider label="الحجم" v={c.o?.[2] || 0.5} min={0.15} max={0.95} step={0.005} onChange={resizeO} fmt={pct} />
             <Slider label="يمين / شمال" v={c.o?.[0] || 0.25} min={0} max={0.8} step={0.005} onChange={(x) => setRect('o', 0, x)} fmt={pct} />
             <Slider label="فوق / تحت" v={c.o?.[1] || 0.25} min={0} max={0.8} step={0.005} onChange={(x) => setRect('o', 1, x)} fmt={pct} />
+            <span className="vgs-lbl">✨ تأثيرات فوق الإطار (بالكود، من غير فيديو)</span>
+            <div className="vgs-row vas-fx-row"><b>لمعة</b>{SHINES.map(([k, l]) => <button key={l} type="button" className={`es-chip ${(c.fx?.shine || '') === k ? 'on' : ''}`} onClick={() => setFx('shine', k)}>{l}</button>)}</div>
+            <div className="vgs-row vas-fx-row"><b>جزيئات</b>{PARTS.map(([k, l]) => <button key={l} type="button" className={`es-chip ${(c.fx?.parts || '') === k ? 'on' : ''}`} onClick={() => setFx('parts', k)}>{l}</button>)}</div>
+            <label className="vas-check"><input type="checkbox" checked={!!c.fx?.pulse} onChange={(e) => setFx('pulse', e.target.checked)} /> 🗣 الإطار ينبض لما العضو يتكلم</label>
+            {qc && <FrameQc qc={qc} />}
           </>}
           {out && piece === 'wave' && <>
             <Slider label="حجم الموجة" v={c.scale || 235} min={80} max={400} step={5} onChange={(x) => setC('scale', x)} fmt={(x) => `${x}%`} />
@@ -227,6 +369,16 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
               <label>المدة (أيام)<input type="number" inputMode="numeric" min={1} max={365} value={shop.days} onChange={(e) => setShop((x) => ({ ...x, days: e.target.value }))} /></label>
             </>}
           </div>
+          {isNew && isFrame && isVideo && fmode === 'anim' && <div className="vas-twin">
+            <label className="vas-check"><input type="checkbox" checked={twin} onChange={(e) => setTwin(e.target.checked)} /> 🖼 اعمل كمان نسخة ثابتة من نفس الفيديو</label>
+            {twin && <div className="vgs-fields">
+              <label>قسم النسخة الثابتة<select value={twinSec} onChange={(e) => setTwinSec(Number(e.target.value))}><option value={-1}>⭐ مميز (بالكوينز)</option><option value={0}>🎁 للأعضاء (هدايا)</option>{VIP_LEVELS.map((v) => <option key={v.level} value={v.level}>VIP {v.level} — {v.name}</option>)}</select></label>
+              {twinSec === -1 && <>
+                <label>سعرها (كوينز)<input type="number" inputMode="numeric" min={1} max={10000000} value={twinShop.price} placeholder="انت اللي بتحدده" onChange={(e) => setTwinShop((x) => ({ ...x, price: e.target.value }))} /></label>
+                <label>المدة (أيام)<input type="number" inputMode="numeric" min={1} max={365} value={twinShop.days} onChange={(e) => setTwinShop((x) => ({ ...x, days: e.target.value }))} /></label>
+              </>}
+            </div>}
+          </div>}
           <div className="vgs-row vgs-actions">
             <button type="button" className="pill-btn pill-gold" disabled={busy || !out} onClick={() => save()}>💾 حفظ</button>
             {(isNew || item.status !== 'published') && <button type="button" className="btn-primary" disabled={busy || !out} onClick={() => save('published')}>✅ نشر</button>}
@@ -315,6 +467,7 @@ export default function VipArtStudio({ showToast }) {
             <button key={x.id} type="button" className="vgs-item" onClick={() => setOpen({ item: x })}>
               <span className="vgs-thumb">{x.poster || x.art ? <img src={fileUrl(x, x.poster || x.art)} alt="" /> : '🖼️'}</span>
               <b>{x.name || 'من غير اسم'}</b>
+              {x.piece === 'frame' && <small className="vas-kind">{x.cfg?.kind === 'sprite' || x.cfg?.mode === 'anim' ? '🎞 متحرك' : '🖼 ثابت'}{x.cfg?.fx?.shine || x.cfg?.fx?.parts || x.cfg?.fx?.pulse ? ' ✨' : ''}</small>}
               <i className="es-st" style={{ background: ST[x.status][1] }}>{ST[x.status][0]}</i>
             </button>
           ))}

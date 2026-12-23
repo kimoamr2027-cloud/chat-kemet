@@ -19,13 +19,14 @@ routerAdd("POST", "/api/kemet/vipart/upload", (e) => {
   if (VA_PIECES.indexOf(piece) < 0) lib.fail("نوع القطعة غلط")
   // 🎁 مستوى 0 = قطع للأعضاء (هدايا): إطار وموجة وفقاعة بس
   if (level === 0 && piece === "badge") lib.fail("الشارة لمستويات VIP بس")
-  let art = [], poster = []
+  let art = [], poster = [], lite = []
   try { art = e.findUploadedFiles("art") || [] } catch (_) {}
   try { poster = e.findUploadedFiles("poster") || [] } catch (_) {}
+  try { lite = e.findUploadedFiles("lite") || [] } catch (_) {}
   if (!art.length) lib.fail("ارفع الصورة الأول")
   const r = new Record(e.app.findCollectionByNameOrId("vip_art"))
   r.set("level", level); r.set("piece", piece); r.set("name", String(b.name || "").trim().slice(0, 40)); r.set("status", "draft")
-  r.set("cfg", vaCfgWithShop(e.app, e.auth.id, b.cfg, null, level)); r.set("art", art[0]); if (poster.length) r.set("poster", poster[0])
+  r.set("cfg", vaCfgWithShop(e.app, e.auth.id, b.cfg, null, level)); r.set("art", art[0]); if (poster.length) r.set("poster", poster[0]); if (lite.length) r.set("lite", lite[0])
   try { e.app.save(r) } catch (err) { console.log("vipart upload: " + err); lib.fail("مقدرناش نرفع: " + err) }
   return e.json(200, vaOut(r))
 }, $apis.requireAuth("users"))
@@ -41,13 +42,17 @@ routerAdd("POST", "/api/kemet/vipart/update", (e) => {
   if (b.name !== undefined) r.set("name", String(b.name).trim().slice(0, 40))
   if (b.level !== undefined) { const l = parseInt(b.level, 10); if (!(l >= 0 && l <= 6)) lib.fail("اختار مستوى VIP"); if (l === 0 && r.getString("piece") === "badge") lib.fail("الشارة لمستويات VIP بس"); r.set("level", l) }
   if (b.cfg !== undefined) r.set("cfg", vaCfgWithShop(e.app, e.auth.id, b.cfg, lib.readJSON(r, "cfg"), r.getInt("level")))
-  let art = [], poster = []
+  let art = [], poster = [], lite = []
   try { art = e.findUploadedFiles("art") || [] } catch (_) {}
   try { poster = e.findUploadedFiles("poster") || [] } catch (_) {}
+  try { lite = e.findUploadedFiles("lite") || [] } catch (_) {}
   if (art.length) {
     r.set("art", art[0])
     if (!poster.length) r.set("poster", "")
+    // ملف جديد من غير نسخة متوسطة: نشيل القديمة علشان ماتفضلش صورة قديمة
+    if (!lite.length) { r.set("lite", ""); const c0 = lib.readJSON(r, "cfg") || {}; delete c0.lite; r.set("cfg", c0) }
   }
+  if (lite.length) r.set("lite", lite[0])
   if (poster.length) r.set("poster", poster[0])
   if (b.status !== undefined) {
     const st = String(b.status)
