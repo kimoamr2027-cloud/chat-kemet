@@ -188,7 +188,7 @@ function state(app, uid, room) {
     app.runInTransaction((tx) => { const s = load(tx, key); if (tick(tx, key, s, Date.now(), set)) writeCfg(tx, pubId(key), s); st = s })
   }
   perf(Date.now() - t0)
-  return { ...view(st, Date.now(), uid), solo: !room, max: set.max, per: set.per, cap: set.cap }
+  return { ...view(st, Date.now(), uid), solo: !room, max: set.max, per: set.per, cap: set.cap, wait: set.wait }
 }
 
 function rate(uid, now) {

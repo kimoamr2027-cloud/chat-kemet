@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>صاروخ المجرة — معاينة محلية</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05030f; color: #fff; font-family: system-ui, "Segoe UI", Tahoma, sans-serif; }
+  #app { position: relative; max-width: 480px; height: 100%; margin: auto; overflow: hidden; display: flex; flex-direction: column; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #app > :not(canvas) { position: relative; z-index: 1; }
+  .demo { background: #b8860b; color: #1a1000; font-weight: 800; text-align: center; font-size: 12px; padding: 4px; }
+  .top { display: flex; gap: 6px; align-items: center; padding: 8px 10px; }
+  .top b { color: #ffd35a; } .sp { flex: 1; }
+  .pts { display: inline-flex; align-items: center; gap: 3px; border: 1px solid #d9a93a; border-radius: 99px; padding: 2px 9px 2px 3px; color: #ffe08a; font-weight: 800; background: rgba(10,8,30,.85); }
+  .pts img { width: 20px; height: 20px; }
+  .ib { width: 32px; height: 32px; border-radius: 50%; border: 1px solid #d9a93a; background: rgba(10,8,30,.8); color: #ffe08a; font-weight: 900; cursor: pointer; }
+  .mid { flex: 1; display: flex; flex-direction: column; align-items: center; padding-top: 5vh; gap: 6px; pointer-events: none; }
+  .status { background: rgba(10,8,30,.7); border: 1px solid rgba(155,107,255,.6); border-radius: 99px; padding: 4px 14px; color: #d9c8ff; font-size: 13px; font-weight: 700; }
+  .big { font-size: 54px; font-weight: 900; text-shadow: 0 0 18px rgba(88,200,255,.9); direction: ltr; line-height: 1; }
+  .big.count { color: #ffd35a; font-size: 64px; } .big.safe { color: #6dffb0; } .big.boom { color: #ff6a6a; }
+  .safe-box { display: none; align-items: center; gap: 6px; background: rgba(8,60,40,.85); border: 1px solid #3cff96; border-radius: 14px; padding: 4px 12px 4px 6px; }
+  .safe-box img { width: 32px; }
+  .panel { margin: 0 4px 6px; padding: 22px 11% 26px; background: center/100% 100% no-repeat; display: flex; flex-direction: column; gap: 8px; }
+  .btn { display: block; margin: auto; min-width: 220px; height: 52px; border: 0; background: center/100% 100% no-repeat transparent; color: #fff; font: inherit; font-weight: 900; font-size: 16px; text-shadow: 0 2px 3px #0009; cursor: pointer; }
+  .btn:disabled { filter: grayscale(.6) brightness(.8); }
+  .row { display: flex; gap: 8px; justify-content: center; align-items: center; font-size: 13px; flex-wrap: wrap; }
+  .row button { width: 28px; height: 28px; border-radius: 50%; border: 1px solid #58c8ff; background: #0d1a40; color: #fff; }
+  .hist { display: flex; gap: 4px; overflow-x: auto; }
+  .hist span { flex: none; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 99px; background: rgba(255,90,90,.18); color: #ff9a9a; direction: ltr; }
+  .hist span.b { background: rgba(88,200,255,.18); color: #9adfff; } .hist span.g { background: rgba(255,211,90,.22); color: #ffe08a; }
+  .modal { position: absolute; inset: 0; z-index: 5; background: #000a; display: none; place-items: center; padding: 14px; }
+  .modal > div { background: linear-gradient(180deg,#14103a,#07051a); border: 2px solid #d9a93a; border-radius: 18px; padding: 18px; max-width: 400px; font-size: 13px; line-height: 1.6; }
+  .modal b { color: #ffd35a; } .odds { display: grid; grid-template-columns: repeat(4,1fr); gap: 4px; direction: ltr; text-align: center; }
+  .odds span { background: #ffffff10; border-radius: 8px; padding: 3px; } .odds i { display: block; color: #6dffb0; font-style: normal; }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+  <div class="demo">⚠️ نسخة محلية للاختبار — مش متوصلة بالتطبيق ولا بالسيرفر، والجولات بتتحسب على جهازك بس (لاعب واحد)</div>
+  <div class="top">
+    <b>صاروخ المجرة</b><span id="rnd" class="status" style="padding:1px 8px">#0</span><span class="sp"></span>
+    <span class="pts"><img src="../coin.webp" alt=""><span id="pts">0</span></span>
+    <button class="ib" id="bHelp">?</button><button class="ib" id="bSnd">🔊</button><button class="ib" id="bLow" title="وضع الأداء الخفيف">⚡</button>
+  </div>
+  <div class="mid">
+    <div class="big" id="big"></div>
+    <div class="status" id="status">اضغط «ابدأ جولة»</div>
+    <div class="safe-box" id="safe"><img src="../trophy.webp" alt=""><span id="safeT"></span></div>
+  </div>
+  <div class="panel" id="panel" style="background-image:url(../panel.webp)">
+    <button class="btn" id="bMain" style="background-image:url(../btn_green.webp)">ابدأ جولة</button>
+    <div class="row"><label><input type="checkbox" id="autoOn"> عودة تلقائية عند</label><button id="aM">−</button><b id="aV" style="color:#ffd35a;direction:ltr">2.00x</b><button id="aP">+</button></div>
+    <div class="hist" id="hist"></div>
+    <div class="row" style="color:#d9c8ff">النهارده: <b id="today" style="color:#ffe08a">0</b> · أحسن مؤشر: <b id="best" style="color:#ffe08a">—</b></div>
+  </div>
+  <div class="modal" id="help"><div>
+    <b>إزاي بتلعب</b>
+    <ol style="padding-inline-start:18px;margin:6px 0">
+      <li>عد تنازلي ١٠ ثواني ← الصاروخ ينطلق ← المؤشر يطلع من 1.00x.</li>
+      <li>دوس «عودة آمنة» قبل ما الرحلة تخلص. لو خلصت قبلها = رحلة غير مكتملة (صفر نقاط).</li>
+      <li>العودة التلقائية بترجّعك لوحدها عند الرقم اللي تختاره.</li>
+      <li>النقاط = المؤشر × 10. نقاط ترفيهية مجانية مالهاش أي قيمة.</li>
+      <li>في المعاينة دي النهاية بتتحدد على جهازك (crypto.getRandomValues). في التطبيق الحقيقي بتتحدد على السيرفر قبل الإطلاق.</li>
+    </ol>
+    فرصة الصاروخ يوصل للمؤشر:
+    <div class="odds"><span>1.5x<i>64.7%</i></span><span>2x<i>48.5%</i></span><span>3x<i>32.3%</i></span><span>5x<i>19.4%</i></span><span>10x<i>9.7%</i></span><span>20x<i>4.9%</i></span><span>50x<i>1.94%</i></span><span>100x<i>0.97%</i></span></div>
+    <p style="text-align:center;margin:10px 0 0"><button class="btn" id="bClose" style="background-image:url(../btn_green.webp)">تمام</button></p>
+  </div></div>
+</div>
+<script type="module">
+import { createScene, createSfx, STAGES } from '../engine.js'
+const R = 0.00006, COUNT = 10000, WAIT = 5000
+const $ = (id) => document.getElementById(id)
+const fx = (x) => x.toFixed(2) + 'x'
+const store = JSON.parse(localStorage.getItem('rg-preview') || '{"pts":0,"today":0,"best":0,"hist":[],"k":0,"vol":0.5,"mute":false,"low":false}')
+const save = () => localStorage.setItem('rg-preview', JSON.stringify(store))
+let st = { phase: 'wait' }, auto = 2, stage = ''
+const mult = (ms) => (ms <= 0 ? 1 : Math.floor(100 * Math.exp(R * ms)) / 100)
+const flight = (x) => (x <= 1 ? 0 : Math.ceil(Math.log(x) / R))
+function drawCrash() { const a = new Uint32Array(2); crypto.getRandomValues(a); const u = (a[0] * 2 ** 21 + (a[1] >>> 11)) / 2 ** 53; return Math.max(1, Math.min(100, Math.floor((0.97 / (1 - u)) * 100) / 100)) }
+const sfx = createSfx(); sfx.set(store.vol, store.mute)
+const scene = createScene($('cv'), {
+  base: '../', low: store.low,
+  getView: () => ({ phase: st.phase, flyMs: Date.now() - st.launchAt, m: st.phase === 'fly' ? mult(Date.now() - st.launchAt) : 1, crash: st.crash, countLeft: st.launchAt - Date.now(), out: st.out || 0, inset: $('panel').offsetHeight + 10 }),
+  onStage: (i) => { stage = STAGES[i].ar; i === 5 ? sfx.meteor() : sfx.warp() },
+})
+function start() {
+  if (st.phase !== 'wait') return
+  store.k++; save()
+  st = { phase: 'count', k: store.k, launchAt: Date.now() + COUNT, crash: drawCrash(), out: 0, auto: $('autoOn').checked ? auto : 0 }
+}
+function back() {
+  if (st.phase !== 'fly' || st.out) return
+  const x = mult(Date.now() - st.launchAt)
+  if (x >= st.crash) return
+  give(x); sfx.back()
+}
+function give(x) { st.out = x; const p = Math.round(x * 10); st.pts = p; store.pts += p; store.today += p; store.best = Math.max(store.best, x); save() }
+let lastCnt = -1
+function loop() {
+  const now = Date.now()
+  if (st.phase === 'count' && now >= st.launchAt) { st.phase = 'fly'; stage = ''; sfx.launch() }
+  if (st.phase === 'fly') {
+    const m = mult(now - st.launchAt)
+    if (st.auto && !st.out && m >= st.auto && st.auto < st.crash) { give(st.auto); sfx.back() }
+    if (now >= st.launchAt + flight(st.crash)) { st.phase = 'done'; st.endAt = now; store.hist = [st.crash, ...store.hist].slice(0, 20); save(); sfx.boom(); if (st.out) setTimeout(() => { sfx.win(); scene.burst() }, 600) }
+  }
+  if (st.phase === 'done' && now >= st.endAt + WAIT) st = { phase: 'wait' }
+  sfx.engine(st.phase === 'fly', st.phase === 'fly' ? mult(now - st.launchAt) : 1)
+  // الواجهة
+  const big = $('big'), main = $('bMain')
+  big.className = 'big'
+  if (st.phase === 'wait') { big.textContent = ''; $('status').textContent = 'اضغط «ابدأ جولة»'; main.textContent = 'ابدأ جولة'; main.style.backgroundImage = 'url(../btn_green.webp)'; main.disabled = false }
+  if (st.phase === 'count') { const c = Math.ceil((st.launchAt - now) / 1000); big.textContent = c; big.className = 'big count'; $('status').textContent = 'الإطلاق بعد'; main.textContent = 'مستني الإطلاق…'; main.disabled = true; if (c !== lastCnt && c <= 5) { sfx.tick(c === 1); if (c === 2) sfx.ignite() } lastCnt = c }
+  if (st.phase === 'fly') { const m = mult(now - st.launchAt); big.textContent = fx(m); if (st.out) big.className = 'big safe'; $('status').textContent = stage || 'الصاروخ في الرحلة'; main.textContent = st.out ? 'رجعت ✓' : 'عودة آمنة · ' + fx(m); main.style.backgroundImage = 'url(../btn_blue.webp)'; main.disabled = !!st.out }
+  if (st.phase === 'done') { big.textContent = fx(st.crash); big.className = 'big boom'; $('status').textContent = (st.out ? 'الرحلة خلصت عند ' + fx(st.crash) : 'رحلة غير مكتملة 💥 عند ' + fx(st.crash)); main.textContent = 'الجولة الجاية بعد ' + Math.ceil((st.endAt + WAIT - now) / 1000); main.disabled = true }
+  $('safe').style.display = st.out ? 'flex' : 'none'; if (st.out) $('safeT').textContent = 'رجعت عند ' + fx(st.out) + ' · +' + st.pts + ' نقطة'
+  $('rnd').textContent = '#' + store.k; $('pts').textContent = store.pts.toLocaleString('en-US'); $('today').textContent = store.today; $('best').textContent = store.best ? fx(store.best) : '—'
+  $('hist').innerHTML = store.hist.map((x) => `<span class="${x >= 10 ? 'g' : x >= 2 ? 'b' : 'r'}">${fx(x)}</span>`).join('')
+  $('aV').textContent = fx(auto)
+  requestAnimationFrame(loop)
+}
+$('bMain').onclick = () => (st.phase === 'wait' ? start() : back())
+$('aM').onclick = () => { auto = Math.max(1.1, Math.round((auto - (auto > 5 ? 1 : 0.1)) * 10) / 10) }
+$('aP').onclick = () => { auto = Math.min(100, Math.round((auto + (auto >= 5 ? 1 : 0.1)) * 10) / 10) }
+$('bHelp').onclick = () => { $('help').style.display = 'grid' }
+$('bClose').onclick = () => { $('help').style.display = 'none' }
+$('bSnd').onclick = () => { store.mute = !store.mute; save(); sfx.set(store.vol, store.mute); $('bSnd').textContent = store.mute ? '🔇' : '🔊' }
+$('bLow').onclick = () => { store.low = !store.low; save(); scene.setLow(store.low); $('bLow').style.opacity = store.low ? 1 : 0.5 }
+$('bSnd').textContent = store.mute ? '🔇' : '🔊'; $('bLow').style.opacity = store.low ? 1 : 0.5
+loop()
+</script>
+</body>
+</html>
