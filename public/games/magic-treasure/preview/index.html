@@ -158,6 +158,7 @@ button { font: inherit; color: inherit; }
   <div class="modal" id="mInfo" hidden><div id="infoBody"></div></div>
   <div class="modal" id="mOpt" hidden><div class="opts" id="optBody"></div></div>
 </div>
+<script src="../../_shared/pick8live.js"></script>
 <script>
 // كنز الساحر — معاينة محلية: كل حاجة بتتحسب على الجهاز ده بس (في اللعبة الحقيقية السيرفر هو اللي بيسحب النتيجة)
 const SYM = [
@@ -171,17 +172,18 @@ const SYM = [
   { id: 'treasure_chest', s: 20, ar: 'كنز الساحر', en: 'Magic Treasure', c: '#FF9F1C' },
 ]
 const T = {
-  ar: { warn: '⚠️ معاينة محلية للتجربة — مش متوصلة بالتطبيق ولا بالسيرفر ولا بأعضاء حقيقيين، والنقاط هنا وهمية على جهازك بس', name: 'كنز الساحر', round: 'جولة', start: 'اضغط «أدر العجلة» علشان تبدأ جولة مجانية', pick: 'اختار الرمز اللي متوقع العجلة تقف عليه', change: 'تقدر تغير اختيارك لحد ما الوقت يخلص', sel: 'الاختيار', lock: 'الاختيارات اتقفلت', spin: 'العجلة بتلف…', reveal: 'النتيجة', next: 'الجولة الجاية', win: 'توقعك صح!', lose: 'المرة الجاية إن شاء الله', none: 'مااخترتش في الجولة دي — تقدر تتفرج بس', last: 'آخر ٢٠', board: (b, t) => `ترتيبك في المعاينة: أنت لوحدك (مفيش لاعبين وهميين). أحسن مكسب: <b>${b}</b> · كسبت النهارده: <b>${t}</b>`, note: 'نقاط السحر ترفيهية مجانية: مش بتتشحن ولا بتتباع ولا بتتحول ولا بتتسحب، ومالهاش أي علاقة بالمحفظة ولا الكوينز', info: 'إزاي بتلعب', ready: 'جاهزين للجولة', rules: ['كل جولة: ٢٥ ثانية تختار فيها رمز ← قفل ثانيتين ← العجلة ٦ ثواني ← النتيجة ٤ ثواني ← جولة جديدة.', 'المشاركة مجانية ومفيش أي خصم. تقدر تغير اختيارك لحد ما الوقت يخلص، أو ماتختارش وتتفرج بس.', 'لو توقعك صح بتاخد درجة الرمز (من ٢ لـ ٢٠ نقطة). لو غلط مفيش خصم.', 'كل رمز فرصته متساوية: ١٢.٥٪. في اللعبة الحقيقية النتيجة بتتسحب على السيرفر بعشوائية آمنة ومحدش يقدر يغيرها، ولا بتتأثر برصيدك ولا باختيارك ولا باللي فات.', 'بتبدأ بـ ١٠٠ نقطة سحر مجانية.'], odds: 'الفرصة والدرجة لكل رمز', ok: 'تمام', opts: 'الإعدادات', mute: 'كتم صوت اللعبة', vol: 'مستوى الصوت', low: 'وضع الأداء المنخفض (للموبايلات الضعيفة)', reset: 'ارجع لـ ١٠٠ نقطة' },
-  en: { warn: '⚠️ Local preview — not connected to the app, the server or real members; points here are fake and stay on this device', name: 'Magic Treasure', round: 'Round', start: 'Tap “Spin” to start a free round', pick: 'Pick the symbol you think the wheel will stop on', change: 'You can change your pick until time runs out', sel: 'Pick', lock: 'Picks locked', spin: 'Spinning…', reveal: 'Result', next: 'Next round', win: 'Correct!', lose: 'Better luck next round', none: 'No pick this round — just watching', last: 'Last 20', board: (b, t) => `Your rank in preview: just you (no fake players). Best win: <b>${b}</b> · Today: <b>${t}</b>`, note: 'Magic Points are free entertainment points: not purchasable, sellable, transferable or redeemable, and unrelated to the wallet or coins', info: 'How to play', ready: 'Ready', rules: ['Each round: 25s to pick a symbol → 2s lock → 6s wheel → 4s result → new round.', 'Playing is free with no deduction. Change your pick until time runs out, or skip and just watch.', 'A correct pick earns the symbol’s score (2 to 20 points). A wrong pick costs nothing.', 'Every symbol has an equal 12.5% chance. In the real game the server draws the result with secure randomness; nobody can change it and it never depends on your balance, pick or past rounds.', 'You start with 100 free Magic Points.'], odds: 'Chance and score per symbol', ok: 'OK', opts: 'Settings', mute: 'Mute game sound', vol: 'Volume', low: 'Low performance mode (weak phones)', reset: 'Reset to 100 points' },
+  ar: { warn: '⚠️ معاينة محلية للتجربة — مش متوصلة بالتطبيق ولا بالسيرفر ولا بأعضاء حقيقيين، والنقاط هنا وهمية على جهازك بس', name: 'كنز الساحر', round: 'جولة', start: 'اضغط «أدر العجلة» علشان تبدأ جولة مجانية', pick: 'اختار الرمز اللي متوقع العجلة تقف عليه', change: 'تقدر تغير اختيارك لحد ما الوقت يخلص', sel: 'الاختيار', lock: 'الاختيارات اتقفلت', spin: 'العجلة بتلف…', reveal: 'النتيجة', next: 'الجولة الجاية', win: 'توقعك صح!', lose: 'المرة الجاية إن شاء الله', none: 'مااخترتش في الجولة دي — تقدر تتفرج بس', last: 'آخر ٢٠', board: (b, t) => `ترتيبك في المعاينة: أنت لوحدك (مفيش لاعبين وهميين). أحسن مكسب: <b>${b}</b> · كسبت النهارده: <b>${t}</b>`, note: 'نقاط السحر ترفيهية مجانية: مش بتتشحن ولا بتتباع ولا بتتحول ولا بتتسحب، ومالهاش أي علاقة بالمحفظة ولا الكوينز', info: 'إزاي بتلعب', ready: 'جاهزين للجولة', rules: ['كل جولة: ٢٥ ثانية تختار فيها رمز ← قفل ثانيتين ← العجلة ٦ ثواني ← النتيجة ٤ ثواني ← جولة جديدة.', 'المشاركة مجانية ومفيش أي خصم. تقدر تغير اختيارك لحد ما الوقت يخلص، أو ماتختارش وتتفرج بس.', 'لو توقعك صح بتاخد درجة الرمز (من ٢ لـ ٢٠ نقطة). لو غلط مفيش خصم.', 'كل رمز فرصته متساوية: ١٢.٥٪. في اللعبة الحقيقية النتيجة بتتسحب على السيرفر بعشوائية آمنة ومحدش يقدر يغيرها، ولا بتتأثر برصيدك ولا باختيارك ولا باللي فات.', 'بتبدأ بـ ١٠٠ نقطة سحر مجانية.'], odds: 'الفرصة والدرجة لكل رمز', ok: 'تمام', opts: 'الإعدادات', mute: 'كتم صوت اللعبة', vol: 'مستوى الصوت', low: 'وضع الأداء المنخفض (للموبايلات الضعيفة)', reset: 'ارجع لـ ١٠٠ نقطة', loading: 'بنوصل للجولة…', offline: 'النت فاصل — بنحاول نوصل تاني…', liveBoard: (t, b, n, r) => `كسبت النهارده: <b>${t}</b> · أحسن مكسب: <b>${b}</b> · المشاركين في الجولة: <b>${n}</b>${r ? ` · ترتيبك اليوم: <b>#${r}</b>` : ''}` },
+  en: { warn: '⚠️ Local preview — not connected to the app, the server or real members; points here are fake and stay on this device', name: 'Magic Treasure', round: 'Round', start: 'Tap “Spin” to start a free round', pick: 'Pick the symbol you think the wheel will stop on', change: 'You can change your pick until time runs out', sel: 'Pick', lock: 'Picks locked', spin: 'Spinning…', reveal: 'Result', next: 'Next round', win: 'Correct!', lose: 'Better luck next round', none: 'No pick this round — just watching', last: 'Last 20', board: (b, t) => `Your rank in preview: just you (no fake players). Best win: <b>${b}</b> · Today: <b>${t}</b>`, note: 'Magic Points are free entertainment points: not purchasable, sellable, transferable or redeemable, and unrelated to the wallet or coins', info: 'How to play', ready: 'Ready', rules: ['Each round: 25s to pick a symbol → 2s lock → 6s wheel → 4s result → new round.', 'Playing is free with no deduction. Change your pick until time runs out, or skip and just watch.', 'A correct pick earns the symbol’s score (2 to 20 points). A wrong pick costs nothing.', 'Every symbol has an equal 12.5% chance. In the real game the server draws the result with secure randomness; nobody can change it and it never depends on your balance, pick or past rounds.', 'You start with 100 free Magic Points.'], odds: 'Chance and score per symbol', ok: 'OK', opts: 'Settings', mute: 'Mute game sound', vol: 'Volume', low: 'Low performance mode (weak phones)', reset: 'Reset to 100 points', loading: 'Joining the round…', offline: 'Offline — reconnecting…', liveBoard: (t, b, n, r) => `Today: <b>${t}</b> · Best win: <b>${b}</b> · Players this round: <b>${n}</b>${r ? ` · Your rank today: <b>#${r}</b>` : ''}` },
 }
 const DUR = { sel: 25000, lock: 2000, spin: 6000, show: 4000 }
 const SEG = 360 / SYM.length
 const $ = (id) => document.getElementById(id)
-const KEY = 'magic-treasure-preview'
+const LIVE = !!(window.Pick8Live && Pick8Live.on) // جوه التطبيق: السيرفر هو اللي بيحدد كل حاجة
+const KEY = LIVE ? 'magic-treasure-live' : 'magic-treasure-preview'
 const st = Object.assign({ pts: 100, hist: [], best: 0, today: 0, day: '', k: 0, vol: 0.6, mute: false, low: false, lang: 'ar' }, JSON.parse(localStorage.getItem(KEY) || '{}'))
 const dstr = new Date().toISOString().slice(0, 10); if (st.day !== dstr) { st.day = dstr; st.today = 0 }
 const save = () => localStorage.setItem(KEY, JSON.stringify(st))
-let R = null, angle = 0, hi = -1, lastSec = -1, lastPhase = '', raf = 0
+let R = null, angle = 0, hi = -1, lastSec = -1, lastPhase = '', raf = 0, live = { players: 0, rank: 0, err: '', errUntil: 0, off: false }
 
 // العجلة: صورة wheel.webp الأصلية، والرموز صور أصلية جوه كل خانة
 function buildWheel() {
@@ -212,13 +214,13 @@ function sfx(k) {
   } catch (_) { /* الصوت اختياري */ }
 }
 function rnd() { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296 } // عشوائية آمنة
-function phaseOf(now) { if (!R) return 'wait'; return now < R.selEnd ? 'sel' : now < R.lockEnd ? 'lock' : now < R.spinEnd ? 'spin' : now < R.end ? 'show' : 'next' }
+function phaseOf(now) { if (!R) return 'wait'; return now < R.selEnd ? 'sel' : now < R.lockEnd ? 'lock' : now < R.spinEnd ? 'spin' : now < R.end ? 'show' : LIVE ? 'show' : 'next' }
 function newRound() { const s = Date.now(); st.k++; save(); R = { k: st.k, selEnd: s + DUR.sel, lockEnd: s + DUR.sel + DUR.lock, spinEnd: s + DUR.sel + DUR.lock + DUR.spin, end: s + DUR.sel + DUR.lock + DUR.spin + DUR.show, mine: null, res: -1, pts: 0 } }
 
 // الدوران: النتيجة بتتسحب عند القفل، والعجلة بتقف بالظبط على خانة النتيجة تحت المؤشر
 function startSpin() {
   const from = angle, base = Math.ceil(from / 360) * 360, target = base + 360 * (st.low ? 4 : 6) - R.res * SEG
-  const t0 = R.lockEnd, D = DUR.spin - 250
+  const t0 = Math.max(R.lockEnd, Date.now()), D = Math.max(800, R.spinEnd - 250 - t0) // بيخلص في نفس اللحظة عند الكل
   $('wand').classList.add('cast'); setTimeout(() => $('wand').classList.remove('cast'), 2000); sfx('wand')
   let lastPeg = Math.floor((from + SEG / 2) / SEG)
   const step = () => {
@@ -248,15 +250,15 @@ function particles(n) {
 function render() {
   const L = T[st.lang], now = Date.now(), ph = phaseOf(now)
   if (ph === 'next') { newRound(); return render() }
-  if (ph !== 'sel' && ph !== 'wait' && R.res < 0) { // لحظة القفل: نسحب النتيجة مرة واحدة
+  if (!LIVE && ph !== 'sel' && ph !== 'wait' && R.res < 0) { // لحظة القفل: نسحب النتيجة مرة واحدة
     R.res = Math.floor(rnd() * SYM.length)
     if (R.mine === R.res) { R.pts = SYM[R.res].s; st.pts += R.pts; st.today += R.pts; st.best = Math.max(st.best, R.pts) }
     st.hist = [R.res].concat(st.hist).slice(0, 20); save()
   }
   if (ph !== lastPhase) {
     if (ph === 'lock') sfx('lock')
-    if (ph === 'spin') startSpin()
-    if (ph === 'show') {
+    if (ph === 'show' && R.res >= 0) {
+      if (!R.spun) { R.spun = true; setAngle(Math.ceil(angle / 360) * 360 - R.res * SEG) } // دخل متأخر: العجلة على النتيجة على طول
       console.assert(slotUnderPointer() === R.res, 'wheel/result mismatch')
       $('wheel').dataset.under = slotUnderPointer()
       sfx('stop'); setTimeout(() => sfx('gem'), 200)
@@ -265,23 +267,24 @@ function render() {
     }
     lastPhase = ph
   }
+  if (ph === 'spin' && R.res >= 0 && !R.spun) { R.spun = true; startSpin() } // بتبدأ أول ما النتيجة توصل من السيرفر
   const end = ph === 'sel' ? R.selEnd : ph === 'show' ? R.end : 0
   const left = end ? Math.max(0, Math.ceil((end - now) / 1000)) : 0
   if (ph === 'sel' && left <= 5 && left > 0 && left !== lastSec) sfx(left === 1 ? 'last' : 'tick')
   lastSec = left
   $('tRound').textContent = R ? `${L.round} #${R.k}` : ''
   $('ptsN').textContent = st.pts.toLocaleString('en-US')
-  $('bStart').hidden = ph !== 'wait'
-  $('hint').textContent = ph === 'wait' ? L.start : ph === 'sel' ? (R.mine == null ? L.pick : L.change) : ''
+  $('bStart').hidden = LIVE || ph !== 'wait'
+  $('hint').textContent = LIVE && live.errUntil > now ? live.err : LIVE && live.off ? L.offline : LIVE && ph === 'wait' ? L.loading : ph === 'wait' ? L.start : ph === 'sel' ? (R.mine == null ? L.pick : L.change) : ''
   $('timer').innerHTML = ph === 'wait' ? `<img src="../hourglass.webp" alt=""><small>${L.ready}</small>` : ph === 'sel' ? `<img class="flip" src="../hourglass.webp" alt=""><small>${L.sel}</small><b class="${left <= 5 ? 'hot' : ''}">${left}</b>` : ph === 'lock' ? `<img src="../hourglass.webp" alt=""><small>${L.lock}</small>` : ph === 'spin' ? `<img src="../hourglass.webp" alt=""><small>${L.spin}</small>` : `<img src="../hourglass.webp" alt=""><small>${L.next}</small><b>${left}</b>`
-  const showing = ph === 'show'
+  const showing = ph === 'show' && R.res >= 0
   document.querySelectorAll('.sym').forEach((el, i) => el.className = 'sym' + (R && R.mine === i ? ' mine' : '') + (showing && R.res === i ? ' win' : ''))
   document.querySelectorAll('.card').forEach((el, i) => { el.className = 'card' + (R && R.mine === i ? ' mine' : '') + (showing && R.res === i ? ' win' : '') + (showing && R.res !== i ? ' dim' : ''); el.disabled = ph !== 'sel' })
   const html = showing ? `<div class="result ${R.pts ? 'won' : ''}"><img class="chest" src="../${R.pts ? 'treasure_chest' : SYM[R.res].id}.webp" alt=""><div><b>${L.reveal}: ${SYM[R.res][st.lang]} (${SYM[R.res].s})</b>${R.mine == null ? `<small>${L.none}</small>` : R.pts ? `<strong>${L.win} +${R.pts}</strong>` : `<small>${L.lose}</small>`}</div>${R.pts ? '<img class="trophy" src="../trophy.webp" alt="">' : ''}</div>` : ''
   if ($('result').dataset.h !== html) { $('result').innerHTML = html; $('result').dataset.h = html }
   const hh = st.hist.map((i) => `<img src="../${SYM[i].id}.webp" alt="${SYM[i][st.lang]}">`).join('')
   if ($('hist').dataset.h !== hh) { $('hist').innerHTML = hh; $('hist').dataset.h = hh }
-  $('board').innerHTML = L.board(st.best, st.today)
+  $('board').innerHTML = LIVE ? L.liveBoard(st.today, st.best, live.players, live.rank) : L.board(st.best, st.today)
 }
 function texts() {
   const L = T[st.lang]
@@ -289,13 +292,18 @@ function texts() {
   $('warn').textContent = L.warn; $('tName').textContent = L.name; $('tLast').textContent = L.last; $('note').textContent = L.note
   $('bLang').textContent = st.lang === 'ar' ? 'EN' : 'ع'; $('bSnd').textContent = st.mute ? '🔇' : '🔊'
   $('cards').innerHTML = SYM.map((s, i) => `<button type="button" class="card" aria-label="${s[st.lang]}"><img src="../${s.id}.webp" alt=""><span>${s.s}</span></button>`).join('')
-  document.querySelectorAll('.card').forEach((b, i) => b.onclick = () => { if (phaseOf(Date.now()) === 'sel' && R.mine !== i) { R.mine = i; sfx('pick'); render() } })
+  document.querySelectorAll('.card').forEach((b, i) => b.onclick = () => {
+    if (phaseOf(Date.now()) !== 'sel' || R.mine === i) return
+    const prev = R.mine; R.mine = i; sfx('pick'); render()
+    if (LIVE) { R.busy = (R.busy || 0) + 1; Pick8Live.pick(SYM[i].id, R.k).then(() => { R.busy-- }, (err) => { R.busy--; if (R.mine === i) R.mine = prev; liveErr(err); render() }) }
+  })
   $('infoBody').innerHTML = `<h3>${L.info}</h3><ol>${L.rules.map((r) => `<li>${r}</li>`).join('')}</ol><p>${L.odds}:</p><div class="odds">${SYM.map((s) => `<span><img src="../${s.id}.webp" alt="">${s.s}<b>12.5%</b></span>`).join('')}</div><img class="chips" src="../points_chips.webp" alt=""><p style="font-size:11px;color:#a993dd;margin:0">${L.note}</p><button type="button" class="ok" data-close>${L.ok}</button>`
   $('optBody').innerHTML = `<h3>${L.opts}</h3><label><input type="checkbox" id="oMute" ${st.mute ? 'checked' : ''}> ${L.mute}</label><label>${L.vol} <input type="range" id="oVol" min="0" max="1" step="0.05" value="${st.vol}"></label><label><input type="checkbox" id="oLow" ${st.low ? 'checked' : ''}> ${L.low}</label><button type="button" class="ok" id="oReset" style="background:#3b1580;color:#fff">${L.reset}</button><button type="button" class="ok" data-close>${L.ok}</button>`
   $('oMute').onchange = (e) => { st.mute = e.target.checked; save(); texts() }
   $('oVol').oninput = (e) => { st.vol = Number(e.target.value); save() }
   $('oLow').onchange = (e) => { st.low = e.target.checked; save(); $('app').classList.toggle('low', st.low) }
   $('oReset').onclick = () => { st.pts = 100; save(); render() }
+  if (LIVE) $('oReset').remove()
   document.querySelectorAll('[data-close]').forEach((b) => b.onclick = () => { $('mInfo').hidden = true; $('mOpt').hidden = true })
   render()
 }
@@ -307,6 +315,32 @@ $('bOpt').onclick = () => { $('mOpt').hidden = false }
 $('bLang').onclick = () => { st.lang = st.lang === 'ar' ? 'en' : 'ar'; save(); texts() }
 document.querySelectorAll('.modal').forEach((m) => m.onclick = (e) => { if (e.target === m) m.hidden = true })
 $('app').classList.toggle('low', st.low)
+// ===== اللعبة الحقيقية: بيانات السيرفر =====
+function liveErr(err) { live.err = String((err && err.message) || err).slice(0, 120); live.errUntil = Date.now() + 2500 }
+function applyLive(s) {
+  live.off = false
+  const idx = (f) => SYM.findIndex((x) => x.id === f)
+  let scoresChanged = false
+  SYM.forEach((x) => { const v = s.cfg.score[x.id]; if (v && v !== x.s) { x.s = v; scoresChanged = true } })
+  if (scoresChanged) { buildWheel(); setAngle(angle) }
+  if (!R || R.k !== s.k) { R = { k: s.k, mine: null, res: -1, pts: 0 }; lastPhase = '' }
+  Object.assign(R, { selEnd: s.selEnd, lockEnd: s.lockEnd, spinEnd: s.animEnd, end: s.end })
+  if (!R.busy) R.mine = s.mine ? idx(s.mine) : null // اختيارك محفوظ على السيرفر (لو رجعت أو النت فصل)
+  if (s.res) R.res = idx(s.res.f)
+  R.pts = R.res >= 0 && R.mine === R.res ? (s.myPts != null ? s.myPts : SYM[R.res].s) : 0
+  st.pts = s.me.balance; st.today = s.me.today
+  st.best = Math.max(0, ...s.me.hist.map((h) => h.n))
+  st.hist = s.last.map((x) => idx(x.f)).filter((i) => i >= 0)
+  live.players = s.players
+  if (scoresChanged) texts(); else render()
+}
+if (LIVE) {
+  $('warn').style.display = 'none' // تنبيه المعاينة المحلية مش لازم جوه اللعبة الحقيقية
+  Pick8Live.onCfg((c) => { if (c.lang && c.lang !== st.lang) { st.lang = c.lang; texts() } })
+  Pick8Live.start(applyLive, (err, n) => { if (n >= 3) live.off = true; render() })
+  const rank = () => Pick8Live.top('day').then((r) => { live.rank = r.me ? r.me.rank : 0 }, () => {})
+  rank(); setInterval(() => { if (!document.hidden) rank() }, 20000)
+}
 buildWheel(); setAngle(0); texts()
 setInterval(() => { if (!document.hidden) render() }, 200) // بيقف لما الصفحة تتخفى
 </script>

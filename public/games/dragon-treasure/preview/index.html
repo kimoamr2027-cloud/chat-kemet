@@ -141,6 +141,7 @@ button { font: inherit; color: inherit; }
   <div class="modal" id="mInfo" hidden><div id="infoBody"></div></div>
   <div class="modal" id="mOpt" hidden><div class="opts" id="optBody"></div></div>
 </div>
+<script src="../../_shared/pick8live.js"></script>
 <script>
 // كنوز التنين — معاينة محلية: كل حاجة بتتحسب على الجهاز ده بس (في اللعبة الحقيقية السيرفر هو اللي بيسحب النتيجة)
 const CH = [
@@ -156,22 +157,25 @@ const CH = [
 const COLX = [0.289, 0.498, 0.708], ROWY = [0.326, 0.534, 0.737] // أماكن خانات grid_frame (متقاسة من الصورة)
 const keyOf = (s) => s >= 25 ? 'key_gold' : s >= 10 ? 'key_crystal' : 'key_silver' // مفاتيح شكلية للإنجاز بس
 const T = {
-  ar: { warn: '⚠️ معاينة محلية للتجربة — مش متوصلة بالتطبيق ولا بالسيرفر ولا بأعضاء حقيقيين، والنقاط هنا وهمية على جهازك بس', name: 'كنوز التنين', round: 'جولة', join: 'شارك مجاناً', joined: 'إنت مشارك في الجولة دي ✓', waitHint: 'اضغط «شارك مجاناً» علشان تبدأ الجولة', pick: 'اختار الصندوق اللي متوقع النور يقف عليه', change: 'تقدر تغير اختيارك لحد ما الوقت يخلص', nextJoin: 'الجولة الجاية: اضغط «شارك مجاناً» لو عايز تشارك', sel: 'الاختيار', lock: 'الاختيارات اتقفلت', anim: 'التنين بيختار…', next: 'الجولة الجاية', ready: 'جاهزين', win: 'توقعك صح!', lose: 'المرة الجاية إن شاء الله', watch: 'مشاركتش في الجولة دي — بتتفرج بس', res: 'الكنز', last: 'آخر ٢٠', stats: (t, b) => `نقاط النهارده: <b>${t}</b> · أحسن كنز: <b>${b}</b> · الترتيب: أنت لوحدك في المعاينة (مفيش لاعبين وهميين)`, note: 'نقاط التنين ترفيهية مجانية: مش بتتشحن ولا بتتباع ولا بتتحول ولا بتتسحب، ومالهاش أي علاقة بالمحفظة ولا الألماس ولا الأرباح', info: 'إزاي بتلعب', rules: ['اضغط «شارك مجاناً» في أي جولة علشان تشارك فيها (مفيش مشاركة تلقائية).', 'معاك ٢٥ ثانية تختار صندوق، وتقدر تغير اختيارك لحد ما الوقت يخلص ← قفل ثانيتين ← النور بيلف على الصناديق ويهدى في ٦ ثواني ← النتيجة ٤ ثواني.', 'لو توقعك صح بتاخد درجة الصندوق (٥ لـ ٤٥ نقطة). لو غلط مفيش خصم. المشاركة مجانية.', 'كل صندوق فرصته متساوية ١٢.٥٪. في اللعبة الحقيقية النتيجة بتتسحب على السيرفر بعشوائية آمنة ومحدش يقدر يغيرها، ولا بتتأثر برصيدك ولا باختيارك ولا باللي فات.', 'التنين اللي في النص للزينة بس ومش خانة.', 'بتبدأ بـ ١٠٠ نقطة تنين مجانية.'], odds: 'الفرصة والدرجة لكل صندوق', keys: 'المفاتيح شكل للإنجاز بس (مش فلوس ولا رهان):', k1: 'فضي ٥', k2: 'كريستال ١٠–١٥', k3: 'ذهبي ٢٥–٤٥', ok: 'تمام', opts: 'الإعدادات', mute: 'كتم صوت اللعبة', vol: 'مستوى الصوت', low: 'وضع الأداء المنخفض (للموبايلات الضعيفة)', reset: 'ارجع لـ ١٠٠ نقطة' },
-  en: { warn: '⚠️ Local preview — not connected to the app, the server or real members; points here are fake and stay on this device', name: 'Dragon Treasure', round: 'Round', join: 'Join free', joined: 'You joined this round ✓', waitHint: 'Tap “Join free” to start a round', pick: 'Pick the chest you think the light will stop on', change: 'You can change your pick until time runs out', nextJoin: 'Next round: tap “Join free” to take part', sel: 'Pick', lock: 'Picks locked', anim: 'The dragon is choosing…', next: 'Next round', ready: 'Ready', win: 'Correct!', lose: 'Better luck next round', watch: 'Not joined this round — just watching', res: 'Treasure', last: 'Last 20', stats: (t, b) => `Today: <b>${t}</b> · Best treasure: <b>${b}</b> · Rank: just you in preview (no fake players)`, note: 'Dragon Points are free entertainment points: not purchasable, sellable, transferable or redeemable, and unrelated to the wallet, diamonds or earnings', info: 'How to play', rules: ['Tap “Join free” in any round to take part (no auto-join).', '25s to pick a chest; change it until time runs out → 2s lock → the light runs over the chests and slows down over 6s → 4s result.', 'A correct pick earns the chest’s score (5 to 45 points). A wrong pick costs nothing. Playing is free.', 'Every chest has an equal 12.5% chance. In the real game the server draws the result with secure randomness; nobody can change it and it never depends on your balance, pick or past rounds.', 'The dragon in the middle is decoration, not a slot.', 'You start with 100 free Dragon Points.'], odds: 'Chance and score per chest', keys: 'Keys are achievement visuals only (not money or bets):', k1: 'Silver 5', k2: 'Crystal 10–15', k3: 'Gold 25–45', ok: 'OK', opts: 'Settings', mute: 'Mute game sound', vol: 'Volume', low: 'Low performance mode (weak phones)', reset: 'Reset to 100 points' },
+  ar: { warn: '⚠️ معاينة محلية للتجربة — مش متوصلة بالتطبيق ولا بالسيرفر ولا بأعضاء حقيقيين، والنقاط هنا وهمية على جهازك بس', name: 'كنوز التنين', round: 'جولة', join: 'شارك مجاناً', joined: 'إنت مشارك في الجولة دي ✓', waitHint: 'اضغط «شارك مجاناً» علشان تبدأ الجولة', pick: 'اختار الصندوق اللي متوقع النور يقف عليه', change: 'تقدر تغير اختيارك لحد ما الوقت يخلص', nextJoin: 'الجولة الجاية: اضغط «شارك مجاناً» لو عايز تشارك', sel: 'الاختيار', lock: 'الاختيارات اتقفلت', anim: 'التنين بيختار…', next: 'الجولة الجاية', ready: 'جاهزين', win: 'توقعك صح!', lose: 'المرة الجاية إن شاء الله', watch: 'مشاركتش في الجولة دي — بتتفرج بس', res: 'الكنز', last: 'آخر ٢٠', stats: (t, b) => `نقاط النهارده: <b>${t}</b> · أحسن كنز: <b>${b}</b> · الترتيب: أنت لوحدك في المعاينة (مفيش لاعبين وهميين)`, note: 'نقاط التنين ترفيهية مجانية: مش بتتشحن ولا بتتباع ولا بتتحول ولا بتتسحب، ومالهاش أي علاقة بالمحفظة ولا الألماس ولا الأرباح', info: 'إزاي بتلعب', rules: ['اضغط «شارك مجاناً» في أي جولة علشان تشارك فيها (مفيش مشاركة تلقائية).', 'معاك ٢٥ ثانية تختار صندوق، وتقدر تغير اختيارك لحد ما الوقت يخلص ← قفل ثانيتين ← النور بيلف على الصناديق ويهدى في ٦ ثواني ← النتيجة ٤ ثواني.', 'لو توقعك صح بتاخد درجة الصندوق (٥ لـ ٤٥ نقطة). لو غلط مفيش خصم. المشاركة مجانية.', 'كل صندوق فرصته متساوية ١٢.٥٪. في اللعبة الحقيقية النتيجة بتتسحب على السيرفر بعشوائية آمنة ومحدش يقدر يغيرها، ولا بتتأثر برصيدك ولا باختيارك ولا باللي فات.', 'التنين اللي في النص للزينة بس ومش خانة.', 'بتبدأ بـ ١٠٠ نقطة تنين مجانية.'], odds: 'الفرصة والدرجة لكل صندوق', keys: 'المفاتيح شكل للإنجاز بس (مش فلوس ولا رهان):', k1: 'فضي ٥', k2: 'كريستال ١٠–١٥', k3: 'ذهبي ٢٥–٤٥', ok: 'تمام', opts: 'الإعدادات', mute: 'كتم صوت اللعبة', vol: 'مستوى الصوت', low: 'وضع الأداء المنخفض (للموبايلات الضعيفة)', reset: 'ارجع لـ ١٠٠ نقطة', loading: 'بنوصل للجولة…', offline: 'النت فاصل — بنحاول نوصل تاني…', watchNext: 'بتتفرج — اضغط «شارك مجاناً» في الجولة الجاية', liveStats: (t, b, n, r) => `نقاط النهارده: <b>${t}</b> · أحسن كنز: <b>${b}</b> · المشاركين: <b>${n}</b>${r ? ` · ترتيبك اليوم: <b>#${r}</b>` : ''}` },
+  en: { warn: '⚠️ Local preview — not connected to the app, the server or real members; points here are fake and stay on this device', name: 'Dragon Treasure', round: 'Round', join: 'Join free', joined: 'You joined this round ✓', waitHint: 'Tap “Join free” to start a round', pick: 'Pick the chest you think the light will stop on', change: 'You can change your pick until time runs out', nextJoin: 'Next round: tap “Join free” to take part', sel: 'Pick', lock: 'Picks locked', anim: 'The dragon is choosing…', next: 'Next round', ready: 'Ready', win: 'Correct!', lose: 'Better luck next round', watch: 'Not joined this round — just watching', res: 'Treasure', last: 'Last 20', stats: (t, b) => `Today: <b>${t}</b> · Best treasure: <b>${b}</b> · Rank: just you in preview (no fake players)`, note: 'Dragon Points are free entertainment points: not purchasable, sellable, transferable or redeemable, and unrelated to the wallet, diamonds or earnings', info: 'How to play', rules: ['Tap “Join free” in any round to take part (no auto-join).', '25s to pick a chest; change it until time runs out → 2s lock → the light runs over the chests and slows down over 6s → 4s result.', 'A correct pick earns the chest’s score (5 to 45 points). A wrong pick costs nothing. Playing is free.', 'Every chest has an equal 12.5% chance. In the real game the server draws the result with secure randomness; nobody can change it and it never depends on your balance, pick or past rounds.', 'The dragon in the middle is decoration, not a slot.', 'You start with 100 free Dragon Points.'], odds: 'Chance and score per chest', keys: 'Keys are achievement visuals only (not money or bets):', k1: 'Silver 5', k2: 'Crystal 10–15', k3: 'Gold 25–45', ok: 'OK', opts: 'Settings', mute: 'Mute game sound', vol: 'Volume', low: 'Low performance mode (weak phones)', reset: 'Reset to 100 points', loading: 'Joining the round…', offline: 'Offline — reconnecting…', watchNext: 'Watching — tap “Join free” next round', liveStats: (t, b, n, r) => `Today: <b>${t}</b> · Best treasure: <b>${b}</b> · Players: <b>${n}</b>${r ? ` · Your rank today: <b>#${r}</b>` : ''}` },
 }
 const DUR = { sel: 25000, lock: 2000, anim: 6000, show: 4000 }
 const $ = (id) => document.getElementById(id)
-const KEY = 'dragon-treasure-preview'
+const LIVE = !!(window.Pick8Live && Pick8Live.on) // جوه التطبيق: السيرفر هو اللي بيحدد كل حاجة
+const KEY = LIVE ? 'dragon-treasure-live' : 'dragon-treasure-preview'
 const st = Object.assign({ pts: 100, hist: [], best: 0, today: 0, day: '', k: 0, vol: 0.6, mute: false, low: false, lang: 'ar' }, JSON.parse(localStorage.getItem(KEY) || '{}'))
 const dstr = new Date().toISOString().slice(0, 10); if (st.day !== dstr) { st.day = dstr; st.today = 0 }
 const save = () => localStorage.setItem(KEY, JSON.stringify(st))
-let R = null, hi = -1, lastSec = -1, lastPhase = '', raf = 0, revealStep = ''
+let R = null, hi = -1, lastSec = -1, lastPhase = '', raf = 0, revealStep = '', live = { players: 0, rank: 0, err: '', errUntil: 0, off: false, joinedK: -1 }
 
 function buildBoard() {
   $('board').insertAdjacentHTML('beforeend', CH.map((c, i) => `<button type="button" class="cell" data-i="${i}" style="left:${COLX[c.cell[1]] * 100}%;top:${ROWY[c.cell[0]] * 100}%"><img class="chest" src="../${c.id}.webp" alt=""><em>${c.s}</em></button>`).join(''))
   document.querySelectorAll('.cell').forEach((b) => b.onclick = () => {
     const i = Number(b.dataset.i)
-    if (phaseOf(Date.now()) === 'sel' && R.joined && R.mine !== i) { R.mine = i; sfx('pick'); render() }
+    if (phaseOf(Date.now()) !== 'sel' || !R.joined || R.mine === i) return
+    const prev = R.mine; R.mine = i; sfx('pick'); render()
+    if (LIVE) { R.busy = (R.busy || 0) + 1; Pick8Live.pick(CH[i].id, R.k).then(() => { R.busy-- }, (err) => { R.busy--; if (R.mine === i) R.mine = prev; liveErr(err); render() }) }
   })
 }
 
@@ -200,12 +204,12 @@ function sfx(k) {
   } catch (_) { /* الصوت اختياري */ }
 }
 function rnd() { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296 } // عشوائية آمنة
-function phaseOf(now) { if (!R) return 'wait'; return now < R.selEnd ? 'sel' : now < R.lockEnd ? 'lock' : now < R.animEnd ? 'anim' : now < R.end ? 'show' : 'next' }
+function phaseOf(now) { if (!R) return 'wait'; return now < R.selEnd ? 'sel' : now < R.lockEnd ? 'lock' : now < R.animEnd ? 'anim' : now < R.end ? 'show' : LIVE ? 'show' : 'next' }
 function newRound(joined) { const s = Date.now(); st.k++; save(); R = { k: st.k, selEnd: s + DUR.sel, lockEnd: s + DUR.sel + DUR.lock, animEnd: s + DUR.sel + DUR.lock + DUR.anim, end: s + DUR.sel + DUR.lock + DUR.anim + DUR.show, joined: !!joined, mine: null, res: -1, pts: 0 } }
 
 // الإضاءة: بتلف حوالين التنين بتسارع وبعدين تهدى، وبتقف على صندوق النتيجة بالظبط
 function startLights() {
-  const t0 = R.lockEnd, D = DUR.anim - 250, N = 8 * (st.low ? 3 : 5) + R.res
+  const t0 = Math.max(R.lockEnd, Date.now()), D = Math.max(800, R.animEnd - 250 - t0), N = 8 * (st.low ? 3 : 5) + R.res
   let last = -1
   $('dragon').classList.add('roar'); setTimeout(() => $('dragon').classList.remove('roar'), 1100); sfx('roar'); setTimeout(() => sfx('fire'), 300)
   const step = () => {
@@ -243,33 +247,33 @@ function reveal() {
 function render() {
   const L = T[st.lang], now = Date.now(), ph = phaseOf(now)
   if (ph === 'next') { newRound(false); revealStep = ''; hi = -1; return render() } // الجولة الجاية: المشاركة اختيارية
-  if ((ph === 'lock' || ph === 'anim' || ph === 'show') && R.res < 0) { // لحظة القفل: النتيجة بتتسحب مرة واحدة
+  if (!LIVE && (ph === 'lock' || ph === 'anim' || ph === 'show') && R.res < 0) { // لحظة القفل: النتيجة بتتسحب مرة واحدة
     R.res = Math.floor(rnd() * CH.length)
     if (R.joined && R.mine === R.res) { R.pts = CH[R.res].s; st.pts += R.pts; st.today += R.pts; st.best = Math.max(st.best, R.pts) }
     st.hist = [R.res].concat(st.hist).slice(0, 20); save()
   }
   if (ph !== lastPhase) {
     if (ph === 'lock') sfx('lock')
-    if (ph === 'anim') startLights()
-    if (ph === 'show') { hi = R.res; reveal() }
+    if (ph === 'show' && R.res >= 0) { R.lit = true; hi = R.res; reveal() }
     lastPhase = ph
   }
+  if (ph === 'anim' && R.res >= 0 && !R.lit) { R.lit = true; startLights() } // بتبدأ أول ما النتيجة توصل من السيرفر
   const end = ph === 'sel' ? R.selEnd : ph === 'show' ? R.end : 0
   const left = end ? Math.max(0, Math.ceil((end - now) / 1000)) : 0
   if (ph === 'sel' && R.joined && left <= 5 && left > 0 && left !== lastSec) sfx(left === 1 ? 'last' : 'tick')
   lastSec = left
   $('tRound').textContent = R ? `${L.round} #${R.k}` : ''
   $('ptsN').textContent = st.pts.toLocaleString('en-US')
-  $('bJoin').hidden = !(ph === 'wait' || (ph === 'sel' && !R.joined))
-  $('hint').textContent = ph === 'wait' ? L.waitHint : ph === 'sel' ? (!R.joined ? L.nextJoin : R.mine == null ? L.pick : L.change) : ''
+  $('bJoin').hidden = LIVE ? !(ph === 'sel' && !R.joined) : !(ph === 'wait' || (ph === 'sel' && !R.joined))
+  $('hint').textContent = LIVE && live.errUntil > now ? live.err : LIVE && live.off ? L.offline : LIVE && ph === 'wait' ? L.loading : LIVE && ph !== 'sel' && !R.joined ? L.watchNext : ph === 'wait' ? L.waitHint : ph === 'sel' ? (!R.joined ? L.nextJoin : R.mine == null ? L.pick : L.change) : ''
   $('timer').innerHTML = ph === 'wait' ? `<small>${L.ready}</small>` : ph === 'sel' ? `<small>${L.sel}</small><b class="${left <= 5 ? 'hot' : ''}">${left}</b>` : ph === 'lock' ? `<small>${L.lock}</small>` : ph === 'anim' ? `<small>${L.anim}</small>` : `<small>${L.next}</small><b>${left}</b>`
   if (R) paint()
   const c = R && R.res >= 0 ? CH[R.res] : null
-  const html = ph === 'show' ? `<div class="result"><img class="open" src="../chest_open.webp" alt=""><div><b>${L.res}: ${c[st.lang]} (${c.s})</b>${!R.joined || R.mine == null ? `<small>${L.watch}</small>` : R.pts ? `<strong>${L.win} +${R.pts}</strong>` : `<small>${L.lose}</small>`}</div>${R.pts ? `<img class="key" src="../${keyOf(R.pts)}.webp" alt=""><img class="trophy" src="../trophy.webp" alt="">` : ''}</div>` : ''
+  const html = ph === 'show' && c ? `<div class="result"><img class="open" src="../chest_open.webp" alt=""><div><b>${L.res}: ${c[st.lang]} (${c.s})</b>${!R.joined || R.mine == null ? `<small>${L.watch}</small>` : R.pts ? `<strong>${L.win} +${R.pts}</strong>` : `<small>${L.lose}</small>`}</div>${R.pts ? `<img class="key" src="../${keyOf(R.pts)}.webp" alt=""><img class="trophy" src="../trophy.webp" alt="">` : ''}</div>` : ''
   if ($('result').dataset.h !== html) { $('result').innerHTML = html; $('result').dataset.h = html }
   const hh = st.hist.map((i) => `<img src="../${CH[i].id}.webp" alt="${CH[i][st.lang]}">`).join('')
   if ($('hist').dataset.h !== hh) { $('hist').innerHTML = hh; $('hist').dataset.h = hh }
-  $('stats').innerHTML = L.stats(st.today, st.best)
+  $('stats').innerHTML = LIVE ? L.liveStats(st.today, st.best, live.players, live.rank) : L.stats(st.today, st.best)
 }
 function texts() {
   const L = T[st.lang]
@@ -283,16 +287,46 @@ function texts() {
   $('oVol').oninput = (e) => { st.vol = Number(e.target.value); save() }
   $('oLow').onchange = (e) => { st.low = e.target.checked; save(); $('app').classList.toggle('low', st.low) }
   $('oReset').onclick = () => { st.pts = 100; save(); render() }
+  if (LIVE) $('oReset').remove()
   document.querySelectorAll('[data-close]').forEach((b) => b.onclick = () => { $('mInfo').hidden = true; $('mOpt').hidden = true })
   render()
 }
-$('bJoin').onclick = () => { if (!R || phaseOf(Date.now()) === 'wait') newRound(true); else R.joined = true; sfx('fire'); render() }
+$('bJoin').onclick = () => {
+  if (LIVE) { if (R && phaseOf(Date.now()) === 'sel') { R.joined = true; live.joinedK = R.k; sfx('fire'); render() } return } // المشاركة = تختار صندوق (مفيش مشاركة تلقائية)
+  if (!R || phaseOf(Date.now()) === 'wait') newRound(true); else R.joined = true; sfx('fire'); render()
+}
 $('bSnd').onclick = () => { st.mute = !st.mute; save(); texts() }
 $('bInfo').onclick = () => { $('mInfo').hidden = false }
 $('bOpt').onclick = () => { $('mOpt').hidden = false }
 $('bLang').onclick = () => { st.lang = st.lang === 'ar' ? 'en' : 'ar'; save(); texts() }
 document.querySelectorAll('.modal').forEach((m) => m.onclick = (e) => { if (e.target === m) m.hidden = true })
 $('app').classList.toggle('low', st.low)
+// ===== اللعبة الحقيقية: بيانات السيرفر =====
+function liveErr(err) { live.err = String((err && err.message) || err).slice(0, 120); live.errUntil = Date.now() + 2500 }
+function applyLive(s) {
+  live.off = false
+  const idx = (f) => CH.findIndex((x) => x.id === f)
+  let scoresChanged = false
+  CH.forEach((x, i) => { const v = s.cfg.score[x.id]; if (v && v !== x.s) { x.s = v; scoresChanged = true; const em = document.querySelector(`.cell[data-i="${i}"] em`); if (em) em.textContent = v } })
+  if (!R || R.k !== s.k) { R = { k: s.k, mine: null, res: -1, pts: 0, joined: false }; lastPhase = ''; revealStep = ''; hi = -1 }
+  Object.assign(R, { selEnd: s.selEnd, lockEnd: s.lockEnd, animEnd: s.animEnd, end: s.end })
+  if (!R.busy) R.mine = s.mine ? idx(s.mine) : null // اختيارك محفوظ على السيرفر (لو رجعت أو النت فصل)
+  R.joined = R.mine != null || live.joinedK === R.k
+  if (s.res) R.res = idx(s.res.f)
+  R.pts = R.res >= 0 && R.mine === R.res ? (s.myPts != null ? s.myPts : CH[R.res].s) : 0
+  st.pts = s.me.balance; st.today = s.me.today
+  st.best = Math.max(0, ...s.me.hist.map((h) => h.n))
+  st.hist = s.last.map((x) => idx(x.f)).filter((i) => i >= 0)
+  live.players = s.players
+  if (scoresChanged) texts(); else render()
+}
+if (LIVE) {
+  $('warn').style.display = 'none' // تنبيه المعاينة المحلية مش لازم جوه اللعبة الحقيقية
+  Pick8Live.onCfg((c) => { if (c.lang && c.lang !== st.lang) { st.lang = c.lang; texts() } })
+  Pick8Live.start(applyLive, (err, n) => { if (n >= 3) live.off = true; render() })
+  const rank = () => Pick8Live.top('day').then((r) => { live.rank = r.me ? r.me.rank : 0 }, () => {})
+  rank(); setInterval(() => { if (!document.hidden) rank() }, 20000)
+}
 buildBoard(); texts()
 setInterval(() => { if (!document.hidden) render() }, 200) // بيقف لما الصفحة تتخفى
 </script>
