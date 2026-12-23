@@ -13,6 +13,7 @@ const GAMES = {
   slots: { name: "🎰 سلوت الكنوز", base: 86.4 },
   fish: { name: "🐟 صيد النيل", base: 90 },
   gems: { name: "💎 لاكي جيمز", base: 85.4 },
+  fruit: { name: "🍇 فروت رويال", base: 92.3 },
   dice: { name: "🎲 الزهر", base: 83.3 },
 }
 const KEYS = Object.keys(GAMES)

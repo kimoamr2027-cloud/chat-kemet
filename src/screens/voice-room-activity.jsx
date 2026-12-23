@@ -13,7 +13,7 @@ const sources = [
   ['miniplays', 'win', 'win > bet'],
 ]
 const games = {
-  dice: 'الزهر', wheel: 'عجلة الحظ', mora: 'حجر ورقة مقص', lgift: 'الهدية المحظوظة',
+  dice: 'الزهر', wheel: 'عجلة الحظ', mora: 'حجر ورقة مقص', lgift: 'الهدية المحظوظة', fruit: 'فروت رويال',
   ...Object.fromEntries(LUCK_GAMES.map(({ k, name }) => [k, name])),
 }
 

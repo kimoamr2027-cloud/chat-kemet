@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { pb } from './pb/client.js'
 
 export const JP_SPLIT = [40, 25, 15, 12, 8]
-export const GAME_NAMES = { chariot: '🏇 سباق العربات', number: '🔢 رقم الحظ', horus: '🦅 حورس ولا أنوبيس', lion: '🦁 عجلة الأسد', roulette: '🎯 روليت كيمت', slots: '🎰 سلوت الكنوز', fish: '🐟 صيد النيل', gems: '💎 لاكي جيمز' }
+export const GAME_NAMES = { chariot: '🏇 سباق العربات', number: '🔢 رقم الحظ', horus: '🦅 حورس ولا أنوبيس', lion: '🦁 عجلة الأسد', roulette: '🎯 روليت كيمت', slots: '🎰 سلوت الكنوز', fish: '🐟 صيد النيل', gems: '💎 لاكي جيمز', fruit: '🍇 فروت رويال' }
 
 // حالة الجاكبوت (بتتحدّث كل ١٥ ثانية طول ما الشاشة مفتوحة)
 export function useJackpot(on = true) {
