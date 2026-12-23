@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>كنز الساحر — معاينة محلية</title>
+<style>
+:root { --gold: #FFD700; --deep: #16062E; --violet: #8B20FF; --night: #080510; --ruby: #E91E42; --emerald: #00C875; --blue: #00BFFF; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--night); color: #fff; font-family: system-ui, "Segoe UI", Tahoma, sans-serif; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; }
+.app { position: relative; max-width: 440px; min-height: 100%; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden;
+  background: radial-gradient(120% 60% at 50% 30%, #3a0f78 0%, var(--deep) 45%, var(--night) 100%); }
+.warn { background: var(--gold); color: #2a1300; font-size: 11.5px; font-weight: 700; text-align: center; padding: 5px 8px; position: relative; z-index: 6; }
+/* دخان بنفسجي خفيف + نجوم */
+.smoke { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.smoke i { position: absolute; width: 60%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(139,32,255,.28), transparent 65%); filter: blur(8px); animation: drift 14s ease-in-out infinite alternate; }
+.smoke i:nth-child(1) { left: -20%; top: 30%; }
+.smoke i:nth-child(2) { right: -25%; top: 55%; animation-delay: -5s; animation-duration: 18s; }
+.smoke i:nth-child(3) { left: 20%; bottom: -15%; animation-delay: -9s; }
+@keyframes drift { to { transform: translate(12%, -10%) scale(1.2); } }
+.stars { position: absolute; inset: 0; pointer-events: none; }
+.stars b { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff6c8; box-shadow: 0 0 6px #ffd700; animation: twinkle 2.4s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: .15; transform: scale(.5); } }
+
+.top { position: relative; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 8px 10px 4px; }
+.top .logo { width: 38px; height: 38px; }
+.top .name { display: flex; flex-direction: column; line-height: 1.1; }
+.top .name b { font-size: 15px; background: linear-gradient(180deg, #fff6b0, var(--gold) 55%, #c98a00); -webkit-background-clip: text; background-clip: text; color: transparent; white-space: nowrap; }
+.top .name small { font-size: 10.5px; color: #c9b4ff; white-space: nowrap; }
+.sp { flex: 1; }
+.pts { display: flex; align-items: center; gap: 4px; padding: 3px 9px 3px 4px; border-radius: 99px; background: rgba(0,0,0,.45); border: 1px solid var(--gold); font-weight: 800; color: #ffe680; font-size: 13px; white-space: nowrap; }
+.pts img { width: 22px; height: 22px; object-fit: contain; }
+.ib { width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255,215,0,.7); background: rgba(40,10,80,.8); display: grid; place-items: center; cursor: pointer; padding: 0; font-size: 14px; }
+
+.stage { position: relative; z-index: 2; flex-shrink: 0; height: min(96vw, 420px); display: grid; place-items: center; }
+.portal { position: absolute; width: 98%; aspect-ratio: 1; object-fit: contain; opacity: .85; animation: spin 24s linear infinite; pointer-events: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.wheelbox { position: relative; width: 82%; aspect-ratio: 1; }
+.wheel { position: absolute; inset: 0; border-radius: 50%; will-change: transform; }
+.wheel svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 6px 18px rgba(0,0,0,.6)); }
+.sym { position: absolute; width: 19%; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(var(--r)); display: grid; place-items: center; transition: filter .2s; }
+.sym img { width: 100%; height: 100%; object-fit: contain; transform: rotate(calc(-1 * var(--r) - var(--w))); filter: drop-shadow(0 3px 4px rgba(0,0,0,.6)); }
+.sym em { position: absolute; bottom: -12%; font-style: normal; font-size: 10px; font-weight: 800; color: #2a1300; background: linear-gradient(180deg, #ffe680, #d9a300); border-radius: 8px; padding: 0 5px; transform: rotate(calc(-1 * var(--r) - var(--w))); }
+.sym.mine img { filter: drop-shadow(0 0 8px var(--blue)) drop-shadow(0 0 3px #fff); }
+.sym.win img { filter: drop-shadow(0 0 12px var(--gold)) drop-shadow(0 0 4px #fff) brightness(1.2); animation: pop .6s ease-in-out infinite alternate; }
+@keyframes pop { to { scale: 1.15; } }
+.hub { position: absolute; left: 50%; top: 50%; width: 34%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 40% 35%, #5b1fb0, #1c0640 70%); box-shadow: 0 0 0 4px #b8860b, 0 0 0 7px var(--gold), 0 0 24px rgba(139,32,255,.8); z-index: 2; }
+.hat { width: 92%; margin-top: -8%; animation: bob 2.6s ease-in-out infinite; pointer-events: none; }
+@keyframes bob { 50% { transform: translateY(-6%) rotate(-4deg); } }
+.burst { position: absolute; left: 50%; top: 38%; width: 70%; transform: translate(-50%, -50%) scale(.3); opacity: 0; pointer-events: none; z-index: 4; }
+.burst.go { animation: burst 1.4s ease-out forwards; }
+@keyframes burst { 30% { opacity: 1; transform: translate(-50%, -75%) scale(1.05); } 100% { opacity: 0; transform: translate(-50%, -95%) scale(1.25); } }
+.wand { position: absolute; width: 26%; right: 2%; bottom: 4%; z-index: 3; transform-origin: 80% 90%; animation: wave 3s ease-in-out infinite; pointer-events: none; }
+.wand.cast { animation: cast .5s ease-in-out 4; }
+@keyframes wave { 50% { transform: rotate(-10deg); } }
+@keyframes cast { 50% { transform: rotate(-35deg) scale(1.08); } }
+.pointer { position: absolute; left: 50%; top: -3%; width: 9%; transform: translateX(-50%); z-index: 3; filter: drop-shadow(0 3px 4px rgba(0,0,0,.6)); }
+.timer { position: absolute; left: 50%; bottom: -2%; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 6px; padding: 3px 12px 3px 6px; border-radius: 14px;
+  background: rgba(14,4,32,.9); border: 1px solid var(--gold); white-space: nowrap; }
+.timer img { width: 22px; height: 30px; object-fit: contain; }
+.timer img.flip { animation: flip 1s ease-in-out infinite; }
+@keyframes flip { 0%, 70% { transform: rotate(0); } 100% { transform: rotate(180deg); } }
+.timer small { font-size: 11.5px; color: #e3d6ff; }
+.timer b { font-size: 20px; color: #ffe680; font-variant-numeric: tabular-nums; min-width: 24px; text-align: center; }
+.timer b.hot { color: #ff6b81; }
+
+.panel { position: relative; z-index: 2; margin-top: 8px; padding: 8px 10px 12px; display: flex; flex-direction: column; gap: 8px; background: linear-gradient(180deg, rgba(40,10,85,.0), rgba(22,6,46,.95) 12%); }
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.card { position: relative; aspect-ratio: 287 / 275; border: 0; padding: 0; background: url(../selection_frame.webp) center/100% 100% no-repeat; cursor: pointer; transition: transform .15s, filter .2s; }
+.card img { position: absolute; left: 20%; top: 16%; width: 60%; height: 54%; object-fit: contain; }
+.card span { position: absolute; left: 0; right: 0; bottom: 13%; font-size: 11px; font-weight: 800; color: #ffe680; text-shadow: 0 1px 2px #000; }
+.card:disabled { cursor: default; }
+.card:not(:disabled):active { transform: scale(.94); }
+.card.mine { filter: drop-shadow(0 0 8px var(--blue)) brightness(1.15); transform: translateY(-3px); }
+.card.win { background-image: url(../winner_frame.webp); filter: drop-shadow(0 0 10px var(--gold)); }
+.card.dim { opacity: .5; }
+.start { border: 0; padding: 0; background: none; cursor: pointer; width: 62%; margin: 0 auto; display: block; animation: glow 1.6s ease-in-out infinite alternate; }
+.start img { width: 100%; display: block; }
+@keyframes glow { to { filter: drop-shadow(0 0 12px rgba(255,215,0,.8)); } }
+.hint { text-align: center; font-size: 12px; color: #d8c8ff; margin: 0; min-height: 17px; }
+.result { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 16px; background: linear-gradient(90deg, rgba(139,32,255,.35), rgba(255,215,0,.18)); border: 1px solid rgba(255,215,0,.6); animation: in .4s ease-out; }
+.result .chest { width: 54px; }
+.result.won .chest { animation: open .8s ease-out; }
+@keyframes open { 0% { transform: scale(.4) rotate(-10deg); } 60% { transform: scale(1.2) rotate(5deg); } }
+.result div { flex: 1; display: flex; flex-direction: column; }
+.result b { color: #ffe680; font-size: 14px; }
+.result small { color: #d8c8ff; font-size: 12px; }
+.result strong { color: #6dffb4; font-size: 15px; }
+.result .trophy { width: 46px; animation: pop .7s ease-in-out infinite alternate; }
+@keyframes in { from { opacity: 0; transform: translateY(8px); } }
+.row { display: flex; align-items: center; gap: 6px; }
+.row > small { font-size: 11px; color: #a993dd; white-space: nowrap; }
+.hist { display: flex; gap: 3px; overflow-x: auto; scrollbar-width: none; flex: 1; }
+.hist img { width: 24px; height: 24px; object-fit: contain; flex-shrink: 0; background: rgba(255,255,255,.06); border-radius: 6px; padding: 1px; }
+.hist img:first-child { box-shadow: 0 0 0 1.5px var(--gold); }
+.board { font-size: 12px; color: #d8c8ff; background: rgba(255,255,255,.05); border-radius: 12px; padding: 6px 10px; }
+.board b { color: #ffe680; }
+.note { font-size: 10px; color: #8f7cc4; text-align: center; margin: 0; }
+.fx { position: absolute; inset: 0; pointer-events: none; z-index: 7; overflow: hidden; }
+.fx i { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px var(--gold); animation: fly 1.6s ease-out forwards; }
+@keyframes fly { to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
+.modal { position: absolute; inset: 0; z-index: 9; background: rgba(6,2,16,.75); display: grid; place-items: center; padding: 14px; }
+.modal[hidden], .start[hidden] { display: none; }
+.modal > div { width: min(100%, 370px); max-height: 92%; overflow: auto; background: linear-gradient(180deg, #2e0d66, #14052c); border: 1.5px solid var(--gold); border-radius: 18px; padding: 14px; font-size: 12.5px; line-height: 1.65; box-shadow: 0 0 30px rgba(139,32,255,.5); }
+.modal h3 { margin: 0 0 6px; text-align: center; color: #ffe680; }
+.modal ol { margin: 0; padding-inline-start: 18px; }
+.odds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 8px 0; }
+.odds span { display: flex; flex-direction: column; align-items: center; background: rgba(255,255,255,.07); border-radius: 10px; padding: 4px; font-size: 11px; }
+.odds img { width: 30px; height: 30px; object-fit: contain; }
+.odds b { color: #6dffb4; }
+.chips { width: 90px; display: block; margin: 6px auto; }
+.ok { width: 100%; margin-top: 8px; border: 0; border-radius: 99px; padding: 9px; font-weight: 800; color: #2a1300; background: linear-gradient(180deg, #ffe680, #d9a300); cursor: pointer; }
+.opts label { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.app.low .portal, .app.low .smoke i, .app.low .stars b, .app.low .hat, .app.low .wand { animation: none; }
+.app.low .smoke { display: none; }
+@media (prefers-reduced-motion: reduce) { .portal, .smoke i, .stars b, .hat, .wand, .start { animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="warn" id="warn"></div>
+  <div class="smoke"><i></i><i></i><i></i></div>
+  <div class="stars" id="stars"></div>
+  <div class="top">
+    <img class="logo" src="../game_icon.webp" alt="">
+    <div class="name"><b id="tName"></b><small id="tRound"></small></div>
+    <span class="sp"></span>
+    <span class="pts" id="pts"><img src="../golden_star.webp" alt=""><span id="ptsN">100</span></span>
+    <button type="button" class="ib" id="bSnd"></button>
+    <button type="button" class="ib" id="bInfo">?</button>
+    <button type="button" class="ib" id="bOpt">⚙</button>
+    <button type="button" class="ib" id="bLang">EN</button>
+  </div>
+  <div class="stage">
+    <img class="portal" src="../magic_portal.webp" alt="">
+    <div class="wheelbox">
+      <svg class="pointer" viewBox="0 0 40 52" aria-hidden="true"><defs><linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff3a0"/><stop offset=".5" stop-color="#FFD700"/><stop offset="1" stop-color="#a86f00"/></linearGradient></defs><path d="M20 52 L3 14 A17 17 0 1 1 37 14 Z" fill="url(#pg)" stroke="#6b4200" stroke-width="1.5"/><circle cx="20" cy="16" r="7" fill="#8B20FF" stroke="#fff" stroke-width="1.5"/></svg>
+      <div class="wheel" id="wheel"></div>
+      <div class="hub"><img class="hat" src="../magician_hat.webp" alt=""></div>
+      <img class="burst" id="burst" src="../gem_burst.webp" alt="">
+      <img class="wand" id="wand" src="../magic_wand.webp" alt="">
+      <div class="timer" id="timer"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <p class="hint" id="hint"></p>
+    <button type="button" class="start" id="bStart" hidden><img src="../spin_button.webp" alt=""></button>
+    <div class="cards" id="cards"></div>
+    <div id="result"></div>
+    <div class="row"><small id="tLast"></small><div class="hist" id="hist"></div></div>
+    <div class="board" id="board"></div>
+    <p class="note" id="note"></p>
+  </div>
+  <div class="fx" id="fx"></div>
+  <div class="modal" id="mInfo" hidden><div id="infoBody"></div></div>
+  <div class="modal" id="mOpt" hidden><div class="opts" id="optBody"></div></div>
+</div>
+<script>
+// كنز الساحر — معاينة محلية: كل حاجة بتتحسب على الجهاز ده بس (في اللعبة الحقيقية السيرفر هو اللي بيسحب النتيجة)
+const SYM = [
+  { id: 'blue_diamond', s: 2, ar: 'ماسة زرقاء', en: 'Blue Diamond', c: '#00BFFF' },
+  { id: 'emerald', s: 2, ar: 'زمرد', en: 'Emerald', c: '#00C875' },
+  { id: 'ruby_heart', s: 3, ar: 'قلب الياقوت', en: 'Ruby Heart', c: '#E91E42' },
+  { id: 'purple_gem', s: 4, ar: 'جوهرة بنفسجية', en: 'Purple Gem', c: '#8B20FF' },
+  { id: 'crown', s: 5, ar: 'التاج الملكي', en: 'Royal Crown', c: '#FFD700' },
+  { id: 'golden_77', s: 8, ar: '٧٧ الذهبي', en: 'Golden 77', c: '#FFB300' },
+  { id: 'golden_star', s: 10, ar: 'النجمة الذهبية', en: 'Golden Star', c: '#FFE14D' },
+  { id: 'treasure_chest', s: 20, ar: 'كنز الساحر', en: 'Magic Treasure', c: '#FF9F1C' },
+]
+const T = {
+  ar: { warn: '⚠️ معاينة محلية للتجربة — مش متوصلة بالتطبيق ولا بالسيرفر ولا بأعضاء حقيقيين، والنقاط هنا وهمية على جهازك بس', name: 'كنز الساحر', round: 'جولة', start: 'اضغط «أدر العجلة» علشان تبدأ جولة مجانية', pick: 'اختار الرمز اللي متوقع العجلة تقف عليه', change: 'تقدر تغير اختيارك لحد ما الوقت يخلص', sel: 'الاختيار', lock: 'الاختيارات اتقفلت', spin: 'العجلة بتلف…', reveal: 'النتيجة', next: 'الجولة الجاية', win: 'توقعك صح!', lose: 'المرة الجاية إن شاء الله', none: 'مااخترتش في الجولة دي — تقدر تتفرج بس', last: 'آخر ٢٠', board: (b, t) => `ترتيبك في المعاينة: أنت لوحدك (مفيش لاعبين وهميين). أحسن مكسب: <b>${b}</b> · كسبت النهارده: <b>${t}</b>`, note: 'نقاط السحر ترفيهية مجانية: مش بتتشحن ولا بتتباع ولا بتتحول ولا بتتسحب، ومالهاش أي علاقة بالمحفظة ولا الكوينز', info: 'إزاي بتلعب', ready: 'جاهزين للجولة', rules: ['كل جولة: ٢٥ ثانية تختار فيها رمز ← قفل ثانيتين ← العجلة ٦ ثواني ← النتيجة ٤ ثواني ← جولة جديدة.', 'المشاركة مجانية ومفيش أي خصم. تقدر تغير اختيارك لحد ما الوقت يخلص، أو ماتختارش وتتفرج بس.', 'لو توقعك صح بتاخد درجة الرمز (من ٢ لـ ٢٠ نقطة). لو غلط مفيش خصم.', 'كل رمز فرصته متساوية: ١٢.٥٪. في اللعبة الحقيقية النتيجة بتتسحب على السيرفر بعشوائية آمنة ومحدش يقدر يغيرها، ولا بتتأثر برصيدك ولا باختيارك ولا باللي فات.', 'بتبدأ بـ ١٠٠ نقطة سحر مجانية.'], odds: 'الفرصة والدرجة لكل رمز', ok: 'تمام', opts: 'الإعدادات', mute: 'كتم صوت اللعبة', vol: 'مستوى الصوت', low: 'وضع الأداء المنخفض (للموبايلات الضعيفة)', reset: 'ارجع لـ ١٠٠ نقطة' },
+  en: { warn: '⚠️ Local preview — not connected to the app, the server or real members; points here are fake and stay on this device', name: 'Magic Treasure', round: 'Round', start: 'Tap “Spin” to start a free round', pick: 'Pick the symbol you think the wheel will stop on', change: 'You can change your pick until time runs out', sel: 'Pick', lock: 'Picks locked', spin: 'Spinning…', reveal: 'Result', next: 'Next round', win: 'Correct!', lose: 'Better luck next round', none: 'No pick this round — just watching', last: 'Last 20', board: (b, t) => `Your rank in preview: just you (no fake players). Best win: <b>${b}</b> · Today: <b>${t}</b>`, note: 'Magic Points are free entertainment points: not purchasable, sellable, transferable or redeemable, and unrelated to the wallet or coins', info: 'How to play', ready: 'Ready', rules: ['Each round: 25s to pick a symbol → 2s lock → 6s wheel → 4s result → new round.', 'Playing is free with no deduction. Change your pick until time runs out, or skip and just watch.', 'A correct pick earns the symbol’s score (2 to 20 points). A wrong pick costs nothing.', 'Every symbol has an equal 12.5% chance. In the real game the server draws the result with secure randomness; nobody can change it and it never depends on your balance, pick or past rounds.', 'You start with 100 free Magic Points.'], odds: 'Chance and score per symbol', ok: 'OK', opts: 'Settings', mute: 'Mute game sound', vol: 'Volume', low: 'Low performance mode (weak phones)', reset: 'Reset to 100 points' },
+}
+const DUR = { sel: 25000, lock: 2000, spin: 6000, show: 4000 }
+const SEG = 360 / SYM.length
+const $ = (id) => document.getElementById(id)
+const KEY = 'magic-treasure-preview'
+const st = Object.assign({ pts: 100, hist: [], best: 0, today: 0, day: '', k: 0, vol: 0.6, mute: false, low: false, lang: 'ar' }, JSON.parse(localStorage.getItem(KEY) || '{}'))
+const dstr = new Date().toISOString().slice(0, 10); if (st.day !== dstr) { st.day = dstr; st.today = 0 }
+const save = () => localStorage.setItem(KEY, JSON.stringify(st))
+let R = null, angle = 0, hi = -1, lastSec = -1, lastPhase = '', raf = 0
+
+// العجلة: مرسومة بـ SVG (ذهبي وبنفسجي) — الرموز صور أصلية جوه كل خانة
+function buildWheel() {
+  const n = SYM.length, cx = 100, cy = 100, r = 92
+  let seg = '', div = '', bulbs = ''
+  for (let i = 0; i < n; i++) {
+    const a0 = (i * SEG - 90 - SEG / 2) * Math.PI / 180, a1 = ((i + 1) * SEG - 90 - SEG / 2) * Math.PI / 180
+    const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0), x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1)
+    seg += `<path d="M${cx} ${cy} L${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z" fill="url(#g${i % 2})"/>`
+    div += `<line x1="${cx}" y1="${cy}" x2="${x0.toFixed(2)}" y2="${y0.toFixed(2)}" stroke="url(#gold)" stroke-width="2.2"/>`
+  }
+  for (let i = 0; i < 32; i++) { const a = i * Math.PI / 16; bulbs += `<circle class="bulb" cx="${(cx + 96.5 * Math.cos(a)).toFixed(2)}" cy="${(cy + 96.5 * Math.sin(a)).toFixed(2)}" r="1.9" fill="${i % 2 ? '#fff6c8' : '#ffd700'}"/>` }
+  $('wheel').innerHTML = `<svg viewBox="0 0 200 200"><defs>
+    <radialGradient id="g0" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#3b0d82"/><stop offset="1" stop-color="#1a0640"/></radialGradient>
+    <radialGradient id="g1" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#6a1fd0"/><stop offset="1" stop-color="#2c0a66"/></radialGradient>
+    <linearGradient id="gold" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff3a0"/><stop offset=".45" stop-color="#FFD700"/><stop offset="1" stop-color="#9a6400"/></linearGradient></defs>
+    <circle cx="100" cy="100" r="99" fill="url(#gold)"/><circle cx="100" cy="100" r="94" fill="#2a0858"/>${seg}${div}
+    <circle cx="100" cy="100" r="92" fill="none" stroke="url(#gold)" stroke-width="2"/>${bulbs}</svg>` +
+    SYM.map((s, i) => { const a = (i * SEG - 90) * Math.PI / 180; return `<div class="sym" data-i="${i}" style="left:${50 + 33 * Math.cos(a)}%;top:${50 + 33 * Math.sin(a)}%;--r:${i * SEG}deg"><img src="../${s.id}.webp" alt=""><em>${s.s}</em></div>` }).join('')
+}
+function setAngle(a) { angle = a; $('wheel').style.transform = `rotate(${a}deg)`; $('wheel').style.setProperty('--w', a + 'deg') }
+
+// أصوات متولدة (مفيش ملفات صوت خارجية) ومستقلة عن صوت الغرفة
+let ac = null, out = null
+function sfx(k) {
+  if (st.mute || st.vol <= 0) return
+  try {
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.connect(ac.destination) }
+    out.gain.value = st.vol * 0.5
+    if (ac.state === 'suspended') ac.resume()
+    const t = ac.currentTime, tone = (type, f, at, d, p, f2) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, at); if (f2) o.frequency.exponentialRampToValueAtTime(f2, at + d); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(p, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + d); o.connect(g).connect(out); o.start(at); o.stop(at + d + 0.05) }
+    if (k === 'pick') { tone('triangle', 880, t, 0.09, 0.14); tone('sine', 1320, t + 0.05, 0.12, 0.08) }
+    if (k === 'tick') tone('square', 1000, t, 0.05, 0.05)
+    if (k === 'last') tone('square', 1500, t, 0.1, 0.08)
+    if (k === 'lock') tone('sine', 300, t, 0.25, 0.12, 180)
+    if (k === 'peg') tone('triangle', 2000, t, 0.03, 0.06)
+    if (k === 'wand') [0, 1, 2, 3, 4, 5].forEach((i) => tone('sine', 1200 + i * 260, t + i * 0.04, 0.18, 0.05))
+    if (k === 'stop') { tone('triangle', 520, t, 0.2, 0.15); tone('sine', 780, t + 0.08, 0.3, 0.12) }
+    if (k === 'gem') [1568, 2093, 2637].forEach((f, i) => tone('sine', f, t + i * 0.07, 0.4, 0.06))
+    if (k === 'chest') { tone('sawtooth', 110, t, 0.2, 0.06, 220); [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, t + 0.15 + i * 0.06, 0.3, 0.1)) }
+    if (k === 'win') [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone('triangle', f, t + i * 0.09, 0.4, 0.11))
+  } catch (_) { /* الصوت اختياري */ }
+}
+function rnd() { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296 } // عشوائية آمنة
+function phaseOf(now) { if (!R) return 'wait'; return now < R.selEnd ? 'sel' : now < R.lockEnd ? 'lock' : now < R.spinEnd ? 'spin' : now < R.end ? 'show' : 'next' }
+function newRound() { const s = Date.now(); st.k++; save(); R = { k: st.k, selEnd: s + DUR.sel, lockEnd: s + DUR.sel + DUR.lock, spinEnd: s + DUR.sel + DUR.lock + DUR.spin, end: s + DUR.sel + DUR.lock + DUR.spin + DUR.show, mine: null, res: -1, pts: 0 } }
+
+// الدوران: النتيجة بتتسحب عند القفل، والعجلة بتقف بالظبط على خانة النتيجة تحت المؤشر
+function startSpin() {
+  const from = angle, base = Math.ceil(from / 360) * 360, target = base + 360 * (st.low ? 4 : 6) - R.res * SEG
+  const t0 = R.lockEnd, D = DUR.spin - 250
+  $('wand').classList.add('cast'); setTimeout(() => $('wand').classList.remove('cast'), 2000); sfx('wand')
+  let lastPeg = Math.floor((from + SEG / 2) / SEG)
+  const step = () => {
+    const u = Math.min(1, (Date.now() - t0) / D)
+    const e = u < 0.12 ? 0.5 * (u / 0.12) ** 2 * 0.12 / 0.56 : (0.06 / 0.56) + (1 - (1 - (u - 0.12) / 0.88) ** 3) * (1 - 0.06 / 0.56) // تسارع ثم تباطؤ تدريجي
+    setAngle(from + (target - from) * e)
+    const peg = Math.floor((angle + SEG / 2) / SEG); if (peg !== lastPeg) { lastPeg = peg; sfx('peg') }
+    if (u < 1) raf = requestAnimationFrame(step); else setAngle(target)
+  }
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(step)
+}
+// الخانة اللي تحت المؤشر حالياً (للتأكد إن الشكل = النتيجة)
+function slotUnderPointer() { return ((Math.round(-angle / SEG) % SYM.length) + SYM.length) % SYM.length }
+
+function particles(n) {
+  if (st.low) n = Math.ceil(n / 3)
+  const fx = $('fx'), box = fx.getBoundingClientRect()
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement('i'), a = rnd() * Math.PI * 2, d = 80 + rnd() * 160
+    p.style.left = box.width / 2 + 'px'; p.style.top = box.height * 0.33 + 'px'
+    p.style.setProperty('--dx', Math.cos(a) * d + 'px'); p.style.setProperty('--dy', Math.sin(a) * d + 'px')
+    p.style.background = SYM[i % SYM.length].c
+    fx.appendChild(p); setTimeout(() => p.remove(), 1700)
+  }
+}
+
+function render() {
+  const L = T[st.lang], now = Date.now(), ph = phaseOf(now)
+  if (ph === 'next') { newRound(); return render() }
+  if (ph !== 'sel' && ph !== 'wait' && R.res < 0) { // لحظة القفل: نسحب النتيجة مرة واحدة
+    R.res = Math.floor(rnd() * SYM.length)
+    if (R.mine === R.res) { R.pts = SYM[R.res].s; st.pts += R.pts; st.today += R.pts; st.best = Math.max(st.best, R.pts) }
+    st.hist = [R.res].concat(st.hist).slice(0, 20); save()
+  }
+  if (ph !== lastPhase) {
+    if (ph === 'lock') sfx('lock')
+    if (ph === 'spin') startSpin()
+    if (ph === 'show') {
+      console.assert(slotUnderPointer() === R.res, 'wheel/result mismatch')
+      $('wheel').dataset.under = slotUnderPointer()
+      sfx('stop'); setTimeout(() => sfx('gem'), 200)
+      $('burst').classList.remove('go'); void $('burst').offsetWidth; $('burst').classList.add('go')
+      if (R.pts) { setTimeout(() => sfx('chest'), 400); setTimeout(() => sfx('win'), 800); particles(36) } else particles(10)
+    }
+    lastPhase = ph
+  }
+  const end = ph === 'sel' ? R.selEnd : ph === 'show' ? R.end : 0
+  const left = end ? Math.max(0, Math.ceil((end - now) / 1000)) : 0
+  if (ph === 'sel' && left <= 5 && left > 0 && left !== lastSec) sfx(left === 1 ? 'last' : 'tick')
+  lastSec = left
+  $('tRound').textContent = R ? `${L.round} #${R.k}` : ''
+  $('ptsN').textContent = st.pts.toLocaleString('en-US')
+  $('bStart').hidden = ph !== 'wait'
+  $('hint').textContent = ph === 'wait' ? L.start : ph === 'sel' ? (R.mine == null ? L.pick : L.change) : ''
+  $('timer').innerHTML = ph === 'wait' ? `<img src="../hourglass.webp" alt=""><small>${L.ready}</small>` : ph === 'sel' ? `<img class="flip" src="../hourglass.webp" alt=""><small>${L.sel}</small><b class="${left <= 5 ? 'hot' : ''}">${left}</b>` : ph === 'lock' ? `<img src="../hourglass.webp" alt=""><small>${L.lock}</small>` : ph === 'spin' ? `<img src="../hourglass.webp" alt=""><small>${L.spin}</small>` : `<img src="../hourglass.webp" alt=""><small>${L.next}</small><b>${left}</b>`
+  const showing = ph === 'show'
+  document.querySelectorAll('.sym').forEach((el, i) => el.className = 'sym' + (R && R.mine === i ? ' mine' : '') + (showing && R.res === i ? ' win' : ''))
+  document.querySelectorAll('.card').forEach((el, i) => { el.className = 'card' + (R && R.mine === i ? ' mine' : '') + (showing && R.res === i ? ' win' : '') + (showing && R.res !== i ? ' dim' : ''); el.disabled = ph !== 'sel' })
+  const html = showing ? `<div class="result ${R.pts ? 'won' : ''}"><img class="chest" src="../${R.pts ? 'treasure_chest' : SYM[R.res].id}.webp" alt=""><div><b>${L.reveal}: ${SYM[R.res][st.lang]} (${SYM[R.res].s})</b>${R.mine == null ? `<small>${L.none}</small>` : R.pts ? `<strong>${L.win} +${R.pts}</strong>` : `<small>${L.lose}</small>`}</div>${R.pts ? '<img class="trophy" src="../trophy.webp" alt="">' : ''}</div>` : ''
+  if ($('result').dataset.h !== html) { $('result').innerHTML = html; $('result').dataset.h = html }
+  const hh = st.hist.map((i) => `<img src="../${SYM[i].id}.webp" alt="${SYM[i][st.lang]}">`).join('')
+  if ($('hist').dataset.h !== hh) { $('hist').innerHTML = hh; $('hist').dataset.h = hh }
+  $('board').innerHTML = L.board(st.best, st.today)
+}
+function texts() {
+  const L = T[st.lang]
+  document.documentElement.lang = st.lang; document.documentElement.dir = st.lang === 'ar' ? 'rtl' : 'ltr'
+  $('warn').textContent = L.warn; $('tName').textContent = L.name; $('tLast').textContent = L.last; $('note').textContent = L.note
+  $('bLang').textContent = st.lang === 'ar' ? 'EN' : 'ع'; $('bSnd').textContent = st.mute ? '🔇' : '🔊'
+  $('cards').innerHTML = SYM.map((s, i) => `<button type="button" class="card" aria-label="${s[st.lang]}"><img src="../${s.id}.webp" alt=""><span>${s.s}</span></button>`).join('')
+  document.querySelectorAll('.card').forEach((b, i) => b.onclick = () => { if (phaseOf(Date.now()) === 'sel' && R.mine !== i) { R.mine = i; sfx('pick'); render() } })
+  $('infoBody').innerHTML = `<h3>${L.info}</h3><ol>${L.rules.map((r) => `<li>${r}</li>`).join('')}</ol><p>${L.odds}:</p><div class="odds">${SYM.map((s) => `<span><img src="../${s.id}.webp" alt="">${s.s}<b>12.5%</b></span>`).join('')}</div><img class="chips" src="../points_chips.webp" alt=""><p style="font-size:11px;color:#a993dd;margin:0">${L.note}</p><button type="button" class="ok" data-close>${L.ok}</button>`
+  $('optBody').innerHTML = `<h3>${L.opts}</h3><label><input type="checkbox" id="oMute" ${st.mute ? 'checked' : ''}> ${L.mute}</label><label>${L.vol} <input type="range" id="oVol" min="0" max="1" step="0.05" value="${st.vol}"></label><label><input type="checkbox" id="oLow" ${st.low ? 'checked' : ''}> ${L.low}</label><button type="button" class="ok" id="oReset" style="background:#3b1580;color:#fff">${L.reset}</button><button type="button" class="ok" data-close>${L.ok}</button>`
+  $('oMute').onchange = (e) => { st.mute = e.target.checked; save(); texts() }
+  $('oVol').oninput = (e) => { st.vol = Number(e.target.value); save() }
+  $('oLow').onchange = (e) => { st.low = e.target.checked; save(); $('app').classList.toggle('low', st.low) }
+  $('oReset').onclick = () => { st.pts = 100; save(); render() }
+  document.querySelectorAll('[data-close]').forEach((b) => b.onclick = () => { $('mInfo').hidden = true; $('mOpt').hidden = true })
+  render()
+}
+$('stars').innerHTML = Array.from({ length: 26 }, (_, i) => `<b style="left:${(i * 37) % 100}%;top:${(i * 53) % 100}%;animation-delay:${(i % 7) * 0.35}s"></b>`).join('')
+$('bStart').onclick = () => { newRound(); sfx('wand'); render() }
+$('bSnd').onclick = () => { st.mute = !st.mute; save(); texts() }
+$('bInfo').onclick = () => { $('mInfo').hidden = false }
+$('bOpt').onclick = () => { $('mOpt').hidden = false }
+$('bLang').onclick = () => { st.lang = st.lang === 'ar' ? 'en' : 'ar'; save(); texts() }
+document.querySelectorAll('.modal').forEach((m) => m.onclick = (e) => { if (e.target === m) m.hidden = true })
+$('app').classList.toggle('low', st.low)
+buildWheel(); setAngle(0); texts()
+setInterval(() => { if (!document.hidden) render() }, 200) // بيقف لما الصفحة تتخفى
+</script>
+</body>
+</html>
