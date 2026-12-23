@@ -587,3 +587,41 @@ routerAdd("GET", "/api/kemet/voice/operations", (e) => {
   if (!vl.isRoyal(e.app, e.auth.id, v.rec)) lib.forbid("المشرفين بس")
   return e.json(200, { items: lib.readJSON(v.rec, "opsLog") || [] })
 }, $apis.requireAuth("users"))
+
+// 💬 شات الغرفة الصوتية: بيعدي على السيرفر (🛡 Kemet Guard + الحظر + قفل الشات) وبعدين السيرفر يبعته للكل من LiveKit.
+// التطبيق بيقبل رسايل الشات اللي جاية من السيرفر بس، فمحدش يقدر يبعت كلام ممنوع من غير ما يعدي هنا.
+routerAdd("POST", "/api/kemet/voice/say", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const vl = require(`${__hooks}/voicelib.js`)
+  const me = e.auth
+  if (!me.getString("name")) lib.forbid("كمّل بياناتك الأول")
+  if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
+  const b = e.requestInfo().body || {}
+  const v = vl.readRoom(e.app, b.room)
+  const room = v.rec.id
+  if (vl.isBanned(v.rec, me.id) && !vl.isStaff(e.app, me.id, v.rec)) lib.forbid("صاحب الروم مانعك ⛔")
+  // لازم يكون جوه الغرفة دي (من آخر join، ولو السيرفر اتعمله restart نسأل LiveKit مرة)
+  const st = e.app.store()
+  if (st.get("voice-follow-room:" + me.id) !== room) {
+    const ps = vl.participants(room)
+    if (!ps || ps.indexOf(me.id) < 0) lib.forbid("ادخل الغرفة الأول")
+    st.set("voice-follow-room:" + me.id, room)
+  }
+  const royal = vl.isRoyal(e.app, me.id, v.rec)
+  if (v.rec.getBool("chatLock") && !royal) lib.forbid("🔒 الشات مقفول دلوقتي — المشرفين بس اللي بيكتبوا")
+  const s = Number(b.s)
+  const sticker = Number.isInteger(s) && s >= 100 && s < 100000 ? s : null
+  let text = sticker ? "✨" : String(b.text || "").trim().slice(0, 200)
+  if (!text) lib.fail("الرسالة فاضية")
+  if (!sticker) text = lib.guard(e.app, me.id, "room", text, me.getString("name"))
+  // حد بسيط حتى للمشرفين: ١٠ رسايل كل ٥ ثواني
+  const rk = "vsay:" + me.id, now = Date.now()
+  const t = String(st.get(rk) || "").split(",").map(Number).filter((x) => x > now - 5000)
+  if (t.length >= 10) throw new TooManyRequestsError("براحة شوية")
+  t.push(now); st.set(rk, t.join(","))
+  const msg = { t: "chat", srv: 1, uid: me.id, name: me.getString("name").slice(0, 30), text, ...(sticker ? { s: sticker } : {}) }
+  const res = vl.call("SendData", { room, data: vl.b64(JSON.stringify(msg)), kind: 0 })
+  if (!res) return e.json(503, { message: "الشات مش واصل دلوقتي، جرب تاني" })
+  return e.json(200, { text, s: sticker })
+}, $apis.requireAuth("users"))
+

@@ -897,8 +897,9 @@ function VoiceRoomInner({ id }) {
     setSheet(null)
     if (mySeat) return lk.react(e)
     if (!canTalk(me)) return showToast('🔒 الشات مقفول دلوقتي — المشرفين بس اللي بيكتبوا')
-    if (typeof e === 'number') lk.saySticker(e)
-    else lk.say(e)
+    const why = (err) => showToast(err?.response?.message || 'الرسالة ماتبعتتش، جرب تاني')
+    if (typeof e === 'number') lk.saySticker(e).catch(why)
+    else lk.say(e).catch(why)
   }
   function sendText() {
     const t = draft.trim()
@@ -908,7 +909,12 @@ function VoiceRoomInner({ id }) {
     followsChat.current = true
     setHasNewRoomMessage(false)
     setActivityTab('chat')
-    lk.say(t.slice(0, 200)); setDraft('')
+    setDraft('')
+    // 🛡 السيرفر هو اللي بيقرر (Kemet Guard): لو اترفضت، الكلام يرجع في الخانة والسبب يظهر
+    lk.say(t.slice(0, 200)).catch((err) => {
+      setDraft((d) => d || t)
+      showToast(err?.response?.message || 'الرسالة ماتبعتتش، جرب تاني')
+    })
   }
 
   if (v === null) return <main className="screen voice-screen"><p className="v-msg">الحفلة دي اتقفلت أو الغرفة مش موجودة 🌙</p><button type="button" className="v-btn-gold" style={{ margin: '0 auto' }} onClick={leave}>ارجع للغرف</button></main>

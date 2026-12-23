@@ -6,6 +6,12 @@ routerAdd("POST", "/api/kemet/live/comment", (e) => {
   const id = String(body.id || "")
   if (lib.appBanned(e.app, uid)) lib.forbid("حسابك محظور")
   let commentId = ""
+  // 🛡 Kemet Guard قبل الـ transaction (علشان سجل المخالفة والعقوبة يتحفظوا حتى لو التعليق اترفض)
+  let guarded = null
+  if (action === "send") {
+    const raw = String(body.text || "").trim()
+    if (raw && raw.length <= 150) guarded = lib.guard(e.app, uid, "live", raw, e.auth.getString("name"))
+  }
   e.app.runInTransaction((tx) => {
     let live
     try { live = tx.findRecordById("lives", id) } catch (_) { lib.fail("اللايف مش موجود") }
@@ -18,8 +24,8 @@ routerAdd("POST", "/api/kemet/live/comment", (e) => {
       const now = Date.now()
       if (tx.countRecords("live_comment_mutes", $dbx.exp("liveId = {:live} AND author = {:uid} AND until > {:now}", { live: id, uid, now }))) lib.forbid("التعليق متوقف مؤقتًا لحسابك")
       if (lib.settingsOf(tx, host).blocked[uid] || lib.settingsOf(tx, uid).blocked[host]) lib.forbid("التعليقات مش متاحة ليك")
-      const text = String(body.text || "").trim()
-      if (!text || text.length > 150 || /(?:https?:\/\/|www\.|[\w-]+\.(?:com|net|org|io|dev)\b)/i.test(text) || !lib.clean(tx, text)) lib.fail("التعليق غير مسموح")
+      const text = guarded === null ? "" : guarded
+      if (!text || text.length > 150 || /(?:https?:\/\/|www\.|[\w-]+\.(?:com|net|org|io|dev)\b)/i.test(text)) lib.fail("التعليق غير مسموح")
       const delay = settings.slow ? 10000 : 2500
       const since = new Date(now - delay).toISOString().replace("T", " ")
       if (tx.countRecords("live_comments", $dbx.exp("liveId = {:live} AND author = {:uid} AND created > {:since}", { live: id, uid, since }))) lib.fail("استنى شوية قبل التعليق التاني")

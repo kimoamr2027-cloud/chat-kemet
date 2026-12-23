@@ -145,9 +145,11 @@ export default function DM() {
       notify(other, me, profile.name, { type: 'dm', msgId, text: preview(extra) }, `dm_${me}`)
     }).catch((e) => {
       if (extra.kind === 'text') setDraftRaw(extra.text)
-      showToast(e?.code === 'permission-denied'
-        ? `${name || "العضو ده"} مش بيستقبل رسايل خاصة منك دلوقتي`
-        : 'الرسالة ماتبعتتش، جرب تاني')
+      const msg = e?.response?.message || ''
+      showToast(msg.startsWith('🛡') ? msg
+        : e?.code === 'permission-denied'
+          ? `${name || "العضو ده"} مش بيستقبل رسايل خاصة منك دلوقتي`
+          : 'الرسالة ماتبعتتش، جرب تاني')
     })
   }
 
@@ -189,7 +191,7 @@ export default function DM() {
         setEditing(null); setDraftRaw('')
         if (t && t !== e.text) {
           editDM(chatId, e.id, t, isLastMine(e.id), chat?.last?.at)
-            .catch(() => showToast('مقدرناش نعدّل الرسالة (التعديل خلال 15 دقيقة بس)'))
+            .catch((err) => showToast(err?.response?.message?.startsWith('🛡') ? err.response.message : 'مقدرناش نعدّل الرسالة (التعديل خلال 15 دقيقة بس)'))
         }
         return
       }

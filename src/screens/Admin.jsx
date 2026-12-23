@@ -15,7 +15,6 @@ import { colorIndex, useRooms } from '../rooms.js'
 import { ago } from '../notifs.js'
 import FrameCatAdmin from '../components/FrameCatAdmin.jsx'
 import { isAdminUid, useAdminList, appBan, appUnban, deleteReport, setMod } from '../roles.js'
-import { useFilter, saveFilter, hasBadWord } from '../filter.js'
 import { useMyStaff } from '../staff.js'
 import { loadStats } from '../stats.js'
 import { ar } from '../utils.js'
@@ -29,6 +28,7 @@ const CustomEntryAdmin = lazy(() => import('../components/CustomEntryAdmin.jsx')
 const VipArtStudio = lazy(() => import('../components/VipArtStudio.jsx'))
 const WelcomeAdmin = lazy(() => import('../components/welcome/WelcomeAdmin.jsx'))
 const WithdrawAdmin = lazy(() => import('../components/WithdrawAdmin.jsx'))
+const GuardAdmin = lazy(() => import('../components/GuardAdmin.jsx'))
 
 function Name({ uid, fallback }) {
   const u = useUser(uid)
@@ -287,51 +287,6 @@ function StarsAdmin({ showToast }) {
   )
 }
 
-function Words({ showToast }) {
-  const words = useFilter()
-  const [val, setVal] = useState('')
-  const [test, setTest] = useState('')
-  function save(list, msg) {
-    saveFilter(list).then(() => showToast(msg)).catch(() => showToast('حصلت مشكلة'))
-  }
-  function add(e) {
-    e.preventDefault()
-    const parts = val.split(/[،,\n]/).map((w) => w.trim()).filter(Boolean)
-    if (!parts.length) return
-    setVal('')
-    save([...words, ...parts], parts.length > 1 ? `اتضافت ${parts.length} كلمات` : 'الكلمة اتضافت')
-  }
-  return (
-    <>
-      <p className="admin-hint">
-        أي رسالة فيها كلمة من دول مش هتتبعت (في الغرف والخاص). الفلتر بيمسك المطّ (كـــلمة)، والمسافات بين الحروف،
-        واختلاف ا/أ/إ و ه/ة و ي/ى، والبدايات زي «يا» و«ال». تقدر تكتب كذا كلمة مفصولين بفاصلة.
-      </p>
-      <form className="card admin-card words-add" onSubmit={add}>
-        <input className="input" placeholder="كلمة ممنوعة..." value={val} onChange={(e) => setVal(e.target.value)} />
-        <button type="submit" className="pill-btn pill-gold">إضافة</button>
-      </form>
-      <div className="card admin-card">
-        <span className="row-time">{words.length ? `${words.length} كلمة ممنوعة` : 'مفيش كلمات ممنوعة لسه'}</span>
-        <div className="words">
-          {words.map((w) => (
-            <span key={w} className="word-chip">
-              {w}
-              <button type="button" aria-label={`شيل ${w}`} onClick={() => save(words.filter((x) => x !== w), 'الكلمة اتشالت')}>✕</button>
-            </span>
-          ))}
-        </div>
-      </div>
-      <div className="card admin-card">
-        <span className="row-title">جرّب الفلتر</span>
-        <input className="input" placeholder="اكتب رسالة تجريبية..." value={test} onChange={(e) => setTest(e.target.value)} />
-        {test.trim() && (hasBadWord(test, words)
-          ? <span className="status-muted">🚫 الرسالة دي هتتمنع</span>
-          : <span className="status-on">✓ الرسالة دي هتتبعت عادي</span>)}
-      </div>
-    </>
-  )
-}
 
 function Bans({ showToast }) {
   const bans = useAdminList('bans')
@@ -379,7 +334,7 @@ function DiagLog({ showToast }) {
 }
 
 // التابات اللي ينفع تتدي لفريق الإدارة من مركز القيادة (الباقي للأدمن الكامل بس)
-const ALL_TABS = [['stats', 'الإحصائيات'], ['gameeconomy', 'مكسب وخسارة الألعاب'], ['topups', '💳 الشحن'], ['payouts', '💸 السحب'], ['reports', 'البلاغات'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['jackpot', '⚡ الجاكبوت'], ['gamecenter', '🎮 مركز الألعاب'], ['framecat', '👑 الإطارات'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 إدارة الهدايا'], ['centry', '🎬 دخلة خاصة'], ['vipart', '👑 قطع VIP'], ['welcome', '🎁 الترحيب والمكافآت'], ['mods', 'المشرفين'], ['words', 'الكلمات الممنوعة'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
+const ALL_TABS = [['stats', 'الإحصائيات'], ['gameeconomy', 'مكسب وخسارة الألعاب'], ['topups', '💳 الشحن'], ['payouts', '💸 السحب'], ['reports', 'البلاغات'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['jackpot', '⚡ الجاكبوت'], ['gamecenter', '🎮 مركز الألعاب'], ['framecat', '👑 الإطارات'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 إدارة الهدايا'], ['centry', '🎬 دخلة خاصة'], ['vipart', '👑 قطع VIP'], ['welcome', '🎁 الترحيب والمكافآت'], ['mods', 'المشرفين'], ['words', '🛡 كيمت جارد'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
 const TAB_PERM = { stats: 'stats', topups: 'topup', payouts: 'payouts', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', centry: 'content', vipart: 'content', diag: 'diag', live: 'live', stars: 'stars', banners: 'banners', words: 'words' }
 
 export default function Admin() {
@@ -425,7 +380,7 @@ export default function Admin() {
         {tab === 'banners' && <BannersAdmin showToast={showToast} />}
         {tab === 'jackpot' && <JackpotAdmin showToast={showToast} />}
         {tab === 'gamecenter' && <GameCenterAdmin showToast={showToast} />}
-        {tab === 'words' && <Words showToast={showToast} />}
+        {tab === 'words' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><GuardAdmin showToast={showToast} /></Suspense>}
         {tab === 'bans' && <Bans showToast={showToast} />}
         {tab === 'diag' && <DiagLog showToast={showToast} />}
       </div>
