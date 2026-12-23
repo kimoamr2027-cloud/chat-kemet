@@ -20,3 +20,44 @@
 .ern-row:last-child{border:0}
 .ern-row small{display:block;color:var(--sub);font-size:11px}
 .ern-row b{color:var(--green-text)}
+.ern-row b.neg{color:var(--sub)}
+/* 💸 السحب */
+.ern-wd{display:flex;flex-direction:column;gap:9px}
+.ern-wd input{width:100%;box-sizing:border-box;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:11px 12px;color:var(--text);font:inherit;font-size:14px}
+.ern-wd input[dir=ltr]{text-align:left}
+.ern-wd-ready{font-size:13.5px}
+.ern-wd-ready b{color:var(--accent-text)}
+.ern-wd-ready small{color:var(--sub)}
+.ern-wd-amt{display:flex;gap:8px}
+.ern-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ern-chip{background:var(--soft);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:7px 13px;font:inherit;font-size:12.5px;white-space:nowrap;cursor:pointer}
+.ern-chip.on{background:var(--accent);border-color:var(--accent);color:#1a1300;font-weight:700}
+.ern-chip:disabled{opacity:.45}
+.ern-wd .btn{width:100%}
+.ern-wd-note{color:var(--sub);font-size:11.5px;line-height:1.7}
+.ern-wd-why{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.8}
+.ern-wd-msg{font-size:13px;color:var(--accent-text)}
+.ern-wd-list{border-top:1px solid var(--line);margin-top:2px}
+.ern-wd-side{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0}
+.ern-st{font-style:normal;font-size:11.5px;padding:3px 9px;border-radius:999px;background:var(--soft);white-space:nowrap}
+.ern-st.ok{color:var(--green-text)}
+.ern-st.no{color:#ff8a8a}
+.ern-st.wait{color:var(--accent-text)}
+/* 💸 مراجعة السحب (لوحة الأدمن) */
+.wda{display:flex;flex-direction:column;gap:10px}
+.wda-tot{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wda-tot div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.wda-tot small{display:block;color:var(--sub);font-size:12px}
+.wda-tot b{font-size:19px;color:var(--accent-text)}
+.wda-req{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:7px}
+.wda-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.wda-top small{color:var(--sub);font-weight:400}
+.wda-amt{font-size:20px;font-weight:800;color:var(--accent-text)}
+.wda-acc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px}
+.wda-acc button{background:var(--soft);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:5px 10px;font:inherit;font-weight:700;letter-spacing:.5px;cursor:pointer}
+.wda-meta{color:var(--sub);font-size:11.5px}
+.wda-warn{background:#f0a83a1f;color:#e0a040;border-radius:10px;padding:6px 10px;font-size:12px}
+.wda-acts{display:flex;gap:6px;flex-wrap:wrap}
+.wda-acts input{flex:1;min-width:140px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--text);font:inherit}
+.wda-done{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.wda-done small{display:block;color:var(--sub);font-size:11px}

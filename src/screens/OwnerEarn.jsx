@@ -39,10 +39,11 @@ export default function OwnerEarn({ call, say }) {
   const onlyOff = changes.length === 1 && changes[0].k === 'on' && !draft.on
   const immediate = !d.cfg.on || !live.length || onlyOff
   const needReason = changes.length > 0 && !immediate
-  const plan = Object.entries(d.presets).find(([, p]) => Object.keys(items).every((k) => same(p.cfg[k], draft[k])))?.[0]
+  const plan = Object.entries(d.presets).find(([, p]) => Object.keys(items).every((k) => k === 'wOn' || same(p.cfg[k], draft[k])))?.[0]
   const realPct = COINS_PER_EGP.map((c) => Math.round((draft.hostPct * c) / draft.rate))
   const kinds = Object.fromEntries((d.stats.byKind || []).map((k) => [k.kind, k]))
-  const owed = (d.stats.all || 0) / (d.cfg.rate || 100)
+  const owed = (d.stats.owed ?? d.stats.all ?? 0) / (d.cfg.rate || 100)
+  const po = d.stats.payouts || { pending: 0, pendingEgp: 0, paidEgp: 0 }
 
   const save = async () => {
     if (needReason && reason.trim().length < 3) { say('اكتب سبب التغيير — بيظهر للمضيفين'); return }
@@ -60,7 +61,7 @@ export default function OwnerEarn({ call, say }) {
       <div className="oe-top oc-card">
         <div>
           <h3 style={{ margin: 0 }}>💎 نظام الأرباح <i className={d.cfg.on ? 'ok' : 'oc-mu'}>{d.cfg.on ? '● شغال' : '○ مقفول'}</i></h3>
-          <p className="oc-mu sm" style={{ margin: '4px 0 0' }}>المرحلة الأولى: الأرباح بتتحسب وتظهر للمضيف بس — مفيش سحب لسه. من الكوينز المدفوعة بس.</p>
+          <p className="oc-mu sm" style={{ margin: '4px 0 0' }}>الأرباح بتتحسب من الكوينز المدفوعة بس، والمضيف بيسحبها بطلب بيتراجع ويتحوّل يدوي.</p>
         </div>
         <button type="button" className={`oe-sw ${draft.on ? 'on' : ''}`} onClick={() => setDraft({ ...draft, on: !draft.on })} aria-label="تشغيل نظام الأرباح"><i /></button>
       </div>
@@ -77,15 +78,19 @@ export default function OwnerEarn({ call, say }) {
       <div className="oc-kpis">
         <div className="oc-card kpi"><small>أرباح المضيفين الشهر ده</small><b className="gold">{n(kinds.gift?.n)}</b><span>{n(kinds.gift?.c)} مضيف</span></div>
         <div className="oc-card kpi"><small>عمولات الوكلاء الشهر ده</small><b>{n(kinds.agent?.n)}</b><span>{n(kinds.agent?.c)} وكيل</span></div>
-        <div className="oc-card kpi"><small>كل الأرباح لحد دلوقتي</small><b>{n(d.stats.all)}</b><span>≈ {n(owed)} ج بالسعر الحالي</span></div>
+        <div className="oc-card kpi"><small>كل الأرباح لحد دلوقتي</small><b>{n(d.stats.all)}</b><span>لسه مع المضيفين ≈ {n(owed)} ج</span></div>
         <div className="oc-card kpi"><small>المضيف بياخد فعلياً</small><b className="sm">{ar(realPct[0])}–{ar(realPct[1])}%</b><span>من فلوس الشحن (بالإعدادات اللي قدامك)</span></div>
       </div>
 
+      <div className="oc-card oe-po">
+        <div><b>💸 طلبات السحب</b><span className={po.pending ? 'oe-po-n' : 'oc-mu sm'}>{po.pending ? `${n(po.pending)} طلب مستني · ${n(po.pendingEgp)} ج` : 'مفيش طلبات مستنية'}</span><small className="oc-mu sm">اتحوّل لحد دلوقتي {n(po.paidEgp)} ج · السحب {d.cfg.wOn ? 'مفتوح' : 'مقفول'}</small></div>
+        <a className="oc-btn" href="#/admin?tab=payouts">افتح الطلبات</a>
+      </div>
       <div className="oc-card">
         <h3>⚡ خطط جاهزة <i>دوسة واحدة وكل الإعدادات بتتظبط</i></h3>
         <div className="oe-plans">
           {Object.entries(d.presets).map(([k, p]) => (
-            <button type="button" key={k} className={`oe-plan ${plan === k ? 'on' : ''}`} onClick={() => setDraft({ ...p.cfg, on: draft.on })}>
+            <button type="button" key={k} className={`oe-plan ${plan === k ? 'on' : ''}`} onClick={() => setDraft({ ...p.cfg, on: draft.on, wOn: draft.wOn })}>
               <b>{p.name}</b><span className={k === 'balanced' ? 'oe-rec' : 'oc-mu sm'}>{k === 'balanced' ? '★ مقترحة' : p.note}</span>
               <small>المضيف {ar(p.cfg.hostPct)}% · {items.agent.opts.find((o) => o[0] === p.cfg.agent)?.[1]} · انتظار {items.holdDays.opts.find((o) => o[0] === p.cfg.holdDays)?.[1]}</small>
             </button>
