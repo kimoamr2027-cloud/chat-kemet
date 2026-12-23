@@ -403,14 +403,18 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   let luckyOn = (!!b.lucky || !!LUCKY_ONLY[gift]) && kind === "voice" && !admin
   // خلّص حد الحظ النهارده: الهدية بتتبعت عادي (من غير حظ) بدل ما تترفض، علشان مفيش هدايا غيرها
   if (luckyOn && LK.lgiftToday(e.app, me.id) >= LK.LGIFT_DAY) luckyOn = false
-  let lx = 0, lwin = 0, lk = 0
+  let lx = 0, lwin = 0, lk = 0, spentCoins = 0, spentPaid = 0
   try {
     e.app.runInTransaction((tx) => {
       // الأدمن رصيده مفتوح
       if (!admin) {
+        // 💎 الجزء المدفوع (من الشحن) اللي اتصرف في الهدية دي — لحساب أرباح المضيف
+        const paidBefore = g.wallet(tx, me.id).getInt("paid")
         // كوينز الحظ بتتصرف الأول، واللي استلم بياخد ٢٠٪ من الجزء المدفوع بكوينز عادية بس
         const paid = LK.spend(tx, me.id, price, "gift-sent", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " لـ " + toName)
         lk = paid.lucky
+        spentCoins = paid.coins
+        spentPaid = Math.max(0, paidBefore - g.wallet(tx, me.id).getInt("paid"))
         const back = Math.floor(paid.coins * 0.2)
         if (back > 0 && !self) g.addCoins(tx, to, back, "gift-got", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " من " + fromName)
       }
@@ -428,6 +432,8 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
       if (nonce) r.set("nonce", nonce)
       tx.save(r)
       id = r.id
+      // 💎 أرباح المضيف والوكيل (لو نظام الأرباح شغال) — من الكوينز المدفوعة بس
+      require(`${__hooks}/earnlib.js`).accrue(tx, { from: me.id, to, gift, giftId: r.id, room, coins: spentCoins, paid: spentPaid, lucky: luckyOn || !!LUCKY_ONLY[gift], self, admin })
     })
   } catch (err) {
     // طلبين بنفس الـ nonce في نفس اللحظة: التاني بيقع على الـ index الفريد والخصم بيترجع كله (transaction)
