@@ -74,30 +74,77 @@ export function useVoiceRoomActivity(room, onArrival) {
 
 const tabs = [['all', 'الكل'], ['gifts', 'الهدايا'], ['chat', 'الدردشة']]
 
-// 👆 سحب يمين/شمال على الشات أو النشاط بينقل بين «الكل» و«الهدايا» و«الدردشة»
-// (الصفحة عربي: السحب لليمين يروح للتبويب اللي على الشمال، والسحب للشمال يرجع)
-// (مكان بداية اللمسة محفوظ برّه الريندر: الشات بيتحدّث كتير وإحنا بنسحب)
-const touch = { x: 0, y: 0, t: 0, on: false }
-export function swipeTabs(selected, onSelect) {
+// 👆 سحب بالإيد يمين/شمال على الشات أو النشاط أو شريط التبويبات بينقل بين «الكل» و«الهدايا» و«الدردشة»
+// الصفحة عربي: «الهدايا» على شمال «الكل»، فالسحب لليمين بيروح للي بعده والسحب للشمال بيرجع
+// المحتوى بيتحرك مع الصباع، والخط اللي تحت التبويب بيمشي معاه، ولما تسيب: يا ينقل يا يرجع مكانه
+// (حالة اللمسة برّه الريندر: الشات بيتحدّث كتير وإحنا بنسحب)
+const touch = { x: 0, y: 0, t: 0, on: false, axis: '', el: null, dx: 0 }
+const setDrag = (f) => document.documentElement.style.setProperty('--v-tab-drag', String(f))
+function paint(el, dx) {
+  if (!el) return
+  el.style.transition = 'none'
+  el.style.transform = dx ? `translateX(${dx}px)` : ''
+  el.style.opacity = dx ? String(Math.max(0.45, 1 - Math.abs(dx) / 500)) : ''
+}
+function settle(el, from) {
+  if (!el) return
+  el.style.transition = 'transform .22s ease-out, opacity .22s ease-out'
+  if (from) { el.style.transform = `translateX(${from}px)`; el.style.opacity = '0.4'; void el.offsetWidth; el.style.transition = 'transform .24s ease-out, opacity .24s ease-out' }
+  el.style.transform = ''; el.style.opacity = ''
+}
+export function swipeTabs(selected, onSelect, moveContent = true) {
+  const idx = tabs.findIndex(([id]) => id === selected)
   return {
-    onTouchStart: (e) => { const t = e.touches[0]; if (!t || e.touches.length > 1) { touch.on = false; return } Object.assign(touch, { x: t.clientX, y: t.clientY, t: Date.now(), on: true }) },
-    onTouchEnd: (e) => {
+    onTouchStart: (e) => {
+      const t = e.touches[0]
+      if (!t || e.touches.length > 1) { touch.on = false; return }
+      Object.assign(touch, { x: t.clientX, y: t.clientY, t: Date.now(), on: true, axis: '', dx: 0, el: moveContent ? e.currentTarget : null })
+    },
+    onTouchMove: (e) => {
       if (!touch.on) return
-      touch.on = false
-      const t = e.changedTouches[0]
+      const t = e.touches[0]
       if (!t) return
       const dx = t.clientX - touch.x, dy = t.clientY - touch.y
-      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - touch.t > 800) return
-      const i = tabs.findIndex(([id]) => id === selected) + (dx > 0 ? 1 : -1)
-      if (i >= 0 && i < tabs.length) onSelect(tabs[i][0])
+      if (!touch.axis) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return
+        touch.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y'
+      }
+      if (touch.axis !== 'x') return
+      const w = (e.currentTarget.offsetWidth || 360)
+      // في الأطراف (مفيش تبويب بعده) الحركة بتبقى تقيلة
+      const edge = (dx > 0 && idx === tabs.length - 1) || (dx < 0 && idx === 0)
+      touch.dx = edge ? dx / 3 : dx
+      paint(touch.el, touch.dx)
+      setDrag(Math.max(-1, Math.min(1, touch.dx / w)))
     },
+    onTouchEnd: () => {
+      if (!touch.on) return
+      touch.on = false
+      const el = touch.el, dx = touch.dx
+      setDrag(0)
+      if (touch.axis !== 'x') return
+      const fast = Math.abs(dx) / Math.max(1, Date.now() - touch.t) > 0.35
+      const i = idx + (dx > 0 ? 1 : -1)
+      if ((Math.abs(dx) > 60 || (fast && Math.abs(dx) > 25)) && i >= 0 && i < tabs.length) {
+        if (el) { el.style.transform = ''; el.style.opacity = ''; el.style.transition = '' }
+        onSelect(tabs[i][0])
+        // التبويب الجديد بيدخل من الناحية التانية
+        requestAnimationFrame(() => {
+          const next = document.querySelector('.v-room-chat:not([hidden]), .v-activity-feed')
+          settle(next, dx > 0 ? -60 : 60)
+        })
+      } else settle(el)
+    },
+    onTouchCancel: () => { touch.on = false; setDrag(0); settle(touch.el) },
   }
 }
 
 export function VoiceActivityTabs({ selected, onSelect, muted, onToggleSound }) {
+  const idx = Math.max(0, tabs.findIndex(([id]) => id === selected))
   return <div className="v-activity-toolbar" dir="rtl">
-    <div className="v-activity-tabs" role="group" aria-label="نشاط الغرفة">
+    <div className="v-activity-tabs" role="group" aria-label="نشاط الغرفة" style={{ '--v-tab-i': idx }} {...swipeTabs(selected, onSelect, false)}>
       {tabs.map(([id, label]) => <button type="button" key={id} aria-pressed={selected === id} onClick={() => onSelect(id)}>{label}</button>)}
+      <i className="v-activity-ind" aria-hidden="true" />
     </div>
     <button type="button" className="v-activity-sound" aria-label="صوت تنبيهات النشاط" aria-pressed={!muted} onClick={onToggleSound}>
       <span aria-hidden="true">{muted ? '🔇' : '🔔'}</span>
