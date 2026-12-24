@@ -1,0 +1,38 @@
+name: Verify room challenge build
+on:
+  push:
+    branches: [verify/mora-room-chat]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node --check server/pb_hooks/minigames.pb.js
+      - run: npm run build
+        env:
+          VITE_BACKEND: pb
+          VITE_LIVE_PRO: '1'
+          VITE_BASE: /
+      - name: Verify challenge card ordering
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import {readFileSync} from 'node:fs'
+          const s = readFileSync('src/components/MoraChatCard.jsx','utf8')
+          const section = s.slice(s.indexOf('const time ='), s.indexOf('export function useRoomMoras')).replace('export function','function')
+          const merge = new Function(section + '; return mergeMoraLines')()
+          const at = Date.parse('2026-12-22T12:00:00Z')
+          const lines = [{id:'a',at:at-10},{id:'b',at:at+10}]
+          const challenge = {id:'roomgame',created:'2026-12-22 12:00:00.000Z',status:'open'}
+          assert.deepEqual(merge(lines,[challenge]).map(x=>x.id), ['a','mora:roomgame','b'])
+          const expired = {...challenge,status:'expired'}
+          assert.equal(merge(lines,[expired])[1].mora.status,'expired')
+          assert.equal(merge(lines,[]), lines)
+          JS
