@@ -37,13 +37,15 @@ export function BadgeArtwork({ track, index, level }) {
 
 // 🏅 الشارة جنب الاسم: نفس شكل شارة الشريحة في صفحة المستوى بالظبط (١–٩، ١٠–١٩ ...)
 // السحر: الشارة بالرقم زي ما هي. الثروة: الشعار + رقم الشريحة (زي الصورة)
+// لون شريط الثروة لكل شريحة (نفس لون الشعار بتاعها)
+const WEALTH_PILL = ['#2f8f55', '#9a5a32', '#1f9a5c', '#2f6fd6', '#5d4ee0', '#d39a1c', '#d8436f', '#8148e0', '#d4471f', '#a24fd6', '#c8281f', '#3f9a2a', '#2aa8d8', '#7a4fe6', '#e06aa6', '#e0a018']
 export const tierOf = (level) => Math.min(badgeTiers.length - 1, Math.max(0, Math.floor((level || 1) / 10)))
 export function TierBadge({ track, level, title }) {
   const i = tierOf(level)
   const src = `${import.meta.env.BASE_URL}level-art/badges/${track}-${i}.webp`
   return <span className={`tier-badge tier-${track}${i === badgeTiers.length - 1 ? ' tier-top' : ''}`} title={title} aria-label={title}>
+    {track === 'wealth' && <i className="tier-pill" style={{ '--tp': WEALTH_PILL[i] }}><b dir="ltr">{badgeTiers[i]}</b></i>}
     <img alt="" src={src} loading="lazy" decoding="async" />
-    {track === 'wealth' && <b dir="ltr">{badgeTiers[i]}</b>}
   </span>
 }
 
