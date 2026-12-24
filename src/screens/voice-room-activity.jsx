@@ -143,8 +143,12 @@ export function VoiceActivityTabs({ selected, onSelect, muted, onToggleSound, op
   const idx = Math.max(0, tabs.findIndex(([id]) => id === selected))
   const toggle = onToggle && <button type="button" className={`v-activity-toggle${fresh ? ' has-dot' : ''}`} aria-expanded={open}
     aria-label={open ? 'اقفل الكل والهدايا والدردشة' : 'افتح الكل والهدايا والدردشة'} onClick={onToggle}>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" /></svg>
-    {!open && <span>الكل · الهدايا · الدردشة</span>}
+    {/* 👁 عين: دوسة تخفي ودوسة تظهر (من غير أسهم) */}
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" />
+      <circle cx="12" cy="12" r="2.8" />
+      {!open && <path d="M4 4l16 16" />}
+    </svg>
   </button>
   if (!open) return <div className="v-activity-toolbar v-activity-closed" dir="rtl">{toggle}</div>
   return <div className="v-activity-toolbar" dir="rtl">
