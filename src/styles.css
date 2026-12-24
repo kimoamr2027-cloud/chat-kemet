@@ -4995,3 +4995,6 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .gsnd-sl input[type=range] { width: 100%; }
 /* 🔇 زرار كتم أصوات الإيموشنات والهدايا */
 .emo-mute-btn.on { opacity: .85; filter: grayscale(.3); }
+/* 🎒 الحقيبة: أيقونة القطعة وفقاعة الكلام */
+.bag-ic { width: 58px; min-width: 58px; display: grid; place-items: center; font-size: 30px; }
+.bag-bub { min-width: 58px; font-size: 12px; padding: 6px 8px; }

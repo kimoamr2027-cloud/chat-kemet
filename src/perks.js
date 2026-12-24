@@ -39,7 +39,7 @@ function start() {
   let soon = null
   const load = async () => {
     try {
-      const list = await pb.collection('perks').getFullList({ filter: `bubbleUntil > ${Date.now()} || partner != '' || frame != '' || entry != '' || wave != '' || theme != ''`, fields: 'id,bubble,bubbleUntil,partner,partnerName,ring,rel,since,frame,frames,entry,entries,wave,waves,theme,themes', batch: 500 })
+      const list = await pb.collection('perks').getFullList({ filter: `bubbleUntil > ${Date.now()} || colorUntil > ${Date.now()} || partner != '' || frame != '' || entry != '' || wave != '' || theme != ''`, fields: 'id,bubble,bubbleUntil,color,colorUntil,partner,partnerName,ring,rel,since,frame,frames,entry,entries,wave,waves,theme,themes', batch: 500 })
       emit(Object.fromEntries(list.map((x) => [x.id, x])))
     } catch { started = false }
   }
@@ -121,4 +121,17 @@ export function useCoupleEvents(cb) {
       cb(ev.record)
     })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+// 🎒 سجلّي أنا كامل (للحقيبة): لو مش لابس حاجة دلوقتي، السجل ممكن مايكونش في القايمة العامة
+export function useMyPerks(uid) {
+  const all = usePerks()
+  const [mine, setMine] = useState(null)
+  useEffect(() => {
+    if (!uid) return
+    let dead = false
+    pb.collection('perks').getOne(uid, { requestKey: null }).then((r) => { if (!dead) setMine(r) }).catch(() => {})
+    return () => { dead = true }
+  }, [uid, all[uid]?.updated, all[uid]?.frame, all[uid]?.entry, all[uid]?.wave, all[uid]?.theme]) // eslint-disable-line react-hooks/exhaustive-deps
+  return uid && (all[uid] || mine) ? { ...all, [uid]: { ...(mine || {}), ...(all[uid] || {}) } } : all
 }
