@@ -314,10 +314,11 @@ function VoiceFollowButton({ uid, showToast }) {
     let active = true
     let timer
     const refresh = async () => {
+      // لو النت قطع لحظة: الزرار يفضل زي ما هو (مايختفيش غير لما السيرفر يقول إن العضو خرج)
       let result
       try { if (document.visibilityState === 'visible' && pb.authStore.isValid) result = await pb.send(endpoint, { method: 'GET', requestKey: null }) } catch { /* Retry while open. */ }
       if (!active) return
-      setDestination(result?.room ? result : null)
+      if (result) setDestination(result.room ? result : null)
       timer = setTimeout(refresh, 5000)
     }
     refresh()

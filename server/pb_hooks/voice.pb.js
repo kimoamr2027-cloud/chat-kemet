@@ -56,18 +56,25 @@ routerAdd("GET", "/api/kemet/voice/follow", (e) => {
   const me = e.auth.id
   const empty = () => e.json(200, { room: "" })
   if (!uid || uid === me || lib.appBanned(e.app, me)) return empty()
-  const roomId = e.app.store().get("voice-follow-room:" + uid)
+  // 🎧 زرار «تتبّع»: المهم إن العضو جوه صوت الغرفة فعلاً (LiveKit)
+  // قبل كده كان لازم كمان «نشط آخر ٥ دقايق»، فلو قفل الشاشة وهو في الغرفة الزرار كان بيختفي
+  let presence = null
+  try { presence = e.app.findRecordById("presence", uid) } catch (_) { /* مفيش */ }
+  let roomId = e.app.store().get("voice-follow-room:" + uid)
+  // (لو السيرفر اتعمله restart الذاكرة بتتمسح: ناخد الغرفة من آخر ظهور)
+  if ((typeof roomId !== "string" || !roomId) && presence) roomId = presence.getString("room")
   if (typeof roomId !== "string" || !roomId) return empty()
   let room
-  try {
-    const presence = e.app.findRecordById("presence", uid)
-    const at = Date.parse(presence.getString("at").replace(" ", "T"))
-    if (!at || Date.now() - at > 300000) return empty()
-    room = e.app.findRecordById("voice", roomId)
-  } catch (_) { return empty() }
+  try { room = e.app.findRecordById("voice", roomId) } catch (_) { return empty() }
   if (lib.settingsOf(e.app, uid).blocked[me] || lib.settingsOf(e.app, me).blocked[uid]) return empty()
   if (vl.isBanned(room, me) && !vl.isStaff(e.app, me, room)) return empty()
-  if (!(vl.participants(room.id) || []).includes(uid)) return empty()
+  const live = vl.participants(room.id)
+  if (live) { if (!live.includes(uid)) return empty() }
+  else {
+    // LiveKit مش بيرد: نرجع للطريقة القديمة (آخر ظهور ٥ دقايق)
+    const at = presence ? Date.parse(presence.getString("at").replace(" ", "T")) : 0
+    if (!at || Date.now() - at > 300000) return empty()
+  }
   return e.json(200, { room: room.id, theme: (lib.readJSON(room, "roomLook") || {}).room || "" })
 }, $apis.requireAuth("users"))
 
