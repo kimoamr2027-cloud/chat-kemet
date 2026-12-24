@@ -370,7 +370,7 @@ function MediaUpload({ onClose, showToast, packs }) {
 // 🗂 الباقات: اسم + إنجليزي + أيقونة (رقم إيموشن أو إيموشن عادي) + ترتيب + إخفاء + باقة جديدة
 function Packs({ onClose, showToast, packs, cat }) {
   const [list, setList] = useState(() => packs.map((p) => ({ k: p.k, name: p.name, nameEn: p.nameEn || '', icon: p.icon || 0, emo: p.emo || '', off: !!p.off })))
-  const [cd, setCd] = useState(emojiCfg().soundCd || 5)
+  const [cd, setCd] = useState(emojiCfg().soundCd ?? 0)
   const [busy, setBusy] = useState(false)
   const count = (k) => [...cat.values()].filter((e) => e.pk === k && e.status !== 'trash').length
   const set = (i, o) => setList((l) => l.map((p, j) => (j === i ? { ...p, ...o } : p)))
@@ -403,7 +403,7 @@ function Packs({ onClose, showToast, packs, cat }) {
         ))}
       </div>
       <button type="button" className="pill-btn" onClick={add}>＋ باقة جديدة</button>
-      <label className="psong-start"><span>⏳ أقل مدة بين كل إيموشن صوتي والتاني للعضو في الغرفة: {ar(cd)} ثانية</span><input type="range" min="1" max="60" value={cd} onChange={(e) => setCd(Number(e.target.value))} /></label>
+      <label className="psong-start"><span>⏳ أقل مدة بين كل إيموشن صوتي والتاني للعضو في الغرفة: {cd ? `${ar(cd)} ثانية` : 'من غير انتظار'}</span><input type="range" min="0" max="60" value={cd} onChange={(e) => setCd(Number(e.target.value))} /></label>
       <button type="button" className="btn-primary" disabled={busy} onClick={save}>💾 حفظ الباقات</button>
     </Sheet>
   )

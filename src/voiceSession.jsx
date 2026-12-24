@@ -12,6 +12,7 @@ import { isRoomSound, playRoomSound, prepareRoomSound, ROOM_SOUND_DELAY, setVoic
 import { useVoiceRoomAudio } from './voiceRoomAudio.js'
 import { remoteTalkMeter } from './echoGate.js'
 import { useNativeVoice, nativeApp, nativeCapture, nativeCaptureReady, nativeMediaBusy, onNative, nativeFloatInfo, nativeHeadphones } from './native.js'
+import { emojiOf } from './emojis.jsx'
 
 export const MIC_MODES = ['voice', 'music'] // «متوازن» اتشال: إلغاء الصدى على الموبايل بيشيل الأغنية برضه
 // مستوى الأغنية اللي بيتبعت للغرفة في وضع الموسيقى (بعد الليميتر)
@@ -174,6 +175,7 @@ export function useLiveVoice(roomId, me, onSys) {
   const [chat, setChat] = useState([])
   useEffect(() => { setChat([]); setFlies([]); setHits({}); setCoupleInvite(null) }, [roomId])
   const [flies, setFlies] = useState([])
+  const flyRef = useRef(null) // بيفضل شغّال حتى لو الاتصال بيرجع (علشان الإيموشن يظهر على كرسيك)
   const [coupleInvite, setCoupleInvite] = useState(null)
   useEffect(() => {
     if (!coupleInvite) return
@@ -297,7 +299,8 @@ export function useLiveVoice(roomId, me, onSys) {
           const id = Math.random().toString(36).slice(2)
           const stk = typeof emoji === 'number'
           setFlies((f) => [...f.slice(stk ? -6 : -12), { id, uid: uid || '', emoji: stk ? null : emoji, s: stk ? emoji : null, name: name || '', x: 8 + Math.random() * (stk ? 60 : 70) }])
-          setTimeout(() => setFlies((f) => f.filter((x) => x.id !== id)), stk ? 3600 : 2600)
+          const len = stk ? Math.min(8000, Math.max(3600, (emojiOf(emoji)?.dur || 0) * 1000 + 500)) : 2600
+          setTimeout(() => setFlies((f) => f.filter((x) => x.id !== id)), len)
         }
         room
           .on(RoomEvent.ParticipantConnected, (p) => {
@@ -373,6 +376,7 @@ export function useLiveVoice(roomId, me, onSys) {
             scheduleRetry(1500)
           })
         room.fly = fly
+        flyRef.current = fly
         await room.connect(j.url, j.token, retries.current ? { websocketTimeout: 25000, peerConnectionTimeout: 25000 } : {})
         joined = true
         if (dead) { room.disconnect(); return }
@@ -435,7 +439,7 @@ export function useLiveVoice(roomId, me, onSys) {
       setSt((s) => ({ ...s, mic: lp.isMicrophoneEnabled }))
     } else setSt((s) => ({ ...s, mic: false }))
   }
-  const send = (obj) => room()?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(obj)), { reliable: true }).catch(() => {})
+  const send = (obj) => { try { return room()?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(obj)), { reliable: true }).catch(() => {}) } catch { /* النت فاصل: مانوقفش اللي بعده */ } }
   return {
     st, chat, flies, hits, audioBox, skewRef, roomAudio,
     // 🔊 مستوى صوت اللي بيتكلم دلوقتي (٠ → ١) للحلقات اللي في الشريط العائم
@@ -507,7 +511,7 @@ export function useLiveVoice(roomId, me, onSys) {
     say: (text) => voiceSay(roomId, { text }).then((r) => { setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: 'انت', uid: me, text: r?.text || text, mine: true }]) }),
     // إيموشن كيمت كرسالة في الشات (للي مش قاعد على كرسي) — النسخ القديمة بتشوف ✨
     saySticker: (sid) => voiceSay(roomId, { s: sid }).then(() => { setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: 'انت', uid: me, text: '', s: sid, mine: true }]) }),
-    react: (e) => { send(typeof e === 'number' ? { t: 'react', s: e } : { t: 'react', e }); room()?.fly?.(e, 'انت', me) },
+    react: (e) => { (room()?.fly || flyRef.current)?.(e, 'انت', me); send(typeof e === 'number' ? { t: 'react', s: e } : { t: 'react', e }) },
     throwAt: (to, toName, e) => { send({ t: 'throw', e, to, toName }); hitRef.current?.(to, e); sysRef.current?.(`${e} انت رميت ${THROWS[e]} على ${toName}`) },
   }
 }

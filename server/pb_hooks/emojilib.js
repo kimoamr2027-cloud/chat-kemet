@@ -22,8 +22,8 @@ function count(app, sid) {
 function cfg(app) {
   try {
     const d = rj(app.findRecordById("config", "emojipro"), "data") || {}
-    return { packs: Array.isArray(d.packs) ? d.packs : [], soundCd: d.soundCd > 0 ? d.soundCd : 5 }
-  } catch (_) { return { packs: [], soundCd: 5 } }
+    return { packs: Array.isArray(d.packs) ? d.packs : [], soundCd: d.soundCd >= 0 ? d.soundCd : 0 }
+  } catch (_) { return { packs: [], soundCd: 0 } }
 }
 
 // 🔊 إيموشن بصوت؟ (صوتي، أو فيديو جواه صوت)

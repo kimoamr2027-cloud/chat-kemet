@@ -25,7 +25,7 @@ export const staticUrl = (sid) => `${BASE}stickers/${sid}.webp`
 const DEF_PACKS = [...REG.packs.map((p) => ({ k: `p${p.p}`, name: p.name, emo: p.icon, icon: p.p })), { k: 'new', name: 'جديد', emo: '🆕', icon: 0 }]
 
 let rows = [] // سجلات السيرفر (للأعضاء: المنشور + سجلات المدمج — وللأدمن في الاستوديو: كله)
-let cfg = { packs: [], soundCd: 5 }
+let cfg = { packs: [], soundCd: 0 }
 let ver = 0
 let started = false
 let admin = false
@@ -33,7 +33,7 @@ const subs = new Set()
 const emit = () => { ver++; subs.forEach((f) => f()) }
 function load() {
   if (!IS_PB || !pb.authStore.isValid) return Promise.resolve()
-  const c = pb.collection('config').getOne('emojipro', { requestKey: null }).then((r) => { cfg = { packs: [], soundCd: 5, ...(r.data || {}) } }).catch(() => {})
+  const c = pb.collection('config').getOne('emojipro', { requestKey: null }).then((r) => { cfg = { packs: [], soundCd: 0, ...(r.data || {}) } }).catch(() => {})
   const list = admin
     ? pb.send('/api/kemet/emoji/all', { requestKey: null }).then((j) => { rows = j.rows.map((x) => ({ ...x, collectionId: x.col })); if (j.cfg) cfg = j.cfg })
     : pb.collection('emojis').getFullList({ sort: 'sid', requestKey: null }).then((r) => { rows = r })
