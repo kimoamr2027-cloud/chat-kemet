@@ -10,7 +10,8 @@ import { useAvatar } from './dm.js'
 import { logDiag } from './diag.js'
 import { isRoomSound, playRoomSound, prepareRoomSound, ROOM_SOUND_DELAY, setVoiceActive } from './sound.js'
 import { useVoiceRoomAudio } from './voiceRoomAudio.js'
-import { useNativeVoice, nativeApp, nativeCapture, nativeCaptureReady, nativeMediaBusy, onNative, nativeFloatInfo } from './native.js'
+import { remoteTalkMeter } from './echoGate.js'
+import { useNativeVoice, nativeApp, nativeCapture, nativeCaptureReady, nativeMediaBusy, onNative, nativeFloatInfo, nativeHeadphones } from './native.js'
 
 export const MIC_MODES = ['voice', 'music'] // «متوازن» اتشال: إلغاء الصدى على الموبايل بيشيل الأغنية برضه
 // مستوى الأغنية اللي بيتبعت للغرفة في وضع الموسيقى (بعد الليميتر)
@@ -18,7 +19,7 @@ export const MUSIC_LEVELS = { low: 0.3, mid: 0.5, high: 0.8 }
 // وضع الموسيقى: صوتك للغرفة بيوطى للنسبة دي لما حد تاني يتكلم، وأصوات الناس عندك بتوطى للنسبة التانية
 // وضع الموسيقى لوحده (من غير زرار) — مقفول لحد ما نتأكد إنه مايقلبش المايك
 const AUTO_MUSIC_MODE = false
-const DUCK_OUT = 0.25
+const DUCK_OUT = 0.03 // 🔁 لما حد تاني يتكلم: اللي طالع منك يتقفل تقريباً (علشان صوته مايرجعلوش صدى)
 const VOICES_IN_MUSIC = 0.55
 
 // معالج صوت LiveKit: ضاغط بيقصّ القمم العالية + مستوى ثابت
@@ -58,7 +59,7 @@ function musicLevelProcessor(level) {
     setDuck(on) {
       if (proc.ducked === on) return
       proc.ducked = on
-      if (proc.duck) proc.duck.gain.setTargetAtTime(on ? DUCK_OUT : 1, proc.ctx.currentTime, on ? 0.04 : 0.3)
+      if (proc.duck) proc.duck.gain.setTargetAtTime(on ? DUCK_OUT : 1, proc.ctx.currentTime, on ? 0.015 : 0.3)
     },
   }
   return proc
@@ -141,8 +142,34 @@ export function useLiveVoice(roomId, me, onSys) {
   // 🛡️ أقل صدى في وضع الموسيقى (لو «وطّي الأغنية لما حد يتكلم» شغّال)
   const othersTalking = [...st.speakers].some((id) => id !== me)
   const echoGuard = micMode === 'music' && roomAudio.duckOn
-  duckWant.current = echoGuard && othersTalking
-  useEffect(() => { levelProc.current?.setDuck(duckWant.current) }, [echoGuard, othersTalking])
+  // 🔁 وضع الموسيقى من غير سماعة: مانع الصدى دايماً شغال (حتى لو «وطّي الأغنية» مقفولة)
+  const musicEcho = micMode === 'music'
+  const localTalk = useRef(false)
+  duckWant.current = musicEcho && (othersTalking || localTalk.current) && (roomAudio.duckOn || nativeHeadphones() !== true)
+  useEffect(() => { levelProc.current?.setDuck(duckWant.current) }, [echoGuard, othersTalking, musicEcho])
+  // 👂 بنسمع صوت الناس عندنا كل ٣٠ مللي ثانية (أسرع بكتير من إشارة السيرفر) علشان الصدى يتقفل من أول حرف
+  useEffect(() => {
+    if (!musicEcho) return undefined
+    const meter = remoteTalkMeter()
+    if (!meter) return undefined
+    let last = -1e9
+    const t = setInterval(() => {
+      const r = roomRef.current
+      if (!r) return
+      const a = audioRef.current
+      const tracks = []
+      r.remoteParticipants.forEach((p) => {
+        if (a.roomMuted || a.mutedMembers.has(p.identity)) return // مكتوم عندك = مش بيطلع من سماعتك
+        p.audioTrackPublications.forEach((pub) => { if (pub.source === 'microphone' && pub.track && !pub.isMuted) tracks.push(pub.track.mediaStreamTrack) })
+      })
+      const now = performance.now()
+      if (meter.level(tracks) > 0.01) last = now
+      localTalk.current = now - last < 450
+      const want = (othersTalking || localTalk.current) && (audioRef.current.duckOn || nativeHeadphones() !== true)
+      if (want !== duckWant.current) { duckWant.current = want; levelProc.current?.setDuck(want) }
+    }, 30)
+    return () => { clearInterval(t); meter.close(); localTalk.current = false }
+  }, [musicEcho, othersTalking]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { roomAudio.setVoiceDuck(echoGuard ? VOICES_IN_MUSIC : 1) }, [echoGuard]) // eslint-disable-line react-hooks/exhaustive-deps
   const [chat, setChat] = useState([])
   useEffect(() => { setChat([]); setFlies([]); setHits({}); setCoupleInvite(null) }, [roomId])
