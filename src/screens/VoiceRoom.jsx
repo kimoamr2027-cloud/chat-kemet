@@ -67,7 +67,9 @@ import { useMyCoins } from '../components/Coins.jsx'
 import { isPlay } from '../browser.js'
 import { GameCenterSheet, GameDock } from '../gamecenter/GameCenter.jsx'
 import IceInvite from '../gamecenter/IceInvite.jsx'
-import { GC_GAMES } from '../gamecenter/registry.js'
+import { roomInviteGame } from '../gamecenter/registry.js'
+import { gcConfig, useGcConfig } from '../gamecenter/api.js'
+import { SpyRoomCard, insertSpyLine, useSpyRoomLobby } from '../gamecenter/SpyRoomCard.jsx'
 
 function Face({ uid, name, size }) {
   const u = useUser(uid)
@@ -680,9 +682,13 @@ function VoiceRoomInner({ id }) {
   const chatRanks = useRoomChatRanks(visibleLines)
   const connectedToRoom = st.status === 'on' && roomId === id
   const { challenges, reload: refreshMoras } = useRoomMoras(connectedToRoom ? id : null)
-  const chatLines = mergeMoraLines(visibleLines, challenges.filter((challenge) => challenge.a === me || canTalk(challenge.a)))
+  const gameConfig = useGcConfig(connectedToRoom)
+  const spyGame = roomInviteGame(gameConfig, 'who-is-the-spy', play)
+  const spyLobby = useSpyRoomLobby(connectedToRoom && spyGame ? id : null, me)
+  const moraLines = mergeMoraLines(visibleLines, challenges.filter((challenge) => challenge.a === me || canTalk(challenge.a)))
+  const chatLines = insertSpyLine(moraLines, spyLobby && (spyLobby.invited || spyLobby.joined || spyLobby.host === me || canTalk(spyLobby.host)) ? spyLobby : null)
   const lastLine = chatLines.at(-1)
-  const lastLineKey = lastLine?.mora ? lastLine.id + ':' + lastLine.mora.status : lastLine?.id
+  const lastLineKey = lastLine?.mora ? lastLine.id + ':' + lastLine.mora.status : lastLine?.spy ? lastLine.id + ':' + lastLine.spy.status : lastLine?.id
   const lastMessageId = messages.at(-1)?.id
   const previousMessage = useRef(lastMessageId)
   const roomMuted = lk.roomAudio.roomMuted
@@ -705,6 +711,20 @@ function VoiceRoomInner({ id }) {
     const chat = chatRef.current
     if (chat && activityTab === 'chat' && followsChat.current) chat.scrollTop = chat.scrollHeight
   }, [activityTab, lastLineKey])
+
+  async function openGameInvitation(gameId, beforeOpen) {
+    try {
+      const current = await gcConfig()
+      const game = roomInviteGame(current, gameId, play)
+      if (!game) { showToast('اللعبة مش متاحة دلوقتي'); return false }
+      if (beforeOpen) await beforeOpen()
+      setGcGame(game)
+      return true
+    } catch (error) {
+      showToast(error?.response?.message || 'مقدرناش نفتح الدعوة')
+      return false
+    }
+  }
 
   function toggleActivitySound() {
     if (activityMuted) prepareRoomActivitySound()
@@ -1115,6 +1135,8 @@ function VoiceRoomInner({ id }) {
       {v?.chatLock && <div className="v-locked-chat">🔒 الشات مقفول — المشرفين بس اللي بيكتبوا</div>}
       <div className="v-chat v-room-chat" ref={chatRef} onScroll={trackChatScroll} hidden={!chatOpen || activityTab !== 'chat'} {...swipeTabs(activityTab, setActivityTab)}>
         {chatLines.map((line) => {
+          if (line.spy) return <SpyRoomCard key={line.id} lobby={line.spy} room={id} canOpen={connectedToRoom && !myBan && !gcGame}
+            openGame={(beforeOpen) => openGameInvitation('who-is-the-spy', beforeOpen)} showToast={showToast} />
           if (line.mora) return <MoraChatCard key={line.id} room={id} challenge={line.mora} me={me}
             canAccept={connectedToRoom && !myBan} onChange={refreshMoras} showToast={showToast} />
           const vip = vipLevelOf(vipRanks, line.uid)
@@ -1597,9 +1619,9 @@ function VoiceRoomInner({ id }) {
       {sheet?.kind === 'games' && <MiniGamesSheet room={id} me={me} onClose={() => setSheet(null)} showToast={showToast} onGameCenter={() => setSheet({ kind: 'gamecenter' })}
         onMoraOpened={() => { refreshMoras(); setSheet(null); setChatOpen(true); setActivityTab('chat'); followsChat.current = true }} />}
       {sheet?.kind === 'gamecenter' && <GameCenterSheet onClose={() => setSheet(null)} showToast={showToast} onOpen={(g) => { setSheet(null); setGcGame(g) }} />}
-      {!gcGame && <IceInvite room={id} onOpen={() => { const g = GC_GAMES.find((x) => x.id === 'ice-battle'); if (g) setGcGame({ ...g, ver: g.latest }) }} />}
-      {!gcGame && <IceInvite room={id} prefix="bomblb_" api="bomb" emoji="💣" label="للقنبلة المجنونة" onOpen={() => { const g = GC_GAMES.find((x) => x.id === 'crazy-bomb'); if (g) setGcGame({ ...g, ver: g.latest }) }} />}
-      {!gcGame && <IceInvite room={id} prefix="spylb_" api="spy" emoji="🕵️" label="لمين الجاسوس؟" onOpen={() => { const g = GC_GAMES.find((x) => x.id === 'who-is-the-spy'); if (g) setGcGame({ ...g, ver: g.latest }) }} />}
+      {!gcGame && <IceInvite room={id} onOpen={() => openGameInvitation('ice-battle')} />}
+      {!gcGame && <IceInvite room={id} prefix="bomblb_" api="bomb" emoji="💣" label="للقنبلة المجنونة" onOpen={() => openGameInvitation('crazy-bomb')} />}
+      {!gcGame && (!chatOpen || activityTab !== 'chat') && <IceInvite room={id} prefix="spylb_" api="spy" emoji="🕵️" label="لمين الجاسوس؟" onOpen={() => openGameInvitation('who-is-the-spy')} />}
       {gcGame && <GameDock key={gcGame.id + '@' + gcGame.ver} game={gcGame} room={id} onClose={() => setGcGame(null)} onBack={() => { setGcGame(null); setSheet({ kind: 'gamecenter' }) }} />}
       {sheet?.kind === 'person' && (
         <>

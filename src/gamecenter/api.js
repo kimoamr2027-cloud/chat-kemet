@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { pb } from '../pb/client.js'
+import { live, pb } from '../pb/client.js'
 
 export const gcConfig = () => pb.send('/api/kemet/gamecenter', { requestKey: null })
 export const gcAdmin = () => pb.send('/api/kemet/gamecenter/admin', { requestKey: null })
@@ -16,7 +16,24 @@ export function gcReport(id, ver, err) {
 
 export function useGcConfig(enabled = true) {
   const [cfg, setCfg] = useState(null)
-  useEffect(() => { if (enabled) gcConfig().then(setCfg).catch(() => setCfg({ admin: false, games: {} })) }, [enabled])
+  useEffect(() => {
+    if (!enabled) return
+    let active = true
+    let generation = 0
+    function reload() {
+      const current = ++generation
+      gcConfig().then((result) => { if (active && current === generation) setCfg(result) })
+        .catch(() => { if (active && current === generation) setCfg(null) })
+    }
+    const unsubscribe = live('config', 'gamecenter', reload)
+    window.addEventListener('focus', reload)
+    reload()
+    return () => {
+      active = false
+      unsubscribe()
+      window.removeEventListener('focus', reload)
+    }
+  }, [enabled])
   return cfg
 }
 

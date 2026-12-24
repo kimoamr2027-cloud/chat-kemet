@@ -182,4 +182,8 @@ export function mergeGames(cfg, { admin = false, play = false } = {}) {
     .sort((a, b) => a.order - b.order)
 }
 
+export function roomInviteGame(cfg, id, play = false) {
+  return mergeGames(cfg, { play }).find((game) => game.id === id && !game.maint) || null
+}
+
 export const iconUrl = (icon) => (/^https:\/\//.test(icon) ? icon : import.meta.env.BASE_URL + icon)
