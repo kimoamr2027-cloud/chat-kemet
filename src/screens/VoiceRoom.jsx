@@ -582,6 +582,10 @@ function VoiceRoomInner({ id }) {
   const [envSheet, setEnvSheet] = useState(false) // 🧧
   // عمود الاختصارات (الألعاب/العيدية/الموسيقى): بيتقفل ويتفتح بسهم، وبيفتكر اختيارك
   const [sideOpen, setSideOpen] = useState(() => { try { return localStorage.getItem('kemet.vside') !== '0' } catch { return true } })
+  // 💬 فتح وقفل «الكل/الهدايا/الدردشة» (بيتحفظ زي عمود الاختصارات)
+  const [chatOpen, setChatOpen] = useState(() => { try { return localStorage.getItem('kemet.vchat') !== '0' } catch { return true } })
+  const chatSeen = useRef('')
+  const toggleChat = () => setChatOpen((o) => { if (o) chatSeen.current = messages[messages.length - 1]?.id || ''; try { localStorage.setItem('kemet.vchat', o ? '0' : '1') } catch { /* مش مهم */ } return !o })
   const toggleSide = () => setSideOpen((o) => { try { localStorage.setItem('kemet.vside', o ? '0' : '1') } catch { /* مش مهم */ } return !o })
   // 💞 هدية بين اتنين مرتبطين: قلب فوق الكرسيين
   const [love, setLove] = useState(null)
@@ -1095,13 +1099,14 @@ function VoiceRoomInner({ id }) {
 
       <RoomSongBar audio={lk.roomAudio} me={me} onOpen={() => setSheet({ kind: 'audio' })} />
 
-      <VoiceActivityTabs selected={activityTab} onSelect={setActivityTab} muted={activityMuted} onToggleSound={toggleActivitySound} />
+      <VoiceActivityTabs selected={activityTab} onSelect={setActivityTab} muted={activityMuted} onToggleSound={toggleActivitySound}
+        open={chatOpen} onToggle={toggleChat} fresh={!chatOpen && !!messages.length && messages[messages.length - 1].id !== chatSeen.current} />
 
       {arrivalWelcome && <div className="v-pinned v-arrival-welcome" role="status">
         <span aria-hidden="true">👋</span><span>{ar(arrivalWelcome)}</span>
       </div>}
       {v?.chatLock && <div className="v-locked-chat">🔒 الشات مقفول — المشرفين بس اللي بيكتبوا</div>}
-      <div className="v-chat v-room-chat" ref={chatRef} onScroll={trackChatScroll} hidden={activityTab !== 'chat'} {...swipeTabs(activityTab, setActivityTab)}>
+      <div className="v-chat v-room-chat" ref={chatRef} onScroll={trackChatScroll} hidden={!chatOpen || activityTab !== 'chat'} {...swipeTabs(activityTab, setActivityTab)}>
         {visibleLines.map((line) => {
           const vip = vipLevelOf(vipRanks, line.uid)
           const royal = !line.sys && !!royalKit(vip)
@@ -1129,7 +1134,8 @@ function VoiceRoomInner({ id }) {
         })}
       </div>
 
-      {activityTab !== 'chat' && <VoiceActivityFeed key={activityTab} activity={activity} selected={activityTab} room={id} roomName={v.name} speedMode={speedMode} swipe={swipeTabs(activityTab, setActivityTab)} />}
+      {!chatOpen && <div className="v-chat-spacer" aria-hidden="true" />}
+      {chatOpen && activityTab !== 'chat' && <VoiceActivityFeed key={activityTab} activity={activity} selected={activityTab} room={id} roomName={v.name} speedMode={speedMode} swipe={swipeTabs(activityTab, setActivityTab)} />}
 
       <footer className="v-bar v-room-toolbar" dir="rtl">
         {activityTab === 'chat' && hasNewRoomMessage && <button className="v-new-room-message" type="button" onClick={jumpToLatestMessage}>

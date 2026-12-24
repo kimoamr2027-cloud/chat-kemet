@@ -139,9 +139,16 @@ export function swipeTabs(selected, onSelect, moveContent = true) {
   }
 }
 
-export function VoiceActivityTabs({ selected, onSelect, muted, onToggleSound }) {
+export function VoiceActivityTabs({ selected, onSelect, muted, onToggleSound, open = true, onToggle, fresh }) {
   const idx = Math.max(0, tabs.findIndex(([id]) => id === selected))
+  const toggle = onToggle && <button type="button" className={`v-activity-toggle${fresh ? ' has-dot' : ''}`} aria-expanded={open}
+    aria-label={open ? 'اقفل الكل والهدايا والدردشة' : 'افتح الكل والهدايا والدردشة'} onClick={onToggle}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" /></svg>
+    {!open && <span>الكل · الهدايا · الدردشة</span>}
+  </button>
+  if (!open) return <div className="v-activity-toolbar v-activity-closed" dir="rtl">{toggle}</div>
   return <div className="v-activity-toolbar" dir="rtl">
+    {toggle}
     <div className="v-activity-tabs" role="group" aria-label="نشاط الغرفة" style={{ '--v-tab-i': idx }} {...swipeTabs(selected, onSelect, false)}>
       {tabs.map(([id, label]) => <button type="button" key={id} aria-pressed={selected === id} onClick={() => onSelect(id)}>{label}</button>)}
       <i className="v-activity-ind" aria-hidden="true" />
