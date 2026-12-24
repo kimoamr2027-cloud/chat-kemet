@@ -154,7 +154,7 @@ function Wheel({ room, mine, reload, showToast }) {
   )
 }
 
-function Mora({ room, me, mine, reload, showToast }) {
+function Mora({ room, me, mine, reload, showToast, onOpened }) {
   const [bet, setBet] = useState(50)
   const allowedBets = (mine?.bets || [10, 50, 100, 200, 500]).filter((value) => value <= (mine?.mora?.maxBet ?? 500))
   const wager = allowedBets.includes(bet) ? bet : allowedBets[0]
@@ -164,7 +164,7 @@ function Mora({ room, me, mine, reload, showToast }) {
   const load = () => pb.collection('moras').getList(1, 20, { filter: pb.filter("room = {:r} && status = 'open'", { r: room || '' }), sort: '-created', requestKey: null }).then((r) => setOpen(r.items)).catch(() => {})
   useEffect(() => { load(); return live('moras', '*', load) }, [room]) // eslint-disable-line react-hooks/exhaustive-deps
   const mineOpen = open.find((m) => m.a === me)
-  const start = () => post('mora', { action: 'open', bet: wager, hand, room, revision: mine?.gameRevision }).then(() => { showToast(`✊ فتحت تحدي بـ ${ar(wager)} 🪙 — استنى حد يقبل`); reload() }).catch((e) => showToast(err(e)))
+  const start = () => post('mora', { action: 'open', bet: wager, hand, room, revision: mine?.gameRevision }).then(() => { showToast(`✊ فتحت تحدي بـ ${ar(wager)} 🪙 — استنى حد يقبل`); reload(); onOpened?.() }).catch((e) => showToast(err(e)))
   const cancel = (id) => post('mora', { action: 'cancel', id }).then(() => { showToast('رجعتلك الكوينز'); reload() }).catch((e) => showToast(err(e)))
   const accept = (m) => post('mora', { action: 'accept', id: m.id, hand, bet: m.bet, refundPercent: m.refundPercent || 0 }).then((r) => { setLast({ ...r, vs: m.aName }); reload() }).catch((e) => showToast(err(e)))
   return (
@@ -244,7 +244,7 @@ function useGcVisible(on) {
   return !!cfg && mergeGames(cfg, { admin: cfg.admin, play: isPlay() }).length > 0
 }
 
-export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '', onGameCenter }) {
+export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '', onGameCenter, onMoraOpened }) {
   const [tab, setTab] = useState(start)
   const [mine, reload] = useMine()
   const [luck, reloadLuck] = useLuck()
@@ -290,7 +290,7 @@ export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '', 
           {tab === 'chest' && <Chest showToast={showToast} />}
           {tab === 'dice' && <Dice room={room} mine={mine} reload={both} showToast={showToast} />}
           {tab === 'wheel' && <Wheel room={room} mine={mine} reload={both} showToast={showToast} />}
-          {tab === 'mora' && <Mora room={room} me={me} mine={mine} reload={both} showToast={showToast} />}
+          {tab === 'mora' && <Mora room={room} me={me} mine={mine} reload={both} showToast={showToast} onOpened={onMoraOpened} />}
           {isLuck && <LuckGame k={tab} room={room} mine={luck} reload={both} showToast={showToast} />}
           {mine && tab !== 'chest' && <small className="mg-limit">النهارده: تقدر تخسر لسه {ar(left)} <E3 t="🪙" /> بالكتير{isLuck && luck ? ` · لعبت ${ar(luck.plays)} من ${ar(luck.maxPlays)}` : ` · لعبت ${ar(mine.plays)} من ${ar(mine.maxPlays)}`}</small>}
         </>
