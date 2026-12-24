@@ -35,6 +35,18 @@ export function BadgeArtwork({ track, index, level }) {
   </span>
 }
 
+// 🏅 الشارة جنب الاسم: نفس شكل شارة الشريحة في صفحة المستوى بالظبط (١–٩، ١٠–١٩ ...)
+// السحر: الشارة بالرقم زي ما هي. الثروة: الشعار + رقم الشريحة (زي الصورة)
+export const tierOf = (level) => Math.min(badgeTiers.length - 1, Math.max(0, Math.floor((level || 1) / 10)))
+export function TierBadge({ track, level, title }) {
+  const i = tierOf(level)
+  const src = `${import.meta.env.BASE_URL}level-art/badges/${track}-${i}.webp`
+  return <span className={`tier-badge tier-${track}${i === badgeTiers.length - 1 ? ' tier-top' : ''}`} title={title} aria-label={title}>
+    <img alt="" src={src} loading="lazy" decoding="async" />
+    {track === 'wealth' && <b dir="ltr">{badgeTiers[i]}</b>}
+  </span>
+}
+
 const number = new Intl.NumberFormat('ar-EG-u-nu-latn')
 
 export function useLevelTracks(enabled, memberUid) {

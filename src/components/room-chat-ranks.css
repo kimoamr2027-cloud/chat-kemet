@@ -20,3 +20,9 @@
 .room-chat-sender { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .room-chat-sender > :is(b, button) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .room-chat-message-text { display: block; color: #fff2de; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* 🏅 شارة الشريحة (نفس شكل صفحة المستوى) */
+.tier-badge { display: inline-flex; align-items: center; flex: none; height: 20px; vertical-align: middle; }
+.tier-badge img { display: block; height: 100%; width: auto; }
+.tier-badge.tier-charm.tier-top { height: 25px; }
+.tier-badge.tier-wealth { gap: 1px; }
+.tier-badge.tier-wealth b { font-size: 11px; font-weight: 900; color: #fff; line-height: 1; text-shadow: 0 1px 0 #000, 0 0 3px rgba(0, 0, 0, .8); }

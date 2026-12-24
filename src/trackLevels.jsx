@@ -2,7 +2,7 @@
 // بنجمع الأعضاء اللي ظاهرين ونسأل السيرفر مرة واحدة (والسيرفر بيحفظ النتيجة ٥ دقايق)
 import { useSyncExternalStore } from 'react'
 import { pb } from './pb/client.js'
-import { BadgeArtwork } from './components/profile/LevelTracks.jsx'
+import { TierBadge } from './components/profile/LevelTracks.jsx'
 import './components/room-chat-ranks.css'
 
 const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
@@ -40,8 +40,8 @@ export function TrackChips({ uid }) {
   if (!uid || (w < 2 && c < 2)) return null
   return (
     <span className="room-chat-ranks track-chips" dir="ltr">
-      {w >= 2 && <span className="room-chat-rank rank-wealth" title={`مستوى الثروة ${w}`}><BadgeArtwork track="wealth" level={w} /> Lv {w}</span>}
-      {c >= 2 && <span className="room-chat-rank rank-charm" title={`مستوى السحر ${c}`}><BadgeArtwork track="charm" level={c} /> S {c}</span>}
+      {w >= 2 && <TierBadge track="wealth" level={w} title={`مستوى الثروة ${w}`} />}
+      {c >= 2 && <TierBadge track="charm" level={c} title={`مستوى السحر ${c}`} />}
     </span>
   )
 }

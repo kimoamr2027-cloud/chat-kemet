@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { pb } from '../pb/client.js'
 import { hasVipKit, vipKitArt } from './SwanVip.jsx'
 import { vipInfo } from '../vip.js'
-import { BadgeArtwork, trackLevel } from './profile/LevelTracks.jsx'
+import { TierBadge, trackLevel } from './profile/LevelTracks.jsx'
 import './room-chat-ranks.css'
 
 export function useRoomChatRanks(lines) {
@@ -40,12 +40,8 @@ export default function RoomChatRanks({ points, vip }) {
   const badge = vip !== 1 && hasVipKit(vip) ? vipKitArt('badge', vip) : vipInfo(vip)?.badge
   if (!(wealth > 0 || charm > 0 || badge)) return null
   return <span className="room-chat-ranks" dir="ltr">
-    {wealth > 0 && <span className="room-chat-rank rank-wealth" title="الثروة">
-      <BadgeArtwork track="wealth" level={wealth} /> Lv {wealth}
-    </span>}
-    {charm > 0 && <span className="room-chat-rank rank-charm" title="السحر">
-      <BadgeArtwork track="charm" level={charm} /> S {charm}
-    </span>}
+    {wealth > 0 && <TierBadge track="wealth" level={wealth} title={`الثروة ${wealth}`} />}
+    {charm > 0 && <TierBadge track="charm" level={charm} title={`السحر ${charm}`} />}
     {badge && <img className="room-chat-vip" src={badge} alt={`VIP ${vip}`} />}
   </span>
 }
