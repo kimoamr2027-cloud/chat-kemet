@@ -19,7 +19,12 @@ const GAMES = {
 const KEYS = Object.keys(GAMES)
 const MIN_PAY = 50
 // علشان الألعاب ماتخسّرش التطبيق: أقصى نسبة بتخلّي اللي بيرجع للاعب ٩٨٪ بالكتير
-const maxPay = (k) => Math.floor((98 / GAMES[k].base) * 100)
+// لاكي جيمز: النسبة الأساسية بتتحسب من إعدادات اللوحة (gemslib.js) لو اتعدّلت
+function baseOf(k, app) {
+  if (k === "gems" && app) { try { const G = require(`${__hooks}/gemslib.js`); return G.rtp(G.cur(app)) } catch (_) {} }
+  return GAMES[k].base
+}
+const maxPay = (k, app) => Math.floor((98 / baseOf(k, app)) * 100)
 // ⏰ ساعة الحظ: وقت ثابت بتوقيت مصر النسبة فيه بتبقى أعلى (أو أقل) للألعاب المختارة، وبعدها بترجع لوحدها
 // days: أيام الأسبوع (0=الحد … 6=السبت)، فاضية = كل يوم. from/to بالدقايق من ١٢ بالليل، ولو to أصغر من from يبقى بتعدّي نص الليل
 // maxWin: أقصى مكسب في اللفة الواحدة (0 = من غير حد). alerts: تنبيه للمالك لو لعبة صرفت النهارده أكتر من المتوقع بكتير
@@ -68,7 +73,7 @@ function terms(app, k, ms) {
   const g = Object.assign({ enabled: true, pay: 100 }, d.games[k] || {})
   const h = d.happy
   const happy = happyAt(h, ms).on && (!h.games.length || h.games.indexOf(k) >= 0)
-  if (happy) g.pay = Math.min(h.pay, maxPay(k))
+  if (happy) g.pay = Math.min(h.pay, maxPay(k, app))
   g.happy = happy
   g.maxWin = d.maxWin || 0
   return g
@@ -88,8 +93,8 @@ function save(app, input, actor) {
   const out = {}
   KEYS.forEach((k) => {
     const g = games[k]
-    if (!g || typeof g.enabled !== "boolean" || !Number.isInteger(g.pay) || g.pay < MIN_PAY || g.pay > maxPay(k)) {
-      lib().fail(`راجع ${GAMES[k].name}: النسبة من ${MIN_PAY}٪ لـ ${maxPay(k)}٪`)
+    if (!g || typeof g.enabled !== "boolean" || !Number.isInteger(g.pay) || g.pay < MIN_PAY || g.pay > maxPay(k, app)) {
+      lib().fail(`راجع ${GAMES[k].name}: النسبة من ${MIN_PAY}٪ لـ ${maxPay(k, app)}٪`)
     }
     out[k] = { enabled: g.enabled, pay: g.pay }
   })
@@ -98,7 +103,7 @@ function save(app, input, actor) {
   if (typeof h.enabled !== "boolean" || !minute(h.from) || !minute(h.to) || (h.enabled && h.from === h.to)
     || !Array.isArray(h.days) || h.days.some((x) => !Number.isInteger(x) || x < 0 || x > 6)
     || !Array.isArray(h.games) || h.games.some((x) => KEYS.indexOf(x) < 0)
-    || !Number.isInteger(h.pay) || h.pay < MIN_PAY || h.pay > Math.max.apply(null, KEYS.map(maxPay))) {
+    || !Number.isInteger(h.pay) || h.pay < MIN_PAY || h.pay > Math.max.apply(null, KEYS.map((k) => maxPay(k, app)))) {
     lib().fail("راجع ساعة الحظ: الوقت والأيام والنسبة")
   }
   const happy = { enabled: h.enabled, days: h.days.filter((x, i, a) => a.indexOf(x) === i).sort(), from: h.from, to: h.to, pay: h.pay, games: h.games.filter((x, i, a) => a.indexOf(x) === i) }
@@ -144,7 +149,7 @@ function alerts(app) {
   rows.forEach((r) => {
     if (!r.entries) return
     const actual = r.paid / r.entries * 100
-    const expected = GAMES[r.game].base * d.games[r.game].pay / 100
+    const expected = baseOf(r.game, app) * d.games[r.game].pay / 100
     const loss = r.paid - r.entries
     if (loss > ALERT_LOSS || (r.entries >= ALERT_MIN_BET && actual > expected + ALERT_POINTS)) {
       out.push({ game: r.game, entries: r.entries, paid: r.paid, actual: Math.round(actual * 10) / 10, expected: Math.round(expected * 10) / 10, loss })
@@ -174,10 +179,10 @@ function history(app) {
     return { id: r.id, actor: r.getString("actorName"), at: r.getString("created"), revision: r.getString("target"), previous: d.previous || null, current: d.current || null }
   })
 }
-function meta() {
+function meta(app) {
   const m = {}
-  KEYS.forEach((k) => { m[k] = { name: GAMES[k].name, base: GAMES[k].base, min: MIN_PAY, max: maxPay(k) } })
+  KEYS.forEach((k) => { m[k] = { name: GAMES[k].name, base: Math.round(baseOf(k, app) * 10) / 10, min: MIN_PAY, max: maxPay(k, app) } })
   return m
 }
 
-module.exports = { GAMES, KEYS, read, terms, scale, final, happyAt, happyPublic, happyCompare, alerts, save, report, history, meta, maxPay, MAXWIN_MAX }
+module.exports = { GAMES, KEYS, baseOf, read, terms, scale, final, happyAt, happyPublic, happyCompare, alerts, save, report, history, meta, maxPay, MAXWIN_MAX }

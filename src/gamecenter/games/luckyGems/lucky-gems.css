@@ -14,7 +14,7 @@
 .lgm-paytable th { color: #ffd86b; font-size: 11px; padding: 2px 8px; }
 .lgm-paytable td { text-align: center; padding: 1px 8px; }
 .lgm-paytable img { width: 26px; height: 26px; display: block; }
-.lgm-paytable small { opacity: .7; }
+.lgm-paytable small { opacity: .7; text-align: center; max-width: 100%; line-height: 1.4; }
 .lgm-msg { text-align: center; font-weight: 900; font-size: 14px; min-height: 20px; color: #cbb8ff; }
 .lgm-msg.ok { color: #ffd86b; text-shadow: 0 0 12px rgba(255, 210, 74, .6); }
 .lgm-msg.err { color: #ff8a8a; }

@@ -7,11 +7,12 @@ import './lucky-gems.css'
 
 const BETS = [10, 50, 100, 200, 500]
 const T = {
-  ar: { bal: 'رصيدك', lucky: 'كوينز الحظ', bet: 'الرهان', spin: 'لف', win: 'كسبت', lose: 'حظ أوفر المرة الجاية', lines: 'خطوط', loading: 'بنحمّل اللعبة…', err: 'حصلت مشكلة، جرب تاني', note: 'المكسب «كوينز حظ»: بتتصرف في الألعاب والهدايا بس', pay: 'جدول المكاسب', x3: '٣ زي بعض', x4: '٤', x5: '٥', guest: 'سجّل حسابك الأول علشان تلعب' },
-  en: { bal: 'Balance', lucky: 'Lucky coins', bet: 'Bet', spin: 'Spin', win: 'You won', lose: 'Better luck next time', lines: 'lines', loading: 'Loading game…', err: 'Something went wrong, try again', note: 'Winnings are lucky coins: usable in games and gifts only', pay: 'Paytable', x3: '3 in a row', x4: '4', x5: '5', guest: 'Sign up first to play' },
+  ar: { bal: 'رصيدك', lucky: 'كوينز الحظ', bet: 'الرهان', spin: 'لف', win: 'كسبت', lose: 'حظ أوفر المرة الجاية', lines: 'خطوط', loading: 'بنحمّل اللعبة…', err: 'حصلت مشكلة، جرب تاني', note: 'المكسب «كوينز حظ»: بتتصرف في الألعاب والهدايا بس', pay: 'جدول المكاسب', x3: '٣ زي بعض', x4: '٤', x5: '٥', guest: 'سجّل حسابك الأول علشان تلعب', odds: 'الاحتمال', rtp: 'بيرجع للاعب', left: 'لفات النهارده', fun: 'اللعبة للترفيه بس، والمكسب كوينز حظ مالهاش قيمة فلوس' },
+  en: { bal: 'Balance', lucky: 'Lucky coins', bet: 'Bet', spin: 'Spin', win: 'You won', lose: 'Better luck next time', lines: 'lines', loading: 'Loading game…', err: 'Something went wrong, try again', note: 'Winnings are lucky coins: usable in games and gifts only', pay: 'Paytable', x3: '3 in a row', x4: '4', x5: '5', guest: 'Sign up first to play', odds: 'Odds', rtp: 'Return to player', left: 'Spins today', fun: 'For fun only — winnings are lucky coins with no cash value' },
 }
-// نفس جدول السيرفر (lucklib.js) — للعرض بس، الحسبة الحقيقية على السيرفر
-const PAY3 = [6, 10, 16, 25, 40, 60, 100, 200], PAY4 = [20, 30, 50, 80, 120, 250, 500, 1000], PAY5 = [50, 80, 120, 200, 400, 800, 2000, 5000]
+// الجدول الأصلي (لحد ما إعدادات اللوحة توصل) — للعرض بس، الحسبة الحقيقية على السيرفر
+const DEF_INFO = { chips: BETS, pay3: [6, 10, 16, 25, 40, 60, 100, 200], pay4: [20, 30, 50, 80, 120, 250, 500, 1000], pay5: [50, 80, 120, 200, 400, 800, 2000, 5000], lines: 5 }
+const nonceOf = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12))
 const fmt = (n) => Number(n || 0).toLocaleString('en-US')
 const errMsg = (e, t) => e?.response?.message || t.err
 
@@ -28,9 +29,16 @@ export default function LuckyGems({ ctx }) {
   const [me, setMe] = useState(null)
   const [msg, setMsg] = useState(null)
   const [pay, setPay] = useState(false)
+  // 💎 الإعدادات من لوحة الإدارة: فئات الرهان والمضاعفات (والاحتمالات لو الإدارة عارضاها)
+  const [info, setInfo] = useState(DEF_INFO)
   betRef.current = bet
 
   const loadMe = () => pb.send('/api/kemet/luck/me', { requestKey: null }).then(setMe).catch(() => {})
+  const loadInfo = () => pb.send('/api/kemet/gems/info', { requestKey: null }).then((r) => {
+    if (!r?.chips?.length) return
+    setInfo(r)
+    setBet((b) => (r.chips.includes(b) ? b : r.chips[0]))
+  }).catch(() => {})
 
   async function spin() {
     if (busyRef.current || !h.current) return
@@ -38,7 +46,13 @@ export default function LuckyGems({ ctx }) {
     const before = h.current.grid()
     h.current.startSpin()
     try {
-      const res = await pb.send('/api/kemet/luck/play', { method: 'POST', body: { game: 'gems', bet: betRef.current, room }, requestKey: null })
+      // رقم مميز للفة: لو النت قطع وحاولنا تاني، السيرفر مايخصمش مرتين
+      const body = { game: 'gems', bet: betRef.current, room, nonce: nonceOf() }
+      let res
+      try { res = await pb.send('/api/kemet/luck/play', { method: 'POST', body, requestKey: null }) } catch (e) {
+        if (e?.status) throw e
+        res = await pb.send('/api/kemet/luck/play', { method: 'POST', body, requestKey: null })
+      }
       await h.current.stopAt(res.r.g)
       h.current.showLines(res.r.lines)
       setMe((m) => (m ? { ...m, coins: res.coins, lucky: res.lucky } : m))
@@ -55,6 +69,7 @@ export default function LuckyGems({ ctx }) {
 
   useEffect(() => {
     loadMe()
+    loadInfo()
     let handle
     try {
       handle = createGems(box.current, {
@@ -86,20 +101,21 @@ export default function LuckyGems({ ctx }) {
         {pay && (
           <div className="lgm-paytable" onClick={() => setPay(false)}>
             <table>
-              <thead><tr><th /><th>{t.x3}</th><th>{t.x4}</th><th>{t.x5}</th></tr></thead>
+              <thead><tr><th /><th>{t.x3}</th><th>{t.x4}</th><th>{t.x5}</th>{info.weights && <th>{t.odds}</th>}</tr></thead>
               <tbody>
                 {SYMBOLS.map((s, i) => ({ s, i })).reverse().map(({ s, i }) => (
-                  <tr key={s}><td><img src={`${base}games/lucky-gems/symbol_${s}.webp`} alt={s} /></td><td>×{PAY3[i] / 5}</td><td>×{PAY4[i] / 5}</td><td>×{PAY5[i] / 5}</td></tr>
+                  <tr key={s}><td><img src={`${base}games/lucky-gems/symbol_${s}.webp`} alt={s} /></td><td>×{info.pay3[i] / info.lines}</td><td>×{info.pay4[i] / info.lines}</td><td>×{info.pay5[i] / info.lines}</td>{info.weights && <td>{info.weights[i]}%</td>}</tr>
                 ))}
               </tbody>
             </table>
-            <small>5 {t.lines} · ×{lang === 'en' ? 'bet' : 'الرهان'}</small>
+            <small>{info.lines} {t.lines} · ×{lang === 'en' ? 'bet' : 'الرهان'}{info.rtp ? ` · ${t.rtp} ${info.rtp}%` : ''}{info.dayPlays ? ` · ${t.left} ${info.left}/${info.dayPlays}` : ''}</small>
+            <small>{t.fun}</small>
           </div>
         )}
       </div>
       <div className={`lgm-msg ${msg ? (msg.ok ? 'ok' : msg.err ? 'err' : '') : ''}`} aria-live="polite">{msg ? msg.text : '\u00a0'}</div>
       <div className="lgm-bets" role="group" aria-label={t.bet}>
-        {BETS.map((b) => (
+        {info.chips.map((b) => (
           <button key={b} type="button" disabled={busy} className={bet === b ? 'on' : ''} onClick={() => setBet(b)}>{fmt(b)}</button>
         ))}
       </div>

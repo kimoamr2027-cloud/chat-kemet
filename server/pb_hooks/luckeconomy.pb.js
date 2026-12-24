@@ -4,7 +4,7 @@ routerAdd("GET", "/api/kemet/admin/luck-economy", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "games")) lib.forbid()
   const L = require(`${__hooks}/luckeconomylib.js`)
-  return e.json(200, { settings: L.read(e.app).data, meta: L.meta(), report: L.report(e.app), history: L.history(e.app), happy: L.happyPublic(e.app), alerts: L.alerts(e.app), compare: L.happyCompare(e.app) })
+  return e.json(200, { settings: L.read(e.app).data, meta: L.meta(e.app), report: L.report(e.app), history: L.history(e.app), happy: L.happyPublic(e.app), alerts: L.alerts(e.app), compare: L.happyCompare(e.app) })
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/kemet/admin/luck-economy", (e) => {
