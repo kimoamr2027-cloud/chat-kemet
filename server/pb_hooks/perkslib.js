@@ -24,10 +24,29 @@ const WAVES = { gold: { price: 6000, days: 30, name: "هالة الدهب" }, ni
 const THEMES = { nile: { price: 15000, days: 30, name: "ليل النيل" }, ra: { price: 18000, days: 30, name: "شمس رع" }, lotus: { price: 18000, days: 30, name: "حديقة اللوتس" }, giza: { price: 22000, days: 30, name: "أهرامات الجيزة" } }
 // كل نوع: اللي لابسه في أنهي خانة، واللي معاه في أنهي خانة، واسمه
 const KINDS = { entry: ["entry", "entries", "دخلة"], wave: ["wave", "waves", "موجة صوت"], theme: ["theme", "themes", "خلفية حفلة"], frame: ["frame", "frames", "إطار"] }
-function itemOffer(app, kind, id) {
+// 🎙🏛 ترتيب وإخفاء الموجات والخلفيات من اللوحة (config/shopcat) — الأسعار مش بتتغير من هنا
+// المخفي: مايتباعش (الأدمن بس يقدر يهديه)، واللي اشتراه قبل كده بيفضل يلبسه عادي لحد ما مدته تخلص
+const CAT_KINDS = { wave: WAVES, theme: THEMES }
+function shopCat(app) {
+  let d = {}
+  try { d = JSON.parse(app.findRecordById("config", "shopcat").getString("data") || "{}") || {} } catch (_) {}
+  const out = {}
+  for (const k in CAT_KINDS) {
+    const ids = Object.keys(CAT_KINDS[k])
+    const c = d[k] || {}
+    out[k] = {
+      hidden: (Array.isArray(c.hidden) ? c.hidden : []).filter((x) => ids.indexOf(x) >= 0),
+      order: (Array.isArray(c.order) ? c.order : []).filter((x) => ids.indexOf(x) >= 0),
+    }
+  }
+  return out
+}
+function itemOffer(app, kind, id, admin) {
   if (kind === "frame") return frameOffer(app, id)
   const t = kind === "entry" ? ENTRIES : kind === "wave" ? WAVES : kind === "theme" ? THEMES : null
-  return t && Object.prototype.hasOwnProperty.call(t, id) ? t[id] : null
+  if (!t || !Object.prototype.hasOwnProperty.call(t, id)) return null
+  if (CAT_KINDS[kind] && !admin && shopCat(app)[kind].hidden.indexOf(id) >= 0) return null
+  return t[id]
 }
 const DAY = 86400000
 const BUBBLE_DAYS = 30
@@ -101,4 +120,4 @@ function giftNotify(app, me, to, what, days) {
     require(`${__hooks}/pushlib.js`).send(app, to.id, { title: "🎁 " + me.getString("name") + " بعتلك هدية", body: what + " لمدة " + days + " يوم", url: "#/me", tag: "sgift_" + me.id })
   } catch (_) {}
 }
-module.exports = { giftTarget, giftNotify, ENTRIES, CGIFTS, WAVES, THEMES, KINDS, itemOffer, RARITY_PRICES, frameCat, frameOffer, FRAMES, FRAME_NAMES, FRAME_DAYS, COLOR_PRICE, COLORS, BUBBLES, BUBBLE_NAMES, RINGS, RING_NAMES, RELS, REL_NAMES, DAY, BUBBLE_DAYS, PROPOSAL_MS, rec, partnerOf }
+module.exports = { shopCat, CAT_KINDS, giftTarget, giftNotify, ENTRIES, CGIFTS, WAVES, THEMES, KINDS, itemOffer, RARITY_PRICES, frameCat, frameOffer, FRAMES, FRAME_NAMES, FRAME_DAYS, COLOR_PRICE, COLORS, BUBBLES, BUBBLE_NAMES, RINGS, RING_NAMES, RELS, REL_NAMES, DAY, BUBBLE_DAYS, PROPOSAL_MS, rec, partnerOf }

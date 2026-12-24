@@ -15,7 +15,7 @@ routerAdd("POST", "/api/kemet/item/buy", (e) => {
   const K = P.KINDS[kind]
   if (!K) lib.fail("نوع غلط")
   const id = String(b.id || "")
-  const offer = P.itemOffer(e.app, kind, id) // السعر من السيرفر بس
+  const offer = P.itemOffer(e.app, kind, id, lib.isAdmin(e.app, me.id)) // السعر من السيرفر بس
   if (!offer || !(offer.price > 0)) lib.fail("الحاجة دي مش متاحة دلوقتي")
   if (offer.celeb && !lib.isAdmin(e.app, me.id)) lib.fail("دخلات المشاهير بتتعمل مخصوص لكل مشهور — كلّم الإدارة 👑")
   // 🎁 هدية: لعضو تاني (برقمه)
@@ -57,6 +57,51 @@ routerAdd("POST", "/api/kemet/item/buy", (e) => {
     } catch (_) {}
   }
   return e.json(200, out)
+}, $apis.requireAuth("users"))
+
+// ===== 🎙🏛 ترتيب وإخفاء الموجات والخلفيات في المتجر =====
+routerAdd("GET", "/api/kemet/shopcat", (e) => {
+  return e.json(200, require(`${__hooks}/perkslib.js`).shopCat(e.app))
+}, $apis.requireAuth("users"))
+
+// للأدمن: الترتيب + عدد اللي معاهم كل حاجة دلوقتي
+routerAdd("GET", "/api/kemet/admin/shopcat", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const P = require(`${__hooks}/perkslib.js`)
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
+  const owners = {}
+  for (const k in P.CAT_KINDS) {
+    owners[k] = {}
+    const col = k === "wave" ? "waves" : "themes"
+    const rows = arrayOf(new DynamicModel({ k: "", n: 0 }))
+    try {
+      e.app.db().newQuery("SELECT j.key AS k, COUNT(*) AS n FROM perks p, json_each(CASE WHEN json_valid(p." + col + ") THEN p." + col + " ELSE '{}' END) j WHERE CAST(j.value AS INTEGER) > {:now} GROUP BY j.key").bind({ now: Date.now() }).all(rows)
+    } catch (err) { console.log("shopcat owners: " + err) }
+    for (const r of rows) owners[k][r.k] = r.n
+  }
+  return e.json(200, { cat: P.shopCat(e.app), owners })
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/kemet/admin/shopcat", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const P = require(`${__hooks}/perkslib.js`)
+  const O = require(`${__hooks}/ownerlib.js`)
+  if (!O.can(e.app, e.auth.id, "content")) lib.forbid()
+  const b = e.requestInfo().body || {}
+  const data = {}
+  for (const k in P.CAT_KINDS) {
+    const ids = Object.keys(P.CAT_KINDS[k])
+    const c = b[k] || {}
+    const uniq = (a) => (Array.isArray(a) ? a : []).map(String).filter((x, i, arr) => ids.indexOf(x) >= 0 && arr.indexOf(x) === i)
+    data[k] = { hidden: uniq(c.hidden), order: uniq(c.order) }
+  }
+  let rec = null
+  try { rec = e.app.findRecordById("config", "shopcat") } catch (_) {}
+  if (!rec) { rec = new Record(e.app.findCollectionByNameOrId("config")); rec.set("id", "shopcat") }
+  rec.set("data", data)
+  e.app.save(rec)
+  O.audit(e.app, e.auth.id, "content", "🎙 ترتيب الموجات والخلفيات", "", data)
+  return e.json(200, { cat: P.shopCat(e.app) })
 }, $apis.requireAuth("users"))
 
 // ===== 🎒 شغّل حاجة من الحقيبة (أو وقّفها: id فاضي) =====
