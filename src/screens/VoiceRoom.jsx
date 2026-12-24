@@ -174,7 +174,7 @@ function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, 
         {mark === 'lose' && <i className="vs-pklose" aria-hidden="true">🍅</i>}
         {love && <i key={love} className="vs-love" aria-hidden="true">💞</i>}
         {/* 😀 الإيموشن اللي صاحب الكرسي داسه: بيظهر على كرسيه هو بس */}
-        {s && emo && <i key={emo.id} className={`vs-emo ${emo.s ? 'stk' : ''}`} aria-hidden="true">{emo.s ? <Sticker i={emo.s} size={big ? 92 : 66} auto mute /> : emo.emoji}</i>}
+        {s && emo && <i key={emo.id} className={`vs-emo ${emo.s ? 'vs-emo-stk' : ''}`} aria-hidden="true">{emo.s ? <Sticker i={emo.s} size={big ? 92 : 66} auto mute /> : emo.emoji}</i>}
         {(hits || []).map((h) => <i key={h.id} className={`vs-hit ${h.e === '🍅' ? 'vs-splat' : 'vs-rose'}`} aria-hidden="true">{h.e}</i>)}
       </span>
       {coupleMark && <span className={`vs-couple-mark vs-couple-${coupleMark}`} role="img" aria-label="الكابل على المايك" />}
@@ -915,10 +915,11 @@ function VoiceRoomInner({ id }) {
     setSheet(null)
     // الإيموشن الصوتي/الفيديو بيعدي على السيرفر الأول (قفل الصوت في الغرفة)، وبعدها يظهر على الكرسي
     const noisy = typeof e === 'number' && !!emojiOf(e)?.noisy
-    if (mySeat && !noisy) lk.react(e)
-    if (!canTalk(me)) return mySeat && !noisy ? undefined : showToast('🔒 الشات مقفول دلوقتي — المشرفين بس اللي بيكتبوا')
+    if (noisy && !roomEmoSound) return showToast('🔇 الإيموشنات الصوتية مقفولة في الغرفة دي')
+    if (mySeat) lk.react(e)
+    if (!canTalk(me)) return mySeat ? undefined : showToast('🔒 الشات مقفول دلوقتي — المشرفين بس اللي بيكتبوا')
     const why = (err) => showToast(err?.response?.message || 'الرسالة ماتبعتتش، جرب تاني')
-    if (typeof e === 'number') lk.saySticker(e).then(() => { if (mySeat && noisy) lk.react(e) }).catch(why)
+    if (typeof e === 'number') lk.saySticker(e).catch(why)
     else lk.say(e).catch(why)
   }
   function sendText() {

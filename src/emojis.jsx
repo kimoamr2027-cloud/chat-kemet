@@ -117,16 +117,28 @@ export function setSoundMuted(on) { try { localStorage.setItem(LS.mute, on ? '1'
 // 🔊 تشغيل صوت إيموشن: صوت واحد بس في نفس الوقت (لو فيه شغّال، الجديد بيتعرض من غير صوت)
 // مابيدخلش المايك أبدًا — بيشتغل على الجهاز بس
 let cur = null
+// 🔁 الصوت بيتحمّل مرة واحدة ويتخزن، فالمرة اللي بعدها بيشتغل على طول من غير تأخير
+const audioCache = new Map()
+function audioFor(u) {
+  let a = audioCache.get(u)
+  if (!a) { a = new Audio(u); a.preload = 'auto'; audioCache.set(u, a); if (audioCache.size > 40) audioCache.delete(audioCache.keys().next().value) }
+  return a
+}
+// تحميل مسبق لأصوات الإيموشنات (لما لوحة الإيموشنات تتفتح) علشان أول مرة كمان تبقى سريعة
+export function preloadEmoSounds(list) {
+  if (soundMuted()) return
+  for (const e of (list || []).slice(0, 24)) if (e?.kind === 'sound' && e.audio) audioFor(e.audio)
+}
 export function stopEmoSound() { try { cur?.pause() } catch { /* */ } cur = null }
 export function playEmoSound(e, { force = false } = {}) {
   if (!e || e.kind !== 'sound' || !e.audio || soundMuted()) return false
   if (cur && !cur.paused && !cur.ended && !force) return false
   stopEmoSound()
-  const a = new Audio(e.audio)
+  const a = audioFor(e.audio)
   const t0 = e.anim?.t0 || 0, t1 = e.anim?.t1 || 0
   a.volume = Math.min(1, Math.max(0.05, e.anim?.gain || 1))
-  if (t0) a.currentTime = t0
-  if (t1) a.addEventListener('timeupdate', () => { if (a.currentTime >= t1) a.pause() })
+  try { a.currentTime = t0 } catch { /* */ }
+  a.ontimeupdate = t1 ? () => { if (a.currentTime >= t1) a.pause() } : null
   a.play().catch(() => {})
   cur = a
   return true

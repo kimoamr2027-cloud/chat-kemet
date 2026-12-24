@@ -510,7 +510,12 @@ export function useLiveVoice(roomId, me, onSys) {
     // 🛡 الشات بيعدي على السيرفر (الفلتر + الحظر + قفل الشات) وبعدين يتبعت للكل. بيرجّع promise علشان الشاشة تعرض سبب الرفض
     say: (text) => voiceSay(roomId, { text }).then((r) => { setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: 'انت', uid: me, text: r?.text || text, mine: true }]) }),
     // إيموشن كيمت كرسالة في الشات (للي مش قاعد على كرسي) — النسخ القديمة بتشوف ✨
-    saySticker: (sid) => voiceSay(roomId, { s: sid }).then(() => { setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: 'انت', uid: me, text: '', s: sid, mine: true }]) }),
+    // الإيموشن بيظهر ويشتغل عندك على طول (من غير مايستنى رد السيرفر)، ولو السيرفر رفضه بيتشال
+    saySticker: (sid) => {
+      const id = Math.random()
+      setChat((c) => [...c.slice(-40), { id, at: Date.now(), name: 'انت', uid: me, text: '', s: sid, mine: true }])
+      return voiceSay(roomId, { s: sid }).catch((er) => { setChat((c) => c.filter((x) => x.id !== id)); throw er })
+    },
     react: (e) => { (room()?.fly || flyRef.current)?.(e, 'انت', me); send(typeof e === 'number' ? { t: 'react', s: e } : { t: 'react', e }) },
     throwAt: (to, toName, e) => { send({ t: 'throw', e, to, toName }); hitRef.current?.(to, e); sysRef.current?.(`${e} انت رميت ${THROWS[e]} على ${toName}`) },
   }
