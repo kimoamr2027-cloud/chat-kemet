@@ -13,7 +13,17 @@
   border: 1px solid #e5b85c70;
   border-radius: 12px;
   overflow: hidden;
+  position: relative;
+  touch-action: pan-y;
 }
+/* الخط اللي تحت التبويب: بيمشي مع السحب (--v-tab-drag من -1 لـ 1) */
+.v-activity-ind {
+  position: absolute; bottom: 0; right: 0; width: calc(100% / 3); height: 2px;
+  background: #f3cb7b; border-radius: 2px; pointer-events: none;
+  transform: translateX(calc((var(--v-tab-i, 0) + var(--v-tab-drag, 0)) * -100%));
+  transition: transform .2s ease-out;
+}
+.v-room-chat, .v-activity-feed { touch-action: pan-y; }
 .v-activity-toolbar button, .v-activity-retry {
   font: inherit;
   color: #fff4db;
@@ -27,7 +37,6 @@
   font-size: 13px;
 }
 .v-activity-tabs button[aria-pressed="true"] {
-  border-bottom-color: #f3cb7b;
   color: #ffe0a0;
   background: linear-gradient(transparent, #e5b85c23);
 }
@@ -103,3 +112,18 @@
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
+/* 💬 زرار إخفاء وإظهار الكل/الهدايا/الدردشة: نفس شكل زرار الاختصارات، والسهم يمين/شمال */
+.v-activity-toggle {
+  position: relative; flex: none; display: grid; place-items: center; align-self: center;
+  width: 38px; height: 26px; padding: 0; border-radius: 999px;
+  border: 1px solid #d7a65999; color: #f7dc8c; cursor: pointer;
+  background: linear-gradient(180deg, #3a2a55d9, #160d27e6);
+  box-shadow: inset 0 1px 0 #ffe4aa55, 0 3px 0 #0b0712, 0 4px 10px #0008;
+  -webkit-tap-highlight-color: transparent;
+}
+.v-activity-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s ease; }
+.v-activity-closed .v-activity-toggle svg { transform: rotate(180deg); }
+.v-activity-toggle:active { transform: translateY(2px); box-shadow: inset 0 1px 0 #ffe4aa40, 0 1px 0 #0b0712; }
+.v-activity-toggle.has-dot::after { content: ''; position: absolute; top: -3px; right: -2px; width: 9px; height: 9px; border-radius: 50%; background: #5fe08a; box-shadow: 0 0 6px #5fe08a; }
+.v-activity-closed { justify-content: flex-start; }
+.v-chat-spacer { flex: 1 1 auto; min-height: 0; }
