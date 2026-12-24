@@ -4,6 +4,7 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { TopupAdmin, Earnings } from '../components/Topup.jsx'
 import BannersAdmin from '../components/BannersAdmin.jsx'
 import { JackpotAdmin } from '../components/Jackpot.jsx'
+import ShopCatAdmin from '../components/ShopCatAdmin.jsx'
 import { GameCenterAdmin } from '../gamecenter/GameCenterAdmin.jsx'
 import ServerAdmin from '../components/ServerAdmin.jsx'
 import { Link, Navigate } from 'react-router-dom'
@@ -334,8 +335,8 @@ function DiagLog({ showToast }) {
 }
 
 // التابات اللي ينفع تتدي لفريق الإدارة من مركز القيادة (الباقي للأدمن الكامل بس)
-const ALL_TABS = [['stats', 'الإحصائيات'], ['gameeconomy', 'مكسب وخسارة الألعاب'], ['topups', '💳 الشحن'], ['payouts', '💸 السحب'], ['reports', 'البلاغات'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['jackpot', '⚡ الجاكبوت'], ['gamecenter', '🎮 مركز الألعاب'], ['framecat', '👑 الإطارات'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 إدارة الهدايا'], ['centry', '🎬 دخلة خاصة'], ['vipart', '👑 قطع VIP'], ['welcome', '🎁 الترحيب والمكافآت'], ['mods', 'المشرفين'], ['words', '🛡 كيمت جارد'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
-const TAB_PERM = { stats: 'stats', topups: 'topup', payouts: 'payouts', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', centry: 'content', vipart: 'content', diag: 'diag', live: 'live', stars: 'stars', banners: 'banners', words: 'words' }
+const ALL_TABS = [['stats', 'الإحصائيات'], ['gameeconomy', 'مكسب وخسارة الألعاب'], ['topups', '💳 الشحن'], ['payouts', '💸 السحب'], ['reports', 'البلاغات'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['jackpot', '⚡ الجاكبوت'], ['gamecenter', '🎮 مركز الألعاب'], ['framecat', '👑 الإطارات'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 إدارة الهدايا'], ['centry', '🎬 دخلة خاصة'], ['vipart', '👑 قطع VIP'], ['shopcat', '🎙 الموجات والخلفيات'], ['welcome', '🎁 الترحيب والمكافآت'], ['mods', 'المشرفين'], ['words', '🛡 كيمت جارد'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
+const TAB_PERM = { stats: 'stats', topups: 'topup', payouts: 'payouts', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', centry: 'content', vipart: 'content', shopcat: 'content', diag: 'diag', live: 'live', stars: 'stars', banners: 'banners', words: 'words' }
 
 export default function Admin() {
   const { user, profile, roles } = useAuth()
@@ -378,6 +379,7 @@ export default function Admin() {
         {tab === 'stars' && <StarsAdmin showToast={showToast} />}
         {tab === 'gameeconomy' && <><GameEconomyAdmin showToast={showToast} /><LuckEconomyAdmin showToast={showToast} /></>}
         {tab === 'banners' && <BannersAdmin showToast={showToast} />}
+        {tab === 'shopcat' && <ShopCatAdmin showToast={showToast} />}
         {tab === 'jackpot' && <JackpotAdmin showToast={showToast} />}
         {tab === 'gamecenter' && <GameCenterAdmin showToast={showToast} />}
         {tab === 'words' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><GuardAdmin showToast={showToast} /></Suspense>}

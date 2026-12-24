@@ -4903,3 +4903,16 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .es-top small { font-size: 11px; font-weight: 900; }
 .es-up-row .photo-add { aspect-ratio: auto; min-height: 64px; padding: 10px; text-align: center; word-break: break-all; }
 .es-tabs, .es-trim, .es-prev, .es-form, .es-up-row { flex: none; }
+
+/* 🎙🏛 ترتيب الموجات والخلفيات */
+.sca { display: flex; flex-direction: column; gap: 10px; }
+.sca-list { display: flex; flex-direction: column; gap: 6px; }
+.sca-row { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 14px; background: rgba(255, 255, 255, .05); }
+.sca-row.off { opacity: .55; }
+.sca-n { width: 20px; text-align: center; opacity: .6; font-weight: 700; }
+.sca-face { width: 56px; height: 56px; display: grid; place-items: center; flex: none; }
+.sca-face .th-demo { width: 56px; height: 56px; border-radius: 12px; display: block; }
+.sca-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sca-txt small { opacity: .7; font-size: 11px; }
+.sca-act { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.fr-hid { background: #555 !important; }
