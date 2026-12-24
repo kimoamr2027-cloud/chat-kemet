@@ -58,14 +58,15 @@ function SupFace({ x, medal }) {
   )
 }
 
-function Who({ p, on, onPick, star }) {
+function Who({ p, on, onPick, star, check }) {
   const src = useAvatar(p.uid)
   return (
-    <button type="button" className={`gp-p ${on ? 'on' : ''}`} onClick={onPick}>
+    <button type="button" className={`gp-p ${on ? 'on' : ''}`} aria-pressed={on} onClick={onPick}>
       <span className="gp-av">
         <Avatar text={(p.name || '؟').charAt(0)} c={colorIndex(p.uid)} size={40} round src={src || undefined} uid={p.uid} />
         {p.seat ? <i className="gp-seat">{p.seat}</i> : null}
         {star ? <i className="gp-star" title="مشهور">⭐</i> : null}
+        {check && on ? <i className="gp-check" aria-hidden="true">✓</i> : null}
       </span>
       <small>{p.name}</small>
     </button>
@@ -76,7 +77,7 @@ function Who({ p, on, onPick, star }) {
  * room: معرّف الغرفة/الحفلة/اللايف
  * people: [{ uid, name, seat?, self? }] — لو فيه fixedTo مش محتاجينها
  * fixedTo: { uid, name } — اللايف: الهدية لصاحب اللايف بس
- * groups: true = يظهر «الكل» و«الكراسي» (الغرف الصوتية)
+ * groups: true = الغرف الصوتية: زرار «كل اللي على المايك» + تختار كذا حد (✓)
  * lucky / anon / couple: مميزات بتظهر لو متاحة في المكان ده
  */
 export default function GiftPanel({ room, people = [], to, fixedTo, groups, lucky, anon, couple, voiceLayout = false, onClose, showToast }) {
@@ -85,8 +86,16 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
   const { isStar } = useStars()
   const others = people.filter((p) => !p.self)
   const seated = others.filter((p) => p.seat)
-  const [target, setTarget] = useState(fixedTo?.uid || to || others[0]?.uid || people[0]?.uid || '')
-  const [all, setAll] = useState(false) // false | 'all' | 'seats'
+  // 👥 اللي هتتبعتلهم الهدية: واحد أو أكتر (في الغرف الصوتية تدوس على كذا حد يتعلّموا ✓)
+  // «لنفسي» لوحدها: لو اخترتها بتشيل الباقي، ولو اخترت حد تاني بتتشال
+  const [sel, setSel] = useState(() => { const t = fixedTo?.uid || to || others[0]?.uid || people[0]?.uid || ''; return t ? [t] : [] })
+  const selfUid = people.find((p) => p.self)?.uid
+  const micAll = seated.length > 1 && sel.length === seated.length && seated.every((p) => sel.includes(p.uid))
+  const tap = (uid) => {
+    if (!groups || uid === selfUid) { setSel([uid]); return }
+    setSel((old) => { const base = old.filter((u) => u !== selfUid); return base.includes(uid) ? base.filter((u) => u !== uid) : [...base, uid] })
+  }
+  const target = sel.length === 1 ? sel[0] : ''
   const last0 = giftOf(load(LAST_KEY, '')) ? load(LAST_KEY, '') : ''
   const [last, setLast] = useState(last0)
   const [tab, setTab] = useState(() => (last0 && giftOf(last0)?.cat) || CAT_TABS[0]?.[0] || 'none')
@@ -118,16 +127,16 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
   const timer = useRef(null)
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  const picked = fixedTo ? [fixedTo.uid] : all === 'all' ? others.map((p) => p.uid) : all === 'seats' ? seated.map((p) => p.uid) : target ? [target] : []
+  const picked = fixedTo ? [fixedTo.uid] : sel.filter((u) => people.some((p) => p.uid === u))
   const g = giftOf(giftId)
   const targets = picked
   const total = (g?.price || 0) * n * Math.max(1, targets.length)
   const balance = (wallet?.coins ?? 0) + (wallet?.lucky || 0)
-  const toName = fixedTo?.name || (all === 'all' ? `الكل (${ar(others.length)})` : all === 'seats' ? `الكراسي (${ar(seated.length)})` : people.find((p) => p.uid === target)?.name || '')
+  const toName = fixedTo?.name || (picked.length > 1 ? (micAll ? `كل اللي على المايك (${ar(picked.length)})` : `${ar(picked.length)} أشخاص`) : people.find((p) => p.uid === picked[0])?.name || '')
 
   async function fire(gift, cnt, list, lk) {
     const one = giftOf(gift)
-    if (!list.length) { showToast(all ? 'مفيش حد هنا غيرك' : 'اختار تبعت لمين'); return false }
+    if (!list.length) { showToast('اختار تبعت لمين'); return false }
     if (!admin && balance < one.price * cnt * list.length) { showToast(`رصيدك مش مكفي 🪙 محتاج ${fmtCoins(one.price * cnt * list.length)}`); return false }
     setBusy(true)
     let ok = 0
@@ -197,17 +206,12 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
           <p className="gp-to-fixed">🎁 لـ <b>{fixedTo.name}</b></p>
         ) : people.length === 0 ? <p className="gp-none">لسه مفيش حد في الغرفة</p> : (
           <div className="gp-to">
-            {groups && others.length > 1 && (
-              <button type="button" className={`gp-p gp-grp ${all === 'all' ? 'on' : ''}`} onClick={() => setAll('all')}>
-                <span className="gp-av gp-av-ic">👥</span><small>الكل ({ar(others.length)})</small>
+            {groups && seated.length > 1 && (
+              <button type="button" className={`gp-p gp-grp ${micAll ? 'on' : ''}`} aria-pressed={micAll} onClick={() => setSel(micAll ? [seated[0].uid] : seated.map((p) => p.uid))}>
+                <span className="gp-av gp-av-ic">🎙</span><small>كل المايك ({ar(seated.length)})</small>
               </button>
             )}
-            {groups && seated.length > 1 && seated.length < others.length && (
-              <button type="button" className={`gp-p gp-grp ${all === 'seats' ? 'on' : ''}`} onClick={() => setAll('seats')}>
-                <span className="gp-av gp-av-ic">🪑</span><small>الكراسي ({ar(seated.length)})</small>
-              </button>
-            )}
-            {people.map((p) => <Who key={p.uid} p={p} star={isStar(p.uid)} on={!all && target === p.uid} onPick={() => { setAll(false); setTarget(p.uid) }} />)}
+            {people.map((p) => <Who key={p.uid} p={p} star={isStar(p.uid)} check={groups && !p.self} on={picked.includes(p.uid)} onPick={() => tap(p.uid)} />)}
           </div>
         )}
         {/* التابات */}
@@ -216,7 +220,7 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
         </div>
         <div className="gp-body">
           {tab === 'couple' ? (
-            <CoupleGiftPick room={room} to={!all && target && target !== user?.uid ? target : ''} toName={people.find((p) => p.uid === target)?.name || ''} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} onSent={onClose} />
+            <CoupleGiftPick room={room} to={target && target !== user?.uid ? target : ''} toName={people.find((p) => p.uid === target)?.name || ''} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} onSent={onClose} />
           ) : (
             <>
             {!GIFTS.length && <p className="gp-soon">🎁 هدايا جديدة جاية قريب ✨</p>}
@@ -235,6 +239,9 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
           )}
         </div>
         {/* الشريط الثابت: سطر واحد — الرصيد · إعادة الشحن · (🎭) · [العدد ⌃ | إرسال] */}
+        {tab !== 'couple' && tab !== 'celeb' && picked.length > 1 && g && (
+          <p className="gp-multi">🎁 لـ <b>{toName}</b> · الإجمالي <Coin size="sm" /> {fmtCoins(total)}</p>
+        )}
         {tab !== 'couple' && tab !== 'celeb' && (
           <div className="gp-bar2">
             <span className="gp-bal2" title={wallet?.lucky > 0 ? `🍀 ${fmtCoins(wallet.lucky)} كوينز حظ` : undefined}>{admin ? '👑 ببلاش' : <><Coin size="sm" /> {fmtCoins(balance)}</>}</span>
