@@ -42,4 +42,6 @@ function log(tx, uid, name, room, game, bet, win, detail) {
 }
 const rnd = (n) => Math.floor(SR.random() * n)
 
-module.exports = { BETS, MAX_BET, DAY_LOSS, DAY_PLAYS, WHEEL, WHEEL_COST, today, check, log, rnd }
+const MORA_WINDOW_MS = 30 * 60 * 1000
+
+module.exports = { MORA_WINDOW_MS, BETS, MAX_BET, DAY_LOSS, DAY_PLAYS, WHEEL, WHEEL_COST, today, check, log, rnd }

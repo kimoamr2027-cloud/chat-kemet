@@ -117,6 +117,8 @@ routerAdd("POST", "/api/kemet/mini/mora", (e) => {
       try { r = tx.findRecordById("moras", String(b.id || "")) } catch (_) { lib.fail("التحدي مش موجود") }
       if (b.room !== undefined && r.getString("room") !== String(b.room)) lib.fail("التحدي مش في الغرفة دي")
       if (r.getString("status") !== "open") lib.fail("التحدي اتقفل أو حد سبقك وقبله")
+      const createdAt = Date.parse(r.getString("created").replace(" ", "T"))
+      if (!Number.isFinite(createdAt) || Date.now() >= createdAt + M.MORA_WINDOW_MS) lib.fail("وقت قبول التحدي خلص")
       if (r.getString("a") === me.id) lib.fail("مينفعش تقبل تحديك")
       const bet = r.getInt("bet")
       const refundPercent = r.getInt("refundPercent")
@@ -149,8 +151,9 @@ routerAdd("POST", "/api/kemet/mini/mora", (e) => {
 // كل ١٠ دقايق: التحديات اللي محدش قبلها بعد ٣٠ دقيقة بترجع فلوسها
 cronAdd("kemetMoraExpire", "*/10 * * * *", () => {
   const g = require(`${__hooks}/gamelib.js`)
-  const cut = new Date(Date.now() - 30 * 60000).toISOString().replace("T", " ")
-  for (const r of $app.findRecordsByFilter("moras", "status = 'open' && created < {:c}", "", 200, 0, { c: cut })) {
+  const { MORA_WINDOW_MS } = require(`${__hooks}/minilib.js`)
+  const cut = new Date(Date.now() - MORA_WINDOW_MS).toISOString().replace("T", " ")
+  for (const r of $app.findRecordsByFilter("moras", "status = 'open' && created <= {:c}", "", 200, 0, { c: cut })) {
     try {
       $app.runInTransaction((tx) => {
         const x = tx.findRecordById("moras", r.id)

@@ -704,7 +704,7 @@ function VoiceRoomInner({ id }) {
   useEffect(() => {
     const chat = chatRef.current
     if (chat && activityTab === 'chat' && followsChat.current) chat.scrollTop = chat.scrollHeight
-  }, [activityTab, lastLineKey])
+  }, [activityTab, chatOpen, lastLineKey])
 
   function toggleActivitySound() {
     if (activityMuted) prepareRoomActivitySound()
@@ -1164,6 +1164,8 @@ function VoiceRoomInner({ id }) {
           {swanComposer && <SwanArt level={composerVip} name="emblem" className="swan-vip-composer-mark" />}
           <input ref={inpRef} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={200} aria-label="رسالة للغرفة"
             disabled={!canTalk(me)} placeholder={canTalk(me) ? 'قول مرحبًا…' : 'الشات مقفول'} />
+          {connectedToRoom && canTalk(me) && !myBan && <button type="button" className="v-compose-emoji mora-chat-shortcut"
+            aria-label="ابدأ تحدّي حجر ورقة مقص" title="ابدأ تحدّي" onClick={() => setSheet({ kind: 'games', start: 'mora' })}>✊</button>}
           <button type="button" className="v-compose-emoji" aria-label="تفاعل" onClick={() => setSheet({ kind: 'react' })}>😀</button>
           {draft.trim() && <button type="submit" className="v-send on" aria-label="ابعت" disabled={!canTalk(me)} onMouseDown={(e) => e.preventDefault()}>
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12H5m0 0 6-6m-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -1594,7 +1596,7 @@ function VoiceRoomInner({ id }) {
       )}
       {sheet?.kind === 'phone-lib' && <PhoneLibrarySheet audio={lk.roomAudio} add={sheet.add} showToast={showToast}
         onClose={() => setSheet(sheet.back === 'audio' ? { kind: 'audio' } : { kind: 'topic', section: 'موسيقى الغرفة' })} />}
-      {sheet?.kind === 'games' && <MiniGamesSheet room={id} me={me} onClose={() => setSheet(null)} showToast={showToast} onGameCenter={() => setSheet({ kind: 'gamecenter' })}
+      {sheet?.kind === 'games' && <MiniGamesSheet room={id} me={me} start={sheet.start || ''} onClose={() => setSheet(null)} showToast={showToast} onGameCenter={() => setSheet({ kind: 'gamecenter' })}
         onMoraOpened={() => { refreshMoras(); setSheet(null); setChatOpen(true); setActivityTab('chat'); followsChat.current = true }} />}
       {sheet?.kind === 'gamecenter' && <GameCenterSheet onClose={() => setSheet(null)} showToast={showToast} onOpen={(g) => { setSheet(null); setGcGame(g) }} />}
       {!gcGame && <IceInvite room={id} onOpen={() => { const g = GC_GAMES.find((x) => x.id === 'ice-battle'); if (g) setGcGame({ ...g, ver: g.latest }) }} />}

@@ -6,6 +6,30 @@ import './mora-chat.css'
 const HANDS = { rock: '✊ حجر', paper: '✋ ورقة', scissors: '✌️ مقص' }
 const time = (value) => typeof value === 'number' ? value : Date.parse(String(value || '').replace(' ', 'T'))
 const limit = 16
+export const MORA_WINDOW_MS = 30 * 60 * 1000
+
+export function moraSecondsLeft(created, now) {
+  const end = time(created) + MORA_WINDOW_MS
+  return Number.isFinite(end) ? Math.max(0, Math.ceil((end - now) / 1000)) : null
+}
+
+function useMoraCountdown(created, open) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    if (!open) return
+    let timer
+    function tick() {
+      clearTimeout(timer)
+      const current = Date.now()
+      setNow(current)
+      if (moraSecondsLeft(created, current) > 0) timer = setTimeout(tick, 1000)
+    }
+    tick()
+    document.addEventListener('visibilitychange', tick)
+    return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', tick) }
+  }, [created, open])
+  return open ? moraSecondsLeft(created, now) : null
+}
 
 export function mergeMoraLines(lines, challenges) {
   if (!challenges.length) return lines
@@ -73,11 +97,15 @@ export function MoraChatCard({ challenge, room, me, canAccept, onChange, showToa
   const percent = Number(challenge.refundPercent) || 0
   const refund = Math.floor(bet * percent / 100)
   const open = challenge.status === 'open'
+  const left = useMoraCountdown(challenge.created, open)
+  const expiredLocally = open && left === 0
+  const canPlay = canAccept && !expiredLocally
+  const countdown = left > 0 ? ar(Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')) : null
   const done = challenge.status === 'done'
   const tie = challenge.winner === 'tie'
   const winnerName = challenge.winner === challenge.a ? challenge.aName : challenge.bName
   async function act(action) {
-    if (submitting.current || !open || !canAccept || (action === 'accept' && (mine || !hand)) || (action === 'cancel' && !mine)) return
+    if (submitting.current || !open || !canPlay || moraSecondsLeft(challenge.created, Date.now()) === 0 || (action === 'accept' && (mine || !hand)) || (action === 'cancel' && !mine)) return
     submitting.current = true
     setBusy(true)
     try {
@@ -92,13 +120,15 @@ export function MoraChatCard({ challenge, room, me, canAccept, onChange, showToa
     }
   }
   return <article className="mora-chat-card" aria-label="تحدّي حجر ورقة مقص">
-    <header><strong>✊ حجر ورقة مقص</strong><span>{open ? 'مستني لاعب تاني' : done ? 'انتهى' : 'اتقفل'}</span></header>
+    <header><strong>✊ حجر ورقة مقص</strong><span>{expiredLocally || challenge.status === 'expired' ? 'انتهى الوقت' : open ? 'مستني لاعب تاني' : done ? 'انتهى' : 'اتلغى'}</span></header>
     <span>تحدّي من <bdi>{challenge.aName}</bdi></span>
-    {open && <>
+    {expiredLocally && <small role="status">وقت القبول خلص. الدخول هيرجع لصاحب التحدّي.</small>}
+    {open && !expiredLocally && <>
+      {countdown && <small className="mora-chat-timer">باقي على القبول <bdi>{countdown}</bdi></small>}
       <div className="mora-chat-terms"><span>{ar(bet)} كوين لكل لاعب</span>{refund > 0 && <span>الخاسر يسترد {ar(refund)} كوين</span>}</div>
-      {canAccept && mine && <button type="button" className="pill-btn" disabled={busy} onClick={() => act('cancel')}>إلغاء تحدّيك</button>}
-      {canAccept && !mine && !choose && <button type="button" className="pill-btn pill-gold" onClick={() => setChoose(true)}>اقبل التحدّي</button>}
-      {canAccept && !mine && choose && <>
+      {canPlay && mine && <button type="button" className="pill-btn" disabled={busy} onClick={() => act('cancel')}>إلغاء تحدّيك</button>}
+      {canPlay && !mine && !choose && <button type="button" className="pill-btn pill-gold" onClick={() => setChoose(true)}>اقبل التحدّي</button>}
+      {canPlay && !mine && choose && <>
         <div className="mora-chat-hands" role="group" aria-label="اختار حركتك">
           {Object.entries(HANDS).map(([id, label]) => <button key={id} type="button" className="pill-btn" aria-pressed={hand === id} disabled={busy} onClick={() => setHand(id)}>{label}</button>)}
         </div>

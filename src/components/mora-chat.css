@@ -6,3 +6,6 @@
 .mora-chat-hands button[aria-pressed=true]{background:#6743ac;color:white;border-color:#c3a6ff}
 .mora-chat-result{display:grid;gap:4px}
 .mora-chat-result strong{color:#a8efc0}
+
+.v-inp .mora-chat-shortcut{flex:0 0 auto;min-width:28px;font-size:1rem}
+.mora-chat-timer bdi{color:#ffdc90;font-variant-numeric:tabular-nums}
