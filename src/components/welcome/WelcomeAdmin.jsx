@@ -5,6 +5,7 @@ import { pb } from '../../pb/client.js'
 import { useRooms } from '../../rooms.js'
 import { ago } from '../../notifs.js'
 import { ar } from '../../utils.js'
+import TracksAdmin from './TracksAdmin.jsx'
 import './welcome.css'
 
 const KINDS = [['frame', 'إطار'], ['entry', 'دخلة'], ['bubble', 'فقاعة'], ['wave', 'موجة'], ['theme', 'ثيم']]
@@ -106,6 +107,8 @@ export default function WelcomeAdmin({ showToast }) {
         <label className="wa-row"><input type="checkbox" checked={!!cfg.levels.on} onChange={(e) => setCfg({ ...cfg, levels: { ...cfg.levels, on: e.target.checked } })} /><span>شغالة</span></label>
         <StepsEditor cat={cat} steps={cfg.levels.steps} unit="مستوى" lo={2} hi={99} onChange={(steps) => setCfg((c) => ({ ...c, levels: { ...c.levels, steps } }))} showToast={showToast} />
       </section>
+
+      <TracksAdmin showToast={showToast} />
 
       {[['wealth', '💰 مكافآت مستوى الثروة', 'مستوى الثروة بيزيد بالكوينز اللي العضو بيصرفها.'], ['charm', '✨ مكافآت مستوى السحر', 'مستوى السحر بيزيد بالهدايا اللي بتوصل للعضو.']].map(([k, title, hint]) => cfg[k] && (
         <section className="wa-card" key={k}>

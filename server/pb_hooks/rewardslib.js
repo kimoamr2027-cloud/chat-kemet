@@ -179,15 +179,8 @@ function award(tx, user, kind, key, items, opened) {
   tx.save(r)
   return given
 }
-// 💰✨ نقط ومستوى الثروة والسحر (نفس حسبة /api/kemet/my-level-tracks)
-const trackLevel = (xp) => Math.min(150, Math.floor(Math.sqrt(Math.max(0, xp) / 100)) + 1)
-function tracks(app, uid) {
-  const m = new DynamicModel({ wealth: 0, charm: 0 })
-  app.db().newQuery(`SELECT
-      (SELECT COALESCE(SUM(-amount), 0) FROM coinlog WHERE owner = {:uid} AND amount < 0) AS wealth,
-      (SELECT COALESCE(SUM(price), 0) FROM gifts WHERE "to" = {:uid} AND COALESCE(NULLIF("by", ''), "from", '') != {:uid} AND price > 0) AS charm`).bind({ uid }).one(m)
-  return { wealth: m.wealth, charm: m.charm, wealthLevel: trackLevel(m.wealth), charmLevel: trackLevel(m.charm) }
-}
+// 💰✨ نقط ومستوى الثروة والسحر (الحسبة نفسها في trackslib.js والإدارة بتتحكم فيها)
+function tracks(app, uid) { return require(`${__hooks}/trackslib.js`).points(app, uid) }
 // اليوم في السلسلة → الخطوة (بعد آخر خطوة بتلف من الأول)
 function streakStep(steps, n) {
   const ok = steps.filter((s) => s.items.length)
@@ -197,4 +190,4 @@ function streakStep(steps, n) {
   return ok.find((s) => s.at === pos) || null
 }
 const named = (app, items) => (items || []).map((it) => Object.assign({}, it, { name: itemName(app, it) }))
-module.exports = { tracks, trackLevel, named, state, award, streakStep, DAY, KINDS, KIND_NAMES, catalog, itemName, cleanItems, config, saveConfig, grant, ageDays, quotaOf, usedToday, todayStart, pbDate }
+module.exports = { tracks, named, state, award, streakStep, DAY, KINDS, KIND_NAMES, catalog, itemName, cleanItems, config, saveConfig, grant, ageDays, quotaOf, usedToday, todayStart, pbDate }

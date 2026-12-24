@@ -17,7 +17,7 @@ async function current(uid) {
     pb.send('/api/kemet/my-level-tracks', { requestKey: null }).catch(() => null),
   ])
   const out = { lv: levelOf(xp) }
-  if (tr) { out.wealth = trackLevel(tr.wealth); out.charm = trackLevel(tr.charm) }
+  if (tr) { out.wealth = tr.wealthLevel ?? trackLevel(tr.wealth); out.charm = tr.charmLevel ?? trackLevel(tr.charm, 150, 'charm') }
   return out
 }
 

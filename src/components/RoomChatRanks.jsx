@@ -36,7 +36,7 @@ export function useRoomChatRanks(lines) {
 
 export default function RoomChatRanks({ points, vip }) {
   const wealth = points && (points.wealthLevel ?? trackLevel(points.wealth))
-  const charm = points && (points.charmLevel ?? trackLevel(points.charm))
+  const charm = points && (points.charmLevel ?? trackLevel(points.charm, 150, 'charm'))
   const badge = vip !== 1 && hasVipKit(vip) ? vipKitArt('badge', vip) : vipInfo(vip)?.badge
   if (!(wealth > 0 || charm > 0 || badge)) return null
   return <span className="room-chat-ranks" dir="ltr">
