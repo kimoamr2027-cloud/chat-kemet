@@ -3,7 +3,7 @@ import { useVip } from '../vip.js'
 // ⚔️ شريط التحدي في الغرفة الصوتية + 💪 لوحة الداعمين
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { pkAct, topSup, supportBoard, SUPPORT_TIERS, dareFor, PUNISH_MS, DOUBLE_MS, pkBoard, pkSideOf } from '../pk.js'
+import { pkAct, topSup, supportBoard, SUPPORT_TIERS, dareFor, PUNISH_MS, pkBoard, pkSideOf, usePkCfg, useRanks, pkSeason } from '../pk.js'
 import { ar } from '../utils.js'
 import { Avatar, Sheet } from './ui.jsx'
 import { Coin, fmtCoins } from './Coins.jsx'
@@ -33,6 +33,10 @@ function SideFace({ uid, name, team, onTap, pops }) {
 export function PkBar({ room, pk, me, royal, showToast, act, onSupport }) {
   const doAct = act || ((body) => pkAct(room, body))
   const [, tick] = useState(0)
+  const cfg = usePkCfg()
+  const dblMs = (cfg.doubleSec || 0) * 1000
+  const rankOf = useRanks(cfg.seasonOn && pk && !(pk.teamA || []).length ? [pk.a, pk.b] : [])
+  const [cardBusy, setCardBusy] = useState(false)
   const ended = useRef('')
   const [quick, setQuick] = useState(getQuickGift)
   const [picker, setPicker] = useState(false)
@@ -62,7 +66,16 @@ export function PkBar({ room, pk, me, royal, showToast, act, onSupport }) {
   const pct = a + b ? (a / (a + b)) * 100 : 50
   const supA = topSup(pk.supA), supB = topSup(pk.supB)
   const isTeam = (pk.teamA || []).length > 0
-  const double = left * 1000 <= DOUBLE_MS
+  const double = dblMs > 0 && left * 1000 <= dblMs
+  const mySide = pkSideOf(pk, me)
+  const fx = pk.fx || {}
+  const cardLeft = (k) => Math.max(0, Math.ceil(((fx[k]?.until || 0) - Date.now()) / 1000))
+  const tier = (uid) => { const t = rankOf(uid)?.tier; return t ? <small className="pk-tier" title={t.name}>{t.e}</small> : null }
+  const fireCard = () => {
+    if (cardBusy) return
+    setCardBusy(true)
+    doAct({ action: 'card', id: pk.id }).then(() => showToast(`🔥 كارت الضعف شغال ${ar(cfg.cardSec)} ثانية!`)).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة')).finally(() => setCardBusy(false))
+  }
   const support = (side) => {
     if (!onSupport || left === 0) return
     Promise.resolve(onSupport(side, quick)).then((ok) => { if (ok !== false) pop(side, (quick.price || 1) * (double ? 2 : 1)) }).catch(() => {})
@@ -71,9 +84,9 @@ export function PkBar({ room, pk, me, royal, showToast, act, onSupport }) {
     <div className={`pk-bar ${left <= 30 ? 'pk-hot' : ''}`}>
       <div className="pk-top">
         {onSupport && <SideFace uid={pk.a} name={pk.aName} team={isTeam && 'A'} onTap={() => support('A')} pops={pops.A} />}
-        <span className="pk-side pk-a"><b>{pk.aName}</b><i>{fmt(a)}</i></span>
-        <span className={`pk-timer ${left * 1000 <= DOUBLE_MS ? 'pk-x2' : ''}`}>{left * 1000 <= DOUBLE_MS ? '🔥×2 ' : '⚔️ '}{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
-        <span className="pk-side pk-b"><i>{fmt(b)}</i><b>{pk.bName}</b></span>
+        <span className="pk-side pk-a"><b>{tier(pk.a)}{pk.aName}</b><i>{fmt(a)}</i>{cardLeft('A') > 0 && <em className="pk-card-on">🔥×2 {ar(cardLeft('A'))}</em>}</span>
+        <span className={`pk-timer ${double ? 'pk-x2' : ''}`}>{double ? '🔥×2 ' : '⚔️ '}{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
+        <span className="pk-side pk-b">{cardLeft('B') > 0 && <em className="pk-card-on">🔥×2 {ar(cardLeft('B'))}</em>}<i>{fmt(b)}</i><b>{pk.bName}{tier(pk.b)}</b></span>
         {onSupport && <SideFace uid={pk.b} name={pk.bName} team={isTeam && 'B'} onTap={() => support('B')} pops={pops.B} />}
       </div>
       <div className="pk-track"><span className="pk-fill" style={{ width: `${pct}%` }} /></div>
@@ -81,11 +94,14 @@ export function PkBar({ room, pk, me, royal, showToast, act, onSupport }) {
         <span>{supA.map((s, i) => <em key={s.uid}>{['🥇', '🥈', '🥉'][i]} {s.name}</em>)}</span>
         <span>{supB.map((s, i) => <em key={s.uid}>{['🥇', '🥈', '🥉'][i]} {s.name}</em>)}</span>
       </div>
-      <small className="pk-how">{double ? '🔥 آخر دقيقة: كل الهدايا بالضعف!' : onSupport ? '👆 دوس على صورة اللي بتحبه وادعمه على طول' : 'ادعم اللي بتحبه: الهدايا بقيمتها، والورد والقلوب بنقطة'}</small>
+      <small className="pk-how">{double ? '🔥 الوقت الأخير: كل الهدايا بالضعف!' : onSupport ? '👆 دوس على صورة اللي بتحبه وادعمه على طول' : 'ادعم اللي بتحبه: الهدايا بقيمتها، والورد والقلوب بنقطة'}</small>
       {onSupport && (
         <button type="button" className="pk-quick" onClick={() => setPicker(true)}>
           ⚡ دعمك السريع: {quick.img ? <img src={quick.img} alt="" /> : quick.e} {quick.name}{quick.price ? <> · <Coin size="sm" /> {fmtCoins(quick.price)}</> : ''} ▾
         </button>
+      )}
+      {cfg.cardOn && mySide && !fx[mySide] && left > 0 && (
+        <button type="button" className="pk-card" disabled={cardBusy} onClick={fireCard}>🔥 كارت الضعف ({ar(cfg.cardSec)} ثانية) · ببلاش</button>
       )}
       {royal && <button type="button" className="pk-stop" onClick={() => doAct({ action: 'stop', id: pk.id }).catch(() => {})}>⏹ إنهاء</button>}
       {picker && (
@@ -107,11 +123,18 @@ export function PkBar({ room, pk, me, royal, showToast, act, onSupport }) {
 }
 
 // نتيجة التحدي (بتفضل دقيقة بعد ما يخلص)
-export function PkResult({ pk }) {
+export function PkResult({ pk, onRematch }) {
   const [, tick] = useState(0)
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t) }, [])
   if (!pk || pk.status !== 'done' || Date.now() - pk.endAt > PUNISH_MS + 30000) return null
-  if (pk.winner === 'draw') return <div className="pk-result">🤝 التحدي بين {pk.aName} و{pk.bName} خلص تعادل ({fmt(pk.scoreA)} – {fmt(pk.scoreB)})</div>
+  const mvp = [...topSup(pk.supA), ...topSup(pk.supB)].sort((x, y) => y.n - x.n)[0]
+  const extra = (
+    <>
+      {mvp && <div className="pk-mvp">⭐ نجم التحدي: <b>{mvp.name}</b> ({fmt(mvp.n)} نقطة)</div>}
+      {onRematch && <button type="button" className="pill-btn pill-gold pk-again" onClick={onRematch}>🔁 جولة تانية</button>}
+    </>
+  )
+  if (pk.winner === 'draw') return <div className="pk-result">🤝 التحدي بين {pk.aName} و{pk.bName} خلص تعادل ({fmt(pk.scoreA)} – {fmt(pk.scoreB)}){extra}</div>
   const aWon = pk.winner === pk.a
   const guard = topSup(aWon ? pk.supA : pk.supB)[0]
   const punishLeft = Math.ceil((pk.endAt + PUNISH_MS - Date.now()) / 1000)
@@ -119,6 +142,7 @@ export function PkResult({ pk }) {
     <div className="pk-result">
       🏆 <b>{aWon ? pk.aName : pk.bName}</b> كسب التحدي! ({fmt(aWon ? pk.scoreA : pk.scoreB)} – {fmt(aWon ? pk.scoreB : pk.scoreA)})
       {guard && <> · 🛡 حارس البطل: <b>{guard.name}</b></>}
+      {extra}
       {punishLeft > 0 && <div className="pk-punish">🎭 وقت العقاب ({ar(punishLeft)}): <b>{aWon ? pk.bName : pk.aName}</b> لازم {dareFor(pk)}</div>}
     </div>
   )
@@ -137,9 +161,22 @@ export function pkMark(last, uid) {
 // ⚔️ أبطال التحديات الأسبوع ده
 export function PkBoard() {
   const [d, setD] = useState(null)
+  const [sz, setSz] = useState(null)
+  const cfg = usePkCfg()
   useEffect(() => { pkBoard().then(setD).catch(() => setD([])) }, [])
+  useEffect(() => { if (cfg.seasonOn) pkSeason().then(setSz).catch(() => setSz(null)) }, [cfg.seasonOn])
   return (
     <>
+      {cfg.seasonOn && sz && (
+        <>
+          <h3 className="admin-sub">🏅 موسم التحدي ({sz.season})</h3>
+          <p className="game-hint">الفوز +{ar(cfg.winPts)} والخسارة −{ar(cfg.losePts)}. الرتب: {sz.tiers.map((t) => `${t.e} ${t.name}`).join(' · ')}. الموسم بيتجدد أول كل شهر.</p>
+          {sz.me && <p className="game-hint">رتبتك: <b>{sz.me.tier.e} {sz.me.tier.name}</b> · {ar(sz.me.sp)} نقطة{sz.me.tier.next != null ? ` (الرتبة الجاية عند ${ar(sz.me.tier.next)})` : ''}</p>}
+          {!sz.top.length ? <p className="game-hint">لسه محدش لعب الموسم ده</p> : sz.top.slice(0, 10).map((r, i) => (
+            <Link key={r.uid} to={`/u/${r.uid}`} className="top-member"><span className="top-rank">{['🥇', '🥈', '🥉'][i] || ar(i + 1)}</span><span className="top-name">{r.tier.e} {r.name}</span><span className="hbar-val">{ar(r.sp)} نقطة</span></Link>
+          ))}
+        </>
+      )}
       <h3 className="admin-sub">⚔️ أبطال التحديات (الأسبوع ده)</h3>
       <p className="game-hint">كل اتنين: الأول 200 كوين، والتاني 100، والتالت 50</p>
       {!d ? <p className="game-hint">بيحمّل...</p> : !d.length ? <p className="game-hint">محدش كسب تحدي الأسبوع ده لسه</p> : d.map((r, i) => (

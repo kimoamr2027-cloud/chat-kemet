@@ -19,7 +19,7 @@ import { makeBeautyProcessor, webglOk } from '../beauty/engine.js'
 import { savedBeauty, saveBeauty, beautyActive, AUTO_CYCLE, savedFx, saveFx, FX_DEFAULT } from '../beauty/looks.js'
 import { makeVoiceProcessor } from '../beauty/voice.js'
 import BeautyPanel from '../components/BeautyPanel.jsx'
-import { useLivePk, livePkAct, pkRose, PUNISH_MS } from '../pk.js'
+import { useLivePk, livePkAct, pkRose, PUNISH_MS, usePkCfg } from '../pk.js'
 import { PkBar, PkResult, getQuickGift } from '../components/Pk.jsx'
 import { sendGift, useGiftFeed, useGiftQueue, giftOf } from '../gifts.js'
 import { useFilter, hasBadWord } from '../filter.js'
@@ -137,12 +137,18 @@ export default function LiveView() {
   const [, tick] = useState(0)
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t) }, [])
   const pk = useLivePk(id)
+  const pkCfg = usePkCfg()
   const lives = useLives()
   // المنافس في التحدي (وبيفضل ظاهر دقيقة وقت العقاب)
   const pkShown = pk.cur?.status === 'live' ? pk.cur : pk.last && Date.now() - pk.last.endAt < PUNISH_MS ? pk.last : null
   const peerId = pkShown ? (pkShown.liveA === id ? pkShown.liveB : pkShown.liveA) : null
   const iAmB = pkShown?.liveB === id
   const peerName = pkShown ? (pkShown.liveA === id ? pkShown.bName : pkShown.aName) : ''
+  // 🔇 كتم صوت المنافس عندي بس (الصورة بتفضل شغالة)
+  const [peerMuted, setPeerMuted] = useState(false)
+  const peerMutedRef = useRef(false)
+  const peerAudios = useRef(new Set())
+  useEffect(() => { peerMutedRef.current = peerMuted; peerAudios.current.forEach((el) => { el.muted = peerMuted }) }, [peerMuted])
   const audioBox = useRef(null)
   const roomRef = useRef(null)
   const facing = useRef(capture?.facing === 'environment' ? 'environment' : 'user')
@@ -471,9 +477,9 @@ export default function LiveView() {
           .on(RoomEvent.TrackSubscribed, (track, pub) => {
             if (LIVE_PRO && pub.source === Track.Source.ScreenShare) return
             if (track.kind === Track.Kind.Video && peerRef.current) track.attach(peerRef.current)
-            if (track.kind === Track.Kind.Audio) { audioBox.current?.appendChild(track.attach()); boost(track) }
+            if (track.kind === Track.Kind.Audio) { const el = track.attach(); el.muted = peerMutedRef.current; peerAudios.current.add(el); audioBox.current?.appendChild(el); boost(track) }
           })
-          .on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((el) => { if (el !== peerRef.current) el.remove() }))
+          .on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((el) => { peerAudios.current.delete(el); if (el !== peerRef.current) el.remove() }))
         await room.connect(j.url, j.token, { autoSubscribe: true })
         if (dead) room.disconnect()
       } catch (e) { logDiag('live.peer', e) }
@@ -626,7 +632,8 @@ export default function LiveView() {
           {LIVE_PRO && screenShared && <span className="live-pro-screen-label" role="status">{label('مشاركة شاشة', 'Screen sharing')}</span>}
           {peerId && <span className={`live-tag ${iAmB ? 'live-tag-b' : ''}`}>{rec?.hostName}</span>}
         </div>
-        {peerId && <div className="live-half"><video ref={peerRef} className="live-video" poster={POSTER} autoPlay playsInline /><span className={`live-tag ${iAmB ? '' : 'live-tag-b'}`}>{peerName}</span></div>}
+        {peerId && <div className="live-half"><video ref={peerRef} className="live-video" poster={POSTER} autoPlay playsInline muted={peerMuted} /><span className={`live-tag ${iAmB ? '' : 'live-tag-b'}`}>{peerName}</span>
+          <button type="button" className="live-peer-mute" aria-pressed={peerMuted} aria-label={peerMuted ? 'شغّل صوت المنافس' : 'اكتم صوت المنافس'} onClick={() => setPeerMuted((x) => !x)}>{peerMuted ? '🔇' : '🔊'}</button></div>}
       </div>
       {!peerId && guests.length > 0 && (
         <div className="live-guests">
@@ -679,7 +686,10 @@ export default function LiveView() {
           if (g.id === 'rose') { like(); return true }
           return sendGift(id, rec.host, g.id).then(() => true).catch((e) => { showToast(e?.response?.message || 'رصيدك مش مكفي 🪙'); return false })
         }} />
-        {!pk.cur && <PkResult pk={pk.last} />}
+        {!pk.cur && <PkResult pk={pk.last} onRematch={st.host && pkCfg.liveOn && pk.last?.liveA ? () => {
+          const L = pk.last
+          livePkAct({ action: 'invite', live: id, to: L.liveA === id ? L.liveB : L.liveA, mins: L.mins }).then(() => showToast('🔁 بعتنا طلب جولة تانية، مستنيين يقبل')).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
+        } : undefined} />}
       </div>
       {!frame && !ended && st.status !== 'error' && (st.status === 'connecting' || st.status === 'on') && (
         <div className="live-wait" role="status">
@@ -758,7 +768,7 @@ export default function LiveView() {
               {LIVE_PRO && typeof AudioContext === 'function' && <button type="button" className="live-btn" aria-label={label('موسيقى البث', 'Stream music')} disabled={st.status !== 'on'} onClick={() => setSheet('music')}>♫</button>}
               {LIVE_PRO && typeof navigator.mediaDevices?.getDisplayMedia === 'function' && <button type="button" className="live-btn" aria-pressed={screenShared} aria-label={screenShared ? label('إيقاف مشاركة الشاشة', 'Stop screen sharing') : label('مشاركة الشاشة', 'Share screen')} disabled={sharingBusy || st.status !== 'on'} onClick={toggleScreenShare}>▤</button>}
               {LIVE_PRO && <button type="button" className="live-btn" aria-label={label('هدف الدعم', 'Support goal')} onClick={() => setSheet('goal')}>◎</button>}
-              {!pk.cur && <button type="button" className="live-btn" aria-label="تحدي" onClick={() => setSheet('pk')}>⚔️</button>}
+              {!pk.cur && pkCfg.liveOn && <button type="button" className="live-btn" aria-label="تحدي" onClick={() => setSheet('pk')}>⚔️</button>}
               <button type="button" className="live-btn live-stop" disabled={ending} onClick={() => (sureEnd ? stop() : setSureEnd(true))}>{sureEnd ? 'متأكد؟' : '⏹'}</button>
             </>
           ) : (
@@ -797,13 +807,13 @@ export default function LiveView() {
           <span className="grabber" aria-hidden="true" />
           <h2 className="sheet-title">⚔️ تحدي لايف</h2>
           <p className="sheet-sub">اختار مضيف عنده لايف دلوقتي. لو قبل، الشاشة هتتقسم نصين والجمهورين يدعموكم بالهدايا والقلوب. آخر دقيقة الهدايا بالضعف 🔥، والخسران عليه عقاب 🎭</p>
-          <button type="button" className="card my-room-cta" onClick={() => { livePkAct({ action: 'random', live: id, mins: 5 }).then(() => showToast('🎲 لقينالك منافس! مستنيين يقبل')).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة')); setSheet(null) }}>🎲 دوّرلي على منافس (5 دقايق)</button>
+          <button type="button" className="card my-room-cta" onClick={() => { livePkAct({ action: 'random', live: id, mins: pkCfg.liveMins.includes(5) ? 5 : pkCfg.liveMins[0] }).then(() => showToast('🎲 لقينالك منافس! مستنيين يقبل')).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة')); setSheet(null) }}>🎲 دوّرلي على منافس (5 دقايق)</button>
           {(lives || []).filter((l) => l.id !== id).length === 0 && <p className="empty">مفيش لايف تاني شغال دلوقتي</p>}
           {(lives || []).filter((l) => l.id !== id).map((l) => (
             <div key={l.id} className="card admin-card">
               <div className="row-line"><b className="row-title">{l.hostName}</b><span className="row-time">👁 {ar(l.viewers || 0)}</span></div>
               <div className="mod-tools">
-                {[3, 5, 10].map((m) => (
+                {pkCfg.liveMins.map((m) => (
                   <button key={m} type="button" className="pill-btn pill-gold" onClick={() => { livePkAct({ action: 'invite', live: id, to: l.id, mins: m }).then(() => showToast(`⚔️ بعتنا التحدي لـ ${l.hostName}`)).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة')); setSheet(null) }}>⚔️ {ar(m)} دقايق</button>
                 ))}
               </div>
