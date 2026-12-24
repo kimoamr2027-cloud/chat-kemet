@@ -115,3 +115,21 @@ routerAdd("GET", "/api/kemet/my-level-tracks", (e) => {
   }
   return e.json(200, rows[0])
 }, $apis.requireAuth("users"))
+
+// 💰✨ مستوى الثروة والسحر لمجموعة أعضاء مرة واحدة (للشارات جنب الأسامي): ?ids=a,b,c → { uid: [ثروة، سحر] }
+// النتيجة بتتحفظ في الذاكرة ٥ دقايق لكل عضو علشان الحسبة ماتتكررش
+routerAdd("GET", "/api/kemet/level-tracks", (e) => {
+  const ids = String(e.request.url.query().get("ids") || "").split(",").map((x) => x.trim()).filter((x) => /^[A-Za-z0-9_-]{1,64}$/.test(x)).slice(0, 50)
+  const R = require(`${__hooks}/rewardslib.js`)
+  const out = {}, now = Date.now()
+  for (const id of ids) {
+    const k = "ltr:" + id
+    const c = e.app.store().get(k)
+    if (c && now - c.at < 300000) { out[id] = c.v; continue }
+    const t = R.tracks(e.app, id)
+    const v = [t.wealthLevel, t.charmLevel]
+    e.app.store().set(k, { at: now, v })
+    out[id] = v
+  }
+  return e.json(200, out)
+}, $apis.requireAuth("users"))

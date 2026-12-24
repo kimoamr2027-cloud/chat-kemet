@@ -13,6 +13,7 @@ import { useTribeOf } from '../tribes.js'
 import { isBot } from '../bots.js'
 import { useSupportTier, SUPPORT_TIERS, useStreak } from '../pk.js'
 import { useCouple, ringInfo, useNameColor } from '../perks.js'
+import { TrackChips } from '../trackLevels.jsx'
 
 export function Avatar({ text, c = 0, size = 52, round = false, src, uid, fillFrame = false }) {
   const frame = useFrame(uid)
@@ -145,7 +146,7 @@ export function UserName({ name, role, color, badge = true, uid }) {
   const streak = useStreak(uid)
   const wtop = useWeekTop()
   const weekChip = badge && uid && wtop?.uid === uid ? <WeekChip /> : null
-  const lvChip = badge && uid ? <LvChip uid={uid} /> : null
+  const lvChip = badge && uid ? <><LvChip uid={uid} /><TrackChips uid={uid} /></> : null
   const streakChip = streak >= 2 && badge ? <span className="streak-chip" title={`كسب ${streak} تحديات ورا بعض`}>🔥{streak}</span> : null
   const supChip = sup && badge ? <span className={`sup-chip sup-${sup}`} title={SUPPORT_TIERS[sup].name}>{SUPPORT_TIERS[sup].icon}</span> : null
   const tribeChip = tribe && badge ? <span className="tribe-chip" title={`قبيلة ${tribe.name}`}>{tribe.icon}</span> : null

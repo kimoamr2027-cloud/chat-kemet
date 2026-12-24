@@ -5,6 +5,7 @@ import { rewardsCheckin } from '../../welcome.js'
 import { useAuth, isGuest } from '../../auth.jsx'
 import WelcomeInbox from './WelcomeInbox.jsx'
 import WelcomeTour, { tourWanted } from './WelcomeTour.jsx'
+import LevelUp from './LevelUp.jsx'
 
 export default function WelcomeKeeper() {
   const { user, profile } = useAuth()
@@ -22,5 +23,5 @@ function Keeper({ profile }) {
     document.addEventListener('visibilitychange', vis)
     return () => { clearTimeout(t); document.removeEventListener('visibilitychange', vis) }
   }, [])
-  return <><WelcomeInbox hold={touring} />{touring && <WelcomeTour profile={profile} onDone={() => setTouring(false)} />}</>
+  return <><WelcomeInbox hold={touring} /><LevelUp hold={touring} />{touring && <WelcomeTour profile={profile} onDone={() => setTouring(false)} />}</>
 }
