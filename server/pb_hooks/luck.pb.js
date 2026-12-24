@@ -29,28 +29,33 @@ routerAdd("POST", "/api/kemet/luck/play", (e) => {
     }
     if (!Object.keys(lionBets).length) lib.fail("حط رهانك على أكلة")
   }
-  const bet = lionBets ? Object.keys(lionBets).reduce((a, k) => a + lionBets[k], 0) : parseInt(b.bet, 10)
   // 💎 لاكي جيمز: الإعدادات من لوحة الإدارة (gemslib.js) — نسخة ثابتة للفة دي
   const G = game === "gems" ? require(`${__hooks}/gemslib.js`) : null
   const gc = G ? G.cur(e.app) : null
+  // 🎁 لفة مجانية: من غير خصم، بقيمة الرهان اللي الإدارة حددتها، والمكسب كوينز حظ
+  const free = !!G && b.free === true
+  if (free && !gc.freeOn) lib.fail("اللفات المجانية مش متاحة دلوقتي")
+  const bet = free ? gc.freeBet : lionBets ? Object.keys(lionBets).reduce((a, k) => a + lionBets[k], 0) : parseInt(b.bet, 10)
   // رقم مميز للفة: لو الطلب اتبعت تاني (النت قطع) بيرجع نفس النتيجة من غير خصم تاني
   const nonce = G && /^[A-Za-z0-9-]{8,64}$/.test(String(b.nonce || "")) ? String(b.nonce) : ""
   const dupOf = (app) => {
     if (!nonce) return null
     try {
-      const rec = app.findFirstRecordByFilter("miniplays", "uid = {:u} && game = 'gems' && created >= {:t} && detail ~ {:n}", { u: me.id, t: new Date(Date.now() - 86400000).toISOString().replace("T", " "), n: '"n":"' + nonce + '"' })
+      const rec = app.findFirstRecordByFilter("miniplays", "uid = {:u} && (game = 'gems' || game = 'gemsfree') && created >= {:t} && detail ~ {:n}", { u: me.id, t: new Date(Date.now() - 86400000).toISOString().replace("T", " "), n: '"n":"' + nonce + '"' })
       const d = lib.readJSON(rec, "detail") || {}
       return d.n === nonce ? { rec, d } : null
     } catch (_) { return null }
   }
   const dupOut = (app, x) => { const w = require(`${__hooks}/gamelib.js`).wallet(app, me.id); return { r: x.d.r, x: x.d.x, win: x.rec.getInt("win"), coins: w.getInt("coins"), lucky: w.getInt("lucky"), dup: true } }
   if (nonce) { const x = dupOf(e.app); if (x) return e.json(200, dupOut(e.app, x)) }
-  if (G) {
+  if (free) {
+    if (!G.freeSpinAllowed(e.app, me.id, gc)) lib.fail("خلّصت لفاتك المجانية النهارده 🎁 تعالى بكرة")
+  } else if (G) {
     try { G.check(e.app, me.id, bet, gc) } catch (err) { G.noteFail(e.app); throw err }
   } else if (!(bet > 0 && bet <= M.MAX_BET)) lib.fail(lionBets ? "مجموع الرهان في اللفة لحد 500 كوين" : "الرهان من 10 لـ 500 كوين")
-  if (L.playsToday(e.app, me.id) >= L.DAY_PLAYS) lib.fail("لعبت كتير النهارده 😅 تعالى بكرة")
+  if (!free && L.playsToday(e.app, me.id) >= L.DAY_PLAYS) lib.fail("لعبت كتير النهارده 😅 تعالى بكرة")
   const d = M.today(e.app, me.id)
-  if (-d.net + bet > M.DAY_LOSS) lib.fail("وصلت لأقصى خسارة النهارده (100,000 كوين) — ارتاح وتعالى بكرة 🌙")
+  if (!free && -d.net + bet > M.DAY_LOSS) lib.fail("وصلت لأقصى خسارة النهارده (100,000 كوين) — ارتاح وتعالى بكرة 🌙")
   let res
   try { res = G ? G.spin(gc) : L.play(game, lionBets ? "0" : String(b.pick == null ? "" : b.pick)) } catch (err) { lib.fail(String(err.message || err)) }
   let x = game === "fish" ? (res.r.caught ? res.fx : 0) : res.x
@@ -66,13 +71,22 @@ routerAdd("POST", "/api/kemet/luck/play", (e) => {
     const g = require(`${__hooks}/gamelib.js`)
     // نفس الرقم المميز وصل في نفس اللحظة: الكتابة في السيرفر بالدور، فالتاني بيلاقي الأول ويرجّع نتيجته
     if (nonce) { const x = dupOf(tx); if (x) { out = dupOut(tx, x); return } }
+    if (free) {
+      // العدّ تاني جوه الـ transaction (الكتابة بالدور) علشان مفيش لفة مجانية زيادة
+      if (!G.freeSpinAllowed(tx, me.id, gc)) lib.fail("خلّصت لفاتك المجانية النهارده 🎁 تعالى بكرة")
+      if (won > 0) L.win(tx, me.id, won)
+      const w = g.wallet(tx, me.id)
+      M.log(tx, me.id, me.getString("name"), String(b.room || "").slice(0, 40), "gemsfree", 0, won, Object.assign({ k: "spin", bet, r: res.r, x, cfg: gc.rev }, nonce ? { n: nonce } : {}))
+      out = { r: res.r, x, win: won, coins: w.getInt("coins"), lucky: w.getInt("lucky"), free: true }
+      return
+    }
     L.spend(tx, me.id, bet, "luck", L.AR[game])
     if (won > 0) L.win(tx, me.id, won)
     const w = g.wallet(tx, me.id)
     M.log(tx, me.id, me.getString("name"), String(b.room || "").slice(0, 40), game, bet, won, Object.assign({ r: res.r, pick: lionBets || b.pick, x, h: eco.happy ? 1 : 0 }, G ? Object.assign({ cfg: gc.rev }, nonce ? { n: nonce } : {}) : {}))
     out = { r: res.r, x, win: won, coins: w.getInt("coins"), lucky: w.getInt("lucky") }
   })
-  } catch (err) { if (G) G.noteFail(e.app); throw err }
+  } catch (err) { if (G && !free) G.noteFail(e.app); throw err }
   if (out.dup) return e.json(200, out)
   // 📣 مكسب كبير: يتعلن في شريط مكاسب الحظ للكل
   try {

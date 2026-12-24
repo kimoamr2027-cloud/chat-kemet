@@ -11,10 +11,10 @@ const pct = (v) => num(v) + '٪'
 const err = (e) => e?.response?.message || 'حصل خطأ، جرّب تاني'
 const ROLE = { owner: 'مدير عام', admin: 'مدير', view: 'مشاهدة بس' }
 const PERIOD = [['day', 'النهارده'], ['week', 'أسبوع'], ['month', 'شهر'], ['quarter', '٣ شهور']]
-const FIELDS = { minBet: 'أقل رهان', maxBet: 'أكبر رهان', chips: 'فئات الرهان', dayPlays: 'لفات اليوم', dayWin: 'حد المكسب اليومي', showOdds: 'عرض الاحتمالات', weights: 'الاحتمالات', pay3: 'مضاعف ٣', pay4: 'مضاعف ٤', pay5: 'مضاعف ٥', maxX: 'أقصى مضاعف' }
+const FIELDS = { minBet: 'أقل رهان', maxBet: 'أكبر رهان', chips: 'فئات الرهان', dayPlays: 'لفات اليوم', dayWin: 'حد المكسب اليومي', showOdds: 'عرض الاحتمالات', weights: 'الاحتمالات', pay3: 'مضاعف ٣', pay4: 'مضاعف ٤', pay5: 'مضاعف ٥', maxX: 'أقصى مضاعف', freeOn: 'تشغيل المكافآت', freeSpins: 'لفات مجانية', freeBet: 'رهان اللفة المجانية', daily: 'هدية الدخول', taskPlays: 'لفات المهمة', taskReward: 'جايزة المهمة' }
 const when = (s) => s ? new Date(String(s).replace(' ', 'T')).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' }) : ''
-const pick = (c) => ({ minBet: c.minBet, maxBet: c.maxBet, chips: c.chips.join(', '), dayPlays: c.dayPlays, dayWin: c.dayWin, showOdds: c.showOdds, weights: c.weights.slice(), pay3: c.pay3.slice(), pay4: c.pay4.slice(), pay5: c.pay5.slice(), maxX: c.maxX })
-const body = (f, rev) => ({ rev, minBet: +f.minBet, maxBet: +f.maxBet, chips: String(f.chips).split(/[,\s،]+/).filter(Boolean).map(Number), dayPlays: +f.dayPlays, dayWin: +f.dayWin, showOdds: !!f.showOdds, weights: f.weights.map(Number), pay3: f.pay3.map(Number), pay4: f.pay4.map(Number), pay5: f.pay5.map(Number), maxX: +f.maxX })
+const pick = (c) => ({ minBet: c.minBet, maxBet: c.maxBet, chips: c.chips.join(', '), dayPlays: c.dayPlays, dayWin: c.dayWin, showOdds: c.showOdds, weights: c.weights.slice(), pay3: c.pay3.slice(), pay4: c.pay4.slice(), pay5: c.pay5.slice(), maxX: c.maxX, freeOn: !!c.freeOn, freeSpins: c.freeSpins, freeBet: c.freeBet, daily: c.daily, taskPlays: c.taskPlays, taskReward: c.taskReward })
+const body = (f, rev) => ({ rev, minBet: +f.minBet, maxBet: +f.maxBet, chips: String(f.chips).split(/[,\s،]+/).filter(Boolean).map(Number), dayPlays: +f.dayPlays, dayWin: +f.dayWin, showOdds: !!f.showOdds, weights: f.weights.map(Number), pay3: f.pay3.map(Number), pay4: f.pay4.map(Number), pay5: f.pay5.map(Number), maxX: +f.maxX, freeOn: !!f.freeOn, freeSpins: +f.freeSpins, freeBet: +f.freeBet, daily: +f.daily, taskPlays: +f.taskPlays, taskReward: +f.taskReward })
 
 async function download(path, name) {
   const r = await fetch(pb.baseURL.replace(/\/$/, '') + path, { headers: { Authorization: pb.authStore.token } })
@@ -159,6 +159,18 @@ export default function GemsAdmin({ showToast }) {
         {prev && (prev.ok
           ? <p role="status">بيرجع للاعب على المدى الطويل: <b>{pct(prev.rtpEff)}</b> · فرصة إن اللفة تكسب حاجة: <b>حوالي {pct(prev.hit)}</b></p>
           : <p role="alert" className="gems-bad">{prev.error}</p>)}
+      </fieldset>
+
+      <fieldset disabled={!owner || busy}>
+        <legend>🎁 المكافآت المجانية (كوينز حظ) {owner ? '' : '(للمدير العام بس)'}</legend>
+        <label>تشغيل المكافآت <input type="checkbox" checked={!!f.freeOn} onChange={(e) => set('freeOn', e.target.checked)} /></label>
+        <label>لفات مجانية في اليوم (٠ = مفيش) <input className="input" type="number" value={f.freeSpins} min={0} max={d.hard.freeSpins} onChange={(e) => set('freeSpins', e.target.value)} /></label>
+        <label>قيمة رهان اللفة المجانية <input className="input" type="number" value={f.freeBet} min={d.hard.minBet} max={d.hard.maxBet} onChange={(e) => set('freeBet', e.target.value)} /></label>
+        <label>هدية الدخول اليومية (٠ = مفيش) <input className="input" type="number" value={f.daily} min={0} max={d.hard.daily} onChange={(e) => set('daily', e.target.value)} /></label>
+        <label>مهمة: العب كام لفة <input className="input" type="number" value={f.taskPlays} min={1} max={d.hard.taskPlays} onChange={(e) => set('taskPlays', e.target.value)} /></label>
+        <label>جايزة المهمة (٠ = مفيش) <input className="input" type="number" value={f.taskReward} min={0} max={d.hard.taskReward} onChange={(e) => set('taskReward', e.target.value)} /></label>
+        <small className="muted">المكافآت بتنزل «كوينز حظ» (للألعاب والهدايا بس، مابتعملش أرباح ولا تتسحب). مرة واحدة في اليوم لكل عضو، والمكسب من اللفة المجانية برضه كوينز حظ.</small>
+        {s.free && <p>في الفترة دي: لفات مجانية {num(s.free.spin.n)} (كسبت {num(s.free.spin.won)}) · هدية الدخول {num(s.free.daily.n)} ({num(s.free.daily.won)}) · المهمة {num(s.free.task.n)} ({num(s.free.task.won)})</p>}
       </fieldset>
 
       {canEdit && (

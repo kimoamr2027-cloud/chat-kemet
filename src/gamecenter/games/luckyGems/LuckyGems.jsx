@@ -7,8 +7,8 @@ import './lucky-gems.css'
 
 const BETS = [10, 50, 100, 200, 500]
 const T = {
-  ar: { bal: 'رصيدك', lucky: 'كوينز الحظ', bet: 'الرهان', spin: 'لف', win: 'كسبت', lose: 'حظ أوفر المرة الجاية', lines: 'خطوط', loading: 'بنحمّل اللعبة…', err: 'حصلت مشكلة، جرب تاني', note: 'المكسب «كوينز حظ»: بتتصرف في الألعاب والهدايا بس', pay: 'جدول المكاسب', x3: '٣ زي بعض', x4: '٤', x5: '٥', guest: 'سجّل حسابك الأول علشان تلعب', odds: 'الاحتمال', rtp: 'بيرجع للاعب', left: 'لفات النهارده', fun: 'اللعبة للترفيه بس، والمكسب كوينز حظ مالهاش قيمة فلوس' },
-  en: { bal: 'Balance', lucky: 'Lucky coins', bet: 'Bet', spin: 'Spin', win: 'You won', lose: 'Better luck next time', lines: 'lines', loading: 'Loading game…', err: 'Something went wrong, try again', note: 'Winnings are lucky coins: usable in games and gifts only', pay: 'Paytable', x3: '3 in a row', x4: '4', x5: '5', guest: 'Sign up first to play', odds: 'Odds', rtp: 'Return to player', left: 'Spins today', fun: 'For fun only — winnings are lucky coins with no cash value' },
+  ar: { bal: 'رصيدك', lucky: 'كوينز الحظ', bet: 'الرهان', spin: 'لف', win: 'كسبت', lose: 'حظ أوفر المرة الجاية', lines: 'خطوط', loading: 'بنحمّل اللعبة…', err: 'حصلت مشكلة، جرب تاني', note: 'المكسب «كوينز حظ»: بتتصرف في الألعاب والهدايا بس', pay: 'جدول المكاسب', x3: '٣ زي بعض', x4: '٤', x5: '٥', guest: 'سجّل حسابك الأول علشان تلعب', odds: 'الاحتمال', rtp: 'بيرجع للاعب', left: 'لفات النهارده', fun: 'اللعبة للترفيه بس، والمكسب كوينز حظ مالهاش قيمة فلوس', freeTitle: 'مكافآت مجانية', freeSpin: 'لفة مجانية', daily: 'هدية اليوم', task: 'العب {n} لفات', got: 'استلمت' },
+  en: { bal: 'Balance', lucky: 'Lucky coins', bet: 'Bet', spin: 'Spin', win: 'You won', lose: 'Better luck next time', lines: 'lines', loading: 'Loading game…', err: 'Something went wrong, try again', note: 'Winnings are lucky coins: usable in games and gifts only', pay: 'Paytable', x3: '3 in a row', x4: '4', x5: '5', guest: 'Sign up first to play', odds: 'Odds', rtp: 'Return to player', left: 'Spins today', fun: 'For fun only — winnings are lucky coins with no cash value', freeTitle: 'Free rewards', freeSpin: 'Free spin', daily: 'Daily gift', task: 'Play {n} spins', got: 'You got' },
 }
 // الجدول الأصلي (لحد ما إعدادات اللوحة توصل) — للعرض بس، الحسبة الحقيقية على السيرفر
 const DEF_INFO = { chips: BETS, pay3: [6, 10, 16, 25, 40, 60, 100, 200], pay4: [20, 30, 50, 80, 120, 250, 500, 1000], pay5: [50, 80, 120, 200, 400, 800, 2000, 5000], lines: 5 }
@@ -40,14 +40,14 @@ export default function LuckyGems({ ctx }) {
     setBet((b) => (r.chips.includes(b) ? b : r.chips[0]))
   }).catch(() => {})
 
-  async function spin() {
+  async function spin(free = false) {
     if (busyRef.current || !h.current) return
     busyRef.current = true; setBusy(true); setMsg(null)
     const before = h.current.grid()
     h.current.startSpin()
     try {
       // رقم مميز للفة: لو النت قطع وحاولنا تاني، السيرفر مايخصمش مرتين
-      const body = { game: 'gems', bet: betRef.current, room, nonce: nonceOf() }
+      const body = { game: 'gems', bet: betRef.current, room, nonce: nonceOf(), ...(free === true ? { free: true } : {}) }
       let res
       try { res = await pb.send('/api/kemet/luck/play', { method: 'POST', body, requestKey: null }) } catch (e) {
         if (e?.status) throw e
@@ -56,6 +56,7 @@ export default function LuckyGems({ ctx }) {
       await h.current.stopAt(res.r.g)
       h.current.showLines(res.r.lines)
       setMe((m) => (m ? { ...m, coins: res.coins, lucky: res.lucky } : m))
+      loadInfo()
       setMsg(res.win > 0 ? { ok: true, text: `${t.win} ${fmt(res.win)} 🍀`, x: res.x } : { ok: false, text: t.lose })
     } catch (e) {
       await h.current.stopAt(before)
@@ -63,6 +64,14 @@ export default function LuckyGems({ ctx }) {
     } finally {
       busyRef.current = false; setBusy(false)
     }
+  }
+  async function claim(kind) {
+    try {
+      const r = await pb.send('/api/kemet/gems/claim', { method: 'POST', body: { kind }, requestKey: null })
+      setMe((m) => (m ? { ...m, coins: r.coins, lucky: r.lucky } : m))
+      setMsg({ ok: true, text: `${t.got} ${fmt(r.amount)} 🍀` })
+    } catch (e) { setMsg({ ok: false, err: true, text: errMsg(e, t) }) }
+    loadInfo()
   }
   const spinRef = useRef(spin)
   spinRef.current = spin
@@ -119,6 +128,17 @@ export default function LuckyGems({ ctx }) {
           <button key={b} type="button" disabled={busy} className={bet === b ? 'on' : ''} onClick={() => setBet(b)}>{fmt(b)}</button>
         ))}
       </div>
+      {info.free?.on && (
+        <div className="lgm-free" role="group" aria-label={t.freeTitle}>
+          {info.free.spinsLeft > 0 && <button type="button" disabled={busy} onClick={() => spin(true)}>🎁 {t.freeSpin} ({info.free.spinsLeft}) · {fmt(info.free.freeBet)}</button>}
+          {info.free.daily > 0 && <button type="button" disabled={info.free.dailyDone} onClick={() => claim('daily')}>{info.free.dailyDone ? '✓ ' : '🍀 '}{t.daily} +{fmt(info.free.daily)}</button>}
+          {info.free.taskReward > 0 && (
+            <button type="button" disabled={info.free.taskDone || info.free.taskNow < info.free.taskPlays} onClick={() => claim('task')}>
+              {info.free.taskDone ? '✓ ' : '🎯 '}{t.task.replace('{n}', info.free.taskPlays)} {info.free.taskNow}/{info.free.taskPlays} · +{fmt(info.free.taskReward)}
+            </button>
+          )}
+        </div>
+      )}
       <small className="lgm-note">{t.note}</small>
     </div>
   )
