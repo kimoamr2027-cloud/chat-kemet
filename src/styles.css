@@ -4993,3 +4993,5 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .gsnd { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px dashed rgba(247, 220, 120, .35); border-radius: 12px; }
 .gsnd-sl { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
 .gsnd-sl input[type=range] { width: 100%; }
+/* 🔇 زرار كتم أصوات الإيموشنات والهدايا */
+.emo-mute-btn.on { opacity: .85; filter: grayscale(.3); }

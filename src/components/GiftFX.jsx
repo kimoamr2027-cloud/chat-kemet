@@ -5,6 +5,7 @@ import { useUser } from '../dm.js'
 import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
 import { giftOf, useVGifts } from '../gifts.js'
+import { soundMuted } from '../emojis.jsx'
 import { ChromaScene } from './ChromaVideo.jsx'
 // ✦ أسرار كيميت: بيتحمّل بس أول ما حد يبعت واحدة منهم
 
@@ -98,7 +99,7 @@ function VideoGift({ g, cur, onStart }) {
 function useGiftSong(g, id) {
   const ref = useRef(null)
   useEffect(() => {
-    if (!g?.song) return
+    if (!g?.song || soundMuted()) return
     const a = new Audio(g.song)
     a.preload = 'auto'
     a.volume = Math.max(0, Math.min(1, (g.cfg?.vol ?? 100) / 100))
@@ -122,7 +123,7 @@ function ChromaGift({ g, cur, onStart }) {
   }
   return (
     <div className={`gc ${state}`}>
-      <ChromaScene src={g.video} cfg={g.cfg} sound={g.cfg?.sound !== false}
+      <ChromaScene src={g.video} cfg={g.cfg} sound={g.cfg?.sound !== false && !soundMuted()}
         onStart={() => { setState('on'); go() }}
         onEnd={() => setState('out')}
         onFail={() => { setState('poster'); go() }} />

@@ -136,3 +136,13 @@ export function claimSound(el) {
   if (soundMuted() || (cur && !cur.paused && !cur.ended && cur !== el)) return false
   stopEmoSound(); cur = el; return true
 }
+
+// 🔇 زرار سريع في الغرفة/البث/الخاص: يكتم أصوات الإيموشنات والهدايا على جهازك بس (مابيأثرش على صوت المايكات)
+export function useSoundMuted() {
+  return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, soundMuted, () => false)
+}
+export function EmoMuteBtn({ className = '' }) {
+  const muted = useSoundMuted()
+  const label = muted ? 'شغّل أصوات الإيموشنات والهدايا' : 'اكتم أصوات الإيموشنات والهدايا'
+  return <button type="button" className={`emo-mute-btn ${muted ? 'on' : ''} ${className}`} aria-pressed={muted} aria-label={label} title={label} onClick={() => setSoundMuted(!muted)}>{muted ? '🔇' : '🔊'}</button>
+}

@@ -1,4 +1,5 @@
 import { ROOM_SOUND_EFFECTS, playThemeSound, playRoomActivitySound, prepareRoomActivitySound } from '../sound.js'
+import { useSoundMuted, setSoundMuted } from '../emojis.jsx'
 import './voice-couple.css'
 import './voice-room-bear.css'
 import { useVoiceRoomActivity, VoiceActivityTabs, VoiceActivityFeed, swipeTabs } from './voice-room-activity.jsx'
@@ -527,6 +528,7 @@ function VoiceRoomInner({ id }) {
   const announcements = useRoomAnnouncements(me)
   const gravity = useRoomGravity(me)
   const speedMode = useRoomSpeedMode(me)
+  const soundsMuted = useSoundMuted()
   // 🐢 وضع السرعة: الإطارات المتحركة بتبان ثابتة جوه الغرفة بس
   useEffect(() => { setArtCalm(speedMode); return () => setArtCalm(false) }, [speedMode])
   const [confirmSpeedMode, setConfirmSpeedMode] = useState(false)
@@ -1387,6 +1389,7 @@ function VoiceRoomInner({ id }) {
                 }} />
                 {royal && <RoomSettingsTile label="تأثير الهدية" description="المؤثرات في الغرفة" icon={<GoldIcon name="gift" size={24} />} pressed={roomGiftEffects} onClick={() => act('look', { key: 'effects', value: roomGiftEffects ? 'off' : 'on' })} />}
                 {royal && <RoomSettingsTile label="الإيموشنات الصوتية" description={roomEmoSound ? 'شغّالة' : 'مقفولة'} icon={roomEmoSound ? '🔊' : '🔇'} pressed={roomEmoSound} onClick={() => act('look', { key: 'esnd', value: roomEmoSound ? 'off' : 'on' }, roomEmoSound ? '🔇 الإيموشنات الصوتية اتقفلت في الغرفة' : '🔊 الإيموشنات الصوتية اتفتحت')} />}
+                <RoomSettingsTile label="كتم الأصوات" description="الإيموشنات والهدايا عندك" icon={soundsMuted ? '🔇' : '🔊'} pressed={soundsMuted} onClick={() => setSoundMuted(!soundsMuted)} />
                 <RoomSettingsTile label="أغنية من موبايلك" description={lk.roomAudio.fileShare ? 'شغّالة في الغرفة' : 'شغّلها للغرفة كلها'}
                   icon={<PhoneMusicIcon />} pressed={!!lk.roomAudio.fileShare} onClick={() => setSheet({ kind: 'audio' })} />
 
