@@ -114,11 +114,11 @@ function VoicePlayer({ m }) {
   )
 }
 
-export function Sticker({ i, size, still, auto }) {
+export function Sticker({ i, size, still, auto, mute }) {
   const cat = useEmojis()
   const e = cat.get(i)
   if (!e) return <span className={`stk s${i}`} style={{ width: size, height: size }} />
-  if (e.kind && e.kind !== 'static') return <EmoSticker e={e} size={size} still={still} auto={auto} />
+  if (e.kind && e.kind !== 'static') return <EmoSticker e={e} size={size} still={still} auto={auto} mute={mute} />
   if (still) return <img className="stk-img" src={e.src} alt="" width={size} height={size} loading="lazy" draggable="false" />
   return <AnimSticker sid={i} src={e.src} size={size} anim={e.anim} replaced={e.replaced} />
 }

@@ -4998,3 +4998,4 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 /* 🎒 الحقيبة: أيقونة القطعة وفقاعة الكلام */
 .bag-ic { width: 58px; min-width: 58px; display: grid; place-items: center; font-size: 30px; }
 .bag-bub { min-width: 58px; font-size: 12px; padding: 6px 8px; }
+.emo-under { pointer-events: none; display: grid; place-items: center; }

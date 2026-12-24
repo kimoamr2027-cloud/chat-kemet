@@ -206,7 +206,7 @@ routerAdd("POST", "/api/kemet/emoji/cfg", (e) => {
       seen[p.k] = 1; return true
     })
   }
-  if (b.soundCd !== undefined) { const s = parseInt(b.soundCd, 10); if (!(s >= 1 && s <= 120)) lib.fail("المهلة من 1 لـ 120 ثانية"); cur.soundCd = s }
+  if (b.soundCd !== undefined) { const s = parseInt(b.soundCd, 10); if (!(s >= 0 && s <= 120)) lib.fail("المهلة من 0 لـ 120 ثانية"); cur.soundCd = s }
   const r = e.app.findRecordById("config", "emojipro")
   r.set("data", cur); e.app.save(r)
   return e.json(200, { ok: true, cfg: cur })

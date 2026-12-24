@@ -629,7 +629,7 @@ routerAdd("POST", "/api/kemet/voice/say", (e) => {
     if (el.noisy(ok.rec)) {
       if ((lib.readJSON(v.rec, "roomLook") || {}).esnd === "off") lib.fail("🔇 الإيموشنات الصوتية مقفولة في الغرفة دي")
       const sk = "esnd:" + me.id, cd = el.cfg(e.app).soundCd * 1000, last = Number(st.get(sk) || 0)
-      if (Date.now() - last < cd) lib.fail(`⏳ استنى ${Math.ceil((cd - (Date.now() - last)) / 1000)} ثانية قبل إيموشن صوتي تاني`)
+      if (cd > 0 && Date.now() - last < cd) lib.fail(`⏳ استنى ${Math.ceil((cd - (Date.now() - last)) / 1000)} ثانية قبل إيموشن صوتي تاني`)
       st.set(sk, Date.now())
     }
     el.count(e.app, sticker)
