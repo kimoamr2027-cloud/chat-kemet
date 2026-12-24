@@ -17,3 +17,14 @@
 .game-economy-game dt,.game-economy-game time{font-size:.8rem;color:var(--muted)}
 .game-economy-game dd{font-weight:700}
 .game-economy-game .pill-btn{justify-self:start}
+.gems-admin .seg{display:flex;flex-wrap:wrap;gap:6px}
+.gems-admin .seg .on{background:var(--gold,#d4a73a);color:#1a1307}
+.gems-kpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr));gap:8px;margin:0}
+.gems-kpi div{border:1px solid var(--line);border-radius:10px;padding:7px}
+.gems-kpi dt{font-size:.78rem;color:var(--muted)}
+.gems-kpi dd{margin:0;font-weight:700}
+.gems-bad{color:#e5484d}
+.gems-admin details summary{cursor:pointer;padding:4px 0}
+.gems-admin .game-economy-table .input{width:3.6rem;padding:4px;font-size:.85rem}
+.gems-admin fieldset{overflow-x:auto}
+.gems-admin .game-economy-table th,.gems-admin .game-economy-table td{padding:5px 2px}
