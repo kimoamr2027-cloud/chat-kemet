@@ -4,7 +4,7 @@ import { useMemberArts, memberArtName, isMemberArt } from '../vipArt.js'
 import { MemberWave } from './MemberArt.jsx'
 import { useAuth } from '../auth.jsx'
 import { Avatar } from './ui.jsx'
-import { usePerks, itemOn, myItems, buyItem, wearItem, findMember } from '../perks.js'
+import { usePerks, useMyPerks, itemOn, myItems, buyItem, wearItem, findMember } from '../perks.js'
 import { WAVES, THEMES, waveInfo, themeInfo, useShopCat, arrange } from '../shop2.js'
 import { fmtCoins } from './Coins.jsx'
 import { colorIndex } from '../rooms.js'
@@ -118,7 +118,7 @@ export function ThemeShop(p) {
 // 🎒 جوه الحقيبة: الموجات والخلفيات
 export function ItemBag({ kind, title, empty, showToast }) {
   const { user } = useAuth()
-  const all = usePerks()
+  const all = useMyPerks(user.uid)
   const own = myItems(all, user.uid, kind)
   const on = itemOn(all, user.uid, kind)
   const arts = useMemberArts()
