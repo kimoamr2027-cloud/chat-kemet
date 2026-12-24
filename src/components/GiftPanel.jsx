@@ -86,14 +86,15 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
   const { isStar } = useStars()
   const others = people.filter((p) => !p.self)
   const seated = others.filter((p) => p.seat)
+  // «كل المايك» = كل اللي قاعدين على المايك، وانت معاهم لو انت قاعد
+  const onMic = people.filter((p) => p.seat)
   // 👥 اللي هتتبعتلهم الهدية: واحد أو أكتر (في الغرف الصوتية تدوس على كذا حد يتعلّموا ✓)
-  // «لنفسي» لوحدها: لو اخترتها بتشيل الباقي، ولو اخترت حد تاني بتتشال
+  // «لنفسي» بتتختار مع الباقي عادي
   const [sel, setSel] = useState(() => { const t = fixedTo?.uid || to || others[0]?.uid || people[0]?.uid || ''; return t ? [t] : [] })
-  const selfUid = people.find((p) => p.self)?.uid
-  const micAll = seated.length > 1 && sel.length === seated.length && seated.every((p) => sel.includes(p.uid))
+  const micAll = onMic.length > 1 && sel.length === onMic.length && onMic.every((p) => sel.includes(p.uid))
   const tap = (uid) => {
-    if (!groups || uid === selfUid) { setSel([uid]); return }
-    setSel((old) => { const base = old.filter((u) => u !== selfUid); return base.includes(uid) ? base.filter((u) => u !== uid) : [...base, uid] })
+    if (!groups) { setSel([uid]); return }
+    setSel((old) => (old.includes(uid) ? old.filter((u) => u !== uid) : [...old, uid]))
   }
   const target = sel.length === 1 ? sel[0] : ''
   const last0 = giftOf(load(LAST_KEY, '')) ? load(LAST_KEY, '') : ''
@@ -206,12 +207,12 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
           <p className="gp-to-fixed">🎁 لـ <b>{fixedTo.name}</b></p>
         ) : people.length === 0 ? <p className="gp-none">لسه مفيش حد في الغرفة</p> : (
           <div className="gp-to">
-            {groups && seated.length > 1 && (
-              <button type="button" className={`gp-p gp-grp ${micAll ? 'on' : ''}`} aria-pressed={micAll} onClick={() => setSel(micAll ? [seated[0].uid] : seated.map((p) => p.uid))}>
-                <span className="gp-av gp-av-ic">🎙</span><small>كل المايك ({ar(seated.length)})</small>
+            {groups && onMic.length > 1 && (
+              <button type="button" className={`gp-p gp-grp ${micAll ? 'on' : ''}`} aria-pressed={micAll} onClick={() => setSel(micAll ? [(seated[0] || onMic[0]).uid] : onMic.map((p) => p.uid))}>
+                <span className="gp-av gp-av-ic">🎙</span><small>كل المايك ({ar(onMic.length)})</small>
               </button>
             )}
-            {people.map((p) => <Who key={p.uid} p={p} star={isStar(p.uid)} check={groups && !p.self} on={picked.includes(p.uid)} onPick={() => tap(p.uid)} />)}
+            {people.map((p) => <Who key={p.uid} p={p} star={isStar(p.uid)} check={groups} on={picked.includes(p.uid)} onPick={() => tap(p.uid)} />)}
           </div>
         )}
         {/* التابات */}

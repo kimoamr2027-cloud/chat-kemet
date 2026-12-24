@@ -874,7 +874,10 @@ function VoiceRoomInner({ id }) {
     }
     for (const p of st.people) if (p.uid !== me && !m.has(p.uid)) m.set(p.uid, { name: p.name, seat: '' })
     // 🎁 وكمان لنفسك (أول واحد في القايمة علشان يبان على طول)
-    return [{ uid: me, name: 'لنفسي', seat: '', self: true }, ...[...m].map(([uid, x]) => ({ uid, ...x }))]
+    // لو انت قاعد على المايك: «لنفسي» بتاخد رقم كرسيك وبتدخل مع «كل المايك»
+    let mine = ''
+    if (v) { if (v.seats.center.some((x) => x?.uid === me)) mine = '👑'; else { const i = v.seats.ring.findIndex((x) => x?.uid === me); if (i >= 0) mine = ar(i + 1) } }
+    return [{ uid: me, name: 'لنفسي', seat: mine, self: true }, ...[...m].map(([uid, x]) => ({ uid, ...x }))]
   }, [v, st.people, me])
   // 🎁 لوحة الهدايا (GiftPanel): لمين، التابات، العدد، والكومبو جواها
   function openGift(uid) {
