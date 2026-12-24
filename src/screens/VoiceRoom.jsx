@@ -67,7 +67,9 @@ import { useMyCoins } from '../components/Coins.jsx'
 import { isPlay } from '../browser.js'
 import { GameCenterSheet, GameDock } from '../gamecenter/GameCenter.jsx'
 import IceInvite from '../gamecenter/IceInvite.jsx'
-import { GC_GAMES } from '../gamecenter/registry.js'
+import { GC_GAMES, mergeGames } from '../gamecenter/registry.js'
+import { useGcConfig } from '../gamecenter/api.js'
+import RoomGameChatCard, { mergeRoomGameLines, useRoomGameLobbies } from '../gamecenter/RoomGameChatCard.jsx'
 
 function Face({ uid, name, size }) {
   const u = useUser(uid)
@@ -680,7 +682,20 @@ function VoiceRoomInner({ id }) {
   const chatRanks = useRoomChatRanks(visibleLines)
   const connectedToRoom = st.status === 'on' && roomId === id
   const { challenges, reload: refreshMoras } = useRoomMoras(connectedToRoom ? id : null)
-  const chatLines = mergeMoraLines(visibleLines, challenges.filter((challenge) => challenge.a === me || canTalk(challenge.a)))
+  const gcConfig = useGcConfig(connectedToRoom)
+  const roomGameLobbies = useRoomGameLobbies(connectedToRoom && gcConfig ? id : null)
+  const roomGames = mergeGames(gcConfig, { admin: gcConfig?.admin, play: isPlay() })
+  const gameEntries = roomGameLobbies.flatMap((entry) => {
+    const game = roomGames.find((candidate) => candidate.id === entry.id && !candidate.maint)
+    const lobby = entry.lobby
+    const allowed = !lobby.priv || lobby.inv?.includes(me) || lobby.seats?.some((seat) => seat?.u === me)
+    return game && allowed && Array.isArray(lobby.seats) && lobby.max > 0 && (lobby.host === me || canTalk(lobby.host))
+      ? [{ ...entry, game }] : []
+  })
+  const chatLines = mergeRoomGameLines(
+    mergeMoraLines(visibleLines, challenges.filter((challenge) => challenge.a === me || canTalk(challenge.a))),
+    gameEntries,
+  )
   const lastLine = chatLines.at(-1)
   const lastLineKey = lastLine?.mora ? lastLine.id + ':' + lastLine.mora.status : lastLine?.id
   const lastMessageId = messages.at(-1)?.id
@@ -1117,6 +1132,9 @@ function VoiceRoomInner({ id }) {
         {chatLines.map((line) => {
           if (line.mora) return <MoraChatCard key={line.id} room={id} challenge={line.mora} me={me}
             canAccept={connectedToRoom && !myBan} onChange={refreshMoras} showToast={showToast} />
+          if (line.roomGame) return <RoomGameChatCard key={line.id} entry={line.roomGame} game={line.roomGame.game}
+            room={id} me={me} canJoin={!myBan && connectedToRoom && !pb.authStore.record?.guest && !gcGame}
+            onOpen={(game) => setGcGame({ ...game, openLobby: true })} showToast={showToast} />
           const vip = vipLevelOf(vipRanks, line.uid)
           const royal = !line.sys && !!royalKit(vip)
           const redDragon = !line.sys && vip === 6 && !royal
