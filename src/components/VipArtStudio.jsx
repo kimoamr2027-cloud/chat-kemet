@@ -399,10 +399,10 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
   )
 }
 
-export default function VipArtStudio({ showToast }) {
+export default function VipArtStudio({ showToast, initialPiece, initialLevel }) {
   const [storeEntries, setStoreEntries] = useState(false)
-  const [piece, setPiece] = useState('frame')
-  const [level, setLevel] = useState(6)
+  const [piece, setPiece] = useState(initialPiece || 'frame')
+  const [level, setLevel] = useState(initialLevel || 6)
   const [list, setList] = useState(null)
   const [open, setOpen] = useState(null) // { item } | { file }
   const inp = useRef(null)
@@ -429,6 +429,21 @@ export default function VipArtStudio({ showToast }) {
       <p className="sheet-sub">ارفع فيديو بخلفية خضرا أو صورة شفافة، واللوحة بتحوّلها لقطعة خفيفة بتشتغل على كل الموبايلات (من غير فيديو). القطعة المنشورة بتحل مكان الأصلية للمستوى ده بس، ومفيش أي تغيير في أسعار VIP.</p>
       <div className="vgs-row">{PIECES.filter(([k]) => !(level <= 0 && k === 'badge')).map(([k, l]) => <button key={k} type="button" className={`es-chip ${!storeEntries && piece === k ? 'on' : ''}`} onClick={() => { setStoreEntries(false); setPiece(k) }}>{l}</button>)}<button type="button" className={`es-chip ${storeEntries ? 'on' : ''}`} onClick={() => setStoreEntries(true)}>🎬 الدخلات</button></div>
       {storeEntries ? <PublicEntryStudio showToast={showToast} /> : <>
+      {/* 🔍 مقارنة: نفس القطعة في المستويات الستة جنب بعض (علشان الشكل يتدرّج مع المستوى) */}
+      {(
+        <div className="vas-cmp" aria-label="مقارنة المستويات">
+          {VIP_LEVELS.map((v) => {
+            const p = (list || []).find((x) => x.piece === piece && x.level === v.level && x.status === 'published')
+            const src = p ? fileUrl(p, p.poster || p.art) : piece === 'badge' ? royalArt(v.level, 'badge') : `${import.meta.env.BASE_URL}vip/royal/${v.level}/${ORIG[piece]}.webp`
+            return (
+              <button key={v.level} type="button" className={`vas-cmp-i ${level === v.level ? 'on' : ''}`} onClick={() => setLevel(v.level)} style={{ '--vc': v.c }}>
+                <img src={src} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />
+                <small>VIP {ar(v.level)}{p ? ' ✨' : ''}</small>
+              </button>
+            )
+          })}
+        </div>
+      )}
       <div className="vgs-row vas-lv"><button type="button" className={`es-chip vas-members ${level === 0 ? 'on' : ''}`} onClick={() => { setLevel(0); if (piece === 'badge') setPiece('frame') }}>🎁 للأعضاء{count(piece, 0) ? ' ✨' : ''}</button><button type="button" className={`es-chip vas-members ${level === -1 ? 'on' : ''}`} onClick={() => { setLevel(-1); if (piece === 'badge') setPiece('frame') }}>⭐ مميز{count(piece, -1) ? ' ✨' : ''}</button>{VIP_LEVELS.map((v) => <button key={v.level} type="button" className={`es-chip ${level === v.level ? 'on' : ''}`} onClick={() => setLevel(v.level)}>VIP {ar(v.level)}{count(piece, v.level) ? ' ✨' : ''}</button>)}</div>
       {level === -1 ? (
         <div className="vas-cur vas-cur-members">
