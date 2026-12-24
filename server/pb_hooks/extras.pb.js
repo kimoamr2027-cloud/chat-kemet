@@ -80,7 +80,7 @@ routerAdd("GET", "/api/kemet/rooms/weektop", (e) => {
 
 // ⭐ رسالة في غرفة دردشة = نقطة مستوى
 onRecordAfterCreateSuccess((e) => {
-  try { require(`${__hooks}/levellib.js`).add(e.app, e.record.getString("uid"), 1, true) } catch (_) {}
+  try { require(`${__hooks}/levellib.js`).grant(e.app, e.record.getString("uid"), "chat") } catch (_) {}
   e.next()
 }, "messages")
 
