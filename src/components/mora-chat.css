@@ -1,0 +1,8 @@
+.mora-chat-card{align-self:flex-start;display:grid;gap:8px;width:min(100%,350px);padding:10px 12px;border-radius:14px;border:1px solid #9174cf;background:#21183a;color:#f8f2ff;box-sizing:border-box}
+.mora-chat-card header,.mora-chat-terms,.mora-chat-hands{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.mora-chat-card header{justify-content:space-between}
+.mora-chat-card header span,.mora-chat-terms,.mora-chat-card small{font-size:.82rem;color:#dfcff5}
+.mora-chat-card button{justify-self:start}
+.mora-chat-hands button[aria-pressed=true]{background:#6743ac;color:white;border-color:#c3a6ff}
+.mora-chat-result{display:grid;gap:4px}
+.mora-chat-result strong{color:#a8efc0}
