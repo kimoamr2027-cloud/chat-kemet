@@ -93,10 +93,10 @@ export function GameDock({ game, room = '', onClose, onBack }) {
   const name = game.name[lang] || game.name.ar
   // ctx للعبة: close يقفل النافذة، back يرجع لقايمة مركز الألعاب، expand يكبّر النافذة (لعبة طولية مثلاً)
   const ctx = useMemo(() => ({
-    room, lang, active: mode !== 'mini', mode, preview: !!game.preview,
+    room, lang, active: mode !== 'mini', mode, preview: !!game.preview, openLobby: !!game.openLobby,
     reportError: (e) => gcReport(game.id, game.ver, e),
     close: onClose, back: onBack || onClose, expand: () => setMode('full'),
-  }), [room, lang, mode, game.id, game.ver, game.preview, onClose, onBack])
+  }), [room, lang, mode, game.id, game.ver, game.preview, game.openLobby, onClose, onBack])
   return (
     <div className={`gc-dock gc-${mode}`} dir={lang === 'en' ? 'ltr' : 'rtl'} role="dialog" aria-label={name}>
       {mode === 'mini' ? (
