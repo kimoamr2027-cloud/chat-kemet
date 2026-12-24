@@ -7,7 +7,7 @@ import { pb } from '../pb/client.js'
 import { Sheet } from './ui.jsx'
 import AnimArt from './AnimArt.jsx'
 import { DEF_CFG, detectCrop, detectKey, seek, trimOf } from '../chroma.js'
-import { buildFrameSet, buildSprite, findOpening, loadVipArt, KEY_BLACK, KEY_NONE, HIGH_MAX, LITE_MAX } from '../vipArt.js'
+import { buildApng, buildFrameSet, buildSprite, findOpening, loadVipArt, KEY_BLACK, KEY_NONE, HIGH_MAX, LITE_MAX } from '../vipArt.js'
 import { useAuth } from '../auth.jsx'
 import { royalArt } from '../vipRoyalKits.js'
 import { VIP_LEVELS } from '../vip.js'
@@ -170,7 +170,10 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
   const urls = useRef([])
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), [])
   const obj = (b) => { const u = URL.createObjectURL(b); urls.current.push(u); return u }
-  const staticOnly = piece === 'badge' || piece === 'bubble' || (isFrame && fmode === 'still')
+  // 🎞 الشارة والفقاعة: متحركة (صورة متحركة من الفيديو) أو ثابتة (لقطة واحدة)
+  const isPlain = piece === 'badge' || piece === 'bubble'
+  const [pmode, setPmode] = useState(isVideo || (item?.cfg?.kind === 'img' && item?.cfg?.n > 1) ? 'anim' : 'still')
+  const staticOnly = (isPlain && pmode === 'still') || (isFrame && fmode === 'still')
   const setFx = (k, v) => setOut((o) => ({ ...o, cfg: { ...o.cfg, fx: { ...(o.cfg.fx || {}), [k]: v } } }))
   const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
   const resizeO = (x) => setOut((o) => { const r = [...(o.cfg.o || [0.25, 0.25, 0.5, 0.5])]; const cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, k = clamp(x, 0.15, 0.95) / r[2]; r[2] *= k; r[3] *= k; r[0] = cx - r[2] / 2; r[1] = cy - r[3] / 2; return { ...o, cfg: { ...o.cfg, o: r } } })
@@ -220,7 +223,12 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
     if (!v?.videoWidth) return
     setBusy(true); setProg(0); setInfo('بيجهّز القطعة...')
     try {
-      if (isFrame && !staticOnly) {
+      if (isPlain && !staticOnly) {
+        const r = await buildApng(v, key, { fps, size, onProgress: setProg })
+        setBlobs({ blob: r.blob, poster: r.poster })
+        setOut((o) => ({ url: obj(r.blob), poster: obj(r.poster), cfg: { ...(o?.cfg || {}), t: o?.cfg?.t || [0.3, 0.3, 0.57, 0.4], ...r.cfg } }))
+        setInfo(`✅ جاهزة متحركة: ${ar(r.cfg.n)} فريم — الحجم ${kb(r.blob)}${r.blob.size > 900 * 1024 ? ' ⚠️ كبيرة شوية، قلّل الفريمات أو المقاس' : ''}`)
+      } else if (isFrame && !staticOnly) {
         // 🎞 ٣ جودات: عالية + متوسطة + ثابتة
         const r = await buildFrameSet(v, key, { fps, size, loop, onProgress: setProg })
         setBlobs({ blob: r.blob, poster: r.poster, lite: r.lite })
@@ -315,6 +323,10 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
         </div>
         <div className="vgs-col">
           {isVideo && <>
+            {isPlain && <>
+              <span className="vgs-lbl">نوع {piece === 'badge' ? 'الشارة' : 'الفقاعة'}</span>
+              <div className="vgs-row">{[['anim', '🎞 متحركة'], ['still', '🖼 ثابتة (لقطة من الفيديو)']].map(([k, l]) => <button key={k} type="button" className={`es-chip ${pmode === k ? 'on' : ''}`} onClick={() => setPmode(k)}>{l}</button>)}</div>
+            </>}
             {isFrame && <>
               <span className="vgs-lbl">نوع الإطار</span>
               <div className="vgs-row">{[['anim', '🎞 متحرك'], ['still', '🖼 ثابت (فريم من الفيديو)']].map(([k, l]) => <button key={k} type="button" className={`es-chip ${fmode === k ? 'on' : ''}`} onClick={() => setFmode(k)}>{l}</button>)}</div>
@@ -324,7 +336,7 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
             <Slider label="نعومة الحواف والنور" v={key.soft} min={0.1} max={1.6} step={0.01} onChange={(x) => setK('soft', x)} />
             <Slider label="🧽 تنضيف الحواف" v={key.edge || 0} min={0} max={0.6} step={0.02} onChange={(x) => setK('edge', x)} fmt={pct} />
             {key.dur > 0 && (staticOnly
-              ? <Slider label="اللقطة (ثانية)" hint="الشارة والفقاعة صورة ثابتة" v={still} min={0} max={Math.max(0, key.dur - 0.1)} step={0.1} onChange={setStill} fmt={(x) => `${ar(x)} ث`} />
+              ? <Slider label="اللقطة (ثانية)" hint="الصورة الثابتة" v={still} min={0} max={Math.max(0, key.dur - 0.1)} step={0.1} onChange={setStill} fmt={(x) => `${ar(x)} ث`} />
               : <>
                 <Slider label="✂️ البداية" v={trimOf(key)[0]} min={0} max={Math.max(0, key.dur - 0.5)} step={0.1} onChange={(x) => setK('t0', x)} fmt={(x) => `${ar(Math.round(x * 10) / 10)} ث`} />
                 <Slider label="✂️ النهاية" v={trimOf(key)[1]} min={0.5} max={key.dur} step={0.1} onChange={(x) => setK('t1', x >= key.dur - 0.05 ? 0 : x)} fmt={(x) => `${ar(Math.round(x * 10) / 10)} ث`} />
@@ -336,7 +348,7 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
                 <div className="vgs-row">{[8, 10, 12, 15].map((n) => <button key={n} type="button" className={`es-chip ${fps === n ? 'on' : ''}`} onClick={() => setFps(n)}>{ar(n)}</button>)}</div>
               </>)}
             <span className="vgs-lbl">المقاس</span>
-            <div className="vgs-row">{(staticOnly && !isFrame ? [120, 160, 240, 360] : [192, 256, 320]).map((n) => <button key={n} type="button" className={`es-chip ${size === n ? 'on' : ''}`} onClick={() => setSize(n)}>{ar(n)}</button>)}</div>
+            <div className="vgs-row">{(isPlain ? [120, 160, 240, 360] : [192, 256, 320]).map((n) => <button key={n} type="button" className={`es-chip ${size === n ? 'on' : ''}`} onClick={() => setSize(n)}>{ar(n)}</button>)}</div>
             <button type="button" className="btn-primary" disabled={busy || !key.dur} onClick={make}>⚙️ جهّز القطعة</button>
           </>}
           {out && piece === 'frame' && <>

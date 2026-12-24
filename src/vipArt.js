@@ -231,3 +231,63 @@ export async function buildFrameSet(video, key, opts = {}) {
   return { blob: hi.blob, lite: lite?.blob || null, poster, mid, seam: g.seam, cfg: { ...hi.cfg, ...(lite ? { lite: lite.cfg } : {}), o: findOpening(mid) || [0.25, 0.25, 0.5, 0.5] } }
 }
 export { cropOf }
+
+// 🎞 صورة متحركة (APNG) من الفيديو للشارة والفقاعة: بتشتغل في أي <img> وفي إطار الفقاعة من غير تغيير طريقة العرض
+// بنصغّر المقاس ونقلل الفريمات لحد ما الملف يدخل في الحجم المطلوب
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0 } return t })()
+const crc = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0 }
+function chunk(type, data) {
+  const out = new Uint8Array(12 + data.length), v = new DataView(out.buffer)
+  v.setUint32(0, data.length); for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i)
+  out.set(data, 8); v.setUint32(8 + data.length, crc(out.subarray(4, 8 + data.length)))
+  return out
+}
+function pngParts(buf) {
+  const b = new Uint8Array(buf), v = new DataView(buf), idat = []
+  let ihdr = null
+  for (let p = 8; p < b.length;) {
+    const len = v.getUint32(p), type = String.fromCharCode(...b.subarray(p + 4, p + 8))
+    if (type === 'IHDR') ihdr = b.slice(p + 8, p + 8 + len)
+    if (type === 'IDAT') idat.push(b.slice(p + 8, p + 8 + len))
+    p += 12 + len
+  }
+  return { ihdr, idat }
+}
+async function encodeApng(canvases, fps) {
+  const parts = []
+  for (const c of canvases) parts.push(pngParts(await (await new Promise((r) => c.toBlob(r, 'image/png'))).arrayBuffer()))
+  const { ihdr } = parts[0], w = new DataView(ihdr.buffer).getUint32(0), h = new DataView(ihdr.buffer).getUint32(4)
+  const out = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr)]
+  const ac = new Uint8Array(8); new DataView(ac.buffer).setUint32(0, parts.length); out.push(chunk('acTL', ac))
+  const delay = Math.max(1, Math.round(100 / fps))
+  let seq = 0
+  parts.forEach((p, i) => {
+    const fc = new Uint8Array(26), d = new DataView(fc.buffer)
+    d.setUint32(0, seq++); d.setUint32(4, w); d.setUint32(8, h); d.setUint16(20, delay); d.setUint16(22, 100); fc[24] = 1 // dispose: امسح قبل الفريم اللي بعده
+    out.push(chunk('fcTL', fc))
+    for (const data of p.idat) {
+      if (i === 0) out.push(chunk('IDAT', data))
+      else { const f = new Uint8Array(4 + data.length); new DataView(f.buffer).setUint32(0, seq++); f.set(data, 4); out.push(chunk('fdAT', f)) }
+    }
+  })
+  out.push(chunk('IEND', new Uint8Array(0)))
+  return new Blob(out, { type: 'image/png' })
+}
+export const APNG_MAX = 1200 * 1024
+export async function buildApng(video, key, opts = {}) {
+  const g = await grabFrames(video, key, opts)
+  const [x0, y0, bw, bh] = g.box
+  let size = opts.size || 160, step = 1, blob = null, fw = 0, fh = 0
+  for (let i = 0; i < 7; i++) {
+    const sc = size / Math.max(bw, bh)
+    fw = Math.max(16, Math.round(bw * sc)); fh = Math.max(16, Math.round(bh * sc))
+    const frames = g.frames.filter((_, k) => k % step === 0).map((f) => { const c = canvas(fw, fh), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(f, x0, y0, bw, bh, 0, 0, fw, fh); return c })
+    blob = await encodeApng(frames, g.fps / step)
+    if (blob.size <= (opts.max || APNG_MAX)) break
+    if (step === 1 && g.frames.length >= 16) step = 2
+    else size = Math.max(80, Math.round(size * 0.85))
+  }
+  const mid = midFrame(g, size)
+  const poster = await toBlob(mid, 0.9)
+  return { blob, poster, mid, cfg: { kind: 'img', n: Math.ceil(g.frames.length / step), fps: Math.round((g.fps / step) * 10) / 10, fw, fh, o: [0.25, 0.25, 0.5, 0.5] } }
+}
