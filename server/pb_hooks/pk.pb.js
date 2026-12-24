@@ -71,6 +71,8 @@ routerAdd("POST", "/api/kemet/pk", (e) => {
   } else if (action === "stop") {
     if (!royal) lib.forbid("المشرفين بس")
     K.finish(e.app, cur)
+  } else if (action === "card") {
+    return e.json(200, { side: K.useCard(e.app, cur, me.id) })
   } else lib.fail("حركة غلط")
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))
@@ -180,6 +182,8 @@ routerAdd("POST", "/api/kemet/live/pk", (e) => {
   } else if (action === "stop") {
     if (!admin && p.getString("a") !== me.id && p.getString("b") !== me.id) lib.forbid()
     K.finish(e.app, p)
+  } else if (action === "card") {
+    return e.json(200, { side: K.useCard(e.app, p, me.id) })
   } else lib.fail("حركة غلط")
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))
@@ -215,7 +219,7 @@ routerAdd("GET", "/api/kemet/admin/pk", (e) => {
   if (!edit && !O.can(e.app, e.auth.id, "stats")) lib.forbid()
   const P = require(`${__hooks}/pkcfg.js`)
   const K = require(`${__hooks}/pklib.js`)
-  return e.json(200, { edit, cfg: P.cfg(e.app), def: P.DEF(), hard: P.HARD, mins: P.MINS, prizes: K.PK_PRIZES, stats: P.stats(e.app), history: P.history(e.app), changes: P.changes(e.app) })
+  return e.json(200, { edit, cfg: P.cfg(e.app), def: P.DEF(), hard: P.HARD, mins: P.MINS, tiers: P.TIERS.map((t) => ({ min: t[0], name: t[1], e: t[2] })), prizes: K.PK_PRIZES, stats: P.stats(e.app), history: P.history(e.app), changes: P.changes(e.app) })
 }, $apis.requireAuth("users"))
 routerAdd("POST", "/api/kemet/admin/pk", (e) => {
   const lib = require(`${__hooks}/lib.js`)
@@ -224,4 +228,14 @@ routerAdd("POST", "/api/kemet/admin/pk", (e) => {
   const b = e.requestInfo().body || {}
   const c = require(`${__hooks}/pkcfg.js`).save(e.app, e.auth, b, Number.isInteger(b.restore) ? b.restore : null)
   return e.json(200, { cfg: c })
+}, $apis.requireAuth("users"))
+
+// 🏅 موسم التحدي: الترتيب ورتبتي، ورتبة أي عضو (للشارة جنب اسمه في التحدي)
+routerAdd("GET", "/api/kemet/pk/season", (e) => e.json(200, require(`${__hooks}/pkcfg.js`).season(e.app, e.auth.id)), $apis.requireAuth("users"))
+routerAdd("GET", "/api/kemet/pk/ranks", (e) => {
+  const P = require(`${__hooks}/pkcfg.js`)
+  const ids = String(e.request.url.query().get("uids") || "").split(",").map((x) => x.trim()).filter((x) => /^[A-Za-z0-9_-]{1,64}$/.test(x)).slice(0, 20)
+  const out = {}
+  for (const u of ids) out[u] = P.rank(e.app, u)
+  return e.json(200, out)
 }, $apis.requireAuth("users"))

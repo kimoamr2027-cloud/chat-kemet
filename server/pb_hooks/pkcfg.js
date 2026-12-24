@@ -8,13 +8,21 @@ const DEF = () => ({
   roomOn: true, teamsOn: true, liveOn: true,
   roomMins: [3, 5, 10], teamMins: [5, 15, 30], liveMins: [3, 5, 10],
   doubleSec: 60, roseMax: 20, roseGap: 2, inviteSec: 30,
+  seasonOn: true, winPts: 10, losePts: 5,
+  cardOn: true, cardSec: 30,
 })
-const HARD = { doubleSec: [0, 300], roseMax: [0, 200], roseGap: [1, 30], inviteSec: [10, 120] }
-const FLAGS = ["roomOn", "teamsOn", "liveOn"]
+const HARD = { doubleSec: [0, 300], roseMax: [0, 200], roseGap: [1, 30], inviteSec: [10, 120], winPts: [0, 100], losePts: [0, 100], cardSec: [10, 120] }
+const FLAGS = ["roomOn", "teamsOn", "liveOn", "seasonOn", "cardOn"]
+// 🏅 رتب الموسم (الموسم = شهر بتوقيت مصر). الجايزة لقب ورتبة بس، من غير كوينز
+const TIERS = [[0, "برونز", "🥉"], [50, "فضة", "🥈"], [150, "دهب", "🥇"], [300, "بلاتين", "💠"], [500, "ماس", "💎"], [800, "ملك التحدي", "👑"]]
+function tierOf(sp) { let t = 0; TIERS.forEach((x, i) => { if (sp >= x[0]) t = i }); return { i: t, name: TIERS[t][1], e: TIERS[t][2], next: TIERS[t + 1] ? TIERS[t + 1][0] : null } }
+function seasonKey(ms) { return require(`${__hooks}/cairo.js`).local(ms).toISOString().slice(0, 7) }
 const LISTS = ["roomMins", "teamMins", "liveMins"]
 const NAMES = {
   roomOn: "تحدي اتنين في الغرفة", teamsOn: "تحدي الفرق", liveOn: "تحدي اللايف",
   roomMins: "مدد تحدي الغرفة", teamMins: "مدد تحدي الفرق", liveMins: "مدد تحدي اللايف",
+  seasonOn: "مواسم ورتب التحدي", winPts: "نقط الموسم للفوز", losePts: "نقط الموسم اللي بتتخصم للخسارة",
+  cardOn: "كارت الضعف (ببلاش)", cardSec: "مدة كارت الضعف (ثانية)",
   doubleSec: "وقت الضعف في الآخر (ثانية)", roseMax: "عدد الورد ببلاش لكل داعم", roseGap: "الوقت بين كل وردة (ثانية)", inviteSec: "مدة الدعوة (ثانية)",
 }
 const HISTORY = 30
@@ -115,6 +123,18 @@ function stats(app) {
     weekRoom: count(week, " AND room != 'live' AND a != 'teamA'"), weekTeams: count(week, " AND a = 'teamA'"), weekLive: count(week, " AND room = 'live'"),
   }
 }
+// ترتيب الموسم + رتبة عضو
+function season(app, uid) {
+  const key = seasonKey()
+  const top = app.findRecordsByFilter("pkstats", "season = {:s} && sp > 0", "-sp,-wins", 50, 0, { s: key })
+    .map((r) => ({ uid: r.id, name: r.getString("name"), sp: r.getInt("sp"), tier: tierOf(r.getInt("sp")) }))
+  return { season: key, tiers: TIERS.map((t) => ({ min: t[0], name: t[1], e: t[2] })), top, me: uid ? rank(app, uid) : null }
+}
+function rank(app, uid) {
+  let sp = 0
+  try { const r = app.findRecordById("pkstats", uid); if (r.getString("season") === seasonKey()) sp = r.getInt("sp") } catch (_) {}
+  return { uid, sp, tier: tierOf(sp) }
+}
 function history(app) {
   const d = raw(app)
   return (d && d.history || []).map((h) => ({ rev: h.cfg.rev, at: h.at, by: h.by, cfg: h.cfg }))
@@ -126,4 +146,4 @@ function changes(app) {
   })
 }
 
-module.exports = { CONFIG, MINS, DEF, HARD, NAMES, cfg, pub, pickMins, save, stats, history, changes }
+module.exports = { season, rank, CONFIG, MINS, DEF, HARD, NAMES, TIERS, tierOf, seasonKey, cfg, pub, pickMins, save, stats, history, changes }

@@ -1048,7 +1048,11 @@ function VoiceRoomInner({ id }) {
         if (g.id === 'rose') { throwAt(to, name, '🌹'); return true }
         return sendGift(id, to, g.id).then(() => true).catch((e) => { showToast(e?.response?.message || 'رصيدك مش مكفي 🪙'); return false })
       }} />
-      {!pk.cur && <PkResult pk={pk.last} />}
+      {!pk.cur && <PkResult pk={pk.last} onRematch={royal && pk.last && ((pk.last.teamA || []).length ? pkCfg.teamsOn : pkCfg.roomOn) ? () => {
+        const L = pk.last, n = (L.teamA || []).length
+        const body = n ? { action: 'teams', size: [1, 4, 6, 9].includes(n) ? n : 1, mins: L.mins } : { action: 'start', a: L.a, b: L.b, mins: L.mins }
+        pkAct(id, body).then(() => showToast('🔁 الجولة التانية بدأت!')).catch((er) => showToast(er?.response?.message || 'حصلت مشكلة'))
+      } : undefined} />}
       <LuckHappyStrip compact onClick={() => setSheet({ kind: 'games' })} />
 
 

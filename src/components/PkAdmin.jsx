@@ -9,16 +9,21 @@ const num = (v) => Number(v || 0).toLocaleString('ar-EG')
 const err = (e) => e?.response?.message || 'حصل خطأ، جرّب تاني'
 const when = (s) => s ? new Date(String(s).replace(' ', 'T')).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' }) : ''
 const FLAGS = ['roomOn', 'teamsOn', 'liveOn']
+const EXTRA = ['seasonOn', 'cardOn']
 const LISTS = ['roomMins', 'teamMins', 'liveMins']
 const NUMS = ['doubleSec', 'roseMax', 'roseGap', 'inviteSec']
-const KEYS = [...FLAGS, ...LISTS, ...NUMS]
+const XNUMS = ['winPts', 'losePts', 'cardSec']
+const KEYS = [...FLAGS, ...EXTRA, ...LISTS, ...NUMS, ...XNUMS]
+const BOOL = [...FLAGS, ...EXTRA]
 const NAMES = {
   roomOn: 'تحدي اتنين في الغرفة', teamsOn: 'تحدي الفرق', liveOn: 'تحدي اللايف',
   roomMins: 'مدد تحدي الغرفة', teamMins: 'مدد تحدي الفرق', liveMins: 'مدد تحدي اللايف',
+  seasonOn: 'مواسم ورتب التحدي', winPts: 'نقط الموسم للفوز', losePts: 'نقط الموسم اللي بتتخصم للخسارة',
+  cardOn: 'كارت الضعف (ببلاش)', cardSec: 'مدة كارت الضعف (ثانية)',
   doubleSec: 'وقت الضعف في الآخر (ثانية)', roseMax: 'عدد الورد ببلاش لكل داعم', roseGap: 'الوقت بين كل وردة (ثانية)', inviteSec: 'مدة الدعوة (ثانية)',
 }
 const pick = (c) => Object.fromEntries(KEYS.map((k) => [k, Array.isArray(c[k]) ? [...c[k]] : c[k]]))
-const body = (f) => Object.fromEntries(KEYS.map((k) => [k, FLAGS.includes(k) ? !!f[k] : LISTS.includes(k) ? [...f[k]].sort((a, b) => a - b) : +f[k]]))
+const body = (f) => Object.fromEntries(KEYS.map((k) => [k, BOOL.includes(k) ? !!f[k] : LISTS.includes(k) ? [...f[k]].sort((a, b) => a - b) : +f[k]]))
 const show = (v) => Array.isArray(v) ? v.join('، ') + ' د' : typeof v === 'boolean' ? (v ? 'شغال' : 'مقفول') : String(v)
 
 export default function PkAdmin({ showToast }) {
@@ -91,6 +96,13 @@ export default function PkAdmin({ showToast }) {
         <legend>🔥 النقط والورد</legend>
         {NUMS.map(field)}
         <small className="muted">وقت الضعف: آخر كام ثانية النقط فيهم بتتحسب ×٢ (صفر = من غير ضعف). الورد ببلاش مابيكلفش كوينز، وكل وردة = نقطة.</small>
+      </fieldset>
+
+      <fieldset disabled={!d.edit || busy}>
+        <legend>🏅 الموسم وكارت الضعف</legend>
+        {EXTRA.map((k) => <label key={k}>{NAMES[k]} <input type="checkbox" checked={!!f[k]} onChange={(e) => set(k, e.target.checked)} /></label>)}
+        {XNUMS.map(field)}
+        <small className="muted">الموسم شهر بتوقيت مصر. الرتب: {d.tiers.map((t) => `${t.e} ${t.name} (${num(t.min)})`).join(' · ')}. الجايزة رتبة ولقب بس، من غير كوينز. كارت الضعف مرة واحدة لكل ناحية في التحدي، وبيضاعف نقط الناحية دي للمدة دي.</small>
       </fieldset>
 
       <fieldset>

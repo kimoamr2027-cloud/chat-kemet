@@ -144,6 +144,11 @@ export default function LiveView() {
   const peerId = pkShown ? (pkShown.liveA === id ? pkShown.liveB : pkShown.liveA) : null
   const iAmB = pkShown?.liveB === id
   const peerName = pkShown ? (pkShown.liveA === id ? pkShown.bName : pkShown.aName) : ''
+  // 🔇 كتم صوت المنافس عندي بس (الصورة بتفضل شغالة)
+  const [peerMuted, setPeerMuted] = useState(false)
+  const peerMutedRef = useRef(false)
+  const peerAudios = useRef(new Set())
+  useEffect(() => { peerMutedRef.current = peerMuted; peerAudios.current.forEach((el) => { el.muted = peerMuted }) }, [peerMuted])
   const audioBox = useRef(null)
   const roomRef = useRef(null)
   const facing = useRef(capture?.facing === 'environment' ? 'environment' : 'user')
@@ -472,9 +477,9 @@ export default function LiveView() {
           .on(RoomEvent.TrackSubscribed, (track, pub) => {
             if (LIVE_PRO && pub.source === Track.Source.ScreenShare) return
             if (track.kind === Track.Kind.Video && peerRef.current) track.attach(peerRef.current)
-            if (track.kind === Track.Kind.Audio) { audioBox.current?.appendChild(track.attach()); boost(track) }
+            if (track.kind === Track.Kind.Audio) { const el = track.attach(); el.muted = peerMutedRef.current; peerAudios.current.add(el); audioBox.current?.appendChild(el); boost(track) }
           })
-          .on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((el) => { if (el !== peerRef.current) el.remove() }))
+          .on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((el) => { peerAudios.current.delete(el); if (el !== peerRef.current) el.remove() }))
         await room.connect(j.url, j.token, { autoSubscribe: true })
         if (dead) room.disconnect()
       } catch (e) { logDiag('live.peer', e) }
@@ -627,7 +632,8 @@ export default function LiveView() {
           {LIVE_PRO && screenShared && <span className="live-pro-screen-label" role="status">{label('مشاركة شاشة', 'Screen sharing')}</span>}
           {peerId && <span className={`live-tag ${iAmB ? 'live-tag-b' : ''}`}>{rec?.hostName}</span>}
         </div>
-        {peerId && <div className="live-half"><video ref={peerRef} className="live-video" poster={POSTER} autoPlay playsInline /><span className={`live-tag ${iAmB ? '' : 'live-tag-b'}`}>{peerName}</span></div>}
+        {peerId && <div className="live-half"><video ref={peerRef} className="live-video" poster={POSTER} autoPlay playsInline muted={peerMuted} /><span className={`live-tag ${iAmB ? '' : 'live-tag-b'}`}>{peerName}</span>
+          <button type="button" className="live-peer-mute" aria-pressed={peerMuted} aria-label={peerMuted ? 'شغّل صوت المنافس' : 'اكتم صوت المنافس'} onClick={() => setPeerMuted((x) => !x)}>{peerMuted ? '🔇' : '🔊'}</button></div>}
       </div>
       {!peerId && guests.length > 0 && (
         <div className="live-guests">
@@ -680,7 +686,10 @@ export default function LiveView() {
           if (g.id === 'rose') { like(); return true }
           return sendGift(id, rec.host, g.id).then(() => true).catch((e) => { showToast(e?.response?.message || 'رصيدك مش مكفي 🪙'); return false })
         }} />
-        {!pk.cur && <PkResult pk={pk.last} />}
+        {!pk.cur && <PkResult pk={pk.last} onRematch={st.host && pkCfg.liveOn && pk.last?.liveA ? () => {
+          const L = pk.last
+          livePkAct({ action: 'invite', live: id, to: L.liveA === id ? L.liveB : L.liveA, mins: L.mins }).then(() => showToast('🔁 بعتنا طلب جولة تانية، مستنيين يقبل')).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
+        } : undefined} />}
       </div>
       {!frame && !ended && st.status !== 'error' && (st.status === 'connecting' || st.status === 'on') && (
         <div className="live-wait" role="status">
