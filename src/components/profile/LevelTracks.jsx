@@ -5,8 +5,8 @@ import { xpFor } from '../../levels.jsx'
 import './level-tracks.css'
 
 const TRACKS = {
-  charm: { name: 'سحر', max: 150, rule: 'كل كوين من قيمة هدية تستلمها من عضو تاني يضيف نقطة سحر.' },
   wealth: { name: 'ثروة', max: 150, rule: 'كل كوين عادي بتصرفه من محفظتك يضيف نقطة خبرة.' },
+  charm: { name: 'سحر', max: 150, rule: 'كل كوين من قيمة هدية تستلمها من عضو تاني يضيف نقطة سحر.' },
 }
 // Each row is measured on the approved artwork. Crop the emblem only;
 // the range and current-tier highlight are rendered by the app.
@@ -111,7 +111,7 @@ export function trackLevel(xp, max = 150, track = 'wealth') {
 }
 
 export default function LevelTracks({ person, points, failed, onClose }) {
-  const [track, setTrack] = useState('charm')
+  const [track, setTrack] = useState('wealth')
   const { name, max, rule } = TRACKS[track]
   const xp = Math.max(0, points?.[track] ?? 0)
   // السيرفر بيبعت المستوى وحدوده حسب أرقام اللوحة
