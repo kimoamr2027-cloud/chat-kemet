@@ -5,8 +5,8 @@ import { xpFor } from '../../levels.jsx'
 import './level-tracks.css'
 
 const TRACKS = {
-  charm: { name: 'سحر', max: 150, rule: 'كل كوين من قيمة هدية تستلمها من عضو تاني يضيف نقطة سحر.' },
   wealth: { name: 'ثروة', max: 150, rule: 'كل كوين عادي بتصرفه من محفظتك يضيف نقطة خبرة.' },
+  charm: { name: 'سحر', max: 150, rule: 'كل كوين من قيمة هدية تستلمها من عضو تاني يضيف نقطة سحر.' },
 }
 // Each row is measured on the approved artwork. Crop the emblem only;
 // the range and current-tier highlight are rendered by the app.
@@ -32,6 +32,20 @@ export function BadgeArtwork({ track, index, level }) {
       left: `${-100 * left / width}%`,
       top: `${-100 * top / height}%`,
     }} />
+  </span>
+}
+
+// 🏅 الشارة جنب الاسم: نفس شكل شارة الشريحة في صفحة المستوى بالظبط (١–٩، ١٠–١٩ ...)
+// السحر: الشارة بالرقم زي ما هي. الثروة: الشعار + رقم الشريحة (زي الصورة)
+// لون شريط الثروة لكل شريحة (نفس لون الشعار بتاعها)
+const WEALTH_PILL = ['#2f8f55', '#9a5a32', '#1f9a5c', '#2f6fd6', '#5d4ee0', '#d39a1c', '#d8436f', '#8148e0', '#d4471f', '#a24fd6', '#c8281f', '#3f9a2a', '#2aa8d8', '#7a4fe6', '#e06aa6', '#e0a018']
+export const tierOf = (level) => Math.min(badgeTiers.length - 1, Math.max(0, Math.floor((level || 1) / 10)))
+export function TierBadge({ track, level, title }) {
+  const i = tierOf(level)
+  const src = `${import.meta.env.BASE_URL}level-art/badges/${track}-${i}.webp`
+  return <span className={`tier-badge tier-${track}${i === badgeTiers.length - 1 ? ' tier-top' : ''}`} title={title} aria-label={title}>
+    {track === 'wealth' && <i className="tier-pill" style={{ '--tp': WEALTH_PILL[i] }}><b dir="ltr">{badgeTiers[i]}</b></i>}
+    <img alt="" src={src} loading="lazy" decoding="async" />
   </span>
 }
 
@@ -82,15 +96,30 @@ export function useLevelTracks(enabled, memberUid) {
   return enabled && result?.memberUid === memberUid && result ? result : { points: null, failed: false }
 }
 
-export const trackLevel = (xp, max = 150) => Math.min(max, Math.floor(Math.sqrt(Math.max(0, xp) / 100)) + 1)
+// أرقام المستويات من لوحة الإدارة (لو الإدارة ماغيّرتهاش: الحسبة القديمة)
+let curve = null
+if (import.meta.env.VITE_BACKEND === 'pb') setTimeout(() => {
+  if (pb.authStore.isValid) pb.send('/api/kemet/level-tracks/curve', { requestKey: null }).then((c) => { curve = c }).catch(() => {})
+}, 1500)
+export function trackLevel(xp, max = 150, track = 'wealth') {
+  xp = Math.max(0, xp || 0)
+  const bands = curve?.custom && curve[track]
+  if (!bands) return Math.min(max, Math.floor(Math.sqrt(xp / 100)) + 1)
+  let lv = 1, need = 0
+  while (lv < max) { need += bands[Math.min(bands.length - 1, Math.floor(lv / 10))]; if (xp < need) break; lv++ }
+  return lv
+}
 
 export default function LevelTracks({ person, points, failed, onClose }) {
-  const [track, setTrack] = useState('charm')
+  const [track, setTrack] = useState('wealth')
   const { name, max, rule } = TRACKS[track]
   const xp = Math.max(0, points?.[track] ?? 0)
-  const level = trackLevel(xp, max)
-  const start = xpFor(level)
-  const next = xpFor(level + 1)
+  // السيرفر بيبعت المستوى وحدوده حسب أرقام اللوحة
+  const pr = points?.[track + 'P']
+  const level = pr?.level ?? trackLevel(xp, max, track)
+  const start = pr?.from ?? xpFor(level)
+  const next = pr?.next ?? xpFor(level + 1)
+  const ruleText = track === 'wealth' && points?.wealthFrom === 'gifts' ? 'كل كوين من قيمة هدية بتبعتها لعضو تاني يضيف نقطة ثروة.' : rule
   return (
     <Sheet onClose={onClose} className="level-tracks-sheet">
       <div className={`level-tracks level-tracks-${track}`} dir="rtl">
@@ -115,7 +144,7 @@ export default function LevelTracks({ person, points, failed, onClose }) {
             </div>
           </> : <p role="status">جاري تحميل نقاط المستوى…</p>}
         </div>
-        <p className="level-tracks-rule">{rule}</p>
+        <p className="level-tracks-rule">{ruleText}</p>
         <div className="level-tracks-grid" aria-label={`شارات ${name}`}>
           {badgeTiers.map((tier, i) => {
             const end = badgeTiers[i + 1] ? badgeTiers[i + 1] - 1 : max

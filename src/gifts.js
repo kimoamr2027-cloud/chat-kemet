@@ -56,7 +56,7 @@ const giftMs = (id) => { const g = giftOf(id); return g?.ms || (g?.big ? 4600 : 
 
 // nonce: رقم لكل ضغطة (ولكل عضو بتبعتله)، لو الطلب اتبعت مرتين (نت بطيء/دوسة مزدوجة) السيرفر بيخصم مرة واحدة بس
 export const giftNonce = () => (globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`)
-export const sendGift = (room, to, gift, n = 1, anon = false, lucky = false, nonce = giftNonce()) => pb.send('/api/kemet/voice/gift', { method: 'POST', body: { room, to, gift, n, anon, lucky, nonce } })
+export const sendGift = (room, to, gift, n = 1, anon = false, lucky = false, nonce = giftNonce()) => pb.send('/api/kemet/voice/gift', { method: 'POST', body: { room, to, gift, n, anon, lucky, nonce } }).then((r) => { try { window.dispatchEvent(new Event('kemet-gift-sent')) } catch { /* */ } return r })
 // العدد: قايمة بتفتح لفوق (زي التطبيقات المشهورة)، أو اكتب أي رقم لحد ٩٩٩
 export const GIFT_COMBOS = [1, 3, 10, 50, 100, 500, 999]
 

@@ -217,8 +217,8 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
             <div className="up-pair profile-rank-cards" dir="ltr">
               <button type="button" className="profile-rank-card profile-rank-level" onClick={() => setSheet('level')}>
                 {levelTracks.points && <span className="profile-rank-values" aria-hidden="true">
-                  <span><BadgeArtwork track="charm" level={trackLevel(levelTracks.points.charm)} /> {trackLevel(levelTracks.points.charm)}</span>
-                  <span><BadgeArtwork track="wealth" level={trackLevel(levelTracks.points.wealth)} /> {trackLevel(levelTracks.points.wealth)}</span>
+                  <span><BadgeArtwork track="charm" level={(levelTracks.points.charmLevel ?? trackLevel(levelTracks.points.charm, 150, 'charm'))} /> {(levelTracks.points.charmLevel ?? trackLevel(levelTracks.points.charm, 150, 'charm'))}</span>
+                  <span><BadgeArtwork track="wealth" level={(levelTracks.points.wealthLevel ?? trackLevel(levelTracks.points.wealth))} /> {(levelTracks.points.wealthLevel ?? trackLevel(levelTracks.points.wealth))}</span>
                 </span>}
                 <b dir="ltr">LV {levelTracks.points ? levelTracks.points.wealthLevel ?? trackLevel(levelTracks.points.wealth) : '–'}</b>
               </button>
@@ -352,7 +352,7 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
   const vip = vipLevelOf(memberships, uid)
   const presence = useUserPresence(uid)
   const crown = crownOf(admin)
-  const charmLevel = points ? points.charmLevel ?? trackLevel(points.charm) : null
+  const charmLevel = points ? points.charmLevel ?? trackLevel(points.charm, 150, 'charm') : null
   const wealthLevel = points ? points.wealthLevel ?? trackLevel(points.wealth) : null
   const vipBadge = vipPieceOn(memberships, uid, 'badge') && VIP_LEVELS[vip - 1]?.badge
   const frame = hasVipKit(vip) && vipPieceOn(memberships, uid, 'round')

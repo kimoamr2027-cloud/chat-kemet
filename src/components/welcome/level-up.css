@@ -1,0 +1,15 @@
+.lvup { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; pointer-events: auto; background: rgba(0, 0, 0, .35); animation: lvup-fade .25s ease-out; }
+.lvup-card { position: relative; display: grid; justify-items: center; gap: 6px; min-width: 220px; padding: 22px 26px 18px; border-radius: 22px; color: #fff; text-align: center; background: linear-gradient(160deg, #3a1d7a, #1b0f3d); border: 2px solid #ffd86b; box-shadow: 0 0 40px rgba(255, 216, 107, .45); overflow: hidden; animation: lvup-pop .45s cubic-bezier(.2, 1.6, .4, 1); }
+.lvup-wealth { background: linear-gradient(160deg, #6b4310, #2b1a05); }
+.lvup-charm { background: linear-gradient(160deg, #7a1d5a, #3d0f2c); }
+.lvup-rays { position: absolute; inset: -60%; background: conic-gradient(from 0deg, transparent 0 10deg, rgba(255, 216, 107, .18) 10deg 20deg, transparent 20deg 40deg); background-size: 100% 100%; animation: lvup-spin 6s linear infinite; }
+.lvup-icon, .lvup-card b, .lvup-card span { position: relative; }
+.lvup-icon { width: 92px; min-height: 64px; display: grid; place-items: center; }
+.lvup-lv { font-size: 30px; font-weight: 900; color: #ffd86b; text-shadow: 0 2px 0 #7a4a00; }
+.lvup-card b { font-size: 20px; color: #ffd86b; }
+.lvup-card > span { font-size: 15px; }
+@keyframes lvup-pop { from { transform: scale(.4); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+@keyframes lvup-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes lvup-spin { to { transform: rotate(360deg) } }
+@media (prefers-reduced-motion: reduce) { .lvup-card, .lvup-rays, .lvup { animation: none } }
+.lvup-icon > :not(.lvup-lv) { transform: scale(1.7); }
