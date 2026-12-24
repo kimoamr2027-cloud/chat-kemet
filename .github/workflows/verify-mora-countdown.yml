@@ -1,0 +1,36 @@
+name: Verify voice room challenge countdown
+on:
+  push:
+    branches: [verify/mora-chat-countdown]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_BACKEND: pb
+          VITE_LIVE_PRO: '1'
+          VITE_BASE: /
+      - name: Start isolated PocketBase
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(tr -d '\r\n' < server/PB_VERSION)
+          curl -fsSL "https://github.com/pocketbase/pocketbase/releases/download/v$version/pocketbase_${version}_linux_amd64.zip" -o /tmp/mora-pb.zip
+          unzip -q /tmp/mora-pb.zip pocketbase -d /tmp/mora-pb
+          cp test-mora-clock.pb.js server/pb_hooks/test-mora-clock.pb.js
+          /tmp/mora-pb/pocketbase superuser upsert mora@example.test 'OnlyLocalFixture-302' --dir=/tmp/mora-pb/db --migrationsDir=server/pb_migrations --hooksDir=server/pb_hooks
+          /tmp/mora-pb/pocketbase serve --http=127.0.0.1:18146 --dir=/tmp/mora-pb/db --migrationsDir=server/pb_migrations --hooksDir=server/pb_hooks > /tmp/mora-pb/server.log 2>&1 &
+          for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:18146/api/health >/dev/null; then exit 0; fi; sleep 1; done
+          cat /tmp/mora-pb/server.log
+          exit 1
+      - name: Test independent players, expiry and balances
+        run: node test-mora-countdown.mjs
