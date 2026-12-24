@@ -52,3 +52,5 @@ await call(endpoint,a.token,{action:'cancel',id:expired.id})
 assert.equal(await coin(a),before+50)
 assert.equal((await read(b,expired.id)).status,'cancel')
 console.log('PASS: countdown, room, hidden hand, two-player settlement, duplicate acceptance, deadline and refund')
+import {writeFileSync} from 'node:fs'
+writeFileSync('mora-ui-fixture.json', JSON.stringify({ pending, end, me: b.id }))

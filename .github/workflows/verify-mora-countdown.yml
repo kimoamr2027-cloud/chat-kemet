@@ -34,3 +34,18 @@ jobs:
           exit 1
       - name: Test independent players, expiry and balances
         run: node test-mora-countdown.mjs
+      - name: Capture actual challenge cards on mobile
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false playwright
+          npx playwright install chromium
+          VITE_BACKEND=pb VITE_BASE=/ VITE_PB_URL=http://127.0.0.1:18146 npm run dev -- --host 127.0.0.1 --port 18147 >/tmp/mora-ui.log 2>&1 &
+          vite_pid=$!
+          trap 'kill "$vite_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:18147/mora-card-capture.html >/dev/null; then break; fi; sleep 1; done
+          node mora-card-capture.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chat-kemet-mora-card-mobile
+          path: mora-chat-mobile.png
