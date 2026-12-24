@@ -1029,7 +1029,6 @@ function VoiceRoomInner({ id }) {
         return sendGift(id, to, g.id).then(() => true).catch((e) => { showToast(e?.response?.message || 'رصيدك مش مكفي 🪙'); return false })
       }} />
       {!pk.cur && <PkResult pk={pk.last} />}
-      <JackpotPill />
       <LuckHappyStrip compact onClick={() => setSheet({ kind: 'games' })} />
 
 
@@ -1313,6 +1312,8 @@ function VoiceRoomInner({ id }) {
       {sheet?.kind === 'support' && (
         <Sheet className="v-support-sheet" onClose={() => setSheet(null)}>
           <span className="grabber" aria-hidden="true" />
+          {/* ⏳ الجاكبوت بقى هنا جوه الكاس بدل ما يبقى شريط في نص الغرفة */}
+          <div className="v-support-jp"><JackpotPill /></div>
           <SupportBoard key={id} room={id} roomName={v.name} sound={royalAudio} onClose={() => setSheet(null)} />
         </Sheet>
       )}
