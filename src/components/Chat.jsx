@@ -7,7 +7,7 @@ import { UserName, Avatar } from './ui.jsx'
 import { useAvatar } from '../dm.js'
 import { Link } from 'react-router-dom'
 import { STICKERS, REACTIONS, dur } from '../utils.js'
-import { useEmojis, usePacks, CATEGORIES, KINDS, matches, byOrder, favs, toggleFav, recents, pushRecent, useSoundMuted, setSoundMuted } from '../emojis.jsx'
+import { useEmojis, usePacks, CATEGORIES, KINDS, matches, byOrder, favs, toggleFav, recents, pushRecent, useSoundMuted, setSoundMuted, preloadEmoSounds } from '../emojis.jsx'
 import EmoSticker from './EmoSticker.jsx'
 import { AnimSticker } from '../stickerAnim.jsx'
 import { LudoInvite } from './LudoBits.jsx'
@@ -147,6 +147,8 @@ export function StickerPanel({ onSend }) {
   const t = tabs.find((x) => x.k === tk) || tabs.find((x) => x.k.startsWith('p')) || tabs[0]
   const items = q.trim() ? pub.filter((e) => matches(e, q)).sort(byOrder).slice(0, 120)
     : t.k === 'recent' ? rec : t.k === 'fav' ? fav : t.k === 'cat' ? pub.filter((e) => e.cats.includes(cf)) : pub.filter((e) => e.pk === t.k).sort(byOrder)
+  // أصوات الإيموشنات اللي قدامك بتتحمّل من دلوقتي، فلما تبعت الصوت يشتغل على طول
+  useEffect(() => { preloadEmoSounds([...rec, ...items]) }, [t.k, q, cat]) // eslint-disable-line react-hooks/exhaustive-deps
   const send = (sid) => { pushRecent(sid); onSend(sid) }
   const favOn = (sid) => { toggleFav(sid); navigator.vibrate?.(15) }
   return (
