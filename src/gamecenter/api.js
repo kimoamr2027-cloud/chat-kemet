@@ -23,7 +23,7 @@ export function useGcConfig(enabled = true) {
     function reload() {
       const current = ++generation
       gcConfig().then((result) => { if (active && current === generation) setCfg(result) })
-        .catch(() => { if (active && current === generation) setCfg(null) })
+        .catch(() => { if (active && current === generation) setCfg((previous) => previous ?? { admin: false, games: {} }) })
     }
     const unsubscribe = live('config', 'gamecenter', reload)
     window.addEventListener('focus', reload)
