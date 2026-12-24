@@ -1,6 +1,7 @@
 // 🦁 استوديو هدايا الفيديو (لوحة الأدمن): ارفع MP4 بخلفية خضرا → السيستم يعرف لون الخلفية لوحده
 // ويعمل صورة مصغّرة شفافة، وتعاين الهدية فوق غرفة قبل الاعتماد، وتظبط الحساسية والحجم والمكان
 import { useEffect, useRef, useState } from 'react'
+import GiftSound, { giftSoundForUpload } from './GiftSound.jsx'
 import { pb } from '../pb/client.js'
 import { Sheet } from './ui.jsx'
 import { ChromaScene } from './ChromaVideo.jsx'
@@ -110,6 +111,7 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
   const [replay, setReplay] = useState(0)
   const [phone, setPhone] = useState('md')
   const [busy, setBusy] = useState(false)
+  const [snd, setSnd] = useState(null) // 🎵 صوت الهدية: { raw, from, len } أو { off: true }
   const [info, setInfo] = useState(isNew ? 'بيحلّل الفيديو...' : '')
   const aRef = useRef(null) // فيديو التحليل (الأصل): لون الخلفية + الصورة المصغّرة + القطارة
   const set = (k, v) => setCfg((c) => ({ ...c, [k]: v }))
@@ -159,10 +161,12 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
     try {
       let poster = null
       try { poster = await posterOf(aRef.current, cfg) } catch { /* بنكمّل من غير صورة */ }
+      const song = await giftSoundForUpload(snd)
       let r
       if (isNew) {
         const fd = new FormData()
         fd.append('video', file); if (poster) fd.append('poster', poster, 'poster.webp')
+        if (song.file) fd.append('song', song.file)
         fd.append('name', name.trim()); fd.append('price', String(p)); fd.append('cat', cat); fd.append('cfg', JSON.stringify(cfg))
         r = await pb.send('/api/kemet/vgift/upload', { method: 'POST', body: fd })
         if (status === 'published') r = await pb.send('/api/kemet/vgift/update', { method: 'POST', body: { id: r.id, status } })
@@ -170,9 +174,11 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
         const fd = new FormData()
         fd.append('id', item.id); fd.append('name', name.trim()); fd.append('price', String(p)); fd.append('cat', cat); fd.append('cfg', JSON.stringify(cfg))
         if (poster) fd.append('poster', poster, 'poster.webp')
+        if (song.file) fd.append('song', song.file); else if (song.off) fd.append('noSong', 'true')
         if (status) fd.append('status', status)
         r = await pb.send('/api/kemet/vgift/update', { method: 'POST', body: fd })
       }
+      setSnd(null)
       await loadVGifts(true)
       showToast(status === 'published' ? '✅ الهدية اتعتمدت وظهرت في تاب «مميز»' : status === 'hidden' ? '🙈 الهدية اتخفت' : '💾 اتحفظت مسودة')
       onSaved(r)
@@ -262,7 +268,9 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
           <Slider label="شفافية الهدية" v={cfg.op ?? 100} min={20} max={100} step={5} onChange={(x) => set('op', x)} fmt={(x) => `${x}%`} />
           <label className="vgs-chk"><input type="checkbox" checked={!!cfg.flip} onChange={(e) => set('flip', e.target.checked)} /> اعكس الفيديو (يمين ↔ شمال)</label>
           <p className="vgs-info">⏱️ مدة العرض: {ar(Math.round(showSec(cfg) * 10) / 10)} ثانية</p>
-          <label className="vgs-chk"><input type="checkbox" checked={cfg.sound !== false} onChange={(e) => set('sound', e.target.checked)} /> تشغيل صوت الهدية عند الأعضاء</label>
+          <label className="vgs-chk"><input type="checkbox" checked={cfg.sound !== false} onChange={(e) => set('sound', e.target.checked)} /> تشغيل صوت الفيديو الأصلي عند الأعضاء</label>
+          <GiftSound item={item} value={snd} giftSec={showSec(cfg)} vol={cfg.vol ?? 100} onVol={(x) => set('vol', x)} showToast={showToast}
+            onChange={(v) => { setSnd(v); if (v?.raw && !snd?.raw && !item?.song) set('sound', false) }} />
           <span className="vgs-lbl">🗓️ مواعيد الظهور (للمناسبات) — فاضي = على طول</span>
           <div className="vgs-fields vgs-when">
             <label>من<input type="datetime-local" value={toLocal(cfg.from)} onChange={(e) => set('from', fromLocal(e.target.value))} /></label>
@@ -300,6 +308,8 @@ function ImageGiftEditor({ item, onClose, onSaved, showToast }) {
   const [cat, setCat] = useState(item?.cat || 'pop')
   const [file, setFile] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [snd, setSnd] = useState(null)
+  const [vol, setVol] = useState(item?.cfg?.vol ?? 100)
   async function save(status) {
     if (busy || !name.trim() || !Number.isInteger(Number(price)) || Number(price) < (status === 'published' ? 1 : 0) || Number(price) > 1000000 || (!item && !file)) return
     setBusy(true)
@@ -309,6 +319,9 @@ function ImageGiftEditor({ item, onClose, onSaved, showToast }) {
       body.append('price', String(price || 0))
       body.append('cat', cat)
       if (file) body.append('poster', file)
+      const song = await giftSoundForUpload(snd)
+      if (song.file) body.append('song', song.file); else if (song.off && item) body.append('noSong', 'true')
+      body.append('cfg', JSON.stringify({ ...(item?.cfg || {}), vol }))
       if (item) {
         body.append('id', item.id)
         body.append('status', status)
@@ -343,6 +356,7 @@ function ImageGiftEditor({ item, onClose, onSaved, showToast }) {
           showToast('اختار صورة PNG أو JPEG أو WebP بحد أقصى ٢ ميجا')
         } else setFile(next || null)
       }} /></label>
+      <GiftSound item={item} value={snd} onChange={setSnd} giftSec={4} vol={vol} onVol={setVol} showToast={showToast} />
       <button type="submit" className="btn-primary" disabled={busy}>نشر الهدية</button>
       {(!item || item.status === 'draft') && <button type="button" disabled={busy} onClick={() => save('draft')}>حفظ مسودة</button>}
       {item?.status === 'published' && <button type="button" disabled={busy} onClick={() => save('hidden')}>إخفاء</button>}

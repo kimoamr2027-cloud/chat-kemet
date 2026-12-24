@@ -69,7 +69,7 @@ const niceName = (n) => { const x = String(n || ''); return /_/.test(x) && !/[\u
 export const vgiftOf = (r) => {
   const f = (name) => (name ? pb.files.getURL(r, name) : '')
   const cfg = r.cfg || {}
-  return { id: r.gid, e: '🎁', name: niceName(r.name), price: r.price, cat: r.cat || 'star', big: Boolean(r.video), fx: r.video ? 'chroma' : undefined, video: f(r.video), img: f(r.poster), cfg, ms: r.video ? Math.round((showSec(cfg) + 0.6) * 1000) : undefined, off: r.status !== 'published' || !inWindow(cfg), tag: r.video ? 'فيديو' : '' }
+  return { id: r.gid, e: '🎁', name: niceName(r.name), price: r.price, cat: r.cat || 'star', big: Boolean(r.video), fx: r.video ? 'chroma' : undefined, video: f(r.video), img: f(r.poster), song: f(r.song), cfg, ms: r.video ? Math.round((showSec(cfg) + 0.6) * 1000) : undefined, off: r.status !== 'published' || !inWindow(cfg), tag: r.video ? 'فيديو' : '' }
 }
 export function loadVGifts(force = false) {
   if (import.meta.env.VITE_BACKEND !== 'pb') return Promise.resolve()

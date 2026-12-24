@@ -4989,3 +4989,7 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .gp-check { position: absolute; bottom: -3px; inset-inline-end: -3px; width: 17px; height: 17px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: 11px; font-weight: 900; color: #2a1a05; background: #f3cb7b; box-shadow: 0 0 0 2px #1b1030; }
 .gp-multi { margin: 0; padding: 6px 14px; font-size: 12.5px; color: #ffe0a0; text-align: center; display: flex; align-items: center; justify-content: center; gap: 5px; flex-wrap: wrap; }
 .gp-multi b { color: #fff; }
+/* 🎵 صوت الهدية في اللوحة */
+.gsnd { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px dashed rgba(247, 220, 120, .35); border-radius: 12px; }
+.gsnd-sl { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.gsnd-sl input[type=range] { width: 100%; }
