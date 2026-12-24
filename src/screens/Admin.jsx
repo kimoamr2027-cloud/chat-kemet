@@ -14,7 +14,6 @@ import { useAuth } from '../auth.jsx'
 import { useUser } from '../dm.js'
 import { colorIndex, useRooms } from '../rooms.js'
 import { ago } from '../notifs.js'
-import FrameCatAdmin from '../components/FrameCatAdmin.jsx'
 import { isAdminUid, useAdminList, appBan, appUnban, deleteReport, setMod } from '../roles.js'
 import { useMyStaff } from '../staff.js'
 import { loadStats } from '../stats.js'
@@ -25,8 +24,7 @@ import { useLives, liveBanned, endLive, setLiveBan } from '../live.js'
 import { useStars, setStar } from '../stars.js'
 const EmojiStudio = lazy(() => import('../components/EmojiStudio.jsx'))
 const VGiftStudio = lazy(() => import('../components/VGiftStudio.jsx'))
-const CustomEntryAdmin = lazy(() => import('../components/CustomEntryAdmin.jsx'))
-const VipArtStudio = lazy(() => import('../components/VipArtStudio.jsx'))
+const VipCenter = lazy(() => import('../components/VipCenter.jsx'))
 const WelcomeAdmin = lazy(() => import('../components/welcome/WelcomeAdmin.jsx'))
 const WithdrawAdmin = lazy(() => import('../components/WithdrawAdmin.jsx'))
 const GuardAdmin = lazy(() => import('../components/GuardAdmin.jsx'))
@@ -335,7 +333,7 @@ function DiagLog({ showToast }) {
 }
 
 // التابات اللي ينفع تتدي لفريق الإدارة من مركز القيادة (الباقي للأدمن الكامل بس)
-const ALL_TABS = [['stats', 'الإحصائيات'], ['gameeconomy', 'مكسب وخسارة الألعاب'], ['topups', '💳 الشحن'], ['payouts', '💸 السحب'], ['reports', 'البلاغات'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['bcast', '📣 إشعار للكل'], ['jackpot', '⚡ الجاكبوت'], ['gamecenter', '🎮 مركز الألعاب'], ['framecat', '👑 الإطارات'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 إدارة الهدايا'], ['centry', '🎬 دخلة خاصة'], ['vipart', '👑 قطع VIP'], ['welcome', '🎁 الترحيب والمكافآت'], ['mods', 'المشرفين'], ['words', '🛡 كيمت جارد'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
+const ALL_TABS = [['stats', 'الإحصائيات'], ['gameeconomy', 'مكسب وخسارة الألعاب'], ['topups', '💳 الشحن'], ['payouts', '💸 السحب'], ['reports', 'البلاغات'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['bcast', '📣 إشعار للكل'], ['jackpot', '⚡ الجاكبوت'], ['gamecenter', '🎮 مركز الألعاب'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 إدارة الهدايا'], ['vipart', '👑 مركز VIP'], ['welcome', '🎁 الترحيب والمكافآت'], ['mods', 'المشرفين'], ['words', '🛡 كيمت جارد'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
 const TAB_PERM = { stats: 'stats', topups: 'topup', payouts: 'payouts', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', centry: 'content', vipart: 'content', diag: 'diag', live: 'live', stars: 'stars', banners: 'banners', words: 'words' }
 
 export default function Admin() {
@@ -368,11 +366,9 @@ export default function Admin() {
         {tab === 'topups' && <TopupAdmin showToast={showToast} />}
         {tab === 'payouts' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><WithdrawAdmin showToast={showToast} /></Suspense>}
         {tab === 'reports' && <Reports me={user.uid} showToast={showToast} />}
-        {tab === 'framecat' && <FrameCatAdmin showToast={showToast} />}
         {tab === 'emoji' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><EmojiStudio showToast={showToast} /></Suspense>}
         {tab === 'vgift' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><VGiftStudio showToast={showToast} /></Suspense>}
-        {tab === 'centry' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><CustomEntryAdmin showToast={showToast} /></Suspense>}
-        {tab === 'vipart' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><VipArtStudio showToast={showToast} /></Suspense>}
+        {tab === 'vipart' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><VipCenter showToast={showToast} full={full} /></Suspense>}
         {tab === 'welcome' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><WelcomeAdmin showToast={showToast} /></Suspense>}
         {tab === 'mods' && <Mods roles={roles} me={user.uid} myName={profile.name} showToast={showToast} />}
         {tab === 'live' && <LiveAdmin showToast={showToast} />}
