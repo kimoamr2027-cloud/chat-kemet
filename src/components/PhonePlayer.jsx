@@ -254,6 +254,7 @@ export function PhonePlayerPanel({ audio, canManage, ready, showToast, openLibra
         ? <div className="pm-row pm-echo"><span>🛡️ منع الصدى</span><b className="off">مقفول في وضع الموسيقى</b></div>
         : <div className="pm-row pm-echo"><span>🛡️ منع الصدى</span><b>● شغّال</b></div>}
       {phones === true && !music && <div className="pm-hp">🎧 سماعة متوصلة · أحسن حاجة ضد الصدى</div>}
+      {music && phones !== true && <div className="pm-hp">🎧 من غير سماعة: صوتك بيتقفل للغرفة وأي حد بيتكلم، علشان مايرجعلوش صدى · السماعة أحسن</div>}
       <div className="pm-row pm-echo"><span>🔇 وطّي الأغنية لما حد يتكلم</span><Switch on={audio.duckOn} label="وطّي الأغنية لما حد يتكلم" onChange={audio.setDuckOn} /></div>
       {p && <button type="button" className="pm-stop" onClick={audio.stopPlayer}>⏹ وقّف أغاني المكتبة</button>}
       {/* 📱 نقل الصوت من جوه الموبايل (بإذن أندرويد) اتشال من الشاشة: كل حاجة بتشتغل لوحدها من المايك من غير أذونات */}
