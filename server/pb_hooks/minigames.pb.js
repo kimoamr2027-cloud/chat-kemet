@@ -115,7 +115,8 @@ routerAdd("POST", "/api/kemet/mini/mora", (e) => {
     e.app.runInTransaction((tx) => {
       let r = null
       try { r = tx.findRecordById("moras", String(b.id || "")) } catch (_) { lib.fail("التحدي مش موجود") }
-      if (r.getString("status") !== "open") lib.fail("حد سبقك وقبل التحدي")
+      if (b.room !== undefined && r.getString("room") !== String(b.room)) lib.fail("التحدي مش في الغرفة دي")
+      if (r.getString("status") !== "open") lib.fail("التحدي اتقفل أو حد سبقك وقبله")
       if (r.getString("a") === me.id) lib.fail("مينفعش تقبل تحديك")
       const bet = r.getInt("bet")
       const refundPercent = r.getInt("refundPercent")

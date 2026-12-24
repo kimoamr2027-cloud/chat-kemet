@@ -12,6 +12,7 @@ import { useIsGuest, GuestWall } from '../components/Signup.jsx'
 import { GoldIcon } from '../components/SkinArt.jsx'
 import { Home, Back, Close, Gear, Lock, Members, Mic, RoomChat, RoomSeat, RoomTheme, RoomVolume } from '../components/Icons.jsx'
 import { MiniGamesSheet, useRoomWins } from '../components/MiniGames.jsx'
+import { MoraChatCard, useRoomMoras, mergeMoraLines } from '../components/MoraChatCard.jsx'
 import { usePk, pkAct, pkRose, pkSideOf } from '../pk.js'
 import { PkBar, PkResult, pkMark, SupportBoard } from '../components/Pk.jsx'
 import { useRoyalAudio } from '../components/support-royal-audio.js'
@@ -677,7 +678,11 @@ function VoiceRoomInner({ id }) {
   const messages = lk.chat.filter((line) => line.mine || canTalk(line.uid))
   const visibleLines = [...sys.map((line) => ({ ...line, sys: true })), ...messages].slice(-40)
   const chatRanks = useRoomChatRanks(visibleLines)
-  const lastLineKey = visibleLines.at(-1)?.id
+  const connectedToRoom = st.status === 'on' && roomId === id
+  const { challenges, reload: refreshMoras } = useRoomMoras(connectedToRoom ? id : null)
+  const chatLines = mergeMoraLines(visibleLines, challenges.filter((challenge) => challenge.a === me || canTalk(challenge.a)))
+  const lastLine = chatLines.at(-1)
+  const lastLineKey = lastLine?.mora ? lastLine.id + ':' + lastLine.mora.status : lastLine?.id
   const lastMessageId = messages.at(-1)?.id
   const previousMessage = useRef(lastMessageId)
   const roomMuted = lk.roomAudio.roomMuted
@@ -1109,7 +1114,9 @@ function VoiceRoomInner({ id }) {
       </div>}
       {v?.chatLock && <div className="v-locked-chat">🔒 الشات مقفول — المشرفين بس اللي بيكتبوا</div>}
       <div className="v-chat v-room-chat" ref={chatRef} onScroll={trackChatScroll} hidden={!chatOpen || activityTab !== 'chat'} {...swipeTabs(activityTab, setActivityTab)}>
-        {visibleLines.map((line) => {
+        {chatLines.map((line) => {
+          if (line.mora) return <MoraChatCard key={line.id} room={id} challenge={line.mora} me={me}
+            canAccept={connectedToRoom && !myBan} onChange={refreshMoras} showToast={showToast} />
           const vip = vipLevelOf(vipRanks, line.uid)
           const royal = !line.sys && !!royalKit(vip)
           const redDragon = !line.sys && vip === 6 && !royal
@@ -1587,7 +1594,8 @@ function VoiceRoomInner({ id }) {
       )}
       {sheet?.kind === 'phone-lib' && <PhoneLibrarySheet audio={lk.roomAudio} add={sheet.add} showToast={showToast}
         onClose={() => setSheet(sheet.back === 'audio' ? { kind: 'audio' } : { kind: 'topic', section: 'موسيقى الغرفة' })} />}
-      {sheet?.kind === 'games' && <MiniGamesSheet room={id} me={me} onClose={() => setSheet(null)} showToast={showToast} onGameCenter={() => setSheet({ kind: 'gamecenter' })} />}
+      {sheet?.kind === 'games' && <MiniGamesSheet room={id} me={me} onClose={() => setSheet(null)} showToast={showToast} onGameCenter={() => setSheet({ kind: 'gamecenter' })}
+        onMoraOpened={() => { refreshMoras(); setSheet(null); setChatOpen(true); setActivityTab('chat'); followsChat.current = true }} />}
       {sheet?.kind === 'gamecenter' && <GameCenterSheet onClose={() => setSheet(null)} showToast={showToast} onOpen={(g) => { setSheet(null); setGcGame(g) }} />}
       {!gcGame && <IceInvite room={id} onOpen={() => { const g = GC_GAMES.find((x) => x.id === 'ice-battle'); if (g) setGcGame({ ...g, ver: g.latest }) }} />}
       {!gcGame && <IceInvite room={id} prefix="bomblb_" api="bomb" emoji="💣" label="للقنبلة المجنونة" onOpen={() => { const g = GC_GAMES.find((x) => x.id === 'crazy-bomb'); if (g) setGcGame({ ...g, ver: g.latest }) }} />}
