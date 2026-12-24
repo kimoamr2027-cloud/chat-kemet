@@ -1,4 +1,5 @@
 import { ROOM_SOUND_EFFECTS, playThemeSound, playRoomActivitySound, prepareRoomActivitySound } from '../sound.js'
+import { EmoMuteBtn } from '../emojis.jsx'
 import './voice-couple.css'
 import './voice-room-bear.css'
 import { useVoiceRoomActivity, VoiceActivityTabs, VoiceActivityFeed, swipeTabs } from './voice-room-activity.jsx'
@@ -1022,6 +1023,7 @@ function VoiceRoomInner({ id }) {
             aria-haspopup="dialog" aria-expanded={sheet?.kind === 'support'} onClick={() => { royalAudio.start(); setSheet({ kind: 'support' }) }}>
             <span aria-hidden="true">🏆</span>
           </button>
+          <EmoMuteBtn />
           <button type="button" aria-label={`الموجودين: ${ar(roomPeople.length)}`} onClick={() => setSheet({ kind: 'people' })}>{ar(roomPeople.length)}</button>
           <button type="button" className="v-ic-min" aria-label="صغّر الغرفة وكمّل استماع" onClick={() => navigate('/rooms')}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 8.5 15.5M8 8.5v7.5h7.5" /><path d="M4 20h7" opacity=".55" /></svg>

@@ -7,7 +7,7 @@ import { UserName, Avatar } from './ui.jsx'
 import { useAvatar } from '../dm.js'
 import { Link } from 'react-router-dom'
 import { STICKERS, REACTIONS, dur } from '../utils.js'
-import { useEmojis, usePacks, CATEGORIES, KINDS, matches, byOrder, favs, toggleFav, recents, pushRecent, soundMuted, setSoundMuted } from '../emojis.jsx'
+import { useEmojis, usePacks, CATEGORIES, KINDS, matches, byOrder, favs, toggleFav, recents, pushRecent, useSoundMuted, setSoundMuted } from '../emojis.jsx'
 import EmoSticker from './EmoSticker.jsx'
 import { AnimSticker } from '../stickerAnim.jsx'
 import { LudoInvite } from './LudoBits.jsx'
@@ -132,7 +132,7 @@ export function StickerPanel({ onSend }) {
   const [q, setQ] = useState('')
   const [tk, setTk] = useState(() => { try { return localStorage.getItem(PACK_KEY) || 'p100' } catch { return 'p100' } })
   const [cf, setCf] = useState('love')
-  const [muted, setMuted] = useState(soundMuted)
+  const muted = useSoundMuted()
   const hold = useRef(0)
   const pick = (k) => { setTk(k); setQ(''); try { localStorage.setItem(PACK_KEY, k) } catch { /* مش مهم */ } }
   const pub = [...cat.values()].filter((e) => e.status === 'published')
@@ -153,7 +153,7 @@ export function StickerPanel({ onSend }) {
     <div className="sticker-panel">
       <div className="stk-search">
         <input className="input" placeholder="🔎 دوّر: بحبك، love، ba7ebak، #105" value={q} onChange={(e) => setQ(e.target.value)} enterKeyHint="search" />
-        <button type="button" className="stk-mute" aria-pressed={muted} aria-label={muted ? 'شغّل صوت الإيموشنات' : 'اكتم صوت الإيموشنات'} title={muted ? 'صوت الإيموشنات مكتوم' : 'صوت الإيموشنات شغّال'} onClick={() => { setSoundMuted(!muted); setMuted(!muted) }}>{muted ? '🔇' : '🔊'}</button>
+        <button type="button" className="stk-mute" aria-pressed={muted} aria-label={muted ? 'شغّل صوت الإيموشنات' : 'اكتم صوت الإيموشنات'} title={muted ? 'صوت الإيموشنات مكتوم' : 'صوت الإيموشنات شغّال'} onClick={() => setSoundMuted(!muted)}>{muted ? '🔇' : '🔊'}</button>
       </div>
       {!q.trim() && (
         <div className="stk-tabs" role="tablist">

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { EmoMuteBtn } from '../emojis.jsx'
 import { HOST_ID, HOST_QUICK } from '../bots.js'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Back, Dots, Lock, Block, Flag, PhoneCall } from '../components/Icons.jsx'
@@ -235,6 +236,7 @@ export default function DM() {
           <button type="button" className="icon-btn" aria-label={`اتصال بـ ${name}`}
             onClick={() => dial(other, name).catch((e) => showToast(e?.response?.message || e?.message || 'المكالمة ماوصلتش، جرب تاني'))}><PhoneCall /></button>
         )}
+        <EmoMuteBtn className="icon-btn" />
         <button type="button" className="icon-btn" aria-label="خيارات" onClick={() => { setSheet('menu'); setSel(null) }}><Dots /></button>
       </header>
 

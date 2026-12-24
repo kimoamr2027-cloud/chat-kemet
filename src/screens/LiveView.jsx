@@ -1,4 +1,5 @@
 // 🔴 شاشة اللايف: المضيف بيبث بالكاميرا، والمتفرجين بيعلّقوا ويبعتوا قلوب وهدايا
+import { EmoMuteBtn } from '../emojis.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Sheet, useToast } from '../components/ui.jsx'
@@ -660,6 +661,7 @@ export default function LiveView() {
         {LIVE_PRO && !ended && rec?.host && <button type="button" className="live-x" aria-label={label('نادي المعجبين', 'Fan club')} onClick={() => setSheet('fan-club')}>✦</button>}
         {LIVE_PRO && !ended && (st.host || admin) && <button type="button" className="live-x" aria-label={label('إعدادات التعليقات', 'Chat settings')} onClick={() => { setModerating(null); setSheet('comment-tools') }}>⋯</button>}
         {LIVE_PRO && !ended && rec?.host && <button type="button" className="live-x" aria-label={label('مستويات اللايف', 'Live levels')} onClick={() => setSheet('live-levels')}>◇</button>}
+        <EmoMuteBtn className="live-x" />
         <span className="live-views">👁 {ar(Math.max(st.viewers, rec?.viewers || 0))}</span>
         {!st.host && rec?.host && rec.host !== user.uid && <button type="button" className="live-x live-flag" aria-label="بلّغ عن اللايف" onClick={() => {
           if (!window.confirm('تبلّغ عن اللايف ده؟ (لو 3 بلّغوا بيتقفل)')) return
