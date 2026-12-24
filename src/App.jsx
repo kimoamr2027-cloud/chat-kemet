@@ -25,6 +25,8 @@ function warmTabs() {
   if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 2500 }); else setTimeout(go, 1200)
 }
 const Messages = lazy(() => import('./screens/Messages.jsx'))
+// 🎲 ملك النرد: معاينة محلية معزولة (مش مربوطة بأي صفحة ولا بالسيرفر)
+const DiceRoyale = lazy(() => import('./gamecenter/games/diceRoyale/DiceRoyale.jsx'))
 const Calls = lazy(() => import('./screens/Calls.jsx'))
 const AppLogin = lazy(() => import('./screens/AppLogin.jsx'))
 const Online = lazy(() => import('./screens/Online.jsx'))
@@ -142,6 +144,7 @@ function AppRoutes() {
       <Route path="/admin" element={<Private><Admin /></Private>} />
       <Route path="/cc" element={<Private><Owner /></Private>} />
       <Route path="/games" element={<Private><Games /></Private>} />
+      <Route path="/lab/dice-royale" element={<DiceRoyale />} />
       <Route path="/rewards" element={<Private><Rewards /></Private>} />
       <Route path="/ludo/:id" element={<Private><LudoTable /></Private>} />
       <Route path="/snakes/:id" element={<Private><SnakesTable /></Private>} />

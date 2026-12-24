@@ -154,6 +154,19 @@ export const GC_GAMES = [
     },
     admin: () => import('./games/pick8/BeastAdmin.jsx'),
   },
+  {
+    // 🎲 ملك النرد: محاكاة على الجهاز بكوينز ترفيهية منفصلة (مش أونلاين ومش مربوطة بالمحفظة)
+    id: 'dice-royale',
+    cat: 'luck',
+    order: 12,
+    name: { ar: 'ملك النرد', en: 'Dice Royale' },
+    icon: 'games/dice-royale/icon.webp',
+    luck: true,
+    latest: '1.0.0',
+    versions: {
+      '1.0.0': () => import('./games/diceRoyale/DiceRoyale.jsx'),
+    },
+  },
 ]
 
 const DEF = { on: false, maint: false, order: 100, name: null, icon: '', cat: '', ver: '' }
