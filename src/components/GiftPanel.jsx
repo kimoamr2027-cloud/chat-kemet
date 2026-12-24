@@ -10,7 +10,6 @@ import { colorIndex } from '../rooms.js'
 import { GIFTS, GIFT_COMBOS, GIFT_TABS, giftsIn, giftOf, sendGift, giftNonce, useVGifts } from '../gifts.js'
 import { ar } from '../utils.js'
 import { pb } from '../pb/client.js'
-import { JackpotBanner } from './Jackpot.jsx'
 import { useStars } from '../stars.js'
 
 // التابات: عادي · محظوظ · البلد (من GIFT_TABS) + رائج + العلاقة، والفاضي مستخبي
@@ -183,7 +182,7 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
     <>
     <div className="gp-back" onClick={onClose}>
       <div className={`gp${voiceLayout ? ' gp-voice-depth' : ''}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="ابعت هدية">
-        {tab === 'luck' && luckTab && <div className="gp-jp"><JackpotBanner /></div>}
+        {/* ⏳ لوحة الجاكبوت اتشالت من الهدايا: الجاكبوت بقى جوه الكاس 🏆 في الغرفة بس */}
         <span className="gp-grab" aria-hidden="true" />
         {voiceLayout && (
           <div className="gp-voice-head">
