@@ -18,6 +18,8 @@ routerAdd("POST", "/api/kemet/vgift/upload", (e) => {
   let video = [], poster = []
   try { video = e.findUploadedFiles("video") || [] } catch (_) {}
   try { poster = e.findUploadedFiles("poster") || [] } catch (_) {}
+  let song = []
+  try { song = e.findUploadedFiles("song") || [] } catch (_) {}
   if (!video.length && !poster.length) lib.fail("ارفع فيديو أو صورة للهدية")
   const b = e.requestInfo().body || {}
   const name = String(b.name || "").trim().slice(0, 40) || "هدية جديدة"
@@ -30,6 +32,7 @@ routerAdd("POST", "/api/kemet/vgift/upload", (e) => {
   r.set("cfg", vgCfg(b.cfg))
   if (video.length) r.set("video", video[0])
   if (poster.length) r.set("poster", poster[0])
+  if (song.length) r.set("song", song[0])
   r.set("sort", Math.floor(Date.now() / 1000) % 1000000)
   try { e.app.save(r) } catch (err) { console.log("vgift save: " + err); lib.fail("مقدرناش نحفظ الفيديو: " + err) }
   return e.json(200, vgOut(r))
@@ -54,6 +57,11 @@ routerAdd("POST", "/api/kemet/vgift/update", (e) => {
   let poster = []
   try { poster = e.findUploadedFiles("poster") || [] } catch (_) {}
   if (poster.length) r.set("poster", poster[0])
+  // 🎵 صوت الهدية: ملف جديد، أو شيل الصوت
+  let song = []
+  try { song = e.findUploadedFiles("song") || [] } catch (_) {}
+  if (song.length) r.set("song", song[0])
+  else if (b.noSong === true || String(b.noSong) === "true") r.set("song", "")
   if (b.status !== undefined) {
     const st = String(b.status)
     if (["draft", "published", "hidden"].indexOf(st) < 0) lib.fail("حالة غلط")

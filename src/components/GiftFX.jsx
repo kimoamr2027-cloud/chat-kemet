@@ -94,6 +94,22 @@ function VideoGift({ g, cur, onStart }) {
 // 🦁 هدية فيديو شفافة (Chroma Key): فوق الغرفة من غير أي خلفية، والمايكات والشات والزراير شغالين (pointer-events: none)
 // الحجم والمكان والدخول والسرعة والتغميق من إعدادات الأدمن. الاسم بيظهر في الشريط اللي فوق بس (مش جوه الفيديو)
 // لو الجهاز مش قادر يشغّلها: الصورة المصغّرة بحركة الهدايا الكبيرة
+// 🎵 صوت الهدية من اللوحة (زي الدخلات الخاصة): بيبدأ مع الهدية وبيقف لما تخلص
+function useGiftSong(g, id) {
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!g?.song) return
+    const a = new Audio(g.song)
+    a.preload = 'auto'
+    a.volume = Math.max(0, Math.min(1, (g.cfg?.vol ?? 100) / 100))
+    ref.current = a
+    // هدايا الفيديو بتشغّل الصوت لما الفيديو يبدأ فعلاً، والباقي على طول
+    if (g.fx !== 'chroma') a.play().catch(() => {})
+    return () => { a.pause(); a.src = ''; ref.current = null }
+  }, [g?.song, id]) // eslint-disable-line react-hooks/exhaustive-deps
+  return () => { const a = ref.current; if (a && a.paused) a.play().catch(() => {}) }
+}
+
 function ChromaGift({ g, cur, onStart }) {
   const [state, setState] = useState('wait') // wait | on | out | poster
   const started = useRef(false)
@@ -156,9 +172,10 @@ function LuckyDrop({ g, cur }) {
 
 export default function GiftFX({ cur, onStart, backdrop, showRibbon = true }) {
   useVGifts()
-  if (!cur) return null
-  const g = giftOf(cur.gift)
-  if (!g) return null
+  const g = cur ? giftOf(cur.gift) : null
+  const playSong = useGiftSong(g, cur?.id)
+  if (!cur || !g) return null
+  if (g.song && g.fx === 'chroma') { const o = onStart; onStart = (id) => { playSong(); o?.(id) } }
   return (
     <div className={`gx ${g.fx ? `gx-${g.fx}` : g.big ? 'gx-big' : 'gx-small'} ${g.vip ? 'gx-celeb' : ''} ${g.anim ? `gx-${g.anim}` : ''}`} key={cur.id}>
       {backdrop && g.big && g.fx !== 'lucky3d' && g.fx !== 'chroma' && <div className="gx-dim" aria-hidden="true" style={{ backgroundImage: `url("${backdrop}")`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: .35 }} />}
