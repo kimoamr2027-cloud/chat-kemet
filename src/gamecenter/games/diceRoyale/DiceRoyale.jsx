@@ -28,8 +28,8 @@ const T = {
 const fmt = (n, lang) => new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US').format(n)
 const load = () => { try { return JSON.parse(localStorage.getItem(LS)) || undefined } catch { return undefined } }
 
-export default function DiceRoyale() {
-  const [lang, setLang] = useState(() => { try { return localStorage.getItem(LS_LANG) || 'ar' } catch { return 'ar' } })
+export default function DiceRoyale({ ctx } = {}) {
+  const [lang, setLang] = useState(() => { try { return localStorage.getItem(LS_LANG) || (ctx?.lang === 'en' ? 'en' : 'ar') } catch { return 'ar' } })
   const [snd, setSnd] = useState(() => { try { return localStorage.getItem(LS_SND) !== '0' } catch { return true } })
   const eng = useMemo(() => createEngine({ state: load() }), [])
   const [v, setV] = useState(() => eng.tick())
@@ -77,7 +77,7 @@ export default function DiceRoyale() {
     </button>
   )
   return (
-    <div className="drl" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang} style={{ '--drl-bg': `url(${A}bg.webp)` }}>
+    <div className={`drl ${ctx ? 'in-gc' : ''}`} dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang} style={{ '--drl-bg': `url(${A}bg.webp)` }}>
       <header className="drl-top">
         <img className="drl-ic" src={`${A}icon.webp`} alt="" />
         <div className="drl-tt"><b>{t.title}</b><small>{t.round} #{fmt(v.round, lang)}</small></div>

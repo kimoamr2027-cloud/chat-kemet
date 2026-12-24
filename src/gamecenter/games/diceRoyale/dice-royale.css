@@ -69,3 +69,5 @@
 .drl-toast { position: fixed; bottom: 24px; inset-inline: 0; margin: auto; width: fit-content; background: var(--gold); color: var(--navy); padding: 8px 14px; border-radius: 999px; font-weight: 700; z-index: 60; }
 @media (min-width: 700px) { .drl-dice img { width: 76px; height: 76px; } .drl-stage { height: 220px; } }
 @media (prefers-reduced-motion: reduce) { .drl-dice.rolling img, .drl-cell.win { animation: none; } }
+/* جوه نافذة مركز الألعاب */
+.drl.in-gc { min-height: 100%; background-attachment: scroll; }
