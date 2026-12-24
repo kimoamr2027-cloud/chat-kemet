@@ -91,6 +91,20 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
   // 👥 اللي هتتبعتلهم الهدية: واحد أو أكتر (في الغرف الصوتية تدوس على كذا حد يتعلّموا ✓)
   // «لنفسي» بتتختار مع الباقي عادي
   const [sel, setSel] = useState(() => { const t = fixedTo?.uid || to || others[0]?.uid || people[0]?.uid || ''; return t ? [t] : [] })
+  // 🎙 اللي متحدد وهو على المايك ونزل من عليه: بيتشال من الاختيار لوحده
+  // (ولو «كل المايك» متعلّمة واحد جديد طلع المايك: بيتضاف معاهم)
+  const micKey = onMic.map((p) => p.uid).join(',')
+  const micPrev = useRef(null)
+  useEffect(() => {
+    const now = micKey ? micKey.split(',') : []
+    const prev = micPrev.current
+    micPrev.current = now
+    if (!prev || !groups) return
+    const left = prev.filter((u) => !now.includes(u))
+    const wasAll = prev.length > 1 && prev.every((u) => sel.includes(u)) && sel.length === prev.length
+    if (wasAll) { if (now.length) setSel(now) ; return }
+    if (left.length) setSel((old) => { const next = old.filter((u) => !left.includes(u)); return next.length ? next : now.slice(0, 1) })
+  }, [micKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const micAll = onMic.length > 1 && sel.length === onMic.length && onMic.every((p) => sel.includes(p.uid))
   const tap = (uid) => {
     if (!groups) { setSel([uid]); return }
