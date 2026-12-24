@@ -9,7 +9,7 @@ const N = 8 // كريز، بطيخ، عنب، جرس، نجمة، ياقوت، �
 const NAMES = ["🍒 كريز", "🍉 بطيخ", "🍇 عنب", "🔔 جرس", "⭐ نجمة", "♦️ ياقوت", "👑 تاج", "💎 ألماسة"]
 const LINES = 5
 // حدود ثابتة في الكود (اللوحة بتتحرك جواها بس): نفس حدود ألعاب الحظ الحالية
-const HARD = { minBet: 10, maxBet: 500, dayPlays: 300, maxX: 1000, rtpMax: 98, rtpMin: 50, dayWinMax: 1000000 }
+const HARD = { minBet: 10, maxBet: 500, dayPlays: 300, maxX: 1000, rtpMax: 98, rtpMin: 50, dayWinMax: 1000000, freeSpins: 5, daily: 1000, taskPlays: 100, taskReward: 2000 }
 const HISTORY = 30
 
 // الإعدادات الأصلية = نفس اللي كان مكتوب في lucklib.js (علشان مفيش حاجة تتغير لحد ما الإدارة تعدّل)
@@ -24,6 +24,11 @@ function DEF() {
     weights: L.GEMS_W.map((w) => Math.round(w * 100 / L.GEMS_W.reduce((a, b) => a + b, 0) * 100) / 100),
     pay3: L.GEMS_3.slice(), pay4: L.GEMS_4.slice(), pay5: L.GEMS_5.slice(),
     maxX: 1000,
+    // 🎁 مكافآت مجانية (كوينز حظ): مقفولة لحد ما المدير العام يشغّلها ويحدد الأرقام
+    freeOn: false,
+    freeSpins: 1, freeBet: 10, // لفات مجانية في اليوم وقيمة الرهان بتاعها
+    daily: 50, // هدية دخول يومية
+    taskPlays: 5, taskReward: 100, // مهمة: العب كذا لفة النهارده وخد كذا
   }
 }
 function lib() { return require(`${__hooks}/lib.js`) }
@@ -118,6 +123,14 @@ function validate(app, b, c) {
     if (!int(b.maxX) || b.maxX < 10 || b.maxX > HARD.maxX) fail(`أقصى مضاعف في اللفة من ١٠ لـ ${HARD.maxX}`)
     out.maxX = b.maxX
   }
+  // 🎁 المكافآت المجانية
+  if (b.freeOn != null) { if (typeof b.freeOn !== "boolean") fail("تشغيل المكافآت: أيوه أو لأ"); out.freeOn = b.freeOn }
+  const lim = (k, lo, hi, msg) => { if (b[k] == null) return; if (!int(b[k]) || b[k] < lo || b[k] > hi) fail(msg); out[k] = b[k] }
+  lim("freeSpins", 0, HARD.freeSpins, `اللفات المجانية من ٠ لـ ${HARD.freeSpins} في اليوم`)
+  lim("freeBet", HARD.minBet, HARD.maxBet, `رهان اللفة المجانية من ${HARD.minBet} لـ ${HARD.maxBet}`)
+  lim("daily", 0, HARD.daily, `هدية الدخول من ٠ لـ ${HARD.daily}`)
+  lim("taskPlays", 1, HARD.taskPlays, `لفات المهمة من ١ لـ ${HARD.taskPlays}`)
+  lim("taskReward", 0, HARD.taskReward, `جايزة المهمة من ٠ لـ ${HARD.taskReward}`)
   // 🛡 علشان اللعبة ماتخسّرش التطبيق ولا تبقى ظالمة: اللي بيرجع للاعب (بعد «نسبة المكسب» في اللوحة) من ٥٠٪ لـ ٩٨٪
   const r = rtp(out)
   const pay = require(`${__hooks}/luckeconomylib.js`).read(app).data.games.gems.pay || 100
@@ -141,7 +154,8 @@ function need(e) {
   if (!r) lib().forbid()
   return r
 }
-const ODDS_KEYS = ["weights", "pay3", "pay4", "pay5", "maxX"]
+// الاحتمالات والمضاعفات والمكافآت المجانية (كوينز داخلة المحافظ): للمدير العام بس
+const ODDS_KEYS = ["weights", "pay3", "pay4", "pay5", "maxX", "freeOn", "freeSpins", "freeBet", "daily", "taskPlays", "taskReward"]
 
 function save(app, actor, b, restoreRev) {
   const who = role(app, actor.id)
@@ -158,7 +172,7 @@ function save(app, actor, b, restoreRev) {
       if (!h) lib().fail("النسخة دي مش موجودة")
       input = Object.assign({}, h.cfg)
     } else if (who !== "owner" && ODDS_KEYS.some((k) => b[k] != null && JSON.stringify(b[k]) !== JSON.stringify(c[k]))) {
-      lib().forbid("تعديل الاحتمالات والمضاعفات للمدير العام بس")
+      lib().forbid("تعديل الاحتمالات والمضاعفات والمكافآت المجانية للمدير العام بس")
     }
     const v = validate(tx, input, c)
     const strip = (x) => { const y = Object.assign({}, x); delete y.rev; return JSON.stringify(y) }
@@ -219,11 +233,52 @@ function check(app, uid, bet, c) {
   return t
 }
 
+// 🎁 المكافآت المجانية النهارده: k = spin / daily / task
+function freeToday(app, uid) {
+  const rows = arrayOf(new DynamicModel({ k: "", n: 0, won: 0 }))
+  app.db().newQuery("SELECT COALESCE(json_extract(detail,'$.k'),'') AS k, COUNT(*) AS n, COALESCE(SUM(win),0) AS won FROM miniplays WHERE uid = {:u} AND game = 'gemsfree' AND created >= {:t} GROUP BY k").bind({ u: uid, t: dayIso() }).all(rows)
+  const out = { spin: 0, daily: 0, task: 0 }
+  rows.forEach((r) => { if (out[r.k] != null) out[r.k] = r.n })
+  return out
+}
+function freeInfo(app, uid, c) {
+  if (!c.freeOn) return { on: false }
+  const f = uid ? freeToday(app, uid) : { spin: 0, daily: 0, task: 0 }
+  const plays = uid ? today(app, uid).plays : 0
+  return {
+    on: true, spinsLeft: Math.max(0, c.freeSpins - f.spin), freeSpins: c.freeSpins, freeBet: c.freeBet,
+    daily: c.daily, dailyDone: f.daily > 0,
+    taskPlays: c.taskPlays, taskReward: c.taskReward, taskNow: Math.min(plays, c.taskPlays), taskDone: f.task > 0,
+  }
+}
+// استلام هدية الدخول أو جايزة المهمة (جوه transaction: الكتابة بالدور فمفيش استلام مرتين)
+function claim(app, me, kind) {
+  if (kind !== "daily" && kind !== "task") lib().fail("مكافأة مش موجودة")
+  let out
+  app.runInTransaction((tx) => {
+    const c = cur(tx)
+    if (!c.freeOn) lib().fail("المكافآت مش متاحة دلوقتي")
+    const f = freeToday(tx, me.id)
+    const amount = kind === "daily" ? c.daily : c.taskReward
+    if (!(amount > 0)) lib().fail("المكافأة دي مش متاحة دلوقتي")
+    if (f[kind] > 0) lib().fail("استلمتها النهارده خلاص ✓ تعالى بكرة")
+    if (kind === "task" && today(tx, me.id).plays < c.taskPlays) lib().fail(`العب ${c.taskPlays} لفات الأول`)
+    require(`${__hooks}/lucklib.js`).win(tx, me.id, amount)
+    require(`${__hooks}/minilib.js`).log(tx, me.id, me.getString("name"), "", "gemsfree", 0, amount, { k: kind, cfg: c.rev })
+    const w = require(`${__hooks}/gamelib.js`).wallet(tx, me.id)
+    out = { amount, coins: w.getInt("coins"), lucky: w.getInt("lucky") }
+  })
+  return out
+}
+// اللفة المجانية: جوه نفس الـ transaction بتاعة اللفة (بيرجّع false لو مفيش لفات مجانية فاضلة)
+function freeSpinAllowed(tx, uid, c) {
+  return !!c.freeOn && c.freeSpins > 0 && freeToday(tx, uid).spin < c.freeSpins
+}
 // للاعبين: الاحتمالات والمضاعفات والحدود (من غير أي حاجة إدارية)
 function info(app, uid) {
   const c = cur(app)
   const t = uid ? today(app, uid) : { plays: 0, won: 0 }
-  const out = { rev: c.rev, minBet: c.minBet, maxBet: c.maxBet, chips: c.chips, dayPlays: c.dayPlays, left: Math.max(0, c.dayPlays - t.plays), dayWin: c.dayWin, pay3: c.pay3, pay4: c.pay4, pay5: c.pay5, maxX: c.maxX, lines: LINES, showOdds: c.showOdds }
+  const out = { free: freeInfo(app, uid, c), rev: c.rev, minBet: c.minBet, maxBet: c.maxBet, chips: c.chips, dayPlays: c.dayPlays, left: Math.max(0, c.dayPlays - t.plays), dayWin: c.dayWin, pay3: c.pay3, pay4: c.pay4, pay5: c.pay5, maxX: c.maxX, lines: LINES, showOdds: c.showOdds }
   if (c.showOdds) {
     const pay = require(`${__hooks}/luckeconomylib.js`).read(app).data.games.gems.pay || 100
     out.weights = c.weights
@@ -258,7 +313,12 @@ function stats(app, period) {
   })
   const c = cur(app)
   const pay = require(`${__hooks}/luckeconomylib.js`).read(app).data.games.gems.pay || 100
+  const fr = arrayOf(new DynamicModel({ k: "", n: 0, u: 0, won: 0 }))
+  app.db().newQuery("SELECT COALESCE(json_extract(detail,'$.k'),'') AS k, COUNT(*) AS n, COUNT(DISTINCT uid) AS u, COALESCE(SUM(win),0) AS won FROM miniplays WHERE game = 'gemsfree' AND created >= {:s} GROUP BY k").bind({ s }).all(fr)
+  const free = { spin: { n: 0, u: 0, won: 0 }, daily: { n: 0, u: 0, won: 0 }, task: { n: 0, u: 0, won: 0 } }
+  fr.forEach((x) => { if (free[x.k]) free[x.k] = { n: x.n, u: x.u, won: x.won } })
   return {
+    free,
     period, players: m.u, rounds: m.n, bet: m.bet, won: m.won, wins: m.wins, losses: m.n - m.wins,
     rtpActual: m.bet ? Math.round(m.won / m.bet * 1000) / 10 : 0,
     rtpExpected: Math.round(rtp(c) * pay) / 100,
@@ -301,4 +361,4 @@ function changes(app) {
   })
 }
 
-module.exports = { CONFIG, N, NAMES, HARD, DEF, cur, atRev, hist, rtp, hitRate, validate, role, need, save, spin, check, today, info, stats, noteFail, userLog, csv, changes, PERIODS }
+module.exports = { CONFIG, N, NAMES, HARD, DEF, cur, atRev, hist, rtp, hitRate, validate, role, need, save, spin, check, today, info, claim, freeSpinAllowed, freeToday, stats, noteFail, userLog, csv, changes, PERIODS }

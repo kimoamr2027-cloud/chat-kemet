@@ -97,3 +97,12 @@ routerAdd("GET", "/api/kemet/gems/admin/csv", (e) => {
   e.response.header().set("Content-Disposition", 'attachment; filename="' + name + '"')
   return e.string(200, body)
 }, $apis.requireAuth("users"))
+
+// 🎁 استلام هدية الدخول اليومية أو جايزة المهمة (كوينز حظ)
+routerAdd("POST", "/api/kemet/gems/claim", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  if (e.auth.getBool("guest")) lib.forbid("سجّل حسابك الأول")
+  if (lib.appBanned(e.app, e.auth.id)) lib.forbid("حسابك محظور")
+  const b = e.requestInfo().body || {}
+  return e.json(200, require(`${__hooks}/gemslib.js`).claim(e.app, e.auth, String(b.kind || "")))
+}, $apis.requireAuth("users"))
