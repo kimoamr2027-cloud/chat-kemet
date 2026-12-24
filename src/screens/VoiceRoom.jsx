@@ -14,7 +14,7 @@ import { GoldIcon } from '../components/SkinArt.jsx'
 import { Home, Back, Close, Gear, Lock, Members, Mic, RoomChat, RoomSeat, RoomTheme, RoomVolume } from '../components/Icons.jsx'
 import { MiniGamesSheet, useRoomWins } from '../components/MiniGames.jsx'
 import { MoraChatCard, useRoomMoras, mergeMoraLines } from '../components/MoraChatCard.jsx'
-import { usePk, pkAct, pkRose, pkSideOf } from '../pk.js'
+import { usePk, pkAct, pkRose, pkSideOf, usePkCfg } from '../pk.js'
 import { PkBar, PkResult, pkMark, SupportBoard } from '../components/Pk.jsx'
 import { useRoyalAudio } from '../components/support-royal-audio.js'
 import BottomNav from '../components/BottomNav.jsx'
@@ -731,6 +731,8 @@ function VoiceRoomInner({ id }) {
   }
 
   const pk = usePk(id)
+  const pkCfg = usePkCfg()
+  const teamMins = pkCfg.teamMins.includes(sheet?.mins) ? sheet.mins : pkCfg.teamMins.includes(5) ? 5 : pkCfg.teamMins[0]
   // ورد وطماطم: ٣٠ رمية في اليوم لكل واحد
   const throwAt = (uid, name, e) => {
     const k = `kemet-throws-${new Date().toISOString().slice(0, 10)}`
@@ -1193,7 +1195,7 @@ function VoiceRoomInner({ id }) {
             onClick={() => setSheet({ kind: 'topic', section: 'موسيقى الغرفة' })}>
             <RoomMusicIcon />
           </button>
-          {royal && !pk.cur && <button type="button" className="v-btn v-btn-pk" aria-label="PK" onClick={() => setSheet({ kind: 'teams' })}>
+          {royal && !pk.cur && pkCfg.teamsOn && <button type="button" className="v-btn v-btn-pk" aria-label="PK" onClick={() => setSheet({ kind: 'teams' })}>
             <b className="v-side-pk" dir="ltr" aria-hidden="true"><i>P</i><i>K</i></b>
           </button>}
           </div>
@@ -1321,12 +1323,12 @@ function VoiceRoomInner({ id }) {
           </div>
           <p className="rename-lbl">مدة التحدي</p>
           <div className="v-throws">
-            {[5, 15, 30].map((m) => (
-              <button key={m} type="button" aria-pressed={(sheet.mins ?? 5) === m} className={`pill-btn ${(sheet.mins ?? 5) === m ? 'pill-gold' : ''}`} onClick={() => setSheet({ ...sheet, mins: m })}>{ar(m)} دقايق</button>
+            {pkCfg.teamMins.map((m) => (
+              <button key={m} type="button" aria-pressed={teamMins === m} className={`pill-btn ${teamMins === m ? 'pill-gold' : ''}`} onClick={() => setSheet({ ...sheet, mins: m })}>{ar(m)} دقايق</button>
             ))}
           </div>
           <button type="button" className="pill-btn pill-gold" onClick={() => {
-            pkAct(id, { action: 'teams', size: sheet.size ?? 1, mins: sheet.mins ?? 5 }).then(() => showToast('⚔️ تحدي الفرق بدأ!')).catch((er) => showToast(er?.response?.message || 'حصلت مشكلة'))
+            pkAct(id, { action: 'teams', size: sheet.size ?? 1, mins: teamMins }).then(() => showToast('⚔️ تحدي الفرق بدأ!')).catch((er) => showToast(er?.response?.message || 'حصلت مشكلة'))
             setSheet(null)
           }}>ابدأ التحدي</button>
         </Sheet>
@@ -1374,7 +1376,7 @@ function VoiceRoomInner({ id }) {
               {royal && <RoomSettingsTile label="قفل الغرفة" icon={<Lock />} onClick={() => setSheet({ kind: 'topic', section: 'قفل الغرفة' })} />}
               {royal && <RoomSettingsTile label="مظهر المايك" icon={<Mic />} onClick={() => setSheet({ kind: 'topic', section: 'مظهر المايك' })} />}
               {royal && <RoomSettingsTile label={`قائمة الانتظار (${ar(requests.length)})`} icon={<Members />} onClick={() => setSheet({ kind: 'reqs' })} />}
-              {royal && !pk.cur && <RoomSettingsTile label="PK" icon={<b className="v-settings-pk" dir="ltr"><i>P</i><i>K</i></b>} onClick={() => setSheet({ kind: 'teams' })} />}
+              {royal && !pk.cur && pkCfg.teamsOn && <RoomSettingsTile label="PK" icon={<b className="v-settings-pk" dir="ltr"><i>P</i><i>K</i></b>} onClick={() => setSheet({ kind: 'teams' })} />}
               <RoomSettingsTile label="دعوة للغرفة" icon="↗" onClick={() => setSheet({ kind: 'invite' })} />
               <RoomSettingsTile label="إعدادات الصوت" icon={<RoomVolume />} onClick={() => setSheet({ kind: 'audio' })} />
               <RoomSettingsTile label="الهدايا" icon={<GoldIcon name="gift" size={24} />} onClick={() => setSheet({ kind: 'gift-preferences' })} />
@@ -1658,9 +1660,9 @@ function VoiceRoomInner({ id }) {
                   <button type="button" className="menu-item" onClick={() => lk.roomAudio.toggleMemberMute(sheet.uid)}>
                     {lk.roomAudio.mutedMembers.has(sheet.uid) ? 'شغّل صوته عندي' : 'كتم صوته عندي'}
                   </button>
-                  {royal && mySeat && sheet.seated && !pk.cur && (
+                  {royal && mySeat && sheet.seated && !pk.cur && pkCfg.roomOn && (
                     <div className="v-throws">
-                      {[3, 5, 10].map((m) => (
+                      {pkCfg.roomMins.map((m) => (
                         <button key={m} type="button" className="pill-btn pill-gold" onClick={() => { pkAct(id, { action: 'invite', to: sheet.uid, mins: m }).then(() => showToast(`⚔️ بعتنا التحدي لـ ${sheet.name}`)).catch((er) => showToast(er?.response?.message || 'حصلت مشكلة')); setSheet(null) }}>⚔️ تحداه {ar(m)} د</button>
                       ))}
                     </div>

@@ -15,19 +15,21 @@ routerAdd("POST", "/api/kemet/pk", (e) => {
   const nameOf = (uid) => { try { return e.app.findRecordById("users", uid).getString("name") } catch (_) { lib.fail("العضو مش موجود") } }
   const cur = K.active(e.app, room)
   const now = Date.now()
+  const C = require(`${__hooks}/pkcfg.js`).cfg(e.app)
+  const pickMins = require(`${__hooks}/pkcfg.js`).pickMins
   const newPk = (a, bb, mins, status) => {
     const p = new Record(e.app.findCollectionByNameOrId("pks"))
     p.set("room", room); p.set("a", a); p.set("aName", nameOf(a)); p.set("b", bb); p.set("bName", nameOf(bb)); p.set("from", me.id)
     p.set("mins", mins); p.set("status", status); p.set("scoreA", 0); p.set("scoreB", 0); p.set("supA", {}); p.set("supB", {}); p.set("roses", {}); p.set("winner", "")
-    if (status === "live") { p.set("startAt", now); p.set("endAt", now + mins * 60000) } else { p.set("startAt", 0); p.set("endAt", now + K.INVITE_MS) }
+    if (status === "live") { p.set("startAt", now); p.set("endAt", now + mins * 60000) } else { p.set("startAt", 0); p.set("endAt", now + C.inviteSec * 1000) }
     e.app.save(p)
     return p
   }
-  const requestedMins = Number(b.mins)
-  const mins = [3, 5, 10, 15, 30].includes(requestedMins) ? requestedMins : 5
+  const mins = pickMins(action === "teams" ? C.teamMins : C.roomMins, b.mins)
   // 🔴🔵 تحدي فرق (المشرف): كراسي ١–٤ ضد ٥–٨
   if (action === "teams") {
     if (!royal) lib.forbid("المشرفين بس")
+    if (!C.teamsOn) lib.fail("تحدي الفرق مقفول دلوقتي")
     if (cur) lib.fail("فيه تحدي شغال دلوقتي، استنى لما يخلص")
     const half = Math.ceil(v.seats.ring.length / 2)
     const aSeats = v.seats.ring.slice(0, half).filter(Boolean)
@@ -49,6 +51,7 @@ routerAdd("POST", "/api/kemet/pk", (e) => {
     const bb = String(b.to || b.b || "")
     if (!a || !bb || a === bb) lib.fail("اختار اتنين مختلفين")
     if (!royal) lib.forbid("التحدي للمشرف أو صاحب الغرفة بس")
+    if (!C.roomOn) lib.fail("التحدي مقفول دلوقتي")
     if (!seated(a) || !seated(bb)) lib.fail("الاتنين لازم يكونوا قاعدين على كراسي")
     if (cur) lib.fail("فيه تحدي شغال دلوقتي، استنى لما يخلص")
     const p = newPk(a, bb, mins, action === "invite" ? "invite" : "live")
@@ -72,7 +75,7 @@ routerAdd("POST", "/api/kemet/pk", (e) => {
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))
 
-// وردة ببلاش في التحدي = نقطة (٢٠ بالكتير لكل داعم، وحدة كل ثانيتين)
+// وردة ببلاش في التحدي = نقطة (العدد والوقت بينهم من إعدادات التحدي، الأصل ٢٠ وحدة كل ثانيتين)
 routerAdd("POST", "/api/kemet/pk/rose", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const K = require(`${__hooks}/pklib.js`)
@@ -84,13 +87,14 @@ routerAdd("POST", "/api/kemet/pk/rose", (e) => {
   const inTeam = (lib.readJSON(p, "teamA") || []).concat(lib.readJSON(p, "teamB") || []).indexOf(to) >= 0
   if (p.getString("status") !== "live" || Date.now() > p.getInt("endAt") || to === me.id || (to !== p.getString("a") && to !== p.getString("b") && !inTeam)) return e.json(200, { ok: false })
   if (lib.appBanned(e.app, me.id)) return e.json(200, { ok: false })
+  const C = require(`${__hooks}/pkcfg.js`).cfg(e.app)
   const roses = lib.readJSON(p, "roses") || {}
   const r = roses[me.id] || { n: 0, at: 0 }
-  if (r.n >= K.ROSE_MAX || Date.now() - r.at < 2000) return e.json(200, { ok: false, left: K.ROSE_MAX - r.n })
+  if (r.n >= C.roseMax || Date.now() - r.at < C.roseGap * 1000) return e.json(200, { ok: false, left: Math.max(0, C.roseMax - r.n) })
   r.n++; r.at = Date.now(); roses[me.id] = r
   p.set("roses", roses); e.app.save(p)
   K.addToPk(e.app, p, to, me.id, me.getString("name"), 1)
-  return e.json(200, { ok: true, left: K.ROSE_MAX - r.n })
+  return e.json(200, { ok: true, left: C.roseMax - r.n })
 }, $apis.requireAuth("users"))
 
 // كل دقيقة: التحديات اللي وقتها خلص (لو محدش في الغرفة خلّصها)
@@ -134,6 +138,8 @@ routerAdd("POST", "/api/kemet/live/pk", (e) => {
     return r
   }
   const now = Date.now()
+  const C = require(`${__hooks}/pkcfg.js`).cfg(e.app)
+  if ((action === "random" || action === "invite") && !C.liveOn) lib.fail("تحدي اللايف مقفول دلوقتي")
   // 🎲 دوّرلي على منافس: لايف تاني شغال ومش في تحدي
   if (action === "random") {
     const mine = liveOf(b.live)
@@ -150,11 +156,11 @@ routerAdd("POST", "/api/kemet/live/pk", (e) => {
     if (K.activeLive(e.app, mine.id) || K.activeLive(e.app, other.id)) lib.fail("فيه تحدي شغال، استنى لما يخلص")
     if ((lib.readJSON(mine, "guests") || []).length) lib.fail("نزّل ضيوف اللايف الأول قبل التحدي")
     if ((lib.readJSON(other, "guests") || []).length) lib.fail("اللايف التاني معاه ضيوف دلوقتي، جرب حد تاني")
-    const mins = [3, 5, 10].indexOf(parseInt(b.mins, 10)) >= 0 ? parseInt(b.mins, 10) : 5
+    const mins = require(`${__hooks}/pkcfg.js`).pickMins(C.liveMins, b.mins)
     const p = new Record(e.app.findCollectionByNameOrId("pks"))
     p.set("room", "live"); p.set("liveA", mine.id); p.set("liveB", other.id)
     p.set("a", me.id); p.set("aName", me.getString("name")); p.set("b", other.getString("host")); p.set("bName", other.getString("hostName"))
-    p.set("from", me.id); p.set("mins", mins); p.set("status", "invite"); p.set("startAt", 0); p.set("endAt", now + K.INVITE_MS)
+    p.set("from", me.id); p.set("mins", mins); p.set("status", "invite"); p.set("startAt", 0); p.set("endAt", now + C.inviteSec * 1000)
     p.set("scoreA", 0); p.set("scoreB", 0); p.set("supA", {}); p.set("supB", {}); p.set("roses", {}); p.set("winner", "")
     e.app.save(p)
     return e.json(200, { id: p.id })
@@ -198,4 +204,24 @@ routerAdd("GET", "/api/kemet/giftwall/from", (e) => {
   e.app.db().newQuery("SELECT [[from]] AS uid, MAX(fromName) AS name, SUM(CASE WHEN n > 0 THEN n ELSE 1 END) AS n FROM gifts WHERE [[to]] = {:u} AND gift = {:g} AND [[from]] != '' GROUP BY [[from]] ORDER BY n DESC LIMIT 10")
     .bind({ u: String(q.get("uid") || ""), g: String(q.get("gift") || "") }).all(rows)
   return e.json(200, rows.map((r) => ({ uid: r.uid, name: r.name, n: r.n })))
+}, $apis.requireAuth("users"))
+
+// ⚔️ إعدادات التحدي: الأعضاء بيعرفوا المدد والضعف والورد، والأدمن بيعدّل من اللوحة
+routerAdd("GET", "/api/kemet/pk/cfg", (e) => e.json(200, require(`${__hooks}/pkcfg.js`).pub(e.app)), $apis.requireAuth("users"))
+routerAdd("GET", "/api/kemet/admin/pk", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const O = require(`${__hooks}/ownerlib.js`)
+  const edit = lib.isAdmin(e.app, e.auth.id) || O.isOwner(e.app, e.auth.id)
+  if (!edit && !O.can(e.app, e.auth.id, "stats")) lib.forbid()
+  const P = require(`${__hooks}/pkcfg.js`)
+  const K = require(`${__hooks}/pklib.js`)
+  return e.json(200, { edit, cfg: P.cfg(e.app), def: P.DEF(), hard: P.HARD, mins: P.MINS, prizes: K.PK_PRIZES, stats: P.stats(e.app), history: P.history(e.app), changes: P.changes(e.app) })
+}, $apis.requireAuth("users"))
+routerAdd("POST", "/api/kemet/admin/pk", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const O = require(`${__hooks}/ownerlib.js`)
+  if (!lib.isAdmin(e.app, e.auth.id) && !O.isOwner(e.app, e.auth.id)) lib.forbid()
+  const b = e.requestInfo().body || {}
+  const c = require(`${__hooks}/pkcfg.js`).save(e.app, e.auth, b, Number.isInteger(b.restore) ? b.restore : null)
+  return e.json(200, { cfg: c })
 }, $apis.requireAuth("users"))

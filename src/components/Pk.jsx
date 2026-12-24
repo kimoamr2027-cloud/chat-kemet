@@ -3,7 +3,7 @@ import { useVip } from '../vip.js'
 // ⚔️ شريط التحدي في الغرفة الصوتية + 💪 لوحة الداعمين
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { pkAct, topSup, supportBoard, SUPPORT_TIERS, dareFor, PUNISH_MS, DOUBLE_MS, pkBoard, pkSideOf } from '../pk.js'
+import { pkAct, topSup, supportBoard, SUPPORT_TIERS, dareFor, PUNISH_MS, pkBoard, pkSideOf, usePkCfg } from '../pk.js'
 import { ar } from '../utils.js'
 import { Avatar, Sheet } from './ui.jsx'
 import { Coin, fmtCoins } from './Coins.jsx'
@@ -33,6 +33,8 @@ function SideFace({ uid, name, team, onTap, pops }) {
 export function PkBar({ room, pk, me, royal, showToast, act, onSupport }) {
   const doAct = act || ((body) => pkAct(room, body))
   const [, tick] = useState(0)
+  const cfg = usePkCfg()
+  const dblMs = (cfg.doubleSec || 0) * 1000
   const ended = useRef('')
   const [quick, setQuick] = useState(getQuickGift)
   const [picker, setPicker] = useState(false)
@@ -62,7 +64,7 @@ export function PkBar({ room, pk, me, royal, showToast, act, onSupport }) {
   const pct = a + b ? (a / (a + b)) * 100 : 50
   const supA = topSup(pk.supA), supB = topSup(pk.supB)
   const isTeam = (pk.teamA || []).length > 0
-  const double = left * 1000 <= DOUBLE_MS
+  const double = dblMs > 0 && left * 1000 <= dblMs
   const support = (side) => {
     if (!onSupport || left === 0) return
     Promise.resolve(onSupport(side, quick)).then((ok) => { if (ok !== false) pop(side, (quick.price || 1) * (double ? 2 : 1)) }).catch(() => {})
@@ -72,7 +74,7 @@ export function PkBar({ room, pk, me, royal, showToast, act, onSupport }) {
       <div className="pk-top">
         {onSupport && <SideFace uid={pk.a} name={pk.aName} team={isTeam && 'A'} onTap={() => support('A')} pops={pops.A} />}
         <span className="pk-side pk-a"><b>{pk.aName}</b><i>{fmt(a)}</i></span>
-        <span className={`pk-timer ${left * 1000 <= DOUBLE_MS ? 'pk-x2' : ''}`}>{left * 1000 <= DOUBLE_MS ? '🔥×2 ' : '⚔️ '}{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
+        <span className={`pk-timer ${double ? 'pk-x2' : ''}`}>{double ? '🔥×2 ' : '⚔️ '}{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
         <span className="pk-side pk-b"><i>{fmt(b)}</i><b>{pk.bName}</b></span>
         {onSupport && <SideFace uid={pk.b} name={pk.bName} team={isTeam && 'B'} onTap={() => support('B')} pops={pops.B} />}
       </div>
@@ -81,7 +83,7 @@ export function PkBar({ room, pk, me, royal, showToast, act, onSupport }) {
         <span>{supA.map((s, i) => <em key={s.uid}>{['🥇', '🥈', '🥉'][i]} {s.name}</em>)}</span>
         <span>{supB.map((s, i) => <em key={s.uid}>{['🥇', '🥈', '🥉'][i]} {s.name}</em>)}</span>
       </div>
-      <small className="pk-how">{double ? '🔥 آخر دقيقة: كل الهدايا بالضعف!' : onSupport ? '👆 دوس على صورة اللي بتحبه وادعمه على طول' : 'ادعم اللي بتحبه: الهدايا بقيمتها، والورد والقلوب بنقطة'}</small>
+      <small className="pk-how">{double ? '🔥 الوقت الأخير: كل الهدايا بالضعف!' : onSupport ? '👆 دوس على صورة اللي بتحبه وادعمه على طول' : 'ادعم اللي بتحبه: الهدايا بقيمتها، والورد والقلوب بنقطة'}</small>
       {onSupport && (
         <button type="button" className="pk-quick" onClick={() => setPicker(true)}>
           ⚡ دعمك السريع: {quick.img ? <img src={quick.img} alt="" /> : quick.e} {quick.name}{quick.price ? <> · <Coin size="sm" /> {fmtCoins(quick.price)}</> : ''} ▾

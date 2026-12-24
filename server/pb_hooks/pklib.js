@@ -43,7 +43,9 @@ function addLivePoints(app, liveId, to, from, fromName, pts) {
 function addToPk(app, p, to, from, fromName, pts) {
   try {
     if (!p || p.getString("status") !== "live" || Date.now() > p.getInt("endAt")) return false
-    if (p.getInt("endAt") - Date.now() <= DOUBLE_MS) pts *= 2
+    let dbl = DOUBLE_MS
+    try { dbl = require(`${__hooks}/pkcfg.js`).cfg(app).doubleSec * 1000 } catch (_) {}
+    if (dbl > 0 && p.getInt("endAt") - Date.now() <= dbl) pts *= 2
     const tA = lib.readJSON(p, "teamA") || [], tB = lib.readJSON(p, "teamB") || []
     const side = p.getString("a") === to || tA.indexOf(to) >= 0 ? "A" : p.getString("b") === to || tB.indexOf(to) >= 0 ? "B" : ""
     if (!side) return false

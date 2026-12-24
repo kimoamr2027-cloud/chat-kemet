@@ -19,7 +19,7 @@ import { makeBeautyProcessor, webglOk } from '../beauty/engine.js'
 import { savedBeauty, saveBeauty, beautyActive, AUTO_CYCLE, savedFx, saveFx, FX_DEFAULT } from '../beauty/looks.js'
 import { makeVoiceProcessor } from '../beauty/voice.js'
 import BeautyPanel from '../components/BeautyPanel.jsx'
-import { useLivePk, livePkAct, pkRose, PUNISH_MS } from '../pk.js'
+import { useLivePk, livePkAct, pkRose, PUNISH_MS, usePkCfg } from '../pk.js'
 import { PkBar, PkResult, getQuickGift } from '../components/Pk.jsx'
 import { sendGift, useGiftFeed, useGiftQueue, giftOf } from '../gifts.js'
 import { useFilter, hasBadWord } from '../filter.js'
@@ -137,6 +137,7 @@ export default function LiveView() {
   const [, tick] = useState(0)
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t) }, [])
   const pk = useLivePk(id)
+  const pkCfg = usePkCfg()
   const lives = useLives()
   // المنافس في التحدي (وبيفضل ظاهر دقيقة وقت العقاب)
   const pkShown = pk.cur?.status === 'live' ? pk.cur : pk.last && Date.now() - pk.last.endAt < PUNISH_MS ? pk.last : null
@@ -758,7 +759,7 @@ export default function LiveView() {
               {LIVE_PRO && typeof AudioContext === 'function' && <button type="button" className="live-btn" aria-label={label('موسيقى البث', 'Stream music')} disabled={st.status !== 'on'} onClick={() => setSheet('music')}>♫</button>}
               {LIVE_PRO && typeof navigator.mediaDevices?.getDisplayMedia === 'function' && <button type="button" className="live-btn" aria-pressed={screenShared} aria-label={screenShared ? label('إيقاف مشاركة الشاشة', 'Stop screen sharing') : label('مشاركة الشاشة', 'Share screen')} disabled={sharingBusy || st.status !== 'on'} onClick={toggleScreenShare}>▤</button>}
               {LIVE_PRO && <button type="button" className="live-btn" aria-label={label('هدف الدعم', 'Support goal')} onClick={() => setSheet('goal')}>◎</button>}
-              {!pk.cur && <button type="button" className="live-btn" aria-label="تحدي" onClick={() => setSheet('pk')}>⚔️</button>}
+              {!pk.cur && pkCfg.liveOn && <button type="button" className="live-btn" aria-label="تحدي" onClick={() => setSheet('pk')}>⚔️</button>}
               <button type="button" className="live-btn live-stop" disabled={ending} onClick={() => (sureEnd ? stop() : setSureEnd(true))}>{sureEnd ? 'متأكد؟' : '⏹'}</button>
             </>
           ) : (
@@ -797,13 +798,13 @@ export default function LiveView() {
           <span className="grabber" aria-hidden="true" />
           <h2 className="sheet-title">⚔️ تحدي لايف</h2>
           <p className="sheet-sub">اختار مضيف عنده لايف دلوقتي. لو قبل، الشاشة هتتقسم نصين والجمهورين يدعموكم بالهدايا والقلوب. آخر دقيقة الهدايا بالضعف 🔥، والخسران عليه عقاب 🎭</p>
-          <button type="button" className="card my-room-cta" onClick={() => { livePkAct({ action: 'random', live: id, mins: 5 }).then(() => showToast('🎲 لقينالك منافس! مستنيين يقبل')).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة')); setSheet(null) }}>🎲 دوّرلي على منافس (5 دقايق)</button>
+          <button type="button" className="card my-room-cta" onClick={() => { livePkAct({ action: 'random', live: id, mins: pkCfg.liveMins.includes(5) ? 5 : pkCfg.liveMins[0] }).then(() => showToast('🎲 لقينالك منافس! مستنيين يقبل')).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة')); setSheet(null) }}>🎲 دوّرلي على منافس (5 دقايق)</button>
           {(lives || []).filter((l) => l.id !== id).length === 0 && <p className="empty">مفيش لايف تاني شغال دلوقتي</p>}
           {(lives || []).filter((l) => l.id !== id).map((l) => (
             <div key={l.id} className="card admin-card">
               <div className="row-line"><b className="row-title">{l.hostName}</b><span className="row-time">👁 {ar(l.viewers || 0)}</span></div>
               <div className="mod-tools">
-                {[3, 5, 10].map((m) => (
+                {pkCfg.liveMins.map((m) => (
                   <button key={m} type="button" className="pill-btn pill-gold" onClick={() => { livePkAct({ action: 'invite', live: id, to: l.id, mins: m }).then(() => showToast(`⚔️ بعتنا التحدي لـ ${l.hostName}`)).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة')); setSheet(null) }}>⚔️ {ar(m)} دقايق</button>
                 ))}
               </div>
