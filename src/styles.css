@@ -4903,3 +4903,20 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .es-top small { font-size: 11px; font-weight: 900; }
 .es-up-row .photo-add { aspect-ratio: auto; min-height: 64px; padding: 10px; text-align: center; word-break: break-all; }
 .es-tabs, .es-trim, .es-prev, .es-form, .es-up-row { flex: none; }
+
+/* 📣 إشعار للكل */
+.bc { display: flex; flex-direction: column; gap: 8px; }
+.bc-l { font-weight: 700; font-size: 13px; margin-top: 6px; display: flex; justify-content: space-between; }
+.bc-l small { opacity: .6; font-weight: 400; }
+.bc-chips { flex-wrap: wrap; }
+.bc-cnt { opacity: .8; }
+.bc-cur { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 14px; background: rgba(46, 204, 113, .1); border: 1px solid rgba(46, 204, 113, .35); }
+.bc-cur.on { background: rgba(247, 220, 140, .1); border-color: rgba(247, 220, 140, .45); }
+.bc-cur small { opacity: .85; }
+.bc-prev { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .06); }
+.bc-prev small { display: block; opacity: .75; margin-top: 2px; }
+.bc-ico { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #D4A23C; font-size: 22px; flex: none; }
+.bc-ask { padding: 12px; border-radius: 14px; background: rgba(229, 57, 47, .12); border: 1px solid rgba(229, 57, 47, .45); display: flex; flex-direction: column; gap: 8px; }
+.bc-log { display: flex; flex-direction: column; gap: 6px; }
+.bc-row { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, .05); }
+.bc-meta { opacity: .55; font-size: 11px; }
