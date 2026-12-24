@@ -28,7 +28,7 @@ import { PhoneMusicIcon } from '../components/RoomPhoneMusic.jsx'
 import { isAdminUid } from '../roles.js'
 import { pb } from '../pb/client.js'
 import { Sticker, StickerPanel } from '../components/Chat.jsx'
-import { emojiOf } from '../emojis.jsx'
+import { emojiOf, useEmojis, preloadNoisyEmojis } from '../emojis.jsx'
 import { usePerks, useFrame, coupleOf, itemOn } from '../perks.js'
 import { EnvelopeLayer, EnvIcon } from '../components/Envelope.jsx'
 import { RoomCoupleGifts } from '../components/CoupleGifts.jsx'
@@ -567,6 +567,8 @@ function VoiceRoomInner({ id }) {
   const [listenBusy, setListenBusy] = useState(false)
   const roomGiftEffects = v?.look.effects !== 'off'
   const roomEmoSound = v?.look.esnd !== 'off'
+  const emoCat = useEmojis()
+  useEffect(() => { if (roomEmoSound && emoCat.size) preloadNoisyEmojis() }, [roomEmoSound, emoCat])
   const showGiftEffects = roomGiftEffects && !speedMode
   useEffect(() => gq.clear, [id]) // الغرفة اتغيرت/اتقفلت: الهدايا القديمة تتشال
   const wish = useWish(id)

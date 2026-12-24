@@ -125,6 +125,21 @@ function audioFor(u) {
   return a
 }
 // تحميل مسبق لأصوات الإيموشنات (لما لوحة الإيموشنات تتفتح) علشان أول مرة كمان تبقى سريعة
+// 🎬 الإيموشنات الصوتية والفيديو بتتحمّل أول ما تدخل الغرفة (المتصفح بيخزنها)، فلما حد يبعت واحد يشتغل على طول
+const warmed = new Set()
+export function preloadNoisyEmojis(max = 40) {
+  if (soundMuted()) return
+  const all = [...catalog.values()].filter((e) => e.status === 'published' && e.noisy)
+  const first = new Set([...recents(), ...favs()])
+  all.sort((a, b) => (first.has(b.sid) - first.has(a.sid)) || byOrder(a, b))
+  for (const e of all.slice(0, max)) {
+    if (e.kind === 'sound' && e.audio) { audioFor(e.audio); continue }
+    if (e.kind === 'video' && e.media && !warmed.has(e.media)) {
+      warmed.add(e.media)
+      try { fetch(e.media, { priority: 'low' }).then((r) => r.blob()).catch(() => {}) } catch { /* */ }
+    }
+  }
+}
 export function preloadEmoSounds(list) {
   if (soundMuted()) return
   for (const e of (list || []).slice(0, 24)) if (e?.kind === 'sound' && e.audio) audioFor(e.audio)
