@@ -327,7 +327,7 @@ cronAdd("kemetVoiceSweep", "* * * * *", () => {
       // نقاط الوكالات على نشاط LiveKit، بحد أقصى دقيقة واحدة في كل دورة لكل عضو.
       try { require(`${__hooks}/agencylib.js`).credit($app, uid) } catch (err) { console.log("agency activity: " + err) }
       // ⭐ دقيقة في الغرفة الصوتية = نقطة
-      try { require(`${__hooks}/levellib.js`).add($app, uid, 1, true) } catch (_) {}
+      try { require(`${__hooks}/levellib.js`).grant($app, uid, "voice") } catch (_) {}
       try {
         $app.runInTransaction((tx) => {
           const w = g.wallet(tx, uid)
@@ -465,11 +465,11 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
     const sid = anon ? "anon" : me.id
     if (!self && !K.addPoints(e.app, room, to, sid, fromName, price)) K.addLivePoints(e.app, room, to, sid, fromName, price)
   } catch (_) {}
-  // ⭐ نقط المستوى: اللي بعت (كل ١٠ كوينز = ١) واللي استلم (كل ٢٠ = ١) — الأدمن رصيده مفتوح فمش بيتحسبله
+  // ⭐ نقط المستوى: اللي بعت (كل ١٠ كوينز = ١) واللي استلم (كل ٢٠ = ١)، والأرقام من لوحة الأدمن — الأدمن رصيده مفتوح فمش بيتحسبله
   try {
     const L = require(`${__hooks}/levellib.js`)
-    if (!admin) L.add(e.app, me.id, price / 10, false)
-    if (!self) L.add(e.app, to, price / 20, false)
+    if (!admin) L.grant(e.app, me.id, "sent", price)
+    if (!self) L.grant(e.app, to, "got", price)
   } catch (_) {}
   // 🎯 أمنية الغرفة
   let wish = null
