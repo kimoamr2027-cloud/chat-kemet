@@ -70,7 +70,7 @@ export default function IceBattle({ ctx }) {
   const img = (k) => base + 'games/ice-battle/' + k + '.webp'
   const box = useRef(null), h = useRef(null), audio = useRef(null)
   const [ready, setReady] = useState(false)
-  const [screen, setScreen] = useState('home') // home | pick | lobby | play | result | top | how
+  const [screen, setScreen] = useState(ctx.openLobby ? 'lobby' : 'home') // home | pick | lobby | play | result | top | how
   const [me, setMe] = useState(null)
   const [hud, setHud] = useState(null)
   const [count, setCount] = useState(null)
