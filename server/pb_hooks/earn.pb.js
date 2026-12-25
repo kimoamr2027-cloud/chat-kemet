@@ -12,8 +12,8 @@ routerAdd("GET", "/api/kemet/oc/earn", (e) => {
   const byKind = arrayOf(new DynamicModel({ kind: "", n: 0, base: 0, c: 0 }))
   app.db().newQuery("SELECT kind, COALESCE(SUM(amount),0) AS n, COALESCE(SUM(base),0) AS base, COUNT(DISTINCT uid) AS c FROM earnings WHERE month = {:m} GROUP BY kind").bind({ m: month }).all(byKind)
   const top = arrayOf(new DynamicModel({ uid: "", n: 0 }))
-  app.db().newQuery("SELECT uid, SUM(amount) AS n FROM earnings WHERE month = {:m} AND kind IN ('gift','agent','newbie','invite','bonus','room','salary') GROUP BY uid ORDER BY n DESC LIMIT 10").bind({ m: month }).all(top)
-  const all = E.sumQ(app, "SELECT COALESCE(SUM(amount),0) AS n FROM earnings WHERE kind IN ('gift','agent','newbie','invite','bonus','room','salary')")
+  app.db().newQuery("SELECT uid, SUM(amount) AS n FROM earnings WHERE month = {:m} AND kind IN ('gift','agent','newbie','invite','bonus','room','salary','hsal','asal') GROUP BY uid ORDER BY n DESC LIMIT 10").bind({ m: month }).all(top)
+  const all = E.sumQ(app, "SELECT COALESCE(SUM(amount),0) AS n FROM earnings WHERE kind IN ('gift','agent','newbie','invite','bonus','room','salary','hsal','asal')")
   const owed = E.sumQ(app, "SELECT COALESCE(SUM(amount),0) AS n FROM earnings")
   const W = require(`${__hooks}/wdlib.js`)
   const payouts = { pending: E.sumQ(app, "SELECT COUNT(*) AS n FROM withdrawals WHERE status = 'pending'"), pendingEgp: W.sumEgp(app, "status = 'pending'", {}), paidEgp: W.sumEgp(app, "status = 'paid'", {}) }
@@ -79,7 +79,7 @@ routerAdd("GET", "/api/kemet/earn/me", (e) => {
     show: true, on: P.on, eligible, agency,
     hostPct: P.hostPct, video: P.video, free: P.free, holdDays: P.holdDays, who: P.who,
     rate: P.rate, currency: P.currency, usdRate: W.usdNow(app),
-    recent, wd, conv: (() => { const c = require(`${__hooks}/p4lib.js`).convertInfo(P); return c ? { per: c.per, rate: c.rate, min: c.min, mode: c.mode } : null })(), roomPct: P.on && P.cOn ? Number(P.roomPct) || 0 : 0, tgt: P.tOn ? require(`${__hooks}/tgtlib.js`).progress(app, me, P) : null, pending: pend && pend.changes.length ? pend : null,
+    recent, wd, conv: (() => { const c = require(`${__hooks}/p4lib.js`).convertInfo(P); return c ? { per: c.per, rate: c.rate, min: c.min, mode: c.mode } : null })(), mode: P.mode, sal: eligible && P.mode === "salary" ? require(`${__hooks}/sallib.js`).progress(app, me, P) : null, roomPct: P.on && P.cOn ? Number(P.roomPct) || 0 : 0, tgt: P.tOn ? require(`${__hooks}/tgtlib.js`).progress(app, me, P) : null, pending: pend && pend.changes.length ? pend : null,
   }, s))
 }, $apis.requireAuth("users"))
 
@@ -126,6 +126,32 @@ routerAdd("POST", "/api/kemet/oc/earn/bonus/pay", (e) => {
   const uid = require(`${__hooks}/ownerlib.js`).gate(e)
   const b = e.requestInfo().body || {}
   return e.json(200, require(`${__hooks}/tgtlib.js`).pay(e.app, uid, String(b.month || ""), b.skip, b.reason))
+}, $apis.requireAuth("users"))
+
+// ===== 💎 راتب الماس (sallib.js) =====
+routerAdd("POST", "/api/kemet/earn/dia/exchange", (e) => {
+  return e.json(200, require(`${__hooks}/sallib.js`).exchange(e.app, e.auth, e.requestInfo().body || {}))
+}, $apis.requireAuth("users"))
+
+routerAdd("GET", "/api/kemet/oc/earn/salary", (e) => {
+  require(`${__hooks}/ownerlib.js`).gate(e)
+  return e.json(200, require(`${__hooks}/sallib.js`).review(e.app))
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/kemet/oc/earn/salary/cfg", (e) => {
+  const uid = require(`${__hooks}/ownerlib.js`).gate(e)
+  return e.json(200, require(`${__hooks}/sallib.js`).saveConfig(e.app, uid, e.requestInfo().body || {}))
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/kemet/oc/earn/salary/share", (e) => {
+  const uid = require(`${__hooks}/ownerlib.js`).gate(e)
+  return e.json(200, require(`${__hooks}/sallib.js`).shareSet(e.app, uid, e.requestInfo().body || {}))
+}, $apis.requireAuth("users"))
+
+routerAdd("POST", "/api/kemet/oc/earn/salary/pay", (e) => {
+  const uid = require(`${__hooks}/ownerlib.js`).gate(e)
+  const b = e.requestInfo().body || {}
+  return e.json(200, require(`${__hooks}/sallib.js`).pay(e.app, uid, String(b.week || ""), b.skip, b.reason))
 }, $apis.requireAuth("users"))
 
 // ===== 🏠 المرحلة الرابعة (p4lib.js) =====

@@ -30,6 +30,8 @@ function tierOf(P, days, earn) {
 
 const dayKey = (ms) => CT().dateStr(ms)
 const on = (P) => !!(P && P.on && P.tOn)
+// أيام المايك بتتعد لو التارجت شغال أو نظام راتب الماس شغال
+const track = (P) => on(P) || !!(P && P.on && P.mode === "salary")
 
 function eligible(app, uid, P) {
   if (P.who === "all") return true
@@ -63,7 +65,7 @@ function createdMs(app, uid) {
 function markValid(tx, r, P) {
   const uid = r.getString("uid"), day = r.getString("day")
   r.set("valid", true)
-  if (!eligible(tx, uid, P)) { tx.save(r); return }
+  if (!on(P) || !eligible(tx, uid, P)) { tx.save(r); return }
   // المضيف الجديد: حسابه عمره ٣٠ يوم أو أقل وقت أول يوم صالح، والمكافأة في أول newDays يوم من أول يوم صالح
   const first = new DynamicModel({ d: "" })
   try { tx.db().newQuery("SELECT MIN(day) AS d FROM host_days WHERE uid = {:u} AND valid = TRUE").bind({ u: uid }).one(first) } catch (_) {}
@@ -90,8 +92,11 @@ function markValid(tx, r, P) {
 
 function check(tx, r, P) {
   if (r.getBool("valid")) return false
-  if (r.getInt("mic") < (P.validH || 2) * 60) return false
-  if (P.needEarn && r.getInt("earn") <= 0) return false
+  // نظام الراتب: اليوم الصالح = ساعات المايك بس (زي فوفو)
+  const SAL = P.mode === "salary" && !on(P)
+  const vh = SAL ? require(`${__hooks}/sallib.js`).config(tx).validH : (P.validH || 2)
+  if (r.getInt("mic") < vh * 60) return false
+  if (!SAL && P.needEarn && r.getInt("earn") <= 0) return false
   markValid(tx, r, P)
   return true
 }
@@ -100,7 +105,7 @@ function check(tx, r, P) {
 function tickMic(app, uids) {
   if (!uids.length) return
   const P = E().policy(app)
-  if (!on(P)) return
+  if (!track(P)) return
   const day = dayKey(Date.now())
   for (const uid of uids) {
     try {

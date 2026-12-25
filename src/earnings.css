@@ -108,3 +108,24 @@
 .ern-tier.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .ern-tier.on span{background:var(--accent);color:#1a1300;font-weight:700}
 .ern-tier:disabled{opacity:.45;cursor:default}
+
+/* 💎 راتب الماس */
+.ern-sal-dia{text-align:center;background:var(--soft);border:1px solid var(--accent);border-radius:14px;padding:8px}
+.ern-sal-dia small{display:block;color:var(--sub);font-size:12px}
+.ern-sal-dia b{font-size:26px;color:var(--accent-text)}
+.ern-sal-tbl{border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:12px}
+.ern-sal-tbl > div{display:grid;grid-template-columns:1.3fr .6fr 1fr 1.2fr;gap:4px;padding:6px 8px;border-top:1px solid var(--line);align-items:center}
+.ern-sal-tbl > div:first-child{border-top:0}
+.ern-sal-tbl .hd{background:var(--soft);color:var(--sub);font-weight:700}
+.ern-sal-tbl > div.on{background:var(--accent);color:#1a1300;font-weight:800}
+.ern-sal-tbl span:nth-child(3){color:var(--accent-text);font-weight:700}
+.ern-sal-tbl > div.on span{color:#1a1300}
+.ern-row b.dia{color:var(--accent-text)}
+.ern-dx{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:14px;padding:10px}
+.ern-dx-in{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:12px;padding:8px 10px}
+.ern-dx-in input{flex:1;background:none;border:0;color:inherit;font-size:16px;outline:none}
+.ern-dx-out{color:var(--accent-text);font-weight:800;font-size:17px}
+.ern-dx small{color:var(--sub);font-size:12px;line-height:1.7}
+.ern-dx-quick{display:flex;gap:6px;flex-wrap:wrap}
+.ern-dx-quick button{background:var(--soft);border:1px solid var(--line);color:inherit;border-radius:999px;padding:4px 12px;font-size:12.5px;cursor:pointer}
+.ern-dx-msg{color:var(--text) !important;font-weight:700}

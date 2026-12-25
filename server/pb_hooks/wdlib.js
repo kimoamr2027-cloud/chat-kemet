@@ -11,7 +11,7 @@ const orderNo = (id) => "#" + String(id || "").slice(-6).toUpperCase()
 // سعر الدولار واحد للموقع كله: من «💳 الشحن» في اللوحة
 const usdNow = (app) => { try { return require(`${__hooks}/toplib.js`).read(app).usd } catch (_) { return 53.9 } }
 const FREQ = { daily: "مرة في اليوم", weekly: "مرة في الأسبوع", half: "مرتين في الشهر", monthly: "مرة في الشهر" }
-const EARN_KINDS = "('gift','agent','newbie','invite','bonus','room','salary')"
+const EARN_KINDS = "('gift','agent','newbie','invite','bonus','room','salary','hsal','asal')"
 
 const lib = () => require(`${__hooks}/lib.js`)
 const ol = () => require(`${__hooks}/ownerlib.js`)
