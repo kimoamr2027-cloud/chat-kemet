@@ -59,7 +59,7 @@ function add(app, room, kind, price) {
   if (done && kind === "room") {
     try {
       const F = require(`${__hooks}/funlib.js`)
-      F.roomNote(app, room, `🎯 أمنية الغرفة (المستوى ${done.level}) اتحققت! 🎉 كل الموجودين (${done.people}) خدوا ${done.coins} كوين 🪙` + (done.level < GOALS.length ? "\nالمستوى الجاي اتفتح، يلا نكمّله 💪" : "\nخلّصتوا أماني النهارده كلها 👑"))
+      F.roomNote(app, room, `🎯 أمنية الغرفة (المستوى ${done.level}) اتحققت! 🎉 كل الموجودين (${done.people}) خدوا ${require(`${__hooks}/cu.js`).c(done.coins)} كوين 🪙` + (done.level < GOALS.length ? "\nالمستوى الجاي اتفتح، يلا نكمّله 💪" : "\nخلّصتوا أماني النهارده كلها 👑"))
     } catch (_) {}
   }
   return done

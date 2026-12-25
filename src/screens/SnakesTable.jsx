@@ -13,6 +13,7 @@ import { ar } from '../utils.js'
 import { hasBadWord, useFilter } from '../filter.js'
 import { logDiag, ludoInfo } from '../diag.js'
 import { playDice, playStep, playWin, playTurn, soundOn } from '../sound.js'
+import { fmtC } from '../cu.js'
 import {
   useTable, useTableChat, sendTableChat, joinTable, startNow, rollDice, passTurn, leaveTable, claimWin,
   closeTable, createTable, diceOf, TURN_MS, LADDERS, SNAKES, snCell, moveSnake,
@@ -308,7 +309,7 @@ export default function SnakesTable() {
             <div className="l-ribbon">🎉 {t.winner === me ? 'مبروك!' : 'اللعبة خلصت'} 🎉</div>
             <Pin uid={t.winner} name={t.winnerName} off={t.colors[t.seats.indexOf(t.winner)]} className="l-winner" />
             <h2>👑 {t.winner === me ? 'انت كسبت!' : `${t.winnerName} كسب!`}</h2>
-            {t.winner === me && <ShareWinButton game="السلم والتعبان" detail={t.fee ? `ترابيزة بـ ${t.fee} كوين` : ''} />}
+            {t.winner === me && <ShareWinButton game="السلم والتعبان" detail={t.fee ? `ترابيزة بـ ${fmtC(t.fee)} كوين` : ''} />}
             <PotLine t={t} />
             <p>{t[`p${t.seats.indexOf(t.winner)}`] === 100 ? 'وصل لخانة 100 الأول' : 'الباقيين خرجوا من اللعبة'}</p>
             <div className="l-pods">

@@ -9,6 +9,7 @@ import { EntryVideo } from './Entries.jsx'
 import { GiftPicker } from './Shop2.jsx'
 import Vip6Preview from './Vip6Preview.jsx'
 import { royalKit, royalArt, royalOn, RoyalEntrance, RoyalUpgrade, vipFx } from './VipRoyal.jsx'
+import { cv } from '../cu.js'
 
 const VIP_ENTRY_NAME_COLORS = ['#ffe0bd', '#7cf5e3', '#e0b1ff', '#80e5ff', '#ffce60', '#ff9eaa']
 
@@ -16,7 +17,7 @@ function VipEntryName({ level, children }) {
   return <span style={{ color: VIP_ENTRY_NAME_COLORS[level - 1], textShadow: '0 1px 3px #170c20, 0 0 4px #170c20' }}><bdi>{children}</bdi></span>
 }
 
-const fmt = (n) => Number(n || 0).toLocaleString('ar-EG-u-nu-latn')
+const fmt = (n) => cv(n).toLocaleString('ar-EG-u-nu-latn') // أسعار بوحدة العرض (cu.js)
 const daysLeft = (until) => Math.max(0, Math.ceil((until - Date.now()) / 86400000))
 
 const PHOENIX_PREVIEW = [

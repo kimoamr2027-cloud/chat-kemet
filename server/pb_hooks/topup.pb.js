@@ -1,10 +1,10 @@
 // شحن الكوينز بفودافون كاش (يدوي): العضو بيحوّل ويبعت الطلب، والأدمن بيتأكد من فودافون كاش ويوافق
-// الباقات (٥٠ كوين بجنيه + هدية على الباقات الكبيرة) — نفس اللي في src/topup.js
+// الباقات في toplib.js (٥٠ كوين داخلي بجنيه، من غير هدايا) — نفس اللي في src/topup.js
 
 // طرق الدفع المتاحة + الباقات + الدعم (لأي عضو). vodafone فاضل للنسخ القديمة
 routerAdd("GET", "/api/kemet/pay", (e) => {
   const T = require(`${__hooks}/toplib.js`)
-  return e.json(200, Object.assign(T.publicInfo(e.app), { packs: [[10, 500], [25, 1375], [50, 2875], [100, 6000], [200, 12500]] }))
+  return e.json(200, T.publicInfo(e.app))
 }, $apis.requireAuth("users"))
 
 // الأدمن: كل الطرق بأرقامها + عضو الدعم
@@ -36,7 +36,7 @@ routerAdd("GET", "/api/kemet/topup/who", (e) => {
 // العضو بيبعت طلب شحن
 routerAdd("POST", "/api/kemet/topup", (e) => {
   const lib = require(`${__hooks}/lib.js`)
-  const PACKS = [[10, 500], [25, 1375], [50, 2875], [100, 6000], [200, 12500]]
+  const PACKS = require(`${__hooks}/toplib.js`).PACKS
   const me = e.auth
   if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
   if (require(`${__hooks}/ownerlib.js`).isOn(e.app, "topupOff")) lib.fail("الشحن متوقف مؤقتاً — جرّب كمان شوية")
@@ -75,7 +75,7 @@ routerAdd("POST", "/api/kemet/topup", (e) => {
   // إشعار للأدمن
   const push = require(`${__hooks}/pushlib.js`)
   for (const a of lib.roles(e.app).admins) {
-    try { push.send(e.app, a, { title: "💳 طلب شحن جديد", body: me.getString("name") + " حوّل " + p[0] + " جنيه بـ" + T.nameOf(method) + " (" + p[1] + " كوين)" + (forU ? " لـ " + forU.getString("name") : ""), url: "#/admin", tag: "topup" }) } catch (_) {}
+    try { push.send(e.app, a, { title: "💳 طلب شحن جديد", body: me.getString("name") + " حوّل " + p[0] + " جنيه بـ" + T.nameOf(method) + " (" + require(`${__hooks}/cu.js`).c(p[1]) + " كوين)" + (forU ? " لـ " + forU.getString("name") : ""), url: "#/admin", tag: "topup" }) } catch (_) {}
   }
   return e.json(200, { id: r.id })
 }, $apis.requireAuth("users"))
@@ -114,17 +114,17 @@ routerAdd("POST", "/api/kemet/topup/decide", (e) => {
     if (ok && !forUid) g.addCoins(tx, r.getString("owner"), r.getInt("coins"), "topup", "شحن " + r.getInt("egp") + " جنيه بـ" + how)
     if (ok && !forUid) { try { require(`${__hooks}/p4lib.js`).topupBonus(tx, r.getString("owner"), r.getInt("coins")) } catch (err) { console.log("seller bonus: " + err) } }
   })
-  require(`${__hooks}/ownerlib.js`).audit(e.app, e.auth.id, "money", (ok ? "قبل شحن " : "رفض شحن ") + r.getInt("egp") + " ج (" + r.getInt("coins") + " كوين) لـ " + r.getString("name"), r.getString("owner"), { id: r.id, note: r.getString("note") })
+  require(`${__hooks}/ownerlib.js`).audit(e.app, e.auth.id, "money", (ok ? "قبل شحن " : "رفض شحن ") + r.getInt("egp") + " ج (" + require(`${__hooks}/cu.js`).c(r.getInt("coins")) + " كوين) لـ " + r.getString("name"), r.getString("owner"), { id: r.id, note: r.getString("note") })
   const push = require(`${__hooks}/pushlib.js`)
   try {
     push.send(e.app, r.getString("owner"), ok
       ? (r.getString("forUid")
-        ? { title: "✅ الشحن وصل لصاحبك", body: "نزل " + r.getInt("coins") + " كوين لـ " + r.getString("forName"), url: "#/me", tag: "topup" }
-        : { title: "✅ الكوينز نزلت!", body: "اتشحنلك " + r.getInt("coins") + " كوين — استمتع 👑", url: "#/games", tag: "topup" })
+        ? { title: "✅ الشحن وصل لصاحبك", body: "نزل " + require(`${__hooks}/cu.js`).c(r.getInt("coins")) + " كوين لـ " + r.getString("forName"), url: "#/me", tag: "topup" }
+        : { title: "✅ الكوينز نزلت!", body: "اتشحنلك " + require(`${__hooks}/cu.js`).c(r.getInt("coins")) + " كوين — استمتع 👑", url: "#/games", tag: "topup" })
       : { title: "❌ طلب الشحن اترفض", body: r.getString("note") || "التحويل ماوصلش — كلّم الأدمن", url: "#/games", tag: "topup" })
   } catch (_) {}
   if (ok && r.getString("forUid")) {
-    try { push.send(e.app, r.getString("forUid"), { title: "🎁 " + r.getString("name") + " شحنلك!", body: "نزلك " + r.getInt("coins") + " كوين هدية", url: "#/me", tag: "topup-gift" }) } catch (_) {}
+    try { push.send(e.app, r.getString("forUid"), { title: "🎁 " + r.getString("name") + " شحنلك!", body: "نزلك " + require(`${__hooks}/cu.js`).c(r.getInt("coins")) + " كوين هدية", url: "#/me", tag: "topup-gift" }) } catch (_) {}
   }
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))

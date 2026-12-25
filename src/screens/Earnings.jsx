@@ -5,6 +5,7 @@ import { Back } from '../components/Icons.jsx'
 import { pb } from '../pb/client.js'
 import { ar } from '../utils.js'
 import '../earnings.css'
+import { cv } from '../cu.js'
 
 const n = (x) => ar(Math.round(x || 0))
 const money = (d, x) => {
@@ -78,19 +79,19 @@ function Convert({ d, reload }) {
   const go = async () => {
     setMsg('')
     if (v < c.min) { setMsg(`أقل تحويل ${n(c.min)} أرباح`); return }
-    if (!window.confirm(`تحويل ${n(v)} أرباح إلى ${n(coins)} كوين؟\nالتحويل مابيرجعش.`)) return
+    if (!window.confirm(`تحويل ${n(v)} أرباح إلى ${n(cv(coins))} كوين؟\nالتحويل مابيرجعش.`)) return
     setBusy(true)
-    try { const r = await pb.send('/api/kemet/earn/convert', { method: 'POST', body: { amount: v } }); setAmt(''); setMsg(`✅ وصلك ${n(r.coins)} كوين`); reload() } catch (e) { setMsg(e?.response?.message || e?.message || 'حصل خطأ') } finally { setBusy(false) }
+    try { const r = await pb.send('/api/kemet/earn/convert', { method: 'POST', body: { amount: v } }); setAmt(''); setMsg(`✅ وصلك ${n(cv(r.coins))} كوين`); reload() } catch (e) { setMsg(e?.response?.message || e?.message || 'حصل خطأ') } finally { setBusy(false) }
   }
   return (
     <div className="card ern-cv">
       <b>🪙 حوّل أرباحك لكوينز {c.mode === 'plus10' && <span className="ern-chip on">+10% زيادة</span>}</b>
-      <small className="ern-wd-note">كل {n(c.rate)} أرباح = {n(c.per)} كوين. من الأرباح الجاهزة بس ({n(ready)}).</small>
+      <small className="ern-wd-note">كل {n(c.rate)} أرباح = {n(cv(c.per))} كوين. من الأرباح الجاهزة بس ({n(ready)}).</small>
       <div className="ern-wd-amt">
         <input inputMode="numeric" placeholder={`عدد الأرباح (أقل حاجة ${n(c.min)})`} value={amt} onChange={(e) => setAmt(e.target.value)} />
         <button type="button" className="ern-chip" disabled={ready < c.min} onClick={() => setAmt(String(ready))}>الكل</button>
       </div>
-      {v > 0 && <div className="ern-cv-out">هتاخد <b>{n(coins)}</b> كوين</div>}
+      {v > 0 && <div className="ern-cv-out">هتاخد <b>{n(cv(coins))}</b> كوين</div>}
       <button type="button" className="btn-primary" disabled={busy || v < c.min || v > ready} onClick={go}>{busy ? 'لحظة...' : 'حوّل'}</button>
       {msg && <small className="ern-wd-msg">{msg}</small>}
     </div>

@@ -5,6 +5,7 @@ import { cgiftInfo } from '../couplegifts.js'
 import { LUCK_GAMES } from '../components/LuckGames.jsx'
 import { ar } from '../utils.js'
 import './voice-room-activity.css'
+import { fmtC } from '../cu.js'
 
 const LIMIT = 40
 const sources = [
@@ -195,7 +196,7 @@ export function VoiceActivityFeed({ activity, selected, room, roomName, speedMod
         <span className="v-activity-icon" aria-hidden="true">{img ? <img src={img} alt="" /> : gift?.e || (kind === 'win' ? '🏆' : kind === 'couple' ? '💞' : '🎁')}</span>
         <div>
           {kind === 'win'
-            ? <><strong>{record.name || 'عضو'}</strong> كسب <strong>{ar(record.win)}</strong> عملة</>
+            ? <><strong>{record.name || 'عضو'}</strong> كسب <strong>{fmtC(record.win)}</strong> عملة</>
             : <><strong>{record.fromName || 'عضو'}</strong> أرسل <bdi>{gift?.name || 'هدية'}</bdi> <bdi>×{ar(record.n || 1)}</bdi> إلى <strong>{record.toName || 'عضو'}</strong></>}
           <small>{kind === 'win' ? [games[record.game] || 'مكسب لعبة', location].filter(Boolean).join(' · ') : location || 'غرفة صوتية'}</small>
         </div>

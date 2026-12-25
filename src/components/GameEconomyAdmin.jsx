@@ -1,6 +1,8 @@
 import { Fragment as ReactFragment, useEffect, useState } from 'react'
 import { pb } from '../pb/client.js'
 import './game-economy-admin.css'
+import { cv, fmtC } from '../cu.js'
+import CoinInput from './CoinInput.jsx'
 
 const endpoint = '/api/kemet/admin/game-economy'
 const label = { wheel: 'عجلة الحظ', mora: 'حجر ورقة مقص' }
@@ -66,7 +68,7 @@ export default function GameEconomyAdmin({ showToast }) {
       const activity = findStats(key)
       return <article className="game-economy-game" key={key}>
         <div><h3>{name}</h3><small>{saved[key].enabled ? 'مفعّلة' : 'متوقفة'}</small></div>
-        <dl><div><dt>الجولات</dt><dd>{number(activity?.rounds || 0)}</dd></div><div><dt>كوينز الدخول</dt><dd>{number(activity?.entries || 0)}</dd></div><div><dt>المكافآت</dt><dd>{number(activity?.paid || 0)}</dd></div><div><dt>العائد الفعلي</dt><dd>{actual(activity)}</dd></div></dl>
+        <dl><div><dt>الجولات</dt><dd>{number(activity?.rounds || 0)}</dd></div><div><dt>كوينز الدخول</dt><dd>{fmtC(activity?.entries || 0)}</dd></div><div><dt>المكافآت</dt><dd>{fmtC(activity?.paid || 0)}</dd></div><div><dt>العائد الفعلي</dt><dd>{actual(activity)}</dd></div></dl>
         <button type="button" className="pill-btn" onClick={() => setGame(key)}>الإعدادات والسجل</button>
       </article>
     })}</div>
@@ -79,20 +81,20 @@ export default function GameEconomyAdmin({ showToast }) {
         <legend>{label[game]}</legend>
         <label><input type="checkbox" checked={settings[game].enabled} onChange={(event) => change({ enabled: event.target.checked })} /> السماح بجولات جديدة</label>
         {game === 'wheel' ? <>
-          <label>دخول الجولة بالكوينز<input required className="input" type="number" min={10} max={500} value={wheel.cost} onChange={(event) => change({ cost: Number(event.target.value) })} /></label>
+          <label>دخول الجولة بالكوينز<CoinInput required className="input" min={10} max={500} value={wheel.cost} onChange={(v) => change({ cost: v })} /></label>
           <table className="game-economy-table">
             <thead><tr><th scope="col">النتيجة</th><th scope="col">الجايزة</th><th scope="col">الفرصة ٪</th></tr></thead>
             <tbody>{slots.map((slot, index) => <tr key={slot.label}>
               <th scope="row">{slot.label}</th>
-              <td>{number(Math.round(wheel.cost * slot.x))} كوين</td>
+              <td>{fmtC(Math.round(wheel.cost * slot.x))} كوين</td>
               <td><input required className="input" type="number" min={0} max={100} value={wheel.weights[index]} aria-label={'نسبة ' + slot.label} onChange={(event) => change({ weights: wheel.weights.map((value, i) => i === index ? Number(event.target.value) : value) })} /></td>
             </tr>)}</tbody>
           </table>
           <p>مجموع الفرص {number(total)}٪ · العائد المتوقع {number(estimatedReturn(wheel))}٪</p>
         </> : <>
-          <label>أقصى دخول لكل لاعب<input required className="input" type="number" min={10} max={500} value={mora.maxBet} onChange={(event) => change({ maxBet: Number(event.target.value) })} /></label>
+          <label>أقصى دخول لكل لاعب<CoinInput required className="input" min={10} max={500} value={mora.maxBet} onChange={(v) => change({ maxBet: v })} /></label>
           <label>نسبة استرداد الخاسر من دخوله<input required className="input" type="number" min={0} max={100} value={mora.refundPercent} onChange={(event) => change({ refundPercent: Number(event.target.value) })} /></label>
-          <p>لو كل لاعب دخل بـ{number(mora.maxBet)}، الخاسر يسترد {number(Math.floor(mora.maxBet * mora.refundPercent / 100))} والفائز ياخد باقي المبلغ.</p>
+          <p>لو كل لاعب دخل بـ{fmtC(mora.maxBet)}، الخاسر يسترد {fmtC(Math.floor(mora.maxBet * mora.refundPercent / 100))} والفائز ياخد باقي المبلغ.</p>
         </>}
       </fieldset>
       {preview && <section className="game-economy-review" aria-label="معاينة الإعدادات">
@@ -101,8 +103,8 @@ export default function GameEconomyAdmin({ showToast }) {
           <tbody>
             {Object.keys(label).filter((key) => JSON.stringify(settings[key]) !== JSON.stringify(saved[key])).map((key) => {
               const rows = key === 'wheel'
-                ? [['دخول الجولة', saved.wheel.cost, wheel.cost], ['العائد المتوقع ٪', estimatedReturn(saved.wheel), estimatedReturn(wheel)], ...slots.flatMap((slot, index) => saved.wheel.weights[index] !== wheel.weights[index] ? [[slot.label + ' ٪', saved.wheel.weights[index], wheel.weights[index]]] : [])]
-                : [['أقصى دخول', saved.mora.maxBet, mora.maxBet], ['استرداد الخاسر ٪', saved.mora.refundPercent, mora.refundPercent]]
+                ? [['دخول الجولة', cv(saved.wheel.cost), cv(wheel.cost)], ['العائد المتوقع ٪', estimatedReturn(saved.wheel), estimatedReturn(wheel)], ...slots.flatMap((slot, index) => saved.wheel.weights[index] !== wheel.weights[index] ? [[slot.label + ' ٪', saved.wheel.weights[index], wheel.weights[index]]] : [])]
+                : [['أقصى دخول', cv(saved.mora.maxBet), cv(mora.maxBet)], ['استرداد الخاسر ٪', saved.mora.refundPercent, mora.refundPercent]]
               return <ReactFragment key={key}>
                 <tr><th colSpan={3} scope="rowgroup">{label[key]}</th></tr>
                 <tr><th scope="row">الجولات الجديدة</th><td>{saved[key].enabled ? 'مفعّلة' : 'متوقفة'}</td><td>{settings[key].enabled ? 'مفعّلة' : 'متوقفة'}</td></tr>
@@ -116,7 +118,7 @@ export default function GameEconomyAdmin({ showToast }) {
       <button className="btn-primary" type="submit" disabled={busy || !valid || !dirty}>{preview ? 'اعتمد للجولات الجديدة' : 'عاين التغييرات'}</button>
     </form>
     <h3>آخر ٧ أيام</h3>
-    {stats ? <ul><li>الجولات {number(stats.rounds)}</li><li>كوينز الدخول {number(stats.entries)}</li><li>المدفوع للاعبين {number(stats.paid)}</li><li>العائد الفعلي {actual(stats)}</li></ul> : <p>لسه مفيش جولات مسجّلة في الفترة دي.</p>}
+    {stats ? <ul><li>الجولات {number(stats.rounds)}</li><li>كوينز الدخول {fmtC(stats.entries)}</li><li>المدفوع للاعبين {fmtC(stats.paid)}</li><li>العائد الفعلي {actual(stats)}</li></ul> : <p>لسه مفيش جولات مسجّلة في الفترة دي.</p>}
     <section className="game-economy-history">
       <h3>سجل التعديلات</h3>
       {!history.length && <p>لسه مفيش تعديلات مسجّلة.</p>}

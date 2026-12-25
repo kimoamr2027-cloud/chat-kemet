@@ -4,6 +4,7 @@ import { pb, q, live } from '../pb/client.js'
 import { useAuth } from '../auth.jsx'
 import { ar } from '../utils.js'
 import { dayNum as cairoDayNum } from '../cairoTime.js'
+import { fmtC } from '../cu.js'
 
 const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
 
@@ -32,7 +33,7 @@ export function ChestDrop({ roomId, showToast }) {
   const open = () => {
     setBusy(true)
     pb.send('/api/kemet/chest/claim', { method: 'POST', body: { id: chest.id } })
-      .then((r) => showToast?.(r.won ? `💰 كسبت ${ar(r.coins)} كوين من الكنز!` : r.winnerName ? `😅 ${r.winnerName} سبقك على الكنز` : 'الكنز اختفى'))
+      .then((r) => showToast?.(r.won ? `💰 كسبت ${fmtC(r.coins)} كوين من الكنز!` : r.winnerName ? `😅 ${r.winnerName} سبقك على الكنز` : 'الكنز اختفى'))
       .catch((e) => showToast?.(e?.response?.message || 'حصلت مشكلة'))
       .finally(() => { setBusy(false); setChest(null) })
   }
@@ -90,8 +91,8 @@ export function PyramidCard() {
       <div className="pyr-body">
         <b>🔺 نبني الهرم سوا</b>
         {p.done
-          ? <small>الهرم كمل الأسبوع ده! 🎉 اللي ساعدوا خدوا {ar(p.coins)} كوين. هرم جديد الاتنين الجاي.</small>
-          : <small>كل رسالة في الغرف حجر، وكل لعبة 5، وكل دعوة 20. لو كمل قبل آخر الأسبوع، كل اللي كتب {ar(p.min)} رسايل ياخد {ar(p.coins)} كوين.</small>}
+          ? <small>الهرم كمل الأسبوع ده! 🎉 اللي ساعدوا خدوا {fmtC(p.coins)} كوين. هرم جديد الاتنين الجاي.</small>
+          : <small>كل رسالة في الغرف حجر، وكل لعبة 5، وكل دعوة 20. لو كمل قبل آخر الأسبوع، كل اللي كتب {ar(p.min)} رسايل ياخد {fmtC(p.coins)} كوين.</small>}
         <span className="tribe-bar"><span style={{ width: `${pct * 100}%` }} /></span>
         <small className="pyr-count">{ar(Math.min(p.stones, p.goal))} / {ar(p.goal)} حجر</small>
       </div>
@@ -162,7 +163,7 @@ export function DayChest({ showToast, compact }) {
   const open = () => {
     setBusy(true)
     pb.send('/api/kemet/daychest', { method: 'POST' })
-      .then((r) => { showToast?.(`🎁 خدت ${ar(r.coins)} كوين!${r.left ? ` فاضل ${ar(r.left)} هدايا النهارده` : ' دي آخر هدية النهارده'}`); setSt((s) => ({ ...s, left: r.left, readyAt: r.next })) })
+      .then((r) => { showToast?.(`🎁 خدت ${fmtC(r.coins)} كوين!${r.left ? ` فاضل ${ar(r.left)} هدايا النهارده` : ' دي آخر هدية النهارده'}`); setSt((s) => ({ ...s, left: r.left, readyAt: r.next })) })
       .catch((e) => { showToast?.(e?.response?.message || 'حصلت مشكلة'); setSt((s) => ({ ...s, readyAt: Date.now() + 30000 })) })
       .finally(() => setBusy(false))
   }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { pb } from '../pb/client.js'
 import './game-economy-admin.css'
+import { fmtC } from '../cu.js'
 
 const API = '/api/kemet/admin/pk'
 const num = (v) => Number(v || 0).toLocaleString('ar-EG')
@@ -107,7 +108,7 @@ export default function PkAdmin({ showToast }) {
 
       <fieldset>
         <legend>🏆 جوايز أبطال الأسبوع</legend>
-        <p>{d.prizes.map((p, i) => `المركز ${num(i + 1)}: ${num(p)} كوين`).join(' · ')}</p>
+        <p>{d.prizes.map((p, i) => `المركز ${num(i + 1)}: ${fmtC(p)} كوين`).join(' · ')}</p>
         <small className="muted">دي بتتعرض بس. تغييرها بيمس الكوينز، فمحتاج موافقة الأول.</small>
       </fieldset>
 

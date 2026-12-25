@@ -38,7 +38,7 @@ function pickStar(app) {
   app.save(cur)
   if (star) {
     app.runInTransaction((tx) => { g.addCoins(tx, star.uid, STAR_COINS, "star", "🔥 نجم الأسبوع") })
-    try { require(`${__hooks}/pushlib.js`).send(app, star.uid, { title: "🔥 انت نجم الأسبوع في كيمت!", body: "كنت أنشط واحد في الغرف الأسبوع اللي فات — خدت " + STAR_COINS + " كوين، والشارة جنب اسمك الأسبوع ده كله", url: "#/games", tag: "star" }) } catch (_) {}
+    try { require(`${__hooks}/pushlib.js`).send(app, star.uid, { title: "🔥 انت نجم الأسبوع في كيمت!", body: "كنت أنشط واحد في الغرف الأسبوع اللي فات — خدت " + require(`${__hooks}/cu.js`).c(STAR_COINS) + " كوين، والشارة جنب اسمك الأسبوع ده كله", url: "#/games", tag: "star" }) } catch (_) {}
   }
   return star
 }

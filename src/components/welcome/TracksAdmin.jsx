@@ -2,6 +2,7 @@
 // لحد ما تحفظ: الأرقام اللي ظاهرة هي نفس الحسبة الحالية بالظبط
 import { useEffect, useState } from 'react'
 import { pb } from '../../pb/client.js'
+import { cvS, inC } from '../../cu.js'
 
 const fmt = new Intl.NumberFormat('ar-EG')
 const bandName = (b) => b === 0 ? '١ ← ٩' : b === 14 ? '١٤٠ ← ١٥٠' : `${fmt.format(b * 10)} ← ${fmt.format(b * 10 + 9)}`
@@ -17,24 +18,24 @@ export default function TracksAdmin({ showToast }) {
   const [d, setD] = useState(null)
   const [f, setF] = useState(null)
   const [busy, setBusy] = useState(false)
-  const load = () => pb.send('/api/kemet/admin/level-tracks', { requestKey: null }).then((r) => { setD(r); setF({ wealthFrom: r.cfg.wealthFrom, wealth: r.cfg.wealth.map(String), charm: r.cfg.charm.map(String) }) }).catch((e) => showToast?.(err(e)))
+  const load = () => pb.send('/api/kemet/admin/level-tracks', { requestKey: null }).then((r) => { setD(r); setF({ wealthFrom: r.cfg.wealthFrom, wealth: r.cfg.wealth.map(cvS), charm: r.cfg.charm.map(cvS) }) /* بوحدة العرض (cu.js) */ }).catch((e) => showToast?.(err(e)))
   useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   if (!d || !f) return <section className="wa-card"><p className="wa-hint">بيحمّل أرقام المستويات...</p></section>
   const save = async (reset) => {
     if (reset && !window.confirm('ترجّع أرقام الثروة والسحر للحسبة الأصلية؟')) return
     setBusy(true)
     try {
-      await pb.send('/api/kemet/admin/level-tracks', { method: 'POST', body: reset ? { rev: d.cfg.rev, reset: true } : { rev: d.cfg.rev, ...f } })
+      await pb.send('/api/kemet/admin/level-tracks', { method: 'POST', body: reset ? { rev: d.cfg.rev, reset: true } : { rev: d.cfg.rev, wealthFrom: f.wealthFrom, wealth: f.wealth.map(inC), charm: f.charm.map(inC) } })
       showToast?.('✓ اتحفظت أرقام المستويات'); await load()
     } catch (e) { showToast?.(err(e)) }
     setBusy(false)
   }
-  const set = (k, b, v) => setF((x) => ({ ...x, [k]: x[k].map((o, i) => i === b ? v.replace(/[^\d]/g, '').slice(0, 9) : o) }))
+  const set = (k, b, v) => setF((x) => ({ ...x, [k]: x[k].map((o, i) => i === b ? v.replace(/[^\d]/g, '').slice(0, 11) : o) }))
   const tw = totals(f.wealth), tc = totals(f.charm)
   return (
     <section className="wa-card tracks-admin">
       <h3>💰✨ كام كوينز لكل مستوى (الثروة والسحر)</h3>
-      <p className="wa-hint">اكتب كام كوينز العضو محتاجها علشان يعدّي <b>كل مستوى</b> جوه الشريحة. مثلاً لو كتبت ١٠٠٠ قدام «١ ← ٩» يبقى كل مستوى من ١ لـ ٩ محتاج ١٠٠٠ كوينز. العمود الصغير بيوريك الإجمالي علشان يوصل لأول الشريحة اللي بعدها.</p>
+      <p className="wa-hint">اكتب كام كوينز العضو محتاجها علشان يعدّي <b>كل مستوى</b> جوه الشريحة. مثلاً لو كتبت ٣٠٬٠٠٠ قدام «١ ← ٩» يبقى كل مستوى من ١ لـ ٩ محتاج ٣٠٬٠٠٠ كوينز. العمود الصغير بيوريك الإجمالي علشان يوصل لأول الشريحة اللي بعدها.</p>
       {!d.cfg.custom && <p className="wa-hint">✅ الأرقام دي هي الحسبة الحالية. محدش مستواه هيتغير لحد ما تعدّل وتحفظ.</p>}
       {!d.edit && <p className="wa-hint">👀 انت بتشوف بس (التعديل للأدمن).</p>}
       <fieldset className="tracks-from" disabled={!d.edit}>
@@ -55,7 +56,7 @@ export default function TracksAdmin({ showToast }) {
       </div>
       {d.edit && <div className="wa-row">
         <button type="button" className="btn-primary" disabled={busy} onClick={() => save(false)}>{busy ? 'بيحفظ...' : 'احفظ أرقام المستويات'}</button>
-        <button type="button" className="pill-btn" disabled={busy} onClick={() => setF({ ...f, wealth: d.cfg.wealth.map(String), charm: d.cfg.charm.map(String), wealthFrom: d.cfg.wealthFrom })}>تراجع</button>
+        <button type="button" className="pill-btn" disabled={busy} onClick={() => setF({ ...f, wealth: d.cfg.wealth.map(cvS), charm: d.cfg.charm.map(cvS), wealthFrom: d.cfg.wealthFrom })}>تراجع</button>
         {d.cfg.custom && <button type="button" className="pill-btn" disabled={busy} onClick={() => save(true)}>رجّع الأصل</button>}
       </div>}
       <p className="wa-hint">⚠️ لو كبّرت الأرقام، أعضاء مستواهم هينزل. ولو صغّرتها، هيطلعوا. مفيش كوينز بتتخصم أو بتتضاف لحد.</p>

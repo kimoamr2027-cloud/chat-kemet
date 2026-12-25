@@ -3,6 +3,7 @@ import { pb } from '../pb/client.js'
 import { DEF_CFG, detectSolidKey, posterOf } from '../chroma.js'
 import { Sheet } from './ui.jsx'
 import { Slider, Stage } from './VGiftStudio.jsx'
+import { cvS, inC, fmtC } from '../cu.js'
 
 const route = '/api/kemet/public-entry/'
 const stages = { draft: 'مسودة', published: 'منشورة', hidden: 'مخفية' }
@@ -12,7 +13,7 @@ const colorHex = (rgb) => '#' + rgb.map((value) => value.toString(16).padStart(2
 function EntryEditor({ item, sections, close, saved, showToast }) {
   const [file, setFile] = useState(null)
   const [name, setName] = useState(item?.name ?? '')
-  const [price, setPrice] = useState(item?.price ?? '')
+  const [price, setPrice] = useState(cvS(item?.price ?? '')) // بوحدة العرض (cu.js)
   const [days, setDays] = useState(item?.days ?? 30)
   const [category, setCategory] = useState(item?.category || '')
   const [rank, setRank] = useState(item?.rank ?? 0)
@@ -79,13 +80,13 @@ function EntryEditor({ item, sections, close, saved, showToast }) {
   }
 
   async function save(status) {
-    if (!name.trim() || !Number.isInteger(Number(price)) || price < 1 || !Number.isInteger(Number(days)) || days < 1 || days > 365) {
+    if (!name.trim() || !(inC(price) >= 1) || !Number.isInteger(Number(days)) || days < 1 || days > 365) {
       return showToast('راجع الاسم والسعر ومدة الاستخدام.')
     }
     setBusy(true)
     try {
       const body = new FormData()
-      for (const [key, value] of Object.entries({ name: name.trim(), price, days, rank, category, cfg: JSON.stringify(cfg), status })) body.append(key, value)
+      for (const [key, value] of Object.entries({ name: name.trim(), price: inC(price), days, rank, category, cfg: JSON.stringify(cfg), status })) body.append(key, value)
       if (item) body.append('id', item.id)
       if (file) body.append('video', file)
       if (ready) {
@@ -127,7 +128,7 @@ function EntryEditor({ item, sections, close, saved, showToast }) {
         <label>{item ? 'استبدال الفيديو' : 'رفع الفيديو'}<input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={selectFile} /></label>
         <div className="vgs-fields">
           <label>اسم الدخلة<input value={name} maxLength={40} onChange={(event) => setName(event.target.value)} /></label>
-          <label>السعر بالكوينز<input type="number" min={1} max={10000000} value={price} onChange={(event) => setPrice(event.target.value)} /></label>
+          <label>السعر بالكوينز<input type="number" min={1} max={300000000} value={price} onChange={(event) => setPrice(event.target.value)} /></label>
           <label>مدة الاستخدام بالأيام<input type="number" min={1} max={365} value={days} onChange={(event) => setDays(event.target.value)} /></label>
           <label>قسم المتجر<select value={category} onChange={(event) => setCategory(event.target.value)}>
             <option value="">الدخلات العامة</option>
@@ -227,7 +228,7 @@ export default function PublicEntryStudio({ showToast }) {
     {error ? <p role="alert">{error} <button type="button" className="pill-btn" onClick={refresh}>جرّب تاني</button></p> : items === null ? <p>بيحمّل…</p> : !items.length ? <p>لسه مفيش دخلات مرفوعة.</p> :
       <div className="vgs-list" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))" }}>{items.map((item) => <article key={item.id} className="vgs-item">
         <span className="vgs-thumb">{item.poster ? <img src={pb.files.getURL(item, item.poster)} alt="" /> : '🎬'}</span>
-        <b>{item.name}</b><small>{item.price} كوين · {item.days} يوم · {stages[item.status]}</small>
+        <b>{item.name}</b><small>{fmtC(item.price)} كوين · {item.days} يوم · {stages[item.status]}</small>
         <label>القسم<select value={item.category || ''} disabled={busy} onChange={(event) => mutate('manage', { id: item.id, category: event.target.value })}>
           <option value="">الدخلات العامة</option>
           {sections.map((section) => <option key={section.id} value={section.id}>{section.label}</option>)}

@@ -3,6 +3,7 @@ import { live, pb, q, useMem } from '../../pb/client.js'
 import { Avatar, Sheet } from '../ui.jsx'
 import { xpFor } from '../../levels.jsx'
 import './level-tracks.css'
+import { cv } from '../../cu.js'
 
 const TRACKS = {
   wealth: { name: 'ثروة', max: 150, rule: 'كل كوين عادي بتصرفه من محفظتك يضيف نقطة خبرة.' },
@@ -136,7 +137,7 @@ export default function LevelTracks({ person, points, failed, onClose }) {
           <div className="level-tracks-avatar"><Avatar uid={person?.id || person?.uid} src={person?.avatar} text={person?.name?.charAt(0)} size={100} round /></div>
           {failed ? <p role="status">تعذّر تحميل نقاط المستوى.</p> : points ? <>
             <strong dir="ltr">Lv{level}</strong>
-            <p>{level === max ? 'وصلت لأعلى مستوى' : `باقي ${number.format(next - xp)} نقطة للمستوى ${number.format(level + 1)}`}</p>
+            <p>{level === max ? 'وصلت لأعلى مستوى' : `باقي ${number.format(cv(next - xp))} نقطة للمستوى ${number.format(level + 1)}`}</p>
             <div className="level-tracks-progress" dir="ltr">
               <small>Lv{Math.min(max, level + 1)}</small>
               <progress dir="rtl" aria-label={`تقدّم ${name}`} max={next - start} value={level === max ? next - start : xp - start} />

@@ -13,6 +13,7 @@ import { ar } from '../utils.js'
 import { hasBadWord, useFilter } from '../filter.js'
 import { logDiag, ludoInfo } from '../diag.js'
 import { playDice, playStep, playWin, playTurn, soundOn } from '../sound.js'
+import { fmtC } from '../cu.js'
 import {
   useTable, useTableChat, sendTableChat, joinTable, startNow, rollDice, passTurn, movePiece, leaveTable, claimWin,
   closeTable, createTable, diceOf, LUCK_BONUS, LUCK_SKULL, MODES, absOf, legalPieces, spotOf, PATH, SAFE, TURN_MS, COLOR_HEX, COLOR_AR, colorIdx,
@@ -326,7 +327,7 @@ export default function LudoTable() {
             <div className="l-ribbon">🎉 {t.winner === me ? 'مبروك!' : 'اللعبة خلصت'} 🎉</div>
             <Pin uid={t.winner} name={t.winnerName} off={t.colors[t.seats.indexOf(t.winner)]} className="l-winner" />
             <h2>👑 {t.winner === me ? 'انت كسبت!' : `${t.winnerName} كسب!`}</h2>
-            {t.winner === me && <ShareWinButton game="لودو" detail={t.fee ? `ترابيزة بـ ${t.fee} كوين` : ''} />}
+            {t.winner === me && <ShareWinButton game="لودو" detail={t.fee ? `ترابيزة بـ ${fmtC(t.fee)} كوين` : ''} />}
             <PotLine t={t} />
             <p>{t[`p${t.seats.indexOf(t.winner)}`]?.every((p) => p === 57) ? 'وصّل الأربع قطع للبيت الأول' : 'الباقيين خرجوا من اللعبة'}</p>
             <div className="l-pods">

@@ -3,8 +3,11 @@
 import { useEffect, useState } from 'react'
 import { pb, live } from './pb/client.js'
 
-export const PACKS = [[10, 500], [25, 1375], [50, 2875], [100, 6000], [200, 12500]]
-export const bonusOf = ([egp, coins]) => coins - egp * 50
+// [جنيه، كوين داخلي] — العضو بيشوفها ×٣٠ (cu.js): ١٠٠٠ جنيه = ١٬٥٠٠٬٠٠٠ كوين
+export const PACKS = [[10, 500], [25, 1250], [50, 2500], [100, 5000], [200, 10000], [500, 25000], [1000, 50000]]
+export const bonusOf = ([egp, coins]) => Math.max(0, coins - egp * 50)
+// سعر الباقة بالدولار (تقريب لفوق) — للباقات من ٥٠ جنيه وطالع
+export const usdOf = (egp, rate) => (egp >= 50 && rate > 0 ? Math.max(1, Math.ceil(egp / rate)) : 0)
 
 export const getPay = () => pb.send('/api/kemet/pay', { method: 'GET' })
 export const sendTopup = (pack, sender, proof, method = 'vodafone', to = '') => pb.send('/api/kemet/topup', { method: 'POST', body: { pack, sender, proof, method, to } })

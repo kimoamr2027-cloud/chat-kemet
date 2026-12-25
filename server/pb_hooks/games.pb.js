@@ -42,7 +42,7 @@ routerAdd("POST", "/api/kemet/gift", (e) => {
   try { e.app.findRecordById("users", String(b.uid || "")) } catch (_) { lib.fail("العضو مش موجود") }
   e.app.runInTransaction((tx) => { g.addCoins(tx, String(b.uid), amount, "gift", "هدية من الأدمن 🎁") })
   // إشعار للعضو
-  try { require(`${__hooks}/pushlib.js`).send(e.app, String(b.uid), { title: "🎁 هدية من الأدمن", body: "الأدمن هاداك " + amount + " كوين 👑", url: "#/games", tag: "coins-gift" }) } catch (_) {}
+  try { require(`${__hooks}/pushlib.js`).send(e.app, String(b.uid), { title: "🎁 هدية من الأدمن", body: "الأدمن هاداك " + require(`${__hooks}/cu.js`).c(amount) + " كوين 👑", url: "#/games", tag: "coins-gift" }) } catch (_) {}
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))
 

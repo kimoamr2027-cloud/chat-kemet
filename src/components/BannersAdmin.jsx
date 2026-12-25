@@ -5,6 +5,7 @@ import { pb } from '../pb/client.js'
 import { useBanners, useBannerImage, saveBanners, BANNER_COLORS } from '../party.js'
 import { compressImage } from '../media.js'
 import { evState, whenText } from '../events.js'
+import { cvS, inC } from '../cu.js'
 
 const HOURS = [[0, '📌 ثابت على طول'], [1, 'ساعة'], [2, 'ساعتين'], [3, '3 ساعات'], [6, '6 ساعات'], [12, '12 ساعة'], [24, 'يوم'], [72, '3 أيام'], [168, 'أسبوع'], [720, 'شهر']]
 const STATE = { upcoming: '⏳ لسه', live: '🔴 شغال', done: '✅ خلص' }
@@ -157,7 +158,7 @@ export default function BannersAdmin({ showToast }) {
     if (!f.title.trim() && !f.sub.trim() && !f.imgNew) return showToast('حط صورة أو اكتب عنوان')
     if (f.link === '?') return showToast('اكتب رقم الغرفة واختارها')
     const fixed = !f.hours // 📌 بانر ثابت: من غير ميعاد، بيفضل لحد ما الأدمن يشيله
-    const b = { id: String(Date.now()), title: f.title, sub: f.sub, e: f.e, color: f.color, link: f.link, category: f.category, rules: f.rules, prizes: f.prizes, goal: Number(f.goal || 0), imgNew: f.imgNew, imgOnly: f.imgOnly, until: 0 }
+    const b = { id: String(Date.now()), title: f.title, sub: f.sub, e: f.e, color: f.color, link: f.link, category: f.category, rules: f.rules, prizes: f.prizes, goal: inC(f.goal) /* بوحدة العرض ← داخلي (cu.js) */, imgNew: f.imgNew, imgOnly: f.imgOnly, until: 0 }
     if (!fixed) {
       const at = f.start ? new Date(f.start).getTime() : Date.now() // من غير ميعاد: بيبدأ دلوقتي
       if (!at || at < Date.now() - 60000) return showToast('ميعاد الحدث لازم يكون جاي')
@@ -194,7 +195,7 @@ export default function BannersAdmin({ showToast }) {
         <label>نوع الحدث<select className="input" value={f.category} onChange={set('category')}>{TYPES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
         <label>قواعد المشاركة<textarea className="input" maxLength={600} value={f.rules} onChange={set('rules')} /></label>
         <label>الجوائز المعتمدة<textarea className="input" maxLength={420} value={f.prizes} onChange={set('prizes')} /></label>
-        {f.category === 'room-gifts' && <label>هدف الغرفة بالكوينز<input className="input" type="number" min={1} max={1000000000} value={f.goal} onChange={set('goal')} /></label>}
+        {f.category === 'room-gifts' && <label>هدف الغرفة بالكوينز<input className="input" type="number" min={1} max={30000000000} value={f.goal} onChange={set('goal')} /></label>}
         </>}
         <div className="bn-when">
           {f.hours > 0 && <label>📅 ميعاد الحدث<input className="input" type="datetime-local" value={f.start} onChange={set('start')} /></label>}
@@ -218,13 +219,13 @@ export default function BannersAdmin({ showToast }) {
             {b.img && <button type="button" className="pill-btn" disabled={busy} onClick={() => save(list.map((x) => (x.id === b.id ? { ...x, imgOnly: !x.imgOnly } : x)), b.imgOnly ? 'الكلام رجع فوق الصورة' : 'الكلام اتشال من فوق الصورة')}>{b.imgOnly ? 'اكتب العنوان فوقها' : 'صورة من غير كلام'}</button>}
             {b.img && <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={() => save(list.map((x) => (x.id === b.id ? { ...x, img: '', imgOnly: false } : x)), 'الصورة اتشالت')}>شيل الصورة</button>}
           </div>
-          {b.at && <button type="button" className="pill-btn" onClick={() => setEdit({ id: b.id, category: b.category || 'general', rules: b.rules || '', prizes: b.prizes || '', goal: b.goal || '' })}>تعديل القواعد والجوائز</button>}
+          {b.at && <button type="button" className="pill-btn" onClick={() => setEdit({ id: b.id, category: b.category || 'general', rules: b.rules || '', prizes: b.prizes || '', goal: cvS(b.goal || '') })}>تعديل القواعد والجوائز</button>}
           {edit?.id === b.id && <div className="bn-form">
             <label>نوع الحدث<select className="input" value={edit.category} onChange={(e) => setEdit({ ...edit, category: e.target.value })}>{TYPES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
             <label>قواعد المشاركة<textarea className="input" maxLength={600} value={edit.rules} onChange={(e) => setEdit({ ...edit, rules: e.target.value })} /></label>
             <label>الجوائز المعتمدة<textarea className="input" maxLength={420} value={edit.prizes} onChange={(e) => setEdit({ ...edit, prizes: e.target.value })} /></label>
-            {edit.category === 'room-gifts' && <label>هدف الغرفة بالكوينز<input className="input" type="number" min={1} max={1000000000} value={edit.goal} onChange={(e) => setEdit({ ...edit, goal: e.target.value })} /></label>}
-            <button type="button" className="pill-btn" disabled={busy} onClick={() => { save(list.map((item) => item.id === b.id ? { ...item, ...edit } : item), 'تفاصيل الحدث اتحفظت'); setEdit(null) }}>حفظ التفاصيل</button>
+            {edit.category === 'room-gifts' && <label>هدف الغرفة بالكوينز<input className="input" type="number" min={1} max={30000000000} value={edit.goal} onChange={(e) => setEdit({ ...edit, goal: e.target.value })} /></label>}
+            <button type="button" className="pill-btn" disabled={busy} onClick={() => { save(list.map((item) => item.id === b.id ? { ...item, ...edit, goal: inC(edit.goal) } : item), 'تفاصيل الحدث اتحفظت'); setEdit(null) }}>حفظ التفاصيل</button>
           </div>}
           {b.at && evState(b, Date.now()) !== 'upcoming' && (
             <div className="bn-win">

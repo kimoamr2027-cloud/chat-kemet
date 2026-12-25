@@ -13,6 +13,7 @@ import { royalArt } from '../vipRoyalKits.js'
 import { VIP_LEVELS } from '../vip.js'
 import { ar } from '../utils.js'
 import './vip-royal.css'
+import { cvS, inC } from '../cu.js'
 
 const PIECES = [['frame', '🖼️ الإطارات', 'إطار'], ['wave', '🌊 الموجات', 'موجة مايك'], ['bubble', '💬 الفقاعات', 'فقاعة رسالة'], ['badge', '🏅 الشارات', 'شارة']]
 const ORIG = { frame: 'round_avatar', wave: 'mic_wave', bubble: 'message_bubble', badge: 'badge' }
@@ -157,7 +158,7 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
   const shopMode = sec === -1
   const lv = shopMode ? 0 : sec
   const moved = !!item && sec !== (item.level === 0 && item.cfg?.shop?.price > 0 ? -1 : item.level)
-  const [shop, setShop] = useState({ price: item?.cfg?.shop?.price || '', days: item?.cfg?.shop?.days || 30 })
+  const [shop, setShop] = useState({ price: item?.cfg?.shop?.price ? cvS(item.cfg.shop.price) : '', days: item?.cfg?.shop?.days || 30 }) // السعر بوحدة العرض (cu.js)
   const [name, setName] = useState(item?.name || '')
   const [out, setOut] = useState(() => (item ? { url: fileUrl(item, item.art), poster: fileUrl(item, item.poster), lite: fileUrl(item, item.lite), cfg: item.cfg } : null))
   const [blobs, setBlobs] = useState(null) // { blob, poster } لما يتجهّز جديد
@@ -253,7 +254,7 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
   }
   const save = async (status) => {
     if (!out || (file && !blobs)) return showToast('جهّز القطعة الأول')
-    if (shopMode && !(Number(shop.price) > 0)) return showToast('اكتب السعر بالكوينز')
+    if (shopMode && !(inC(shop.price) > 0)) return showToast('اكتب السعر بالكوينز')
     setBusy(true)
     try {
       let r
@@ -266,9 +267,9 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
       }
       const wantTwin = isNew && isFrame && twin && fmode === 'anim' && !!blobs?.poster
       if (wantTwin && twinSec > 0 && twinSec === sec) { setBusy(false); return showToast('النسخة الثابتة لازم تبقى في قسم غير القسم المتحرك') }
-      if (wantTwin && twinSec === -1 && !(Number(twinShop.price) > 0)) { setBusy(false); return showToast('اكتب سعر النسخة الثابتة') }
+      if (wantTwin && twinSec === -1 && !(inC(twinShop.price) > 0)) { setBusy(false); return showToast('اكتب سعر النسخة الثابتة') }
       fd.append('name', name.trim()); const { shop: _old, ...base } = out.cfg || {}
-      fd.append('cfg', JSON.stringify(shopMode ? { ...base, shop: { price: Number(shop.price), days: Number(shop.days) || 30 } } : base)); fd.append('level', String(lv))
+      fd.append('cfg', JSON.stringify(shopMode ? { ...base, shop: { price: inC(shop.price), days: Number(shop.days) || 30 } } : base)); fd.append('level', String(lv))
       if (isNew) {
         fd.append('piece', piece)
         r = await pb.send('/api/kemet/vipart/upload', { method: 'POST', body: fd })
@@ -284,7 +285,7 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
           t.append('art', blobs.poster, 'art.webp'); t.append('poster', blobs.poster, 'poster.webp'); t.append('piece', 'frame')
           t.append('name', `${(name.trim() || 'إطار').slice(0, 30)} (ثابت)`); t.append('level', String(twinSec === -1 ? 0 : twinSec))
           const tc = { kind: 'img', fw: out.cfg.fw, fh: out.cfg.fh, o: out.cfg.o, mode: 'still', fx: out.cfg.fx || {} }
-          if (twinSec === -1) tc.shop = { price: Number(twinShop.price), days: Number(twinShop.days) || 30 }
+          if (twinSec === -1) tc.shop = { price: inC(twinShop.price), days: Number(twinShop.days) || 30 }
           t.append('cfg', JSON.stringify(tc))
           try {
             const tr = await pb.send('/api/kemet/vipart/upload', { method: 'POST', body: t })
@@ -377,7 +378,7 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
             <label>{lv === 0 ? 'الاسم (الأعضاء بيشوفوه)' : 'الاسم (للوحة بس)'}<input value={name} maxLength={40} placeholder="مثلاً: تنين النار" onChange={(e) => setName(e.target.value)} /></label>
             <label>القسم (تقدر تنقلها من هنا)<select value={sec} onChange={(e) => setSec(Number(e.target.value))}>{piece !== 'badge' && <><option value={-1}>⭐ مميز (بالكوينز)</option><option value={0}>🎁 للأعضاء (هدايا)</option></>}{VIP_LEVELS.map((v) => <option key={v.level} value={v.level}>VIP {v.level} — {v.name}</option>)}</select></label>
             {shopMode && <>
-              <label>السعر (كوينز)<input type="number" inputMode="numeric" min={1} max={10000000} value={shop.price} placeholder="مثلاً: 5000" onChange={(e) => setShop((x) => ({ ...x, price: e.target.value }))} /></label>
+              <label>السعر (كوينز)<input type="number" inputMode="numeric" min={1} max={300000000} value={shop.price} placeholder="مثلاً: 150000" onChange={(e) => setShop((x) => ({ ...x, price: e.target.value }))} /></label>
               <label>المدة (أيام)<input type="number" inputMode="numeric" min={1} max={365} value={shop.days} onChange={(e) => setShop((x) => ({ ...x, days: e.target.value }))} /></label>
             </>}
           </div>
@@ -386,7 +387,7 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
             {twin && <div className="vgs-fields">
               <label>قسم النسخة الثابتة<select value={twinSec} onChange={(e) => setTwinSec(Number(e.target.value))}><option value={-1}>⭐ مميز (بالكوينز)</option><option value={0}>🎁 للأعضاء (هدايا)</option>{VIP_LEVELS.map((v) => <option key={v.level} value={v.level}>VIP {v.level} — {v.name}</option>)}</select></label>
               {twinSec === -1 && <>
-                <label>سعرها (كوينز)<input type="number" inputMode="numeric" min={1} max={10000000} value={twinShop.price} placeholder="انت اللي بتحدده" onChange={(e) => setTwinShop((x) => ({ ...x, price: e.target.value }))} /></label>
+                <label>سعرها (كوينز)<input type="number" inputMode="numeric" min={1} max={300000000} value={twinShop.price} placeholder="انت اللي بتحدده" onChange={(e) => setTwinShop((x) => ({ ...x, price: e.target.value }))} /></label>
                 <label>المدة (أيام)<input type="number" inputMode="numeric" min={1} max={365} value={twinShop.days} onChange={(e) => setTwinShop((x) => ({ ...x, days: e.target.value }))} /></label>
               </>}
             </div>}

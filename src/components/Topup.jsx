@@ -2,13 +2,16 @@
 // الأسعار والباقات ثابتة على السيرفر (topup.pb.js) — الواجهة دي مابتغيّرش فيها حاجة
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { PACKS, bonusOf, getPay, sendTopup, adminTopups, decideTopup, useMyTopups, getEarnings, payAdmin, savePay, whoIs, orderNo } from '../topup.js'
+import { PACKS, bonusOf, usdOf, getPay, sendTopup, adminTopups, decideTopup, useMyTopups, getEarnings, payAdmin, savePay, whoIs, orderNo } from '../topup.js'
 import { compressImage } from '../media.js'
 import { pb } from '../pb/client.js'
 import { ar } from '../utils.js'
 import { fmtWhen } from '../rooms.js'
+import { cv, inC } from '../cu.js'
+import { vipInfo } from '../vip.js'
 
-const fmt = (n) => Number(n || 0).toLocaleString('ar-EG-u-nu-latn')
+const fmt = (n) => Number(n || 0).toLocaleString('ar-EG-u-nu-latn') // جنيهات وأعداد
+const fmtK = (n) => fmt(cv(n)) // كوينز: داخلي ← عرض (cu.js)
 const STATUS = { pending: ['⏳', 'بيتراجع'], approved: ['✅', 'الكوينز نزلت'], rejected: ['❌', 'اترفض'] }
 const MNAME = { vodafone: 'فودافون كاش', etisalat: 'اتصالات كاش', orange: 'أورنج كاش', we: 'وي باي', instapay: 'إنستاباي' }
 const METHOD_COLOR = { vodafone: '#e60000', etisalat: '#3fa535', orange: '#ff7900', we: '#5b2c91', instapay: '#3b2a8f' }
@@ -36,24 +39,24 @@ function SellerCard({ Coin, showToast }) {
   const load = () => pb.send('/api/kemet/seller/me', { method: 'GET' }).then((x) => setD(x.seller)).catch(() => setD(null))
   useEffect(() => { load() }, [])
   if (!d) return null
-  const c = parseInt(String(coins).replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)), 10) || 0
+  const c = inC(coins) // العضو بيكتب بوحدة العرض
   const send = async () => {
     if (!to.trim()) return showToast('اكتب رقم العضو')
-    if (c < 100) return showToast('أقل تحويل 100 كوين')
-    if (!window.confirm(`تحويل ${fmt(c)} كوين للعضو رقم ${to}؟ التحويل مابيرجعش.`)) return
+    if (c < 100) return showToast(`أقل تحويل ${fmtK(100)} كوين`)
+    if (!window.confirm(`تحويل ${fmtK(c)} كوين للعضو رقم ${to}؟ التحويل مابيرجعش.`)) return
     setBusy(true)
-    try { const r = await pb.send('/api/kemet/seller/send', { method: 'POST', body: { to: to.trim(), coins: c } }); showToast(`✅ اتحوّل ${fmt(r.coins)} كوين لـ ${r.to.name}`); setCoins(''); load() } catch (e) { showToast(e?.response?.message || 'حصلت مشكلة') }
+    try { const r = await pb.send('/api/kemet/seller/send', { method: 'POST', body: { to: to.trim(), coins: c } }); showToast(`✅ اتحوّل ${fmtK(r.coins)} كوين لـ ${r.to.name}`); setCoins(''); load() } catch (e) { showToast(e?.response?.message || 'حصلت مشكلة') }
     setBusy(false)
   }
   return (
     <div className="tp-seller">
       <b>🏪 وكيل شحن {d.pct > 0 && <span className="tp-tag">خصم {ar(d.pct)}% على شحنك</span>}</b>
-      <span className="tp-sub">رصيدك المشحون: <Coin size="sm" /> {fmt(d.paid)} (ده اللي تقدر تحوّله)</span>
+      <span className="tp-sub">رصيدك المشحون: <Coin size="sm" /> {fmtK(d.paid)} (ده اللي تقدر تحوّله)</span>
       <input className="input" inputMode="numeric" dir="ltr" placeholder="رقم العضو" value={to} onChange={(e) => setTo(e.target.value)} />
       <input className="input" inputMode="numeric" dir="ltr" placeholder="عدد الكوينز" value={coins} onChange={(e) => setCoins(e.target.value)} />
       <button type="button" className="btn-primary" disabled={busy || c < 100 || c > d.paid} onClick={send}>{busy ? 'لحظة...' : 'حوّل للعضو'}</button>
       {d.recent.length > 0 && <div className="tp-mine">{d.recent.map((r, i) => (
-        <div key={i} className="tp-row tp-approved"><span>➡️</span><span className="tp-row-b"><b>{fmt(r.coins)} كوين</b><small>{r.note} · {when(r.created)}</small></span></div>
+        <div key={i} className="tp-row tp-approved"><span>➡️</span><span className="tp-row-b"><b>{fmtK(r.coins)} كوين</b><small>{r.note} · {when(r.created)}</small></span></div>
       ))}</div>}
     </div>
   )
@@ -73,10 +76,13 @@ export function TopupPanel({ uid, Coin, showToast }) {
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(null)
   const [open, setOpen] = useState('')
+  const [cur, setCur] = useState('egp') // جنيه أو دولار
   const fileRef = useRef(null)
   const mine = useMyTopups(uid)
   useEffect(() => { getPay().then((p) => { setPay(p); setMethod((m) => m || p.methods?.[0]?.k || '') }).catch(() => setPay({ methods: [] })) }, [])
   const [egp, coins] = PACKS[pick]
+  const usd = (e) => usdOf(e, pay?.usd)
+  const VIP6 = vipInfo(6)?.price || 12000 // أول باقة تكفي VIP6
   const m = pay?.methods?.find((x) => x.k === method)
   const ipa = method === 'instapay'
 
@@ -125,17 +131,31 @@ export function TopupPanel({ uid, Coin, showToast }) {
         </div>
       ) : (
         <>
+          {pay.usd > 0 && (
+            <div className="tp-cur" role="radiogroup" aria-label="العملة">
+              {[['egp', 'جنيه مصري'], ['usd', 'دولار']].map(([k, t]) => (
+                <button key={k} type="button" role="radio" aria-checked={cur === k} className={cur === k ? 'on' : ''} onClick={() => { setCur(k); if (k === 'usd' && !usd(PACKS[pick][0])) setPick(PACKS.findIndex((x) => usd(x[0]))) }}>{t}</button>
+              ))}
+            </div>
+          )}
           <div className="tp-packs">
             {PACKS.map((p, i) => (
-              <button key={i} type="button" className={`tp-pk ${pick === i ? 'on' : ''} ${i === 4 ? 'wide' : ''}`} onClick={() => setPick(i)}>
+              (cur === 'egp' || usd(p[0])) ? <button key={i} type="button" className={`tp-pk ${pick === i ? 'on' : ''} ${i === PACKS.length - 1 ? 'wide' : ''}`} onClick={() => setPick(i)}>
                 {i === 2 && <span className="tp-tag">الأكتر طلبًا</span>}
-                {i === 4 && <span className="tp-tag tp-tag-red">👑 تكفي VIP6 التنين الأحمر</span>}
-                <span className="tp-c"><Coin size="sm" />{fmt(p[1])}</span>
-                <span className="tp-bonus">{bonusOf(p) ? `+${fmt(bonusOf(p))} هدية` : ' '}</span>
-                <span className="tp-egp">{ar(p[0])} جنيه</span>
-              </button>
+                {p[1] >= VIP6 && (PACKS[i - 1]?.[1] || 0) < VIP6 && <span className="tp-tag tp-tag-red">👑 تكفي VIP6 التنين الأحمر</span>}
+                {i === PACKS.length - 1 && <span className="tp-tag tp-tag-red">💎 أكبر باقة</span>}
+                <span className="tp-c"><Coin size="sm" />{fmtK(p[1])}</span>
+                <span className="tp-bonus">{bonusOf(p) ? `+${fmtK(bonusOf(p))} هدية` : ' '}</span>
+                <span className="tp-egp">{cur === 'usd' ? <bdi dir="ltr">${usd(p[0])}</bdi> : `${ar(p[0])} جنيه`}</span>
+              </button> : null
             ))}
           </div>
+          {cur === 'usd' ? (
+            <div className="tp-usd">
+              <span>💵 للشحن بالدولار من برّه مصر كلّم الدعم وقوله الباقة ورقم ID بتاعك.</span>
+              <Support />
+            </div>
+          ) : <>
           {pay.methods.length > 1 && (
             <div className="tp-methods" role="radiogroup" aria-label="طريقة الدفع">
               {pay.methods.map((x) => (
@@ -166,9 +186,10 @@ export function TopupPanel({ uid, Coin, showToast }) {
                   {toWho && <span className="tp-who">✔ الكوينز هتنزل لـ <b>{toWho.name}</b></span>}
                 </div>
               )}
-              <button type="button" className="btn-primary tp-send" disabled={busy} onClick={submit}>{busy ? 'لحظة...' : `ابعت الطلب — ${fmt(coins)} كوين`}</button>
+              <button type="button" className="btn-primary tp-send" disabled={busy} onClick={submit}>{busy ? 'لحظة...' : `ابعت الطلب — ${fmtK(coins)} كوين`}</button>
             </>
           )}
+          </>}
         </>
       )}
       {mine?.length > 0 && (
@@ -189,7 +210,7 @@ export function TopupPanel({ uid, Coin, showToast }) {
                     <dl>
                       <div><dt>رقم الطلب</dt><dd dir="ltr">{orderNo(r.id)}</dd></div>
                       <div><dt>المبلغ</dt><dd>{ar(r.egp)} جنيه</dd></div>
-                      <div><dt>الكوينز</dt><dd>{fmt(r.coins)}</dd></div>
+                      <div><dt>الكوينز</dt><dd>{fmtK(r.coins)}</dd></div>
                       <div><dt>طريقة الدفع</dt><dd>{MNAME[r.method || 'vodafone']}</dd></div>
                       {r.forName && <div><dt>لـ</dt><dd>{r.forName}</dd></div>}
                       <div><dt>الوقت</dt><dd>{when(r.created)}</dd></div>
@@ -213,13 +234,14 @@ function PayMethodsAdmin({ showToast }) {
   const [d, setD] = useState(null)
   const [f, setF] = useState({})
   const [sup, setSup] = useState('')
+  const [usd, setUsd] = useState('')
   const [edit, setEdit] = useState(false)
   const [busy, setBusy] = useState(false)
-  const load = () => payAdmin().then((x) => { setD(x); setF(Object.fromEntries(x.methods.map((m) => [m.k, m.to]))); setSup(x.support?.num ? String(x.support.num) : ''); if (!x.methods.some((m) => m.to)) setEdit(true) }).catch(() => setD(false))
+  const load = () => payAdmin().then((x) => { setD(x); setF(Object.fromEntries(x.methods.map((m) => [m.k, m.to]))); setSup(x.support?.num ? String(x.support.num) : ''); setUsd(String(x.usd || '')); if (!x.methods.some((m) => m.to)) setEdit(true) }).catch(() => setD(false))
   useEffect(() => { load() }, [])
   async function save() {
     setBusy(true)
-    try { await savePay({ methods: f, support: sup }); showToast('اتحفظ ✅'); setEdit(false); await load() } catch (e) { showToast(e?.response?.message || 'حصلت مشكلة') }
+    try { await savePay({ methods: f, support: sup, usd }); showToast('اتحفظ ✅'); setEdit(false); await load() } catch (e) { showToast(e?.response?.message || 'حصلت مشكلة') }
     setBusy(false)
   }
   if (d === null) return <p className="game-hint">بيحمّل...</p>
@@ -232,6 +254,7 @@ function PayMethodsAdmin({ showToast }) {
         <div className="tpa-methods">{on.map((m) => <span key={m.k} className="tp-m on" style={{ '--mc': m.color }}><i aria-hidden="true" />{m.name}: <bdi dir="ltr">{m.to}</bdi></span>)}</div>
       ) : <span className="game-hint">مفيش ولا طريقة — الشحن مقفول للأعضاء</span>)}
       {!edit && <small className="tp-sub">الدعم: {d.support ? `${d.support.name} (ID ${d.support.num})` : 'مفيش'}</small>}
+      {!edit && <small className="tp-sub">💵 سعر الدولار: {d.usd} جنيه — باقة ١٠٠٠ جنيه = ${usdOf(1000, d.usd)}</small>}
       {edit && (
         <div className="tpa-form">
           {d.methods.map((m) => (
@@ -241,11 +264,13 @@ function PayMethodsAdmin({ showToast }) {
           ))}
           <label><span>💬 رقم ID عضو الدعم (فاضي = أول أدمن)</span>
             <input className="input" dir="ltr" inputMode="numeric" value={sup} onChange={(e) => setSup(e.target.value)} /></label>
+          <label><span>💵 سعر الدولار بالجنيه (للعرض بس)</span>
+            <input className="input" dir="ltr" inputMode="decimal" value={usd} onChange={(e) => setUsd(e.target.value)} /></label>
           <span className="tpa-acts">
             <button type="button" className="tpa-ok" disabled={busy} onClick={save}>💾 حفظ</button>
             <button type="button" className="tpa-no" onClick={() => { setEdit(false); load() }}>إلغاء</button>
           </span>
-          <small className="tp-sub">اللي تسيبه فاضي مش هيظهر للأعضاء. الأسعار والباقات زي ما هي.</small>
+          <small className="tp-sub">اللي تسيبه فاضي مش هيظهر للأعضاء. سعر الدولار بيغيّر الرقم اللي بيظهر بالدولار بس.</small>
         </div>
       )}
     </div>
@@ -268,7 +293,7 @@ export function TopupAdmin({ showToast }) {
     if (!ok) { note = window.prompt('سبب الرفض (هيوصل للعضو):', 'التحويل ماوصلش') ?? null; if (note === null) return }
     else if (!quick && !window.confirm(`اتأكدت إن ${r.egp} جنيه وصلوك بـ${MNAME[r.method] || ''} من ${r.sender}؟`)) return
     setBusy(r.id)
-    try { await decideTopup(r.id, ok, note); showToast(ok ? `✅ اتقبل — نزل ${fmt(r.coins)} كوين لـ ${r.forName || r.name}` : 'اترفض'); await load() } catch (e) { showToast(e?.response?.message || 'حصلت مشكلة') }
+    try { await decideTopup(r.id, ok, note); showToast(ok ? `✅ اتقبل — نزل ${fmtK(r.coins)} كوين لـ ${r.forName || r.name}` : 'اترفض'); await load() } catch (e) { showToast(e?.response?.message || 'حصلت مشكلة') }
     setBusy('')
   }
   const late = (data?.pending || []).filter((r) => ageMs(r.created) > LATE).length
@@ -282,7 +307,7 @@ export function TopupAdmin({ showToast }) {
           <button type="button" className="tpa-shot" onClick={() => setBig(r)}><img src={r.proof} alt="صورة التحويل" /></button>
           <div className="tpa-who">
             <b>{r.name} <small dir="ltr">{orderNo(r.id)}</small></b>
-            <span className="tpa-amt">لازم يوصلك <b>{ar(r.egp)} جنيه</b> ← {fmt(r.coins)} كوين</span>
+            <span className="tpa-amt">لازم يوصلك <b>{ar(r.egp)} جنيه</b> ← {fmtK(r.coins)} كوين</span>
             <span><span className="tp-m on tp-m-sm" style={{ '--mc': METHOD_COLOR[r.method] }}><i aria-hidden="true" />{MNAME[r.method] || r.method}</span> من <b dir="ltr">{r.sender}</b></span>
             {r.forName && <span>🎁 لـ <b>{r.forName}</b></span>}
             <small>{when(r.created)}{ageMs(r.created) > LATE ? ' · ⏰ متأخر' : ''}</small>
@@ -299,7 +324,7 @@ export function TopupAdmin({ showToast }) {
           {data.done.map((r) => (
             <div key={r.id} className={`tp-row tp-${r.status}`}>
               <span>{STATUS[r.status]?.[0]}</span>
-              <span className="tp-row-b"><b>{r.name}: {ar(r.egp)} جنيه → {fmt(r.coins)} كوين{r.forName ? ` · 🎁 لـ ${r.forName}` : ''}</b><small><bdi dir="ltr">{orderNo(r.id)}</bdi> · {MNAME[r.method] || ''} من <span dir="ltr">{r.sender}</span>{r.note ? ` — ${r.note}` : ''}</small></span>
+              <span className="tp-row-b"><b>{r.name}: {ar(r.egp)} جنيه → {fmtK(r.coins)} كوين{r.forName ? ` · 🎁 لـ ${r.forName}` : ''}</b><small><bdi dir="ltr">{orderNo(r.id)}</bdi> · {MNAME[r.method] || ''} من <span dir="ltr">{r.sender}</span>{r.note ? ` — ${r.note}` : ''}</small></span>
             </div>
           ))}
         </>
@@ -355,10 +380,10 @@ export function Earnings() {
         <div key={k} className="hbar">
           <span className="hbar-name">{label}</span>
           <span className="hbar-track"><span className="hbar-fill earn-fill" style={{ width: `${((d.spent[k] || 0) / spentTotal) * 100}%` }} /></span>
-          <span className="hbar-val">{fmt(d.spent[k] || 0)}</span>
+          <span className="hbar-val">{fmtK(d.spent[k] || 0)}</span>
         </div>
       ))}
-      <p className="earn-note">الفلوس بتدخل من الشحن بس (50 كوين بجنيه). الـ VIP والهدايا هما اللي بيخلّوا الناس تشحن.</p>
+      <p className="earn-note">الفلوس بتدخل من الشحن بس ({fmtK(50)} كوين بجنيه). الـ VIP والهدايا هما اللي بيخلّوا الناس تشحن.</p>
     </div>
   )
 }

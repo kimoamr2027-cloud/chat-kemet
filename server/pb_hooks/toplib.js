@@ -1,5 +1,8 @@
 // 💳 الشحن: طرق الدفع (أرقام المالك من اللوحة) + الدعم — بيتحمّل بـ require جوه كل handler
-// ⚠️ مفيش هنا أي تغيير في الباقات أو الأسعار: الباقات ثابتة في topup.pb.js زي ما هي
+// الباقات ثابتة هنا (PACKS) — بالوحدة الداخلية: ٥٠ كوين داخلي = ١ جنيه (العضو بيشوفها ×٣٠ = ١٥٠٠ للجنيه، cu.js)
+// [جنيه، كوين داخلي] — من غير هدايا زيادة (موافقة صاحب المشروع)
+const PACKS = [[10, 500], [25, 1250], [50, 2500], [100, 5000], [200, 10000], [500, 25000], [1000, 50000]]
+const USD_DEF = 53.9 // سعر الدولار بالجنيه (الأدمن بيغيّره من اللوحة)
 
 // [المفتاح، الاسم، اللون] — من غير لوجوهات الشركات (علامات تجارية)، بس اسم ولون
 const METHODS = [
@@ -51,7 +54,8 @@ function read(app) {
   try { d = lib.readJSON(app.findRecordById("config", "pay"), "data") || {} } catch (_) {}
   const methods = Object.assign({}, d.methods || {})
   if (!("vodafone" in methods) && d.vodafone) methods.vodafone = d.vodafone // القديم
-  return { methods, support: d.support || "" }
+  const usd = Number(d.usd) >= 10 && Number(d.usd) <= 1000 ? Number(d.usd) : USD_DEF
+  return { methods, support: d.support || "", usd }
 }
 
 function supportOf(app, cfg) {
@@ -67,13 +71,13 @@ function publicInfo(app) {
   const list = METHODS.filter((m) => cfg.methods[m[0]]).map((m) => ({ k: m[0], name: m[1], color: m[2], to: cfg.methods[m[0]] }))
   const off = require(`${__hooks}/ownerlib.js`).isOn(app, "topupOff")
   const sup = supportOf(app, cfg)
-  return { vodafone: cfg.methods.vodafone || "", methods: list, off, support: sup ? { uid: sup.uid, name: sup.name } : null }
+  return { vodafone: cfg.methods.vodafone || "", methods: list, off, support: sup ? { uid: sup.uid, name: sup.name } : null, usd: cfg.usd, packs: PACKS }
 }
 
 // للأدمن: كل الطرق (حتى الفاضية) + الدعم
 function adminInfo(app) {
   const cfg = read(app)
-  return { methods: METHODS.map((m) => ({ k: m[0], name: m[1], color: m[2], to: cfg.methods[m[0]] || "" })), support: supportOf(app, cfg) }
+  return { methods: METHODS.map((m) => ({ k: m[0], name: m[1], color: m[2], to: cfg.methods[m[0]] || "" })), support: supportOf(app, cfg), usd: cfg.usd }
 }
 
 function save(app, body) {
@@ -93,11 +97,16 @@ function save(app, body) {
       support = u.id
     }
   }
+  let usd = cur.usd
+  if ("usd" in b) {
+    usd = Math.round(Number(String(digits(b.usd)).replace(/[^0-9.]/g, "")) * 100) / 100
+    if (!(usd >= 10 && usd <= 1000)) lib.fail("سعر الدولار غلط — اكتب رقم بين ١٠ و ١٠٠٠ جنيه")
+  }
   let r
   try { r = app.findRecordById("config", "pay") } catch (_) { r = new Record(app.findCollectionByNameOrId("config")); r.set("id", "pay") }
-  r.set("data", { vodafone: methods.vodafone || "", methods, support })
+  r.set("data", { vodafone: methods.vodafone || "", methods, support, usd })
   app.save(r)
   return adminInfo(app)
 }
 
-module.exports = { METHODS, KEYS, nameOf, cleanSender, read, publicInfo, adminInfo, save }
+module.exports = { PACKS, METHODS, KEYS, nameOf, cleanSender, read, publicInfo, adminInfo, save }

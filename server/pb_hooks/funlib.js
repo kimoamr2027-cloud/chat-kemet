@@ -82,7 +82,7 @@ function checkPyramid(app) {
     try {
       app.runInTransaction((tx) => { g.addCoins(tx, r.uid, PYRAMID_COINS, "pyramid", "🔺 الهرم كمل! هدية كل اللي ساعدوا") })
       paid++
-      try { push.send(app, r.uid, { title: "🔺 الهرم كمل!", body: "بنينا الهرم سوا الأسبوع ده — خدت " + PYRAMID_COINS + " كوين علشان ساعدت 👏", url: "#/rooms", tag: "pyramid" }) } catch (_) {}
+      try { push.send(app, r.uid, { title: "🔺 الهرم كمل!", body: "بنينا الهرم سوا الأسبوع ده — خدت " + require(`${__hooks}/cu.js`).c(PYRAMID_COINS) + " كوين علشان ساعدت 👏", url: "#/rooms", tag: "pyramid" }) } catch (_) {}
     } catch (_) {}
   }
   p.d.done = true; p.d.paid = paid; p.d.doneAt = Date.now()

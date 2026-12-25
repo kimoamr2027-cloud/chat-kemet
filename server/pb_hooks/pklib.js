@@ -147,7 +147,7 @@ function payPkWeek(app) {
     try {
       app.runInTransaction((tx) => { g.addCoins(tx, s.id, PK_PRIZES[i], "pkweek", "⚔️ المركز " + (i + 1) + " في أبطال التحديات") })
       paid.push({ uid: s.id, name: s.getString("name"), n: s.getInt("weekWins"), coins: PK_PRIZES[i] })
-      try { require(`${__hooks}/pushlib.js`).send(app, s.id, { title: "⚔️ انت من أبطال التحديات!", body: "المركز " + (i + 1) + " الأسبوع اللي فات بـ " + s.getInt("weekWins") + " انتصار — خدت " + PK_PRIZES[i] + " كوين", url: "#/live", tag: "pkweek" }) } catch (_) {}
+      try { require(`${__hooks}/pushlib.js`).send(app, s.id, { title: "⚔️ انت من أبطال التحديات!", body: "المركز " + (i + 1) + " الأسبوع اللي فات بـ " + s.getInt("weekWins") + " انتصار — خدت " + require(`${__hooks}/cu.js`).c(PK_PRIZES[i]) + " كوين", url: "#/live", tag: "pkweek" }) } catch (_) {}
     } catch (_) {}
   })
   if (!cur) { cur = new Record(app.findCollectionByNameOrId("config")); cur.set("id", "pkweek") }

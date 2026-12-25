@@ -6,8 +6,8 @@ import { ar } from '../utils.js'
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const n = (x) => (x == null ? '—' : ar(Math.round(x)))
 const day = (ms) => new Date(ms).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' })
-// باقات الشحن الحالية: من ٥٠ لـ ٦٢٫٥ كوين بالجنيه
-const COINS_PER_EGP = [50, 62.5]
+// باقات الشحن الحالية: ٥٠ كوين داخلي بالجنيه في كل الباقات (العضو بيشوفها ١٥٠٠)
+const COINS_PER_EGP = [50, 50]
 
 // 🏅 بونص التارجت للشهر اللي فات: المالك بيراجع ويصرف (مرة واحدة)
 function BonusReview({ call, say, on }) {
@@ -177,7 +177,7 @@ export default function OwnerEarn({ call, say }) {
         <div className="oc-card kpi"><small>أرباح المضيفين الشهر ده</small><b className="gold">{n(kinds.gift?.n)}</b><span>{n(kinds.gift?.c)} مضيف</span></div>
         <div className="oc-card kpi"><small>عمولات الوكلاء الشهر ده</small><b>{n(kinds.agent?.n)}</b><span>{n(kinds.agent?.c)} وكيل</span></div>
         <div className="oc-card kpi"><small>كل الأرباح لحد دلوقتي</small><b>{n(d.stats.all)}</b><span>لسه مع المضيفين ≈ {n(owed)} ج</span></div>
-        <div className="oc-card kpi"><small>المضيف بياخد فعلياً</small><b className="sm">{ar(realPct[0])}–{ar(realPct[1])}%</b><span>من فلوس الشحن (بالإعدادات اللي قدامك)</span></div>
+        <div className="oc-card kpi"><small>المضيف بياخد فعلياً</small><b className="sm">{realPct[0] === realPct[1] ? ar(realPct[0]) : `${ar(realPct[0])}–${ar(realPct[1])}`}%</b><span>من فلوس الشحن (بالإعدادات اللي قدامك)</span></div>
       </div>
 
       <div className="oc-card oe-po">

@@ -1130,7 +1130,7 @@ button:disabled { opacity: .65; cursor: default; }
 }
 @media (max-height: 590px) {
   .sheet:has(.tp) .tp-packs { grid-template-columns: repeat(3, 1fr); gap: 12px 6px; }
-  .sheet:has(.tp) .tp-pk.wide { grid-column: span 2; }
+  .sheet:has(.tp) .tp-pk.wide { grid-column: span 3; }
   .sheet:has(.tp) .tp-c { font-size: 14.5px; }
   .sheet:has(.tp) .tp-bonus { font-size: 11px; }
   .sheet:has(.tp) .tp-tag { font-size: 9px; }
@@ -5050,3 +5050,9 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .tp-done .tp-tl li.on + li.on::before { background: #2E9E5B; }
 .tp-methods { display: flex; flex-wrap: wrap; gap: 6px; }
 .tp-methods .tp-m { flex: 1 1 auto; justify-content: center; padding: 8px 10px; font-size: 13px; }
+
+/* 💵 جنيه / دولار في الشحن */
+.tp-cur { display: flex; gap: 4px; padding: 3px; margin: 0 auto 12px; width: max-content; border-radius: 12px; background: var(--line); }
+.tp-cur button { border: 0; background: transparent; font: inherit; font-weight: 800; font-size: 13px; padding: 4px 16px; border-radius: 9px; color: inherit; cursor: pointer; }
+.tp-cur button.on { background: #E5392F; color: #fff; }
+.tp-usd { display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center; margin-top: 12px; font-size: 13px; }

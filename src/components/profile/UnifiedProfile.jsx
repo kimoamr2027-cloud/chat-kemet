@@ -53,6 +53,7 @@ import { AdminTools } from './AdminTools.jsx'
 import { A, coverStyle, coverUrl, coverVideoUrl, hasCover } from './assets.js'
 import { CoverMedia } from './CoverMedia.jsx'
 import './unified-profile.css'
+import { cv } from '../../cu.js'
 
 // 👑 التاج: للفرعون (VIP ٦ — «تاج جنب اسمك في كل حتة») والأدمن بس
 const crownOf = (admin) => admin
@@ -299,7 +300,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
 function WalletValue({ admin }) {
   const { wallet } = useMyCoins()
   // ∞ بس للأدمن (رصيده مش بيخلص فعلًا في السيرفر) — غير كده الرصيد الحقيقي
-  return <em>{admin ? '∞' : wallet ? big(wallet.coins) : '…'}</em>
+  return <em>{admin ? '∞' : wallet ? big(cv(wallet.coins)) : '…'}</em>
 }
 
 // ===== الرأس: الخلفية، الترس، الصورة والتاج، الاسم، الـ ID =====
@@ -453,7 +454,7 @@ function CoupleCard({ uid, person, mine }) {
         <div className="up-couple-side up-couple-r">
           <b>الكابل</b>
           <small>{couple ? `${rel.icon} ${rel.name}` : mine ? 'لسه مش مرتبط' : 'مش مرتبط'}</small>
-          {couple && <span className="up-cbar"><i style={{ width: `${meter ? Math.min(100, meter.pct) : 0}%` }} /><em>{big(meter?.n || 0)}</em></span>}
+          {couple && <span className="up-cbar"><i style={{ width: `${meter ? Math.min(100, meter.pct) : 0}%` }} /><em>{big(cv(meter?.n || 0))}</em></span>}
         </div>
         {couple ? (
           <div className="up-couple-neon">

@@ -5,13 +5,15 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { pkAct, topSup, supportBoard, SUPPORT_TIERS, dareFor, PUNISH_MS, pkBoard, pkSideOf, usePkCfg, useRanks, pkSeason } from '../pk.js'
 import { ar } from '../utils.js'
+import { cv, fmtC } from '../cu.js'
 import { Avatar, Sheet } from './ui.jsx'
 import { Coin, fmtCoins } from './Coins.jsx'
 import { useAvatar } from '../dm.js'
 import { colorIndex } from '../rooms.js'
 import { GIFTS } from '../gifts.js'
 
-const fmt = (n) => Number(n || 0).toLocaleString('ar-EG-u-nu-latn')
+// نقاط التحدي = كوينز الهدايا (بوحدة العرض — cu.js)
+const fmt = (n) => cv(n).toLocaleString('ar-EG-u-nu-latn')
 
 // ⚡ الدعم السريع: دوسة على صورة المتسابق = الهدية السريعة بتاعتك على طول (العادي وردة ببلاش)
 const QG_KEY = 'kemet-quick-gift'
@@ -178,7 +180,7 @@ export function PkBoard() {
         </>
       )}
       <h3 className="admin-sub">⚔️ أبطال التحديات (الأسبوع ده)</h3>
-      <p className="game-hint">كل اتنين: الأول 200 كوين، والتاني 100، والتالت 50</p>
+      <p className="game-hint">{`كل اتنين: الأول ${fmtC(200)} كوين، والتاني ${fmtC(100)}، والتالت ${fmtC(50)}`}</p>
       {!d ? <p className="game-hint">بيحمّل...</p> : !d.length ? <p className="game-hint">محدش كسب تحدي الأسبوع ده لسه</p> : d.map((r, i) => (
         <Link key={r.uid} to={`/u/${r.uid}`} className="top-member"><span className="top-rank">{['🥇', '🥈', '🥉'][i] || ar(i + 1)}</span><span className="top-name">{r.name}{r.streak >= 2 && ` 🔥${ar(r.streak)}`}</span><span className="hbar-val">{ar(r.n)} انتصار</span></Link>
       ))}

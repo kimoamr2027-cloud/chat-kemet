@@ -5,13 +5,14 @@ import { Sheet } from './ui.jsx'
 import { Google } from './Icons.jsx'
 import { useAuth, isGuest, guestToGoogle, guestToEmail, guestToUsername, signupErrorText, passwordErrorText, USERNAME_RE, normalizeUsername } from '../auth.jsx'
 import { logDiag } from '../diag.js'
+import { fmtC } from '../cu.js'
 
 export function useIsGuest() {
   const { user, profile } = useAuth()
   return isGuest(user, profile)
 }
 
-export function SignupSheet({ onClose, title = 'سجّل حسابك ببلاش', why = 'وخد 200 كوين كمان، وتدخل الغرفة الصوتية، ومحدش ياخد اسمك', icon = '👑', showToast }) {
+export function SignupSheet({ onClose, title = 'سجّل حسابك ببلاش', why = `وخد ${fmtC(200)} كوين كمان، وتدخل الغرفة الصوتية، ومحدش ياخد اسمك`, icon = '👑', showToast }) {
   const [mode, setMode] = useState(null)
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
