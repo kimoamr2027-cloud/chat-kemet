@@ -13,6 +13,14 @@ const GAMES_CAP = 150 // أقصى مكافآت ألعاب في اليوم (ال�
 const VOICE_MIN = 30 // دقايق الغرفة الصوتية في اليوم
 const VOICE_COINS = 50
 const QUIZ_COINS = 20
+// 🪙 مستوى الكوينز المجانية (الترحيب، هدايا التسجيل، مكافآت الألعاب، الغرفة الصوتية): المالك بيختاره من اللوحة
+// full = زي ما هي (الافتراضي) · half = النص · quarter = الربع. الكوينز المدفوعة والأسعار مابتتأثرش
+const FREE_LEVELS = { full: 1, half: 0.5, quarter: 0.25 }
+function freeLevel(app) {
+  try { const d = lib.readJSON(app.findRecordById("config", "freecoins"), "data") || {}; return FREE_LEVELS[d.level] ? d.level : "full" } catch (_) { return "full" }
+}
+const freeMul = (app) => FREE_LEVELS[freeLevel(app)]
+const sc = (app, n) => Math.max(1, Math.round(n * freeMul(app)))
 const TURN_MS = 30 * 1000
 const DOMINO_TURN_MS = 30 * 1000
 const ROUND_MS = 45 * 1000
@@ -43,7 +51,7 @@ function wallet(tx, uid) {
   try { return tx.findRecordById("wallets", uid) } catch (_) {}
   let guest = false
   try { guest = tx.findRecordById("users", uid).getBool("guest") } catch (_) {}
-  const amount = guest ? GUEST_WELCOME : WELCOME
+  const amount = sc(tx, guest ? GUEST_WELCOME : WELCOME)
   const w = new Record(tx.findCollectionByNameOrId("wallets"))
   w.set("id", uid); w.set("coins", amount); w.set("day", 0); w.set("streak", 0)
   tx.save(w)
@@ -56,7 +64,7 @@ function memberBonus(tx, uid) {
   try { tx.findRecordById("wallets", uid) } catch (_) { return 0 } // مالوش محفظة: هياخد الـ500 كاملة أول ما يفتح الألعاب
   try { tx.findFirstRecordByFilter("coinlog", "owner = {:u} && kind = 'guest-gift'", { u: uid }) } catch (_) { return 0 }
   try { tx.findFirstRecordByFilter("coinlog", "owner = {:u} && kind = 'welcome'", { u: uid }); return 0 } catch (_) {}
-  const rest = WELCOME - GUEST_WELCOME
+  const rest = Math.max(0, sc(tx, WELCOME) - sc(tx, GUEST_WELCOME))
   addCoins(tx, uid, rest, "welcome", "باقي هدية الترحيب بعد التسجيل 🎉")
   return rest
 }
@@ -123,7 +131,7 @@ function gameBonus(tx, uid, amount, kind, note) {
   const w = wallet(tx, uid)
   const today = dayNum()
   const used = w.getInt("gday") === today ? w.getInt("gsum") : 0
-  const give = Math.max(0, Math.min(amount, GAMES_CAP - used))
+  const give = Math.max(0, Math.min(amount, sc(tx, GAMES_CAP) - used))
   w.set("gday", today); w.set("gsum", used + give)
   tx.save(w)
   if (give > 0) addCoins(tx, uid, give, kind, note)
@@ -145,7 +153,7 @@ function finish(tx, rec, t, uid) {
     // الفايز: الحصالة (فلوس اللاعبين) + مكافأة الفوز
     const pot = potOf(t)
     if (pot) addCoins(tx, uid, pot, "win", "حصالة " + GAME_AR[t.kind] + " (ترابيزة " + t.fee + ")")
-    const bonus = gameBonus(tx, uid, FREE_WIN, "win", "كسبت " + GAME_AR[t.kind])
+    const bonus = gameBonus(tx, uid, sc(tx, FREE_WIN), "win", "كسبت " + GAME_AR[t.kind])
     t.won = pot + bonus
   }
   // اللي كمّلوا للآخر وخسروا: مكافأة صغيرة
@@ -277,7 +285,7 @@ function autoQuizRound(cur, n, total) {
 }
 
 module.exports = {
-  WELCOME, GUEST_WELCOME, memberBonus, QUIZ_GAP_MS, AUTO_QUIZ_ROUNDS, autoQuizRound, FEES, DAILY, FREE_WIN, PLAYED, GAMES_CAP, VOICE_MIN, VOICE_COINS, QUIZ_COINS, TURN_MS, DOMINO_TURN_MS, ROUND_MS, GAME_AR, dayNum, dayOf, weekKey, rand,
+  WELCOME, GUEST_WELCOME, FREE_LEVELS, freeLevel, freeMul, sc, memberBonus, QUIZ_GAP_MS, AUTO_QUIZ_ROUNDS, autoQuizRound, FEES, DAILY, FREE_WIN, PLAYED, GAMES_CAP, VOICE_MIN, VOICE_COINS, QUIZ_COINS, TURN_MS, DOMINO_TURN_MS, ROUND_MS, GAME_AR, dayNum, dayOf, weekKey, rand,
   wallet, addCoins, gameBonus, load, save, nextSeat, colorsFor, startPos, seatOf, myTurn, refund, potOf, finish,
   canMove, ludoMove, snTo, lo, hi, pips, sidesFor, orient, hand, deal,
 }

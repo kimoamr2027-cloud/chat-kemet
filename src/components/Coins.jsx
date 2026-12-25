@@ -1,5 +1,5 @@
 // واجهة الكوينز: الرصيد، مكافأة اليوم، المحفظة، الحصالة، وهدايا الأدمن
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Sheet } from './ui.jsx'
 import { useAuth, isGuest } from '../auth.jsx'
 import { GuestWall } from './Signup.jsx'
@@ -48,6 +48,10 @@ export function CoinChip({ wallet, admin, onClick }) {
 
 export function DailyPopup({ uid, wallet, onClose, showToast }) {
   const st = dailyState(wallet)
+  // 🪙 لو المالك قلّل الكوينز المجانية، الأرقام هنا بتتقلّ زي السيرفر بالظبط
+  const [mul, setMul] = useState(1)
+  useEffect(() => { if (import.meta.env.VITE_BACKEND === 'pb') import('../pb/client.js').then(({ pb }) => pb.send('/api/kemet/free', { method: 'GET' })).then((r) => setMul(r.mul || 1)).catch(() => {}) }, [])
+  const sc = (n) => Math.max(1, Math.round(n * mul))
   const [busy, setBusy] = useState(false)
   if (!st || st.claimed) return null
   const take = async () => {
@@ -65,11 +69,11 @@ export function DailyPopup({ uid, wallet, onClose, showToast }) {
         <div className="coin-days">
           {DAILY.map((v, i) => (
             <div key={i} className={`coin-day ${i + 1 < st.streak ? 'done' : ''} ${i + 1 === st.streak ? 'today' : ''} ${i === 6 ? 'big' : ''}`}>
-              يوم {ar(i + 1)}{i === 6 ? ' 🎉' : ''}<Coin size="sm" /><b>{fmtCoins(v)}</b>
+              يوم {ar(i + 1)}{i === 6 ? ' 🎉' : ''}<Coin size="sm" /><b>{fmtCoins(sc(v))}</b>
             </div>
           ))}
         </div>
-        <button type="button" className="lbtn lbtn-green coin-take" disabled={busy} onClick={take}>{busy ? 'لحظة...' : `خد ${fmtCoins(st.reward)} كوين`}</button>
+        <button type="button" className="lbtn lbtn-green coin-take" disabled={busy} onClick={take}>{busy ? 'لحظة...' : `خد ${fmtCoins(sc(st.reward))} كوين`}</button>
       </div>
     </div>
   )
