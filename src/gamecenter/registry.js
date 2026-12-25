@@ -129,6 +129,19 @@ export const GC_GAMES = [
     admin: () => import('./games/forestFestival/ForestAdmin.jsx'),
   },
   {
+    id: 'fruit-77',
+    cat: 'luck',
+    order: 8.6,
+    name: { ar: 'فروت 77', en: 'Fruit 77' },
+    icon: 'games/fruit-77/game_icon.webp',
+    luck: true,
+    latest: '1.0.0',
+    versions: {
+      '1.0.0': () => import('./games/fruit77/Fruit77.jsx'),
+    },
+    admin: () => import('./games/fruit77/Fruit77Admin.jsx'),
+  },
+  {
     id: 'magic-treasure',
     cat: 'luck',
     order: 9,

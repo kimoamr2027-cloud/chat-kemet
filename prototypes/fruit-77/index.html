@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>فروت 77 — معاينة محلية</title>
+  <link rel="icon" href="assets/game_icon.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="f7">
+    <header class="f7-top">
+      <img class="f7-logo" src="assets/game_icon.png" alt="" />
+      <div class="f7-title"><b>فروت 77</b><small>معاينة محلية · كوينز ترفيه مجانية</small></div>
+      <div class="f7-tools">
+        <button type="button" id="btnRules" aria-label="القواعد">📜</button>
+        <button type="button" id="btnHist" aria-label="سجل الجولات">🧾</button>
+        <button type="button" id="btnSound" aria-label="الصوت">🔊</button>
+      </div>
+    </header>
+    <section class="f7-bar">
+      <div><small>رصيدك</small><b id="bal">0</b></div>
+      <div class="f7-phase"><span id="phase">…</span><b id="timer">0</b></div>
+      <div class="f7-rnd"><small>جولة</small><b id="round">#0</b></div>
+    </section>
+    <section class="f7-wheelbox">
+      <div class="f7-pointer" aria-hidden="true"></div>
+      <div class="f7-wheel" id="wheel"></div>
+      <div class="f7-hub" id="hub"></div>
+    </section>
+    <p class="f7-msg" id="msg"></p>
+    <section class="f7-hist" id="hist"></section>
+    <section class="f7-picks" id="picks"></section>
+    <section class="f7-chips" id="chips"></section>
+    <section class="f7-actions">
+      <button type="button" class="f7-btn" id="btnRepeat">🔁 كرر</button>
+      <button type="button" class="f7-btn" id="btnCancel">↩️ إلغاء</button>
+      <button type="button" class="f7-btn" id="btnRefill">🌱 تجديد</button>
+    </section>
+    <p class="f7-note">كوينز ترفيه مجانية محصورة في اللعبة دي: مابتتشحنش ولا بتتباع ولا بتتحول ولا بتتسحب، ومالهاش علاقة بمحفظة الشات. المعاينة دي بتسحب النتيجة على جهازك، والنسخة الحقيقية على السيرفر.</p>
+    <div class="f7-off" id="off" hidden>النت فاصل — المعاينة شغالة عادي من غير نت</div>
+    <div class="f7-toast" id="toast" role="status" aria-live="polite"></div>
+  </main>
+  <dialog class="f7-modal" id="rules">
+    <h3>📜 قواعد فروت 77</h3>
+    <ul id="rulesList"></ul>
+    <table class="f7-odds"><thead><tr><th>الرمز</th><th>القطاعات</th><th>المضاعف</th><th>الاحتمال</th></tr></thead><tbody id="odds"></tbody></table>
+    <form method="dialog"><button class="f7-btn gold">تمام</button></form>
+  </dialog>
+  <dialog class="f7-modal" id="histDlg">
+    <h3>🧾 سجل الجولات</h3>
+    <table class="f7-odds"><thead><tr><th>الجولة</th><th>النتيجة</th><th>اخترت</th><th>كسبت</th></tr></thead><tbody id="histRows"></tbody></table>
+    <form method="dialog"><button class="f7-btn gold">تمام</button></form>
+  </dialog>
+  <script src="engine.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
