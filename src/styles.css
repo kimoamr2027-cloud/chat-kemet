@@ -3025,6 +3025,11 @@ html { touch-action: manipulation; }
 .fca { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
 .fca-rar { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .fca-rar label { display: flex; flex-direction: column; gap: 4px; }
+.fca-seat { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 12px; background: rgba(233, 178, 58, .1); border: 1px solid rgba(233, 178, 58, .35); }
+.fca-seat-opts { display: grid; gap: 6px; }
+.fca-seat-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(233, 178, 58, .35); background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.fca-seat-opt small { opacity: .75; font-size: 12px; }
+.fca-seat-opt.on { background: #E9B23A; color: #2A1A05; border-color: #E9B23A; }
 .fca-rar span { align-self: flex-start; font-size: 12px; font-weight: 900; color: #1a1020; border-radius: 8px; padding: 1px 8px; }
 .fca-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
 .fca-row b { grid-column: 1 / -1; }
