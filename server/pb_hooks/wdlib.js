@@ -2,8 +2,14 @@
 // المضيف بيطلب → الطلب بيتخصم من الأرباح الجاهزة فوراً → المالك أو مساعد معاه صلاحية «السحب» بيحوّل يدوي
 // برة الموقع ويعلّم «اتدفع» برقم التحويل، أو يرفض بسبب (والأرباح بترجع). مفيش أي خدمة دفع أوتوماتيك.
 const DAY = 86400000
-const METHODS = { vodafone: "فودافون كاش", instapay: "إنستاباي", bank: "تحويل بنكي" }
-const SETS = { all: ["vodafone", "instapay", "bank"], vc_ip: ["vodafone", "instapay"], vc: ["vodafone"] }
+const METHODS = { vodafone: "فودافون كاش", etisalat: "اتصالات كاش", orange: "أورنج كاش", we: "وي باي", instapay: "إنستاباي", bank: "تحويل بنكي" }
+// المحافظ: كل محفظة ليها بداية رقم
+const WALLETS = { vodafone: "010", etisalat: "011", orange: "012", we: "015" }
+const SETS = { all: ["vodafone", "etisalat", "orange", "we", "instapay", "bank"], vc_ip: ["vodafone", "etisalat", "orange", "we", "instapay"], vc: ["vodafone"] }
+// رقم الطلب اللي بيظهر للمضيف والإدارة (آخر ٦ حروف من رقم السجل)
+const orderNo = (id) => "#" + String(id || "").slice(-6).toUpperCase()
+// سعر الدولار واحد للموقع كله: من «💳 الشحن» في اللوحة
+const usdNow = (app) => { try { return require(`${__hooks}/toplib.js`).read(app).usd } catch (_) { return 53.9 } }
 const FREQ = { daily: "مرة في اليوم", weekly: "مرة في الأسبوع", half: "مرتين في الشهر", monthly: "مرة في الشهر" }
 const EARN_KINDS = "('gift','agent','newbie','invite','bonus','room','salary')"
 
@@ -43,8 +49,8 @@ function checkAccount(method, b) {
   const holder = String(b.holder || "").trim().slice(0, 60)
   const bank = String(b.bank || "").trim().slice(0, 40)
   let account = digits(b.account)
-  if (method === "vodafone") {
-    if (!/^010\d{8}$/.test(account)) L.fail("رقم فودافون كاش لازم يبدأ بـ 010 ويكون 11 رقم")
+  if (WALLETS[method]) {
+    if (!new RegExp("^" + WALLETS[method] + "\\d{8}$").test(account)) L.fail("رقم " + METHODS[method] + " لازم يبدأ بـ " + WALLETS[method] + " ويكون 11 رقم")
   } else if (method === "instapay") {
     const raw = String(b.account || "").trim().toLowerCase()
     if (/^[a-z0-9._-]{3,40}@instapay$/.test(raw)) account = raw
@@ -86,6 +92,7 @@ function row(r, full) {
     id: r.id, amount: r.getInt("amount"), egp: r.getInt("egp"), usd: r.getFloat("usd"), method: r.getString("method"),
     account: r.getString("account"), holder: r.getString("holder"), bank: r.getString("bank"),
     status: r.getString("status"), note: r.getString("note"), ref: r.getString("ref"), decided: r.getInt("decided"), created: r.getString("created"),
+    no: orderNo(r.id), hasProof: !!r.getString("proof"),
   }
   if (full) { o.uid = r.getString("uid"); o.name = r.getString("name"); o.byName = r.getString("byName") }
   return o
@@ -119,14 +126,15 @@ function request(app, uid, b) {
     if (amount > avail) L.fail("أرباحك الجاهزة " + Math.floor(avail / P.rate) + " جنيه بس")
     const r = new Record(tx.findCollectionByNameOrId("withdrawals"))
     r.set("uid", uid); r.set("name", ol().nameOf(tx, uid).slice(0, 60)); r.set("amount", amount); r.set("egp", egp)
-    r.set("usd", Math.round((egp / (P.usdRate || 50)) * 100) / 100); r.set("rate", P.rate); r.set("usdRate", P.usdRate)
+    const usd = usdNow(tx)
+    r.set("usd", Math.round((egp / usd) * 100) / 100); r.set("rate", P.rate); r.set("usdRate", usd)
     r.set("method", method); r.set("account", acc.account); r.set("holder", acc.holder); r.set("bank", acc.bank)
     r.set("status", "pending"); r.set("cfgv", st.v)
     tx.save(r)
     ledger(tx, uid, -amount, "withdraw", r.id)
     out = r
   })
-  ol().audit(app, uid, "money", "طلب سحب " + out.getInt("egp") + " ج (" + METHODS[out.getString("method")] + ")", uid, { id: out.id })
+  ol().audit(app, uid, "money", "طلب سحب " + orderNo(out.id) + " " + out.getInt("egp") + " ج (" + METHODS[out.getString("method")] + ")", uid, { id: out.id })
   return row(out, false)
 }
 
@@ -154,6 +162,9 @@ function decide(app, actor, b) {
   const note = String(b.note || "").trim().slice(0, 160)
   if (ok && ref.length < 3) L.fail("اكتب رقم عملية التحويل")
   if (!ok && note.length < 3) L.fail("اكتب سبب الرفض — بيظهر للمضيف")
+  // صورة التحويل (اختياري مع «اتحوّل»): المضيف بيشوفها
+  const proof = ok ? String(b.proof || "") : ""
+  if (proof && (!/^data:image\/(jpeg|png|webp);base64,/.test(proof) || proof.length > 450000)) L.fail("صورة التحويل مش نافعة — جرّب صورة تانية")
   let r
   app.runInTransaction((tx) => {
     try { r = tx.findRecordById("withdrawals", String(b.id || "")) } catch (_) { L.fail("الطلب مش موجود") }
@@ -161,14 +172,15 @@ function decide(app, actor, b) {
     if (r.getString("uid") === actor && !ol().isOwner(tx, actor)) L.fail("مينفعش تراجع طلب سحب بتاعك")
     r.set("status", ok ? "paid" : "rejected"); r.set("decided", Date.now()); r.set("ref", ok ? ref : ""); r.set("note", note)
     r.set("by", actor); r.set("byName", ol().nameOf(tx, actor).slice(0, 40))
+    if (proof) r.set("proof", proof)
     tx.save(r)
     if (!ok) ledger(tx, r.getString("uid"), r.getInt("amount"), "wd_back", r.id)
   })
-  ol().audit(app, actor, "money", (ok ? "دفع سحب " : "رفض سحب ") + r.getInt("egp") + " ج لـ " + r.getString("name") + " (" + METHODS[r.getString("method")] + ")", r.getString("uid"), { id: r.id, ref, note })
+  ol().audit(app, actor, "money", (ok ? "دفع سحب " : "رفض سحب ") + orderNo(r.id) + " " + r.getInt("egp") + " ج لـ " + r.getString("name") + " (" + METHODS[r.getString("method")] + ")", r.getString("uid"), { id: r.id, ref, note })
   try {
     require(`${__hooks}/pushlib.js`).send(app, r.getString("uid"), ok
-      ? { title: "✅ فلوس السحب اتحوّلت", body: r.getInt("egp") + " جنيه على " + METHODS[r.getString("method")] + " — رقم العملية " + ref, url: "#/earnings", tag: "withdraw" }
-      : { title: "❌ طلب السحب اترفض", body: note + " — أرباحك رجعتلك", url: "#/earnings", tag: "withdraw" })
+      ? { title: "✅ فلوس السحب اتحوّلت", body: "طلب " + orderNo(r.id) + ": " + r.getInt("egp") + " جنيه على " + METHODS[r.getString("method")] + " — رقم العملية " + ref + (proof ? " (صورة التحويل في صفحة أرباحي)" : ""), url: "#/earnings", tag: "withdraw" }
+      : { title: "❌ طلب السحب اترفض", body: "طلب " + orderNo(r.id) + ": " + note + " — أرباحك رجعتلك", url: "#/earnings", tag: "withdraw" })
   } catch (_) {}
   return row(r, true)
 }
@@ -197,4 +209,4 @@ function queue(app) {
   }
 }
 
-module.exports = { METHODS, SETS, FREQ, EARN_KINDS, canPay, period, status, request, cancel, decide, queue, row, sumEgp }
+module.exports = { METHODS, WALLETS, orderNo, usdNow, SETS, FREQ, EARN_KINDS, canPay, period, status, request, cancel, decide, queue, row, sumEgp }

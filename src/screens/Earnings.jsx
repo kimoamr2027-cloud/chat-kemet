@@ -1,4 +1,4 @@
-// 💎 أرباحي (للمضيف والوكيل): الرصيد + القواعد + السحب (فودافون كاش / إنستاباي / بنك — التحويل يدوي من الإدارة)
+// 💎 أرباحي (للمضيف والوكيل): الرصيد + القواعد + السحب (المحافظ / إنستاباي / بنك — التحويل يدوي من الإدارة)
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Back } from '../components/Icons.jsx'
@@ -27,8 +27,24 @@ export function useEarnings() {
 const ST = { pending: ['⏳ بيتراجع', 'wait'], paid: ['✅ اتحوّل', 'ok'], rejected: ['❌ اترفض', 'no'], cancelled: ['↩️ اتلغى', 'mu'] }
 const HINT = {
   vodafone: { ph: 'رقم فودافون كاش (010...)', mode: 'tel' },
+  etisalat: { ph: 'رقم اتصالات كاش (011...)', mode: 'tel' },
+  orange: { ph: 'رقم أورنج كاش (012...)', mode: 'tel' },
+  we: { ph: 'رقم وي باي (015...)', mode: 'tel' },
   instapay: { ph: 'عنوان إنستاباي (name@instapay) أو الرقم', mode: 'email' },
   bank: { ph: 'رقم الحساب أو الـ IBAN (EG...)', mode: 'text' },
+}
+
+const WALLET = { vodafone: 1, etisalat: 1, orange: 1, we: 1 }
+const MNAME = { vodafone: 'فودافون كاش', etisalat: 'اتصالات كاش', orange: 'أورنج كاش', we: 'وي باي', instapay: 'إنستاباي', bank: 'تحويل بنكي' }
+// مراحل طلب السحب: اتبعت ← بيتراجع ← اتحوّل (أو اترفض / اتلغى)
+function WdSteps({ status }) {
+  const end = status === 'rejected' ? 'اترفض' : status === 'cancelled' ? 'اتلغى' : 'اتحوّل'
+  const steps = [['اتبعت', 1], [status === 'pending' ? 'بيتراجع' : 'اتراجع', 1], [end, status !== 'pending']]
+  return (
+    <ol className={`tp-tl tp-tl-${status === 'paid' ? 'approved' : status === 'pending' ? 'pending' : 'rejected'}`} aria-label="مراحل الطلب">
+      {steps.map(([t, on], i) => <li key={i} className={on ? 'on' : ''}><i aria-hidden="true" />{t}</li>)}
+    </ol>
+  )
 }
 
 const hm = (m) => (m >= 60 ? `${ar(Math.floor(m / 60))} س ${m % 60 ? ar(m % 60) + ' د' : ''}` : `${ar(m)} د`)
@@ -116,6 +132,11 @@ function Withdraw({ d, reload }) {
     setBusy(true)
     try { await pb.send('/api/kemet/earn/withdraw', { method: 'POST', body: { ...f, egp } }); setF((x) => ({ ...x, egp: '' })); setMsg('✅ الطلب اتبعت — هيوصلك إشعار لما يتحوّل'); reload() } catch (e) { setMsg(e?.response?.message || e?.message || 'حصل خطأ') } finally { setBusy(false) }
   }
+  const [shot, setShot] = useState(null)
+  const showProof = async (r) => {
+    try { setShot(await pb.send('/api/kemet/earn/withdraw/proof', { method: 'GET', query: { id: r.id } })) } catch { setMsg('مش قادر أفتح صورة التحويل دلوقتي') }
+  }
+  const Support = () => w.support ? <Link className="tp-help" to={`/dm/${w.support.uid}`}>💬 كلّم الدعم</Link> : null
   const cancel = async (id) => {
     if (!window.confirm('تلغي طلب السحب؟ المبلغ هيرجع لأرباحك الجاهزة.')) return
     setBusy(true)
@@ -134,7 +155,7 @@ function Withdraw({ d, reload }) {
           {w.methods.map(([k, t]) => <button type="button" key={k} className={`ern-chip ${f.method === k ? 'on' : ''}`} onClick={() => set('method', k)}>{t}</button>)}
         </div>
         <input dir="ltr" inputMode={HINT[f.method]?.mode} placeholder={HINT[f.method]?.ph} value={f.account} onChange={(e) => set('account', e.target.value)} />
-        {f.method !== 'vodafone' && <input placeholder={f.method === 'bank' ? 'اسم صاحب الحساب زي ما هو في البنك' : 'الاسم اللي على حساب إنستاباي'} value={f.holder} onChange={(e) => set('holder', e.target.value)} />}
+        {!WALLET[f.method] && <input placeholder={f.method === 'bank' ? 'اسم صاحب الحساب زي ما هو في البنك' : 'الاسم اللي على حساب إنستاباي'} value={f.holder} onChange={(e) => set('holder', e.target.value)} />}
         {f.method === 'bank' && <input placeholder="اسم البنك" value={f.bank} onChange={(e) => set('bank', e.target.value)} />}
         <button type="button" className="btn btn-primary" disabled={busy || readyEgp < w.minW} onClick={send}>{readyEgp < w.minW ? `محتاج ${ar(w.minW)} ج جاهزين على الأقل` : 'اطلب السحب'}</button>
         <small className="ern-wd-note">التحويل بيتعمل يدوي من الإدارة. السحب {w.freqText}{w.monthMax ? ` · حد أقصى ${ar(w.monthMax)} ج في الشهر` : ''}. بياناتك بتظهر للإدارة بس.</small>
@@ -142,17 +163,32 @@ function Withdraw({ d, reload }) {
       {msg && <div className="ern-wd-msg">{msg}</div>}
       {w.list.length > 0 && <div className="ern-wd-list">
         {w.list.map((r) => (
-          <div key={r.id} className="ern-row">
-            <span>
-              {ar(r.egp)} ج · {w.methods.find((m) => m[0] === r.method)?.[1] || ({ vodafone: 'فودافون كاش', instapay: 'إنستاباي', bank: 'تحويل بنكي' })[r.method]}
-              <small>{when(r.created)} · <i dir="ltr">{r.account}</i>{r.ref ? ` · رقم العملية ${r.ref}` : ''}{r.note ? ` · ${r.note}` : ''}</small>
-            </span>
-            <span className="ern-wd-side">
-              <em className={`ern-st ${ST[r.status]?.[1]}`}>{ST[r.status]?.[0]}</em>
-              {r.status === 'pending' && <button type="button" className="ern-chip" disabled={busy} onClick={() => cancel(r.id)}>إلغاء</button>}
-            </span>
+          <div key={r.id} className="ern-wd-item">
+            <div className="ern-row">
+              <span>
+                {ar(r.egp)} ج · {MNAME[r.method] || r.method}
+                <small>طلب <b dir="ltr">{r.no}</b> · {when(r.created)} · <i dir="ltr">{r.account}</i>{r.ref ? ` · رقم العملية ${r.ref}` : ''}{r.note ? ` · ${r.note}` : ''}</small>
+              </span>
+              <span className="ern-wd-side">
+                <em className={`ern-st ${ST[r.status]?.[1]}`}>{ST[r.status]?.[0]}</em>
+                {r.status === 'pending' && <button type="button" className="ern-chip" disabled={busy} onClick={() => cancel(r.id)}>إلغاء</button>}
+              </span>
+            </div>
+            <WdSteps status={r.status} />
+            <div className="ern-wd-acts">
+              {r.hasProof && <button type="button" className="ern-chip" onClick={() => showProof(r)}>🧾 صورة التحويل</button>}
+              {(r.status === 'rejected' || (r.status === 'pending' && Date.now() - new Date(String(r.created).replace(' ', 'T')).getTime() > 2 * 86400000)) && <Support />}
+            </div>
           </div>
         ))}
+      </div>}
+      {w.list.length > 0 && !w.list.some((r) => r.status === 'rejected') && <div className="ern-wd-acts"><Support /></div>}
+      {shot && <div className="ern-shot" role="dialog" aria-label="صورة التحويل" onClick={() => setShot(null)}>
+        <div onClick={(e) => e.stopPropagation()}>
+          <b>🧾 صورة التحويل — طلب <span dir="ltr">{shot.no}</span></b>
+          <img src={shot.proof} alt="صورة التحويل" />
+          <button type="button" className="btn btn-primary" onClick={() => setShot(null)}>قفل</button>
+        </div>
       </div>}
     </div>
   )

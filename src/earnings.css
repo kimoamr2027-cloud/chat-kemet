@@ -87,3 +87,12 @@
 .ern-cv-out{font-size:13px}
 .ern-cv-out b{color:var(--accent-text)}
 .ern-wd-msg{display:block;font-size:12.5px}
+/* 💸 السحب الاحترافي: رقم الطلب + المراحل + صورة التحويل + الدعم */
+.ern-wd-item{border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
+.ern-wd-item:last-child{border-bottom:0}
+.ern-wd-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ern-wd-acts:empty{display:none}
+.ern-shot{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.ern-shot>div{background:var(--card,#1b1b22);border-radius:16px;padding:14px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:10px;max-height:90vh}
+.ern-shot img{width:100%;max-height:68vh;object-fit:contain;border-radius:10px;background:#000}
+.wda-proof{cursor:pointer;font-size:12.5px;padding:8px 10px;border-radius:10px;background:var(--soft);border:1px dashed var(--line);white-space:nowrap}
