@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>مهرجان الغابة — معاينة محلية</title>
+  <link rel="icon" href="assets/game_icon.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="ff" id="app">
+    <header class="ff-top">
+      <img class="ff-logo" src="assets/game_icon.png" alt="" />
+      <div class="ff-title"><b>مهرجان الغابة</b><small>معاينة محلية · نقاط ترفيه مجانية</small></div>
+      <div class="ff-tools">
+        <button type="button" id="btnRules" title="القواعد">📜</button>
+        <button type="button" id="btnSound" title="الصوت">🔊</button>
+        <button type="button" id="btnMotion" title="تقليل الحركة">🌀</button>
+      </div>
+    </header>
+
+    <section class="ff-bar">
+      <div class="ff-bal"><small>رصيدك</small><b id="bal">0</b></div>
+      <div class="ff-phase"><span id="phase">…</span><b id="timer">0</b></div>
+      <div class="ff-round"><small>جولة</small><b id="round">#0</b></div>
+    </section>
+
+    <section class="ff-stage" id="stage">
+      <div class="ff-board" id="board"></div>
+      <div class="ff-center" id="center">
+        <div class="ff-reveal" id="reveal"></div>
+      </div>
+    </section>
+
+    <section class="ff-chips" id="chips"></section>
+
+    <section class="ff-actions">
+      <button type="button" class="ff-btn ghost" id="btnCancel">↩️ إلغاء اختياري</button>
+      <button type="button" class="ff-btn ghost" id="btnRefill">🌱 تجديد مجاني</button>
+    </section>
+
+    <section class="ff-hist">
+      <small>آخر النتائج</small>
+      <div id="hist"></div>
+    </section>
+
+    <p class="ff-note">نقاط ترفيه مجانية بس: مابتتشحنش ولا بتتباع ولا بتتحول ولا بتتسحب، ومالهاش أي قيمة. المعاينة دي بتسحب النتيجة على جهازك، والنسخة الحقيقية بتسحبها على السيرفر.</p>
+    <div class="ff-toast" id="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <dialog class="ff-modal" id="rules">
+    <h3>📜 قواعد مهرجان الغابة</h3>
+    <ul id="rulesList"></ul>
+    <table class="ff-odds"><thead><tr><th>النتيجة</th><th>المضاعف</th><th>الاحتمال</th></tr></thead><tbody id="odds"></tbody></table>
+    <form method="dialog"><button class="ff-btn">تمام</button></form>
+  </dialog>
+
+  <script src="engine.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

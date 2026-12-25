@@ -116,6 +116,19 @@ export const GC_GAMES = [
     admin: () => import('./games/foodRoyale/FoodAdmin.jsx'),
   },
   {
+    id: 'forest-festival',
+    cat: 'luck',
+    order: 8.5,
+    name: { ar: 'مهرجان الغابة', en: 'Forest Festival' },
+    icon: 'games/forest-festival/game_icon.webp',
+    luck: true,
+    latest: '1.0.0',
+    versions: {
+      '1.0.0': () => import('./games/forestFestival/ForestFestival.jsx'),
+    },
+    admin: () => import('./games/forestFestival/ForestAdmin.jsx'),
+  },
+  {
     id: 'magic-treasure',
     cat: 'luck',
     order: 9,
