@@ -91,11 +91,8 @@ export function TopupPanel({ uid, Coin, showToast }) {
     if (!q) return showToast('اكتب رقم ID صاحبك')
     try { setToWho(await whoIs(q)) } catch (e) { setToWho(null); showToast(e?.response?.message || 'مفيش عضو بالرقم ده') }
   }
-  function next() {
-    if (forOther && !toWho) return showToast('اكتب رقم صاحبك ودوس «دوّر» الأول')
-    setStep('pay')
-  }
   async function submit() {
+    if (forOther && !toWho) return showToast('اكتب رقم صاحبك ودوس «دوّر»، أو اقفل «لحد تاني»')
     const s = toDigits(sender).trim()
     if (!ipa && !/^01[0125]\d{8}$/.test(s.replace(/\D/g, ''))) return showToast('اكتب الرقم اللي حوّلت منه صح (11 رقم)')
     if (ipa && s.length < 2) return showToast('اكتب رقمك أو اسمك على إنستاباي')
@@ -120,9 +117,14 @@ export function TopupPanel({ uid, Coin, showToast }) {
   return (
     <div className="tp">
       <SellerCard Coin={Coin} showToast={showToast} />
-      {step === 'pick' && (
+      {step === 'sent' && sent ? (
+        <div className="tp-done">
+          <b>⏳ الطلب اتبعت!</b>
+          <span>{sent.forName ? `الكوينز هتنزل لـ ${sent.forName} أول ما الأدمن يتأكد.` : 'الكوينز هتنزلك أول ما الأدمن يتأكد، ويجيلك إشعار.'}</span>
+          <button type="button" className="btn-outline" onClick={() => setStep('pick')}>اشحن تاني</button>
+        </div>
+      ) : (
         <>
-          <p className="tp-sub">50 كوين بجنيه — والباقات الكبيرة عليها هدية زيادة 🎁</p>
           <div className="tp-packs">
             {PACKS.map((p, i) => (
               <button key={i} type="button" className={`tp-pk ${pick === i ? 'on' : ''} ${i === 4 ? 'wide' : ''}`} onClick={() => setPick(i)}>
@@ -134,59 +136,40 @@ export function TopupPanel({ uid, Coin, showToast }) {
               </button>
             ))}
           </div>
-          <div className="tp-for" role="radiogroup" aria-label="الشحن لمين">
-            <button type="button" role="radio" aria-checked={!forOther} className={!forOther ? 'on' : ''} onClick={() => setForOther(false)}>👤 لنفسي</button>
-            <button type="button" role="radio" aria-checked={forOther} className={forOther ? 'on' : ''} onClick={() => setForOther(true)}>🎁 لصاحبي</button>
-          </div>
-          {forOther && (
-            <div className="tp-friend">
-              <span className="tpa-edit">
-                <input className="input" inputMode="numeric" dir="ltr" placeholder="رقم ID صاحبك" value={toQ} onChange={(e) => { setToQ(e.target.value); setToWho(null) }} />
-                <button type="button" className="btn-outline" onClick={findFriend}>دوّر</button>
-              </span>
-              {toWho && <span className="tp-who">✔ الكوينز هتنزل لـ <b>{toWho.name}</b> (ID <bdi dir="ltr">{toWho.num}</bdi>)</span>}
+          {pay.methods.length > 1 && (
+            <div className="tp-methods" role="radiogroup" aria-label="طريقة الدفع">
+              {pay.methods.map((x) => (
+                <button key={x.k} type="button" role="radio" aria-checked={method === x.k} className={`tp-m ${method === x.k ? 'on' : ''}`} style={{ '--mc': x.color }} onClick={() => { setMethod(x.k); setSender('') }}>
+                  <i aria-hidden="true" />{x.name}
+                </button>
+              ))}
             </div>
           )}
-          <button type="button" className="btn-primary" onClick={next}>كمّل — {ar(egp)} جنيه</button>
-        </>
-      )}
-      {step === 'pay' && (
-        <>
-          <div className="tp-sum"><span>الباقة: <Coin size="sm" /> {fmt(coins)}</span><span>المبلغ: {ar(egp)} جنيه</span></div>
-          {forOther && toWho && <p className="tp-who tp-who-c">🎁 الشحن لـ <b>{toWho.name}</b></p>}
-          <span className="tp-label">اختار طريقة الدفع</span>
-          <div className="tp-methods" role="radiogroup" aria-label="طريقة الدفع">
-            {pay.methods.map((x) => (
-              <button key={x.k} type="button" role="radio" aria-checked={method === x.k} className={`tp-m ${method === x.k ? 'on' : ''}`} style={{ '--mc': x.color }} onClick={() => { setMethod(x.k); setSender('') }}>
-                <i aria-hidden="true" />{x.name}
-              </button>
-            ))}
-          </div>
           {m && (
             <>
-              <div className="tp-step"><span className="tp-n">1</span><div><b>حوّل {ar(egp)} جنيه بـ{m.name} على {ipa && m.to.includes('@') ? 'العنوان' : 'الرقم'} ده</b>
-                <button type="button" className="tp-vf" style={{ '--mc': m.color }} onClick={() => copy(m.to)}><span>{m.to}</span><i>نسخ</i></button></div></div>
-              <div className="tp-step"><span className="tp-n">2</span><div><b>{ipa ? 'اكتب رقمك أو اسمك اللي على إنستاباي' : `اكتب رقم ${m.name} اللي حوّلت منه`}</b>
-                <input className="input tp-inp" inputMode={ipa ? 'text' : 'numeric'} dir="ltr" maxLength={ipa ? 40 : 14} placeholder={ipa ? '01xxxxxxxxx أو name@instapay' : '01xxxxxxxxx'} value={sender} onChange={(e) => setSender(e.target.value)} /></div></div>
-              <div className="tp-step"><span className="tp-n">3</span><div><b>ارفع صورة رسالة التحويل</b>
-                <input ref={fileRef} type="file" accept="image/*" className="file-hidden" onChange={onFile} />
-                <button type="button" className={`tp-up ${proof ? 'ok' : ''}`} onClick={() => fileRef.current?.click()}>
-                  {proof ? <><img src={proof} alt="" /> اتختارت ✔ (دوس تغيّرها)</> : '📷 اختار صورة من الموبايل'}
-                </button></div></div>
-              <button type="button" className="btn-primary tp-send" disabled={busy} onClick={submit}>{busy ? 'لحظة...' : 'ابعت الطلب'}</button>
+              <span className="tp-label">حوّل <b>{ar(egp)} جنيه</b> بـ{m.name} على:</span>
+              <button type="button" className="tp-vf" style={{ '--mc': m.color }} onClick={() => copy(m.to)}><span>{m.to}</span><i>نسخ</i></button>
+              <input className="input tp-inp" inputMode={ipa ? 'text' : 'numeric'} dir="ltr" maxLength={ipa ? 40 : 14} placeholder={ipa ? 'رقمك أو اسمك على إنستاباي' : 'رقمك اللي حوّلت منه'} value={sender} onChange={(e) => setSender(e.target.value)} />
+              <input ref={fileRef} type="file" accept="image/*" className="file-hidden" onChange={onFile} />
+              <button type="button" className={`tp-up ${proof ? 'ok' : ''}`} onClick={() => fileRef.current?.click()}>
+                {proof ? <><img src={proof} alt="" /> صورة التحويل ✔</> : '📷 صورة رسالة التحويل'}
+              </button>
+              {!forOther ? (
+                <button type="button" className="tp-back" onClick={() => setForOther(true)}>🎁 اشحن لحد تاني؟</button>
+              ) : (
+                <div className="tp-friend">
+                  <span className="tpa-edit">
+                    <input className="input" inputMode="numeric" dir="ltr" placeholder="رقم ID صاحبك" value={toQ} onChange={(e) => { setToQ(e.target.value); setToWho(null) }} />
+                    <button type="button" className="btn-outline" onClick={findFriend}>دوّر</button>
+                    <button type="button" className="btn-outline" aria-label="إلغاء" onClick={() => { setForOther(false); setToQ(''); setToWho(null) }}>✕</button>
+                  </span>
+                  {toWho && <span className="tp-who">✔ الكوينز هتنزل لـ <b>{toWho.name}</b></span>}
+                </div>
+              )}
+              <button type="button" className="btn-primary tp-send" disabled={busy} onClick={submit}>{busy ? 'لحظة...' : `ابعت الطلب — ${fmt(coins)} كوين`}</button>
             </>
           )}
-          <button type="button" className="tp-back" onClick={() => setStep('pick')}>رجوع للباقات</button>
         </>
-      )}
-      {step === 'sent' && sent && (
-        <div className="tp-done">
-          <b>⏳ الطلب اتبعت!</b>
-          <span className="tp-ono">رقم الطلب <bdi dir="ltr">{orderNo(sent.id)}</bdi></span>
-          <Timeline status="pending" />
-          <span>{sent.forName ? `أول ما الأدمن يتأكد من التحويل، الكوينز هتنزل لـ ${sent.forName} ويجيلك إشعار.` : 'أول ما الأدمن يتأكد من التحويل، الكوينز هتنزلك ويجيلك إشعار.'}</span>
-          <button type="button" className="btn-outline" onClick={() => setStep('pick')}>اشحن تاني</button>
-        </div>
       )}
       {mine?.length > 0 && (
         <div className="tp-mine">
@@ -197,9 +180,8 @@ export function TopupPanel({ uid, Coin, showToast }) {
               <div key={r.id} className={`tp-row tp-${r.status} tp-row-col`}>
                 <button type="button" className="tp-row-h" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? '' : r.id)}>
                   <span>{STATUS[r.status]?.[0]}</span>
-                  <span className="tp-row-b"><b>{ar(r.egp)} جنيه → {fmt(r.coins)} كوين{r.forName ? ` · 🎁 لـ ${r.forName}` : ''}</b>
-                    <small><bdi dir="ltr">{orderNo(r.id)}</bdi> · {MNAME[r.method || 'vodafone']} · {late ? 'متأخر شوية ⏰' : STATUS[r.status]?.[1]} · {when(r.created)}</small></span>
-                  <span className="tp-chev" aria-hidden="true">{open === r.id ? '▴' : '▾'}</span>
+                  <span className="tp-row-b"><b>{ar(r.egp)} جنيه — {late ? 'متأخر شوية ⏰' : STATUS[r.status]?.[1]}</b></span>
+                  <small className="tp-chev">{when(r.created)}</small>
                 </button>
                 {open === r.id && (
                   <div className="tp-rcpt">
