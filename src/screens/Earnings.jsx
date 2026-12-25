@@ -8,11 +8,10 @@ import '../earnings.css'
 import { cv } from '../cu.js'
 
 const n = (x) => ar(Math.round(x || 0))
-const money = (d, x) => {
+// الرصيد فوق: بالجنيه والدولار مع بعض دايماً
+const both = (d, x) => {
   const egp = (x || 0) / (d.rate || 100)
-  const e = `${ar(egp.toFixed(egp < 10 ? 2 : 0))} ج`
-  const u = `$${ar((egp / (d.usdRate || 50)).toFixed(2))}`
-  return d.currency === 'usd' ? u : d.currency === 'both' ? `${e} · ${u}` : e
+  return `${ar(egp.toFixed(egp < 10 ? 2 : 0))} ج · $${ar((egp / (d.usdRate || 50)).toFixed(2))}`
 }
 const day = (ms) => new Date(ms).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' })
 const when = (s) => new Date(String(s).replace(' ', 'T')).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -92,6 +91,12 @@ function Convert({ d, reload }) {
   const ready = Math.max(0, d.available || 0)
   const v = parseInt(String(amt).replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)), 10) || 0
   const coins = Math.floor(v / c.rate * c.per)
+  // 💵 مبالغ ثابتة: بالدولار لو العملة دولار/الاتنين، وبالجنيه لو جنيه بس (بأسعارنا: الجنيه = rate أرباح)
+  const usd = d.currency !== 'egp'
+  const ur = d.usdRate || 50
+  const tiers = (usd ? [1, 5, 10, 30, 50, 100] : [50, 100, 250, 500, 1000, 2500])
+    .map((x) => ({ label: usd ? `$${ar(x)}` : `${ar(x)} ج`, amount: Math.round((usd ? x * ur : x) * c.rate) }))
+    .filter((t) => t.amount >= c.min)
   const go = async () => {
     setMsg('')
     if (v < c.min) { setMsg(`أقل تحويل ${n(c.min)} أرباح`); return }
@@ -103,6 +108,14 @@ function Convert({ d, reload }) {
     <div className="card ern-cv">
       <b>🪙 حوّل أرباحك لكوينز {c.mode === 'plus10' && <span className="ern-chip on">+10% زيادة</span>}</b>
       <small className="ern-wd-note">كل {n(c.rate)} أرباح = {n(cv(c.per))} كوين. من الأرباح الجاهزة بس ({n(ready)}).</small>
+      <div className="ern-tiers">
+        {tiers.map((t) => (
+          <button type="button" key={t.amount} className={`ern-tier ${v === t.amount ? 'on' : ''}`} disabled={t.amount > ready} onClick={() => setAmt(String(t.amount))}>
+            <b>{t.label}</b>
+            <span>🪙 {n(cv(Math.floor(t.amount / c.rate * c.per)))}</span>
+          </button>
+        ))}
+      </div>
       <div className="ern-wd-amt">
         <input inputMode="numeric" placeholder={`عدد الأرباح (أقل حاجة ${n(c.min)})`} value={amt} onChange={(e) => setAmt(e.target.value)} />
         <button type="button" className="ern-chip" disabled={ready < c.min} onClick={() => setAmt(String(ready))}>الكل</button>
@@ -194,6 +207,24 @@ function Withdraw({ d, reload }) {
   )
 }
 
+// 🗂️ تبويبات: التارجت / تحويل لكوينز / سحب
+function Tabs({ d, reload }) {
+  const all = [d.tgt && ['tgt', '🏅 التارجت'], d.conv && ['conv', '🪙 تحويل لكوينز'], d.wd && ['wd', '💸 السحب']].filter(Boolean)
+  const [tab, setTab] = useState(null)
+  if (!all.length) return null
+  const cur = all.some((x) => x[0] === tab) ? tab : all[0][0]
+  return (
+    <>
+      {all.length > 1 && <div className="ern-tabs" role="tablist">
+        {all.map(([k, t]) => <button type="button" role="tab" key={k} aria-selected={cur === k} className={cur === k ? 'on' : ''} onClick={() => setTab(k)}>{t}</button>)}
+      </div>}
+      {cur === 'tgt' && <Target t={d.tgt} />}
+      {cur === 'conv' && <Convert d={d} reload={reload} />}
+      {cur === 'wd' && <Withdraw d={d} reload={reload} />}
+    </>
+  )
+}
+
 export default function Earnings() {
   const [d, reload] = useEarnings()
   return (
@@ -218,15 +249,13 @@ export default function Earnings() {
           <div className="card ern-hero">
             <small>رصيد الأرباح</small>
             <b>💎 {n(d.total)}</b>
-            <span>≈ {money(d, d.total)}</span>
+            <span>≈ {both(d, d.total)}</span>
             <div className="ern-split">
               <div><small>جاهزة</small><b>{n(d.available)}</b></div>
               <div><small>في الانتظار ({ar(d.holdDays)} أيام)</small><b>{n(d.held)}</b></div>
             </div>
           </div>
-          {d.tgt && <Target t={d.tgt} />}
-          {d.conv && <Convert d={d} reload={reload} />}
-          {d.wd && <Withdraw d={d} reload={reload} />}
+          <Tabs d={d} reload={reload} />
           <div className="ern-kpis">
             <div className="card"><small>النهارده</small><b>{n(d.today)}</b></div>
             <div className="card"><small>الأسبوع ده</small><b>{n(d.week)}</b></div>
@@ -238,7 +267,6 @@ export default function Earnings() {
             <div>🆓 الكوينز المجانية {d.free === 'no' ? 'وكوينز الألعاب وهدايا الحظ مابتعملش أرباح' : d.free === 'half' ? 'بتعمل نص النسبة' : 'بتعمل نفس النسبة'}.</div>
             <div>⏳ الأرباح الجديدة بتستنى {ar(d.holdDays)} أيام قبل ما تبقى جاهزة.</div>
             <div>🏢 عمولة الوكيل من نصيب الشات — مابتتخصمش منك.</div>
-            <div>🔒 أي تغيير في النسب أو قواعد السحب بيتعلن هنا قبلها بـ٧ أيام.</div>
           </div>
           <div className="card">
             <b>آخر الأرباح</b>

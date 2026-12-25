@@ -96,3 +96,15 @@
 .ern-shot>div{background:var(--card,#1b1b22);border-radius:16px;padding:14px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:10px;max-height:90vh}
 .ern-shot img{width:100%;max-height:68vh;object-fit:contain;border-radius:10px;background:#000}
 .wda-proof{cursor:pointer;font-size:12.5px;padding:8px 10px;border-radius:10px;background:var(--soft);border:1px dashed var(--line);white-space:nowrap}
+
+/* 🗂️ تبويبات أرباحي + مبالغ التحويل الثابتة */
+.ern-tabs{display:flex;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:4px}
+.ern-tabs button{flex:1;border:0;background:transparent;color:var(--sub);font:inherit;font-size:13px;font-weight:700;padding:9px 4px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.ern-tabs button.on{background:var(--accent);color:#1a1300}
+.ern-tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.ern-tier{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 4px 0;color:var(--text);font:inherit;cursor:pointer;overflow:hidden}
+.ern-tier b{font-size:18px}
+.ern-tier span{display:block;width:100%;font-size:11.5px;padding:6px 2px;background:rgba(0,0,0,.18);color:var(--accent-text)}
+.ern-tier.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.ern-tier.on span{background:var(--accent);color:#1a1300;font-weight:700}
+.ern-tier:disabled{opacity:.45;cursor:default}
