@@ -364,6 +364,8 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   const b = e.requestInfo().body || {}
   const gift = String(b.gift || "")
   let one = PRICES[gift]
+  // 👁️ هدية أساسية مخفية من لوحة إدارة الهدايا: مابتتبعتش
+  if (one) { try { const gc = lib.readJSON(e.app.findRecordById("config", "giftcats"), "data") || {}; if (Array.isArray(gc._off) && gc._off.indexOf(gift) >= 0) one = 0 } catch (_) {} }
   // 🦁 هدية فيديو شفافة من لوحة الإدارة: سعرها واسمها من جدول vgifts (ولازم تكون منشورة)
   if (!one && /^v_[a-z0-9]{4,22}$/.test(gift)) {
     try { const vg = e.app.findFirstRecordByFilter("vgifts", "gid = {:g} && status = 'published'", { g: gift }); one = vg.getInt("price"); NAMES[gift] = vg.getString("name")

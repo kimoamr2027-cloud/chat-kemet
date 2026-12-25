@@ -4593,6 +4593,8 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .vgs-ord { display: flex; gap: 4px; justify-content: center; margin-top: 4px; }
 .vgs-ord button { flex: 1; padding: 3px 0; border-radius: 8px; border: 1px solid rgba(247, 220, 140, .25); background: rgba(255, 255, 255, .05); color: inherit; font-size: 11px; }
 .vgs-ord button:disabled { opacity: .3; }
+.vgs-builtin.off .vgs-item { opacity: .5; }
+.vgs-emo { font-size: 40px; line-height: 1; }
 .vgs-ord .vgs-del { flex: 0 0 34px; border-color: rgba(231, 76, 60, .45); background: rgba(231, 76, 60, .12); }
 .vgs-when input { direction: ltr; }
 /* 👑 قطع VIP */
