@@ -99,3 +99,9 @@
 .tracks-row label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .tracks-row input { width: 100%; box-sizing: border-box; padding: 6px; border-radius: 8px; border: 1px solid rgba(247, 220, 120, .3); background: rgba(255, 255, 255, .08); color: inherit; text-align: center; font-size: 14px; }
 .tracks-row small { font-size: 10.5px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 🪙 مستوى الكوينز المجانية */
+.wa-free-pick { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.wa-free-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 6px 0 10px; }
+.wa-free-tbl th, .wa-free-tbl td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: center; }
+.wa-free-tbl td:first-child { text-align: start; color: var(--sub); }
+.wa-free-tbl .on { color: #ffd34d; font-weight: 800; background: rgba(255, 211, 77, .07); }

@@ -137,4 +137,4 @@ function save(app, body) {
   return adminInfo(app)
 }
 
-module.exports = { PACKS, METHODS, KEYS, nameOf, cleanSender, read, publicInfo, adminInfo, save, isFirst, firstOf, firstBonus }
+module.exports = { PACKS, METHODS, KEYS, nameOf, cleanSender, read, publicInfo, adminInfo, save, supportOf, isFirst, firstOf, firstBonus }

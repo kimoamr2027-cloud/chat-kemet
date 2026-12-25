@@ -57,7 +57,7 @@ await t('top-up marks coins as paid; welcome coins stay free', async () => {
   const d = await api('/api/kemet/topup/decide', { method: 'POST', token: A.token, body: { id: r.j.id, ok: true } })
   ok(d.status === 200, 'decide ' + JSON.stringify(d.j))
   const w = await wallet(S.id)
-  ok(W0 > 100 && w.coins === W0 + 6000 && w.paid === 6000, JSON.stringify({ coins: w.coins, paid: w.paid }))
+  ok(W0 > 100 && w.coins === W0 + 5000 && w.paid === 5000, JSON.stringify({ coins: w.coins, paid: w.paid }))
 })
 await t('system OFF: gifts create no earnings (and the 20% coin-back still works)', async () => {
   const hb = (await wallet(H.id)).coins
@@ -65,7 +65,7 @@ await t('system OFF: gifts create no earnings (and the 20% coin-back still works
   ok((await earnOf(H.id)).length === 0)
   ok((await wallet(H.id)).coins - hb === 20, 'coin back')
   const w = await wallet(S.id)
-  ok(w.coins === W0 + 5900 && w.paid === 6000, 'free coins spent first ' + JSON.stringify({ coins: w.coins, paid: w.paid }))
+  ok(w.coins === W0 + 4900 && w.paid === 5000, 'free coins spent first ' + JSON.stringify({ coins: w.coins, paid: w.paid }))
 })
 await t('turning ON while off applies immediately (nobody is earning yet)', async () => {
   const r = await save({ on: true })
@@ -79,13 +79,13 @@ await create('agency_members', { agency: ag.id, member: H.id, role: 'member' })
 await t('gift paid partly with free coins: only the paid part earns (free spent first)', async () => {
   // باقي (W0-100) مجاني + ٦٠٠٠ مدفوع. تاج ٥٠٠ = المجاني الأول والباقي مدفوع
   const freeLeft = W0 - 100, paidPart = 500 - freeLeft
-  ok((await gift(S, H, 'g_crown')).status === 200)
+  { const g = await gift(S, H, 'g_crown'); ok(g.status === 200, 'gift ' + JSON.stringify(g.j)) }
   const e = await earnOf(H.id)
   ok(e.length === 1 && e[0].base === paidPart && e[0].amount === Math.floor(paidPart * 0.4) && e[0].kind === 'gift' && e[0].pct === 40, JSON.stringify(e))
   const a = await earnOf(O.id)
   ok(a.length === 1 && a[0].amount === Math.floor(paidPart * 0.08) && a[0].kind === 'agent' && a[0].pct === 8, 'agent 8% ' + JSON.stringify(a))
   const w = await wallet(S.id)
-  ok(w.coins === 6000 - paidPart && w.paid === 6000 - paidPart, JSON.stringify({ coins: w.coins, paid: w.paid }))
+  ok(w.coins === 5000 - paidPart && w.paid === 5000 - paidPart, JSON.stringify({ coins: w.coins, paid: w.paid }))
 })
 await t('fully paid gift: host 40%, agent 8% from the chat share (host not reduced)', async () => {
   ok((await gift(S, H, 'g_car')).status === 200)
@@ -142,13 +142,17 @@ await t('owner can cancel the scheduled change', async () => {
   ok((await api('/api/kemet/oc/earn/cancel', { method: 'POST', token: A.token, oc: OC })).j.ok === true)
   ok((await P()).j.pending === null)
 })
+// باقة ١٠٠ ج بقت ٥٬٠٠٠ (بعد #160) بدل ٦٬٠٠٠ — نزوّد رصيد عضو الاختبار علشان الهدايا الجاية (محلي بس)
+{ const w = await rec('wallets', S.id); await api('/api/collections/wallets/records/' + S.id, { method: 'PATCH', token: su, body: { coins: w.coins + 2000, paid: (w.paid || 0) + 2000 } }) }
 await t('when the date arrives the scheduled change applies by itself (and old earnings stay as they were)', async () => {
-  await save({ hostPct: 45 }, 'زيادة نسبة المضيفين')
+  const sv = await save({ hostPct: 45 }, 'زيادة نسبة المضيفين')
   const kv = await rec('owner_kv', 'earnpolicy')
+  ok(kv.data && kv.data.pending, 'save ' + JSON.stringify(sv.j).slice(0, 200))
   kv.data.pending.at = Date.now() - 1000 // محاكاة مرور ٧ أيام (محلي بس)
-  await api('/api/collections/owner_kv/records/earnpolicy', { method: 'PATCH', token: su, body: { data: kv.data } })
+  const pt = await api('/api/collections/owner_kv/records/earnpolicy', { method: 'PATCH', token: su, body: { data: kv.data } })
+  ok(pt.status === 200, 'patch ' + JSON.stringify(pt.j).slice(0, 200))
   const old = (await earnOf(H.id)).map((x) => x.amount).join(',')
-  ok((await gift(S, H, 'g_crown')).status === 200)
+  { const g = await gift(S, H, 'g_crown'); ok(g.status === 200, 'gift ' + JSON.stringify(g.j)) }
   const e = await earnOf(H.id)
   ok(e.at(-1).pct === 45 && e.at(-1).amount === 225, JSON.stringify(e.at(-1)))
   ok(e.slice(0, -1).map((x) => x.amount).join(',') === old, 'old earnings unchanged')
@@ -167,7 +171,7 @@ await t('pausing the system is immediate and keeps existing earnings', async () 
   const before = (await earnOf(H.id)).length
   const r = await save({ on: false }, '')
   ok(r.status === 200 && r.j.immediate === true && r.j.cfg.on === false)
-  ok((await gift(S, H, 'g_crown')).status === 200)
+  { const g = await gift(S, H, 'g_crown'); ok(g.status === 200, 'gift ' + JSON.stringify(g.j)) }
   ok((await earnOf(H.id)).length === before, 'no new earnings while paused')
   const m = await api('/api/kemet/earn/me', { token: H.token })
   ok(m.j.show && m.j.total > 0 && m.j.on === false, 'host still sees old earnings')

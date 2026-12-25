@@ -66,6 +66,7 @@ routerAdd("GET", "/api/kemet/earn/me", (e) => {
     on: !!P.wOn, minW: P.minW, freq: P.freq, freqText: W.FREQ[P.freq], monthMax: P.monthMax, age: P.age,
     methods: (W.SETS[P.wMethods] || W.SETS.all).map((k) => [k, W.METHODS[k]]),
     can: ws.can, why: ws.why, nextAt: ws.nextAt, monthUsed: ws.monthUsed, last, list: mine,
+    support: (() => { const s = require(`${__hooks}/toplib.js`).supportOf(app, require(`${__hooks}/toplib.js`).read(app)); return s ? { uid: s.uid, name: s.name } : null })(),
   }
   const recent = app.findRecordsByFilter("earnings", "uid = {:u}", "-created", 30, 0, { u: me }).map((r) => {
     let from = ""
@@ -77,7 +78,7 @@ routerAdd("GET", "/api/kemet/earn/me", (e) => {
   return e.json(200, Object.assign({
     show: true, on: P.on, eligible, agency,
     hostPct: P.hostPct, video: P.video, free: P.free, holdDays: P.holdDays, who: P.who,
-    rate: P.rate, currency: P.currency, usdRate: P.usdRate,
+    rate: P.rate, currency: P.currency, usdRate: W.usdNow(app),
     recent, wd, conv: (() => { const c = require(`${__hooks}/p4lib.js`).convertInfo(P); return c ? { per: c.per, rate: c.rate, min: c.min, mode: c.mode } : null })(), roomPct: P.on && P.cOn ? Number(P.roomPct) || 0 : 0, tgt: P.tOn ? require(`${__hooks}/tgtlib.js`).progress(app, me, P) : null, pending: pend && pend.changes.length ? pend : null,
   }, s))
 }, $apis.requireAuth("users"))
@@ -90,6 +91,16 @@ routerAdd("POST", "/api/kemet/earn/withdraw", (e) => {
 routerAdd("POST", "/api/kemet/earn/withdraw/cancel", (e) => {
   const b = e.requestInfo().body || {}
   return e.json(200, { ok: require(`${__hooks}/wdlib.js`).cancel(e.app, e.auth.id, b.id) })
+}, $apis.requireAuth("users"))
+
+// صورة التحويل: لصاحب الطلب أو اللي بيراجع
+routerAdd("GET", "/api/kemet/earn/withdraw/proof", (e) => {
+  const W = require(`${__hooks}/wdlib.js`)
+  let r
+  try { r = e.app.findRecordById("withdrawals", String(e.request.url.query().get("id") || "")) } catch (_) { throw new NotFoundError("") }
+  if (r.getString("uid") !== e.auth.id && !W.canPay(e.app, e.auth.id)) throw new NotFoundError("")
+  if (!r.getString("proof")) throw new NotFoundError("")
+  return e.json(200, { proof: r.getString("proof"), no: W.orderNo(r.id) })
 }, $apis.requireAuth("users"))
 
 // المراجعة: المالك أو مساعد معاه صلاحية «السحب» (غير كده 404)

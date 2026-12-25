@@ -85,3 +85,11 @@
 .bubble.bubble-member { background: transparent; border: none; padding: 0; box-shadow: none; }
 /* فقاعة قطعة العضو: الكلام ليه عرض أدنى ومايتعصرش */
 .royal-msg.member-msg { border-width: 0 24px; padding: 10px 12px 10px 6px; min-width: 96px; }
+/* 🆕 VIP7 وVIP8: فتح وقفل */
+.vc-extra { display: grid; gap: 8px; margin: 0 0 12px; padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 215, 120, .25); }
+.vc-extra > small { color: #cbbfe0; line-height: 1.6; }
+.vc-extra-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px; border-radius: 12px; background: linear-gradient(135deg, color-mix(in srgb, var(--vc) 22%, transparent), rgba(0, 0, 0, .25)); border: 1px solid color-mix(in srgb, var(--vc) 55%, transparent); }
+.vc-extra-row > span { display: grid; gap: 3px; min-width: 0; }
+.vc-extra-row b { color: var(--vc2); }
+.vc-extra-row small { color: #d9cfee; font-size: 12px; }
+.vc-extra-row .es-chip { flex: none; }

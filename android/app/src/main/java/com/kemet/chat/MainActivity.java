@@ -34,7 +34,18 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -259,9 +270,57 @@ public class MainActivity extends Activity {
     }
 
     // ===== الدخول بجوجل =====
-    // جوجل بيمنع الدخول من جوه WebView، فبنفتح صفحة الدخول في متصفح الموبايل،
-    // وهي بترجّع التذكرة لتطبيقنا بالاسم (intent بـ package) + رقم سري (state) عملناه هنا علشان محدش يزوّرها
+    // الأول: نافذة جوجل الأصلية من جوه التطبيق (Credential Manager) — العضو بيختار حسابه وخلاص، من غير متصفح.
+    // لو مش متاحة (موبايل من غير خدمات جوجل، أو بصمة التطبيق لسه مش متسجلة في Firebase، أو مفيش حساب جوجل على الموبايل)
+    // بنرجع للطريقة القديمة بالمتصفح تحت، فمحدش بيتقفل عليه الدخول.
+    private boolean googleBusy;
+
     private void startGoogle() {
+        if (googleBusy) return;
+        String clientId;
+        try { clientId = getString(R.string.default_web_client_id); } catch (Exception e) { clientId = null; }
+        if (clientId == null || clientId.isEmpty()) { startGoogleBrowser(); return; }
+        googleBusy = true;
+        GetCredentialRequest req = new GetCredentialRequest.Builder()
+                .addCredentialOption(new GetSignInWithGoogleOption.Builder(clientId).build())
+                .build();
+        try {
+            CredentialManager.create(this).getCredentialAsync(this, req, null, ContextCompat.getMainExecutor(this),
+                    new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                        @Override
+                        public void onResult(GetCredentialResponse r) {
+                            googleBusy = false;
+                            String idt = null;
+                            Credential c = r.getCredential();
+                            if (c instanceof CustomCredential && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) {
+                                try { idt = GoogleIdTokenCredential.createFrom(c.getData()).getIdToken(); } catch (Exception ignored) { }
+                            }
+                            if (idt == null) { startGoogleBrowser(); return; }
+                            try {
+                                JSONObject o = new JSONObject();
+                                o.put("idToken", idt);
+                                pendingGoogle = o.toString();
+                                deliverGoogle();
+                            } catch (Exception e) { startGoogleBrowser(); }
+                        }
+
+                        @Override
+                        public void onError(GetCredentialException e) {
+                            googleBusy = false;
+                            // العضو قفل النافذة بنفسه: نقول للموقع إنه لغى (من غير مانفتح المتصفح غصب عنه)
+                            if (e instanceof GetCredentialCancellationException) toWeb("google", "{}");
+                            else startGoogleBrowser();
+                        }
+                    });
+        } catch (Throwable t) {
+            googleBusy = false;
+            startGoogleBrowser();
+        }
+    }
+
+    // الطريقة القديمة (احتياطي): جوجل بيمنع الدخول من جوه WebView، فبنفتح صفحة الدخول في متصفح الموبايل،
+    // وهي بترجّع التذكرة لتطبيقنا بالاسم (intent بـ package) + رقم سري (state) عملناه هنا علشان محدش يزوّرها
+    private void startGoogleBrowser() {
         byte[] b = new byte[16];
         new SecureRandom().nextBytes(b);
         StringBuilder st = new StringBuilder();

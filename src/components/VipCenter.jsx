@@ -4,7 +4,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { pb } from '../pb/client.js'
-import { VIP_LEVELS, useVips } from '../vip.js'
+import { VIP_LEVELS, useVips, useVipExtra, saveVipExtra } from '../vip.js'
 import { RoyalFrame, RoyalMicWave, RoyalBubble, RoyalBanner, RoyalEntrance, royalArt } from './VipRoyal.jsx'
 import { useVipArt } from '../vipArt.js'
 import { useUser, useAvatar } from '../dm.js'
@@ -36,15 +36,44 @@ const artUrl = (r) => (r && (r.poster || r.art) ? pb.files.getURL({ id: r.id, co
 function useLevelCounts() {
   const all = useVips()
   return useMemo(() => {
-    const n = [0, 0, 0, 0, 0, 0, 0], soon = [0, 0, 0, 0, 0, 0, 0], now = Date.now()
-    Object.values(all || {}).forEach((v) => { if (v?.until > now && v.level >= 1 && v.level <= 6) { n[v.level]++; if (v.until - now < 7 * DAY) soon[v.level]++ } })
+    const n = VIP_LEVELS.map(() => 0).concat(0), soon = VIP_LEVELS.map(() => 0).concat(0), now = Date.now()
+    Object.values(all || {}).forEach((v) => { if (v?.until > now && v.level >= 1 && v.level <= VIP_LEVELS.length) { n[v.level]++; if (v.until - now < 7 * DAY) soon[v.level]++ } })
     return { n, soon }
   }, [all])
 }
 
-function LevelCards({ list, onOpen }) {
+// 🔒 VIP7 وVIP8: مقفولين لحد ما تفتحهم هنا (ارفع رسوماتهم الأول من «🧩 الأقسام»)
+function ExtraLevels({ list, showToast }) {
+  const ex = useVipExtra()
+  const [busy, setBusy] = useState(0)
+  const flip = async (lv) => {
+    setBusy(lv)
+    try { const d = await saveVipExtra({ ['on' + lv]: !ex['on' + lv] }); showToast?.(d['on' + lv] ? `👑 VIP ${ar(lv)} اتفتح للأعضاء` : `🔒 VIP ${ar(lv)} اتقفل`) } catch (e) { showToast?.(err(e)) }
+    setBusy(0)
+  }
+  return (
+    <div className="vc-extra">
+      <b>🆕 المستويات الجديدة</b>
+      <small>مقفولين لحد ما تفتحهم. ارفع رسوماتهم الأول من «🧩 الأقسام» (الإطار والموجة والفقاعة والشارة)، ولحد ما ترفعها بيظهر بيها رسومات VIP 6.</small>
+      {VIP_LEVELS.filter((v) => v.extra).map((v) => {
+        const up = PIECES.filter(([p]) => (list || []).some((x) => x.level === v.level && x.piece === p && x.status === 'published')).length
+        const on = !!ex['on' + v.level]
+        return (
+          <div key={v.level} className="vc-extra-row" style={{ '--vc': v.c, '--vc2': v.c2 }}>
+            <span><b>VIP {ar(v.level)} — {v.icon} {v.name}</b><small>🎨 {ar(up)} من {ar(PIECES.length)} قطع اترفعت{up < PIECES.length ? ' (الباقي رسومات VIP 6)' : ' ✓'}</small></span>
+            <button type="button" className={`es-chip ${on ? 'on' : ''}`} disabled={!!busy} onClick={() => flip(v.level)}>{busy === v.level ? 'لحظة...' : on ? '✅ مفتوح — اقفله' : '🔒 مقفول — افتحه'}</button>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function LevelCards({ list, onOpen, showToast }) {
   const { n, soon } = useLevelCounts()
   return (
+    <>
+    <ExtraLevels list={list} showToast={showToast} />
     <div className="vc-levels">
       {VIP_LEVELS.map((v) => {
         const custom = (list || []).filter((x) => x.level === v.level && x.status === 'published').length
@@ -59,6 +88,7 @@ function LevelCards({ list, onOpen }) {
         )
       })}
     </div>
+    </>
   )
 }
 
@@ -68,12 +98,12 @@ function PieceTile({ level, piece, list, onEdit }) {
   const ovr = useVipArt(level, piece)
   const mine = (list || []).filter((x) => x.level === level && x.piece === piece)
   const drafts = mine.filter((x) => x.status === 'draft').length
-  const src = ovr ? artUrl(mine.find((x) => x.status === 'published')) : piece === 'badge' ? royalArt(level, 'badge') : `${import.meta.env.BASE_URL}vip/royal/${level}/${ORIG[piece]}.webp`
+  const src = ovr ? artUrl(mine.find((x) => x.status === 'published')) : piece === 'badge' ? royalArt(level, 'badge') : `${import.meta.env.BASE_URL}vip/royal/${level > 6 ? 6 : level}/${ORIG[piece]}.webp`
   return (
     <button type="button" className="vc-piece" onClick={() => onEdit(piece)}>
       <span className="vc-pthumb">{src ? <img src={src} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} /> : icon}</span>
       <b>{icon} {name}</b>
-      <i className={ovr ? 'vc-st on' : 'vc-st'}>{ovr ? '✨ من اللوحة' : 'الأصلية'}</i>
+      <i className={ovr ? 'vc-st on' : 'vc-st'}>{ovr ? '✨ من اللوحة' : level > 6 ? 'مؤقتاً رسومات VIP 6' : 'الأصلية'}</i>
       {drafts > 0 && <small>📝 {ar(drafts)} مسودة</small>}
       <small className="vc-edit">✏️ تعديل</small>
     </button>
@@ -221,7 +251,7 @@ export default function VipCenter({ showToast, full = false }) {
       <Suspense fallback={wait}>
         {view === 'levels' && (level
           ? <LevelScreen level={level} list={list} onBack={() => setLevel(null)} onEdit={(piece) => { setEdit({ piece, level }); setView('pieces') }} />
-          : list === null ? wait : <LevelCards list={list} onOpen={setLevel} />)}
+          : list === null ? wait : <LevelCards list={list} onOpen={setLevel} showToast={showToast} />)}
         {view === 'pieces' && <VipArtStudio key={edit ? `${edit.piece}:${edit.level}` : 'all'} showToast={showToast} initialPiece={edit?.piece} initialLevel={edit?.level} />}
         {view === 'entries' && <CustomEntryAdmin showToast={showToast} />}
         {view === 'frames' && full && <FrameCatAdmin showToast={showToast} />}

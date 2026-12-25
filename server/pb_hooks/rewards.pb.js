@@ -105,6 +105,7 @@ routerAdd("POST", "/api/kemet/welcome/box", (e) => {
 routerAdd("GET", "/api/kemet/welcome/inbox", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const R = require(`${__hooks}/rewardslib.js`)
+  R.autoBox(e.app, e.auth.id)
   const rows = e.app.findRecordsByFilter("rewards", "uid = {:u} && opened = false", "created", 5, 0, { u: e.auth.id })
   return e.json(200, rows.map((r) => ({ id: r.id, kind: r.getString("kind"), byName: r.getString("byName"), items: (lib.readJSON(r, "items") || []).map((it) => ({ ...it, name: R.itemName(e.app, it) })) })))
 }, $apis.requireAuth("users"))

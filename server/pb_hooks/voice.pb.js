@@ -334,7 +334,7 @@ cronAdd("kemetVoiceSweep", "* * * * *", () => {
           const m = (w.getInt("vday") === today ? w.getInt("vmin") : 0) + 1
           w.set("vday", today); w.set("vmin", m)
           tx.save(w)
-          if (m === g.VOICE_MIN) g.addCoins(tx, uid, g.VOICE_COINS, "voice", "قعدت " + g.VOICE_MIN + " دقيقة في الغرفة الصوتية")
+          if (m === g.VOICE_MIN) g.addCoins(tx, uid, g.sc(tx, g.VOICE_COINS), "voice", "قعدت " + g.VOICE_MIN + " دقيقة في الغرفة الصوتية")
         })
       } catch (_) {}
     }
