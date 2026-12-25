@@ -167,11 +167,75 @@ await t('owner panel shows payout totals; earned total excludes withdrawals; aud
   ok(d.stats.payouts.paidEgp >= 1700 && d.stats.owed < d.stats.all, JSON.stringify(d.stats.payouts) + ' ' + d.stats.owed + '/' + d.stats.all)
   ok(d.schema.find((g) => g.g === 'withdraw').items.some((i) => i.k === 'wOn'))
   const au = (await api(`/api/collections/audit/records?perPage=50&sort=-created&filter=${encodeURIComponent("kind='money'")}`, { token: su })).j.items.map((x) => x.action)
-  ok(au.some((a) => a.includes('دفع سحب 700')) && au.some((a) => a.includes('رفض سحب 600')) && au.some((a) => a.includes('طلب سحب')), au.slice(0, 6).join(' | '))
+  ok(au.some((a) => /دفع سحب #\w{6} 700/.test(a)) && au.some((a) => /رفض سحب #\w{6} 600/.test(a)) && au.some((a) => a.includes('طلب سحب')), au.slice(0, 6).join(' | '))
 })
 await t('withdrawals and earnings tables are closed to the public API', async () => {
   ok([403, 404].includes((await api('/api/collections/withdrawals/records', { token: H.token })).status))
   ok([403, 404].includes((await api(`/api/collections/withdrawals/records/${w3.id}`, { token: H.token })).status))
+})
+
+// ===== 💸 السحب الاحترافي: المحافظ + رقم الطلب + صورة التحويل + سعر دولار واحد =====
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+const W1 = await login('wdE' + tag, 'مضيف اتصالات'), W2 = await login('wdO' + tag, 'مضيفة أورنج'), W3 = await login('wdW' + tag, 'مضيف وي')
+age([W1.id, W2.id, W3.id], 40)
+for (const u of [W1, W2, W3]) await earn(u.id, 100000)
+await save({ wOn: true })
+let pw
+await t('new wallets: Etisalat/Orange/WE with their own number prefix, no holder name needed', async () => {
+  const d = await me(W1)
+  const keys = d.wd.methods.map((m) => m[0]).join(',')
+  ok(keys === 'vodafone,etisalat,orange,we,instapay,bank', keys)
+  let r = await req(W1, { egp: 500, method: 'etisalat', account: '01012345678' })
+  ok(r.status === 400 && /011/.test(r.j.message) && /اتصالات كاش/.test(r.j.message), JSON.stringify(r.j))
+  r = await req(W1, { egp: 500, method: 'etisalat', account: '011 1234 5678' }); ok(r.status === 200 && r.j.account === '01112345678', JSON.stringify(r.j)); pw = r.j
+  r = await req(W2, { egp: 500, method: 'orange', account: '01112345678' }); ok(r.status === 400 && /012/.test(r.j.message), JSON.stringify(r.j))
+  r = await req(W2, { egp: 500, method: 'orange', account: '01212345678' }); ok(r.status === 200, JSON.stringify(r.j))
+  r = await req(W3, { egp: 500, method: 'we', account: '01512345678' }); ok(r.status === 200, JSON.stringify(r.j))
+})
+await t('order number: shown to the host and in the review queue', async () => {
+  ok(pw.no === '#' + pw.id.slice(-6).toUpperCase(), JSON.stringify(pw))
+  const d = await me(W1)
+  ok(d.wd.list[0].no === pw.no && d.wd.list[0].hasProof === false, JSON.stringify(d.wd.list[0]))
+  const q = (await api('/api/kemet/payouts', { token: A.token })).j
+  const p = q.pending.find((x) => x.id === pw.id)
+  ok(p && p.no === pw.no && q.methods.etisalat === 'اتصالات كاش', JSON.stringify(p))
+})
+await t('one dollar rate for the whole site (from the top-up settings)', async () => {
+  const usd = (await api('/api/kemet/pay', { token: W1.token })).j.usd
+  const d = await me(W1)
+  ok(usd > 0 && d.usdRate === usd, usd + ' vs ' + d.usdRate)
+  ok(Math.abs(pw.usd - Math.round((500 / usd) * 100) / 100) < 0.001, pw.usd + ' / ' + usd)
+  const oc = (await api('/api/kemet/oc/earn', { token: A.token, oc: OC })).j
+  ok(!oc.schema.some((g) => g.items.some((i) => i.k === 'usdRate')), 'old usdRate option is gone from the earnings panel')
+})
+await t('transfer proof: bad image refused; paid with proof → host (and reviewer) can open it, others cannot', async () => {
+  let r = await decide(A, { id: pw.id, ok: true, ref: 'ET-1', proof: 'data:text/html;base64,AAAA' })
+  ok(r.status === 400 && /صورة التحويل/.test(r.j.message), JSON.stringify(r.j))
+  r = await decide(A, { id: pw.id, ok: true, ref: 'ET-1', proof: PNG })
+  ok(r.status === 200 && r.j.status === 'paid' && r.j.hasProof === true, JSON.stringify(r.j))
+  ok(!('proof' in r.j), 'proof is not sent in lists')
+  const d = await me(W1)
+  ok(d.wd.list[0].hasProof === true && !('proof' in d.wd.list[0]), JSON.stringify(d.wd.list[0]))
+  const g = (u) => api('/api/kemet/earn/withdraw/proof?id=' + pw.id, { token: u.token })
+  let x = await g(W1); ok(x.status === 200 && x.j.proof === PNG && x.j.no === pw.no, JSON.stringify(x.j).slice(0, 120))
+  x = await g(A); ok(x.status === 200, 'reviewer')
+  x = await g(W2); ok(x.status === 404, 'other host ' + x.status)
+  x = await g(S); ok(x.status === 404, 'member ' + x.status)
+  const au = (await api(`/api/collections/audit/records?perPage=5&sort=-created&filter=${encodeURIComponent("kind='money'")}`, { token: su })).j.items.map((y) => y.action)
+  ok(au.some((a) => a.includes('دفع سحب ' + pw.no)), au.join(' | '))
+})
+await t('reject ignores any proof; paid without proof still works', async () => {
+  const q = (await api('/api/kemet/payouts', { token: A.token })).j.pending
+  const o = q.find((x) => x.method === 'orange'), w = q.find((x) => x.method === 'we')
+  let r = await decide(A, { id: o.id, ok: false, note: 'الرقم غلط', proof: PNG })
+  ok(r.status === 200 && r.j.hasProof === false, JSON.stringify(r.j))
+  r = await decide(A, { id: w.id, ok: true, ref: 'WE-1' })
+  ok(r.status === 200 && r.j.hasProof === false, JSON.stringify(r.j))
+  ok((await api('/api/kemet/earn/withdraw/proof?id=' + w.id, { token: W3.token })).status === 404)
+})
+await t('the host sees a support contact', async () => {
+  const d = await me(W1)
+  ok(d.wd.support && d.wd.support.uid, JSON.stringify(d.wd.support))
 })
 
 // رجّع الإعدادات زي ما كانت
