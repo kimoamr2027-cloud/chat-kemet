@@ -4,7 +4,7 @@
 // طرق الدفع المتاحة + الباقات + الدعم (لأي عضو). vodafone فاضل للنسخ القديمة
 routerAdd("GET", "/api/kemet/pay", (e) => {
   const T = require(`${__hooks}/toplib.js`)
-  return e.json(200, T.publicInfo(e.app))
+  return e.json(200, T.publicInfo(e.app, e.auth.id))
 }, $apis.requireAuth("users"))
 
 // الأدمن: كل الطرق بأرقامها + عضو الدعم
@@ -99,7 +99,7 @@ routerAdd("POST", "/api/kemet/topup/decide", (e) => {
   if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "topup")) lib.forbid("للأدمن بس")
   const b = e.requestInfo().body || {}
   const ok = !!b.ok
-  let r
+  let r, first = 0
   e.app.runInTransaction((tx) => {
     try { r = tx.findRecordById("topups", String(b.id || "")) } catch (_) { lib.fail("الطلب مش موجود") }
     if (r.getString("status") !== "pending") lib.fail("الطلب ده اتراجع قبل كده")
@@ -112,15 +112,17 @@ routerAdd("POST", "/api/kemet/topup/decide", (e) => {
     // 🎁 لصاحبك: الكوينز (مدفوعة) بتنزل عنده هو. خصم وكيل الشحن للي بيشحن لنفسه بس
     if (ok && forUid) g.addCoins(tx, forUid, r.getInt("coins"), "topup", "شحن من " + r.getString("name") + " (" + r.getInt("egp") + " جنيه بـ" + how + ")")
     if (ok && !forUid) g.addCoins(tx, r.getString("owner"), r.getInt("coins"), "topup", "شحن " + r.getInt("egp") + " جنيه بـ" + how)
+    // 🎁 عرض أول شحنة (لو مفتوح): للي بيشحن لنفسه، أول مرة بس
+    if (ok && !forUid) first = T.firstBonus(tx, r.getString("owner"), r.getInt("coins"), r.id)
     if (ok && !forUid) { try { require(`${__hooks}/p4lib.js`).topupBonus(tx, r.getString("owner"), r.getInt("coins")) } catch (err) { console.log("seller bonus: " + err) } }
   })
-  require(`${__hooks}/ownerlib.js`).audit(e.app, e.auth.id, "money", (ok ? "قبل شحن " : "رفض شحن ") + r.getInt("egp") + " ج (" + require(`${__hooks}/cu.js`).c(r.getInt("coins")) + " كوين) لـ " + r.getString("name"), r.getString("owner"), { id: r.id, note: r.getString("note") })
+  require(`${__hooks}/ownerlib.js`).audit(e.app, e.auth.id, "money", (ok ? "قبل شحن " : "رفض شحن ") + r.getInt("egp") + " ج (" + require(`${__hooks}/cu.js`).c(r.getInt("coins")) + " كوين) لـ " + r.getString("name") + (first ? " + هدية أول شحنة " + require(`${__hooks}/cu.js`).c(first) + " كوين" : ""), r.getString("owner"), { id: r.id, note: r.getString("note") })
   const push = require(`${__hooks}/pushlib.js`)
   try {
     push.send(e.app, r.getString("owner"), ok
       ? (r.getString("forUid")
         ? { title: "✅ الشحن وصل لصاحبك", body: "نزل " + require(`${__hooks}/cu.js`).c(r.getInt("coins")) + " كوين لـ " + r.getString("forName"), url: "#/me", tag: "topup" }
-        : { title: "✅ الكوينز نزلت!", body: "اتشحنلك " + require(`${__hooks}/cu.js`).c(r.getInt("coins")) + " كوين — استمتع 👑", url: "#/games", tag: "topup" })
+        : { title: "✅ الكوينز نزلت!", body: "اتشحنلك " + require(`${__hooks}/cu.js`).c(r.getInt("coins")) + " كوين" + (first ? " + " + require(`${__hooks}/cu.js`).c(first) + " هدية أول شحنة 🎁" : "") + " — استمتع 👑", url: "#/games", tag: "topup" })
       : { title: "❌ طلب الشحن اترفض", body: r.getString("note") || "التحويل ماوصلش — كلّم الأدمن", url: "#/games", tag: "topup" })
   } catch (_) {}
   if (ok && r.getString("forUid")) {

@@ -138,6 +138,12 @@ export function TopupPanel({ uid, Coin, showToast }) {
               ))}
             </div>
           )}
+          {pay.first && cur === 'egp' && (
+            <div className="tp-first" role="note">
+              <b>🎁 عرض أول شحنة</b>
+              <span>اشحن لنفسك لأول مرة وخد <b>+{ar(pay.first.pct)}%</b> كوينز هدية (لحد {fmtK(pay.first.max)} كوين).</span>
+            </div>
+          )}
           <div className="tp-packs">
             {PACKS.map((p, i) => (
               (cur === 'egp' || usd(p[0])) ? <button key={i} type="button" className={`tp-pk ${pick === i ? 'on' : ''} ${i === PACKS.length - 1 ? 'wide' : ''}`} onClick={() => setPick(i)}>
@@ -145,7 +151,7 @@ export function TopupPanel({ uid, Coin, showToast }) {
                 {p[1] >= VIP6 && (PACKS[i - 1]?.[1] || 0) < VIP6 && <span className="tp-tag tp-tag-red">👑 تكفي VIP6 التنين الأحمر</span>}
                 {i === PACKS.length - 1 && <span className="tp-tag tp-tag-red">💎 أكبر باقة</span>}
                 <span className="tp-c"><Coin size="sm" />{fmtK(p[1])}</span>
-                <span className="tp-bonus">{bonusOf(p) ? `+${fmtK(bonusOf(p))} هدية` : ' '}</span>
+                <span className="tp-bonus">{pay.first && cur === 'egp' ? `🎁 +${fmtK(Math.min(Math.floor((p[1] * pay.first.pct) / 100), pay.first.max))} أول شحنة` : bonusOf(p) ? `+${fmtK(bonusOf(p))} هدية` : ' '}</span>
                 <span className="tp-egp">{cur === 'usd' ? <bdi dir="ltr">${usd(p[0])}</bdi> : `${ar(p[0])} جنيه`}</span>
               </button> : null
             ))}
@@ -235,13 +241,15 @@ function PayMethodsAdmin({ showToast }) {
   const [f, setF] = useState({})
   const [sup, setSup] = useState('')
   const [usd, setUsd] = useState('')
+  const [fp, setFp] = useState(0)
+  const [fm, setFm] = useState(2500)
   const [edit, setEdit] = useState(false)
   const [busy, setBusy] = useState(false)
-  const load = () => payAdmin().then((x) => { setD(x); setF(Object.fromEntries(x.methods.map((m) => [m.k, m.to]))); setSup(x.support?.num ? String(x.support.num) : ''); setUsd(String(x.usd || '')); if (!x.methods.some((m) => m.to)) setEdit(true) }).catch(() => setD(false))
+  const load = () => payAdmin().then((x) => { setD(x); setF(Object.fromEntries(x.methods.map((m) => [m.k, m.to]))); setSup(x.support?.num ? String(x.support.num) : ''); setUsd(String(x.usd || '')); setFp(x.firstPct || 0); setFm(x.firstMax || 2500); if (!x.methods.some((m) => m.to)) setEdit(true) }).catch(() => setD(false))
   useEffect(() => { load() }, [])
   async function save() {
     setBusy(true)
-    try { await savePay({ methods: f, support: sup, usd }); showToast('اتحفظ ✅'); setEdit(false); await load() } catch (e) { showToast(e?.response?.message || 'حصلت مشكلة') }
+    try { await savePay({ methods: f, support: sup, usd, firstPct: fp, firstMax: fm }); showToast('اتحفظ ✅'); setEdit(false); await load() } catch (e) { showToast(e?.response?.message || 'حصلت مشكلة') }
     setBusy(false)
   }
   if (d === null) return <p className="game-hint">بيحمّل...</p>
@@ -254,6 +262,7 @@ function PayMethodsAdmin({ showToast }) {
         <div className="tpa-methods">{on.map((m) => <span key={m.k} className="tp-m on" style={{ '--mc': m.color }}><i aria-hidden="true" />{m.name}: <bdi dir="ltr">{m.to}</bdi></span>)}</div>
       ) : <span className="game-hint">مفيش ولا طريقة — الشحن مقفول للأعضاء</span>)}
       {!edit && <small className="tp-sub">الدعم: {d.support ? `${d.support.name} (ID ${d.support.num})` : 'مفيش'}</small>}
+      {!edit && <small className="tp-sub">🎁 عرض أول شحنة: {d.firstPct ? `+${d.firstPct}% (لحد ${fmtK(d.firstMax)} كوين)` : 'مقفول'}</small>}
       {!edit && <small className="tp-sub">💵 سعر الدولار: {d.usd} جنيه — باقة ١٠٠٠ جنيه = ${usdOf(1000, d.usd)}</small>}
       {edit && (
         <div className="tpa-form">
@@ -266,6 +275,14 @@ function PayMethodsAdmin({ showToast }) {
             <input className="input" dir="ltr" inputMode="numeric" value={sup} onChange={(e) => setSup(e.target.value)} /></label>
           <label><span>💵 سعر الدولار بالجنيه (للعرض بس)</span>
             <input className="input" dir="ltr" inputMode="decimal" value={usd} onChange={(e) => setUsd(e.target.value)} /></label>
+          <label><span>🎁 عرض أول شحنة (كوينز مجانية على أول شحنة للعضو لنفسه)</span>
+            <select className="input" value={fp} onChange={(e) => setFp(Number(e.target.value))}>
+              {(d.firstPcts || [0, 20, 50, 100]).map((v) => <option key={v} value={v}>{v ? `+${v}%` : 'مقفول'}</option>)}
+            </select></label>
+          {fp > 0 && <label><span>الحد الأقصى للهدية</span>
+            <select className="input" value={fm} onChange={(e) => setFm(Number(e.target.value))}>
+              {(d.firstMaxes || [1250, 2500, 5000]).map((v) => <option key={v} value={v}>{fmtK(v)} كوين (= {ar(v / 50)} جنيه)</option>)}
+            </select></label>}
           <span className="tpa-acts">
             <button type="button" className="tpa-ok" disabled={busy} onClick={save}>💾 حفظ</button>
             <button type="button" className="tpa-no" onClick={() => { setEdit(false); load() }}>إلغاء</button>
