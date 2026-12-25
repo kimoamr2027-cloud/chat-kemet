@@ -34,6 +34,7 @@ import { useUser, reportUser } from '../../dm.js'
 import { useVips, vipLevelOf, vipPieceOn, VIP_LEVELS } from '../../vip.js'
 import { useCouple, relInfo } from '../../perks.js'
 import MyVip from './MyVip.jsx'
+import { useFamilyOf } from '../../families.jsx'
 import LevelTracks, { BadgeArtwork, trackLevel, useLevelTracks } from './LevelTracks.jsx'
 import { useFollowStats, followUser } from '../../follow.js'
 import { useFriends, useNewVisits, recordVisit, friendState, friendAct } from '../../social.js'
@@ -188,6 +189,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const activity = (
     <>
       <StatsPanel uid={uid} mine={mine} own={own} onList={setSheet} />
+      {!guest && <FamilyLine uid={uid} mine={mine} />}
       {!own && <OtherActions uid={uid} name={name} showToast={showToast} onMore={() => setSheet('more')} />}
     </>
   )
@@ -513,6 +515,21 @@ function StatsPanel({ uid, mine, own, onList }) {
         <button key={label} type="button" onClick={go || undefined} disabled={!go}><b>{n}{dot && <i className="me-dot" />}</b><small>{label}</small></button>
       ))}
     </div>
+  )
+}
+
+// 👨‍👩‍👧 أسرة العضو (أو زرار «الأسر» في صفحتي لو مش في أسرة)
+function FamilyLine({ uid, mine }) {
+  const f = useFamilyOf(uid)
+  if (!f && !mine) return null
+  return (
+    <Link to={f ? `/family/${f.id}` : '/families'} className={`up-family ${f?.top ? 'fam-row-top' : ''}`}>
+      <span aria-hidden="true">{f ? f.emoji : '👨‍👩‍👧'}</span>
+      <b>{f ? (f.name.startsWith('أسرة') ? f.name : `أسرة ${f.name}`) : 'الأسر'}</b>
+      {f?.top && <small className="fam-top-tag">🏆 أسرة الأسبوع</small>}
+      {!f && <small>ادخل أسرة أو افتح واحدة</small>}
+      <i aria-hidden="true">‹</i>
+    </Link>
   )
 }
 

@@ -49,6 +49,8 @@ function add(app, uid, n, capped, cap) {
   }
   r.set("xp", r.getInt("xp") + n)
   try { app.save(r) } catch (err) { console.log("level save: " + err); return 0 }
+  // 👨‍👩‍👧 نفس النقط بتتحسب لأسرة العضو (لو في أسرة)
+  try { require(`${__hooks}/familylib.js`).addPts(app, uid, n) } catch (_) {}
   return n
 }
 

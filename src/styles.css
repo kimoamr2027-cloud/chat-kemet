@@ -4980,3 +4980,15 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .admin-group-pills .pill-btn { white-space: nowrap; flex: none; }
 .dice-admin fieldset label:not(.check) { display: grid; gap: 6px; }
 .dice-admin fieldset label:not(.check) .input { width: 100%; box-sizing: border-box; }
+
+/* 👨‍👩‍👧 شارة الأسرة جنب الاسم */
+.fam-chip { flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: 11px; line-height: 1; padding: 2px 6px; border-radius: 999px; background: var(--soft); color: var(--text); cursor: pointer; max-width: 110px; }
+.fam-chip b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fam-chip.fam-top { background: linear-gradient(135deg, #F7DC8C, #D4A23C); color: #3B2A10; box-shadow: 0 0 8px rgba(212, 162, 60, .55); }
+.up-family { display: flex; align-items: center; gap: 8px; margin: 8px 16px 0; padding: 10px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--input-line); color: var(--text); text-decoration: none; }
+.up-family > span { font-size: 22px; }
+.up-family b { font-size: 14px; }
+.up-family small { color: var(--sub); font-size: 12px; }
+.up-family .fam-top-tag { color: #3B2A10; font-size: 11px; font-weight: 800; background: linear-gradient(135deg, #F7DC8C, #D4A23C); border-radius: 999px; padding: 1px 8px; }
+.up-family i { margin-inline-start: auto; font-style: normal; font-size: 20px; color: var(--sub); }
+.up-family.fam-row-top { border-color: #D4A23C; box-shadow: 0 0 0 2px rgba(212, 162, 60, .35); }
