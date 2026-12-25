@@ -99,6 +99,7 @@ export default function Profile() {
           <span className="avatar-hint">{guest ? '🔒 الصورة للأعضاء المسجّلين — دوس وسجّل' : 'تغيير صورة البروفايل'}</span>
         </div>
         <Link to="/visitors" className="card visitors-link">👀 مين زار بروفايلك{newVisits > 0 && <span className="badge badge-sm">{newVisits > 99 ? '99+' : newVisits.toLocaleString('ar-EG-u-nu-latn')} جديد</span>}<span className="tribe-go" aria-hidden="true">‹</span></Link>
+        <Link to="/families" className="card visitors-link">👨‍👩‍👧 الأسر<span className="tribe-go" aria-hidden="true">‹</span></Link>
         <MemberCardButton />
         <CoverEditor uid={user.uid} person={profile} showToast={showToast} guest={guest} onGuest={() => setSignup(true)} />
 

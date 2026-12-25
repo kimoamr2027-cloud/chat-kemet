@@ -1,0 +1,33 @@
+/* 👨‍👩‍👧 الأسر */
+.fam-page { padding: 14px 16px 30px; display: flex; flex-direction: column; gap: 10px; }
+.fam-how { margin: 0; color: var(--sub); font-size: 13px; line-height: 1.8; }
+.fam-note { padding: 10px 14px; font-size: 14px; text-decoration: none; color: var(--text); }
+.fam-mine-btn, .fam-new { text-decoration: none; }
+.fam-search .input { width: 100%; box-sizing: border-box; }
+.fam-tabs { display: flex; gap: 8px; }
+.fam-row { display: flex; align-items: center; gap: 10px; padding: 12px; text-decoration: none; color: var(--text); }
+.fam-row-top { border-color: #D4A23C; box-shadow: 0 0 0 2px rgba(212, 162, 60, .35), 0 0 18px rgba(212, 162, 60, .25); }
+.fam-rank { width: 26px; text-align: center; font-weight: 800; color: var(--sub); }
+.fam-emoji { font-size: 30px; }
+.fam-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.fam-body b { font-size: 15px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fam-body small { color: var(--sub); font-size: 12px; }
+.fam-top-tag { font-size: 11px; font-weight: 800; color: #3B2A10; background: linear-gradient(135deg, #F7DC8C, #D4A23C); border-radius: 999px; padding: 1px 8px; }
+.fam-create { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+.fam-create label { display: grid; gap: 6px; font-size: 14px; }
+.fam-create .input { width: 100%; box-sizing: border-box; }
+.fam-pick-label { font-size: 14px; }
+.fam-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.fam-pick button { width: 42px; height: 42px; font-size: 22px; border-radius: 12px; border: 1.5px solid var(--input-line); background: var(--card); }
+.fam-pick button.on { border-color: #D4A23C; box-shadow: 0 0 0 2px rgba(212, 162, 60, .45); }
+.fam-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 14px; text-align: center; }
+.fam-hero-emoji { font-size: 54px; line-height: 1; }
+.fam-hero-name { font-size: 22px; }
+.fam-hero small { color: var(--sub); font-size: 12.5px; }
+.fam-bio { margin: 2px 0; font-size: 14px; }
+.fam-lv { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 13px; }
+.fam-lv .lv-track { flex: 1; }
+.fam-h { font-size: 16px; margin: 8px 2px 0; }
+.fam-person { display: flex; align-items: center; gap: 8px; padding: 10px 12px; flex-wrap: wrap; }
+.fam-person-main { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 160px; text-decoration: none; color: var(--text); }
+.fam-person-act { display: flex; gap: 6px; flex-wrap: wrap; }

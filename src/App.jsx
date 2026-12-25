@@ -32,6 +32,8 @@ const AppLogin = lazy(() => import('./screens/AppLogin.jsx'))
 const Online = lazy(() => import('./screens/Online.jsx'))
 const Agencies = lazy(() => import('./screens/Agencies.jsx'))
 const Visitors = lazy(() => import('./screens/Visitors.jsx'))
+const Families = lazy(() => import('./screens/Families.jsx'))
+const Family = lazy(() => import('./screens/Family.jsx'))
 const Earnings = lazy(() => import('./screens/Earnings.jsx'))
 const Lives = lazy(() => import('./screens/Lives.jsx'))
 const Square = lazy(() => import('./screens/Square.jsx'))
@@ -127,6 +129,8 @@ function AppRoutes() {
       {AGENCIES_ON && <Route path="/agencies/:id?" element={<Private><Agencies /></Private>} />}
       <Route path="/tribes" element={<Navigate to="/" replace />} />
       <Route path="/visitors" element={<Private><Visitors /></Private>} />
+      <Route path="/families" element={<Private><Families /></Private>} />
+      <Route path="/family/:id" element={<Private><Family /></Private>} />
       {AGENCIES_ON && <Route path="/earnings" element={<Private><Earnings /></Private>} />}
       <Route path="/live" element={<Private><Lives /></Private>} />
       <Route path="/square" element={<Private><Square /></Private>} />

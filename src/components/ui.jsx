@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStaffBadge, STAFF_ROLE_NAME } from '../staff.js'
 import { useWeekTop, WeekChip } from '../weektop.jsx'
 import { LvChip } from '../levels.jsx'
+import { FamChip } from '../families.jsx'
 import { useVips, vipLevelOf, vipPieceOn, vipVars, vipInfo } from '../vip.js'
 import { useFrame } from '../perks.js'
 import { Framed, innerSize } from './Frames.jsx'
@@ -144,7 +145,7 @@ export function UserName({ name, role, color, badge = true, uid }) {
   const streak = useStreak(uid)
   const wtop = useWeekTop()
   const weekChip = badge && uid && wtop?.uid === uid ? <WeekChip /> : null
-  const lvChip = badge && uid ? <><LvChip uid={uid} /><TrackChips uid={uid} /></> : null
+  const lvChip = badge && uid ? <><LvChip uid={uid} /><TrackChips uid={uid} /><FamChip uid={uid} /></> : null
   const streakChip = streak >= 2 && badge ? <span className="streak-chip" title={`كسب ${streak} تحديات ورا بعض`}>🔥{streak}</span> : null
   const supChip = sup && badge ? <span className={`sup-chip sup-${sup}`} title={SUPPORT_TIERS[sup].name}>{SUPPORT_TIERS[sup].icon}</span> : null
   const couple = useCouple(uid)

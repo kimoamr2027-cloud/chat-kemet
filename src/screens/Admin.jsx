@@ -13,6 +13,7 @@ import PkAdmin from '../components/PkAdmin.jsx'
 import MembersAdmin from '../components/MembersAdmin.jsx'
 import RoomsAdmin from '../components/RoomsAdmin.jsx'
 import DiceAdmin from '../components/DiceAdmin.jsx'
+import FamiliesAdmin from '../components/FamiliesAdmin.jsx'
 import ServerAdmin from '../components/ServerAdmin.jsx'
 import { Link, Navigate } from 'react-router-dom'
 import { Back } from '../components/Icons.jsx'
@@ -368,17 +369,17 @@ function DiagLog({ showToast }) {
 }
 
 // التابات اللي ينفع تتدي لفريق الإدارة من مركز القيادة (الباقي للأدمن الكامل بس)
-const ALL_TABS = [['stats', 'الإحصائيات'], ['gameeconomy', 'مكسب وخسارة الألعاب'], ['topups', '💳 الشحن'], ['payouts', '💸 السحب'], ['reports', 'البلاغات'], ['members', '👥 الأعضاء'], ['vrooms', '🎙 الغرف'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['bcast', '📣 إشعار للكل'], ['jackpot', '⚡ الجاكبوت'], ['gamecenter', '🎮 مركز الألعاب'], ['gems', '💎 لاكي جيمز'], ['dice', '🎲 ملك النرد'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 إدارة الهدايا'], ['vipart', '👑 مركز VIP'], ['levels', '⭐ المستويات'], ['pk', '⚔️ التحدي PK'], ['shopcat', '🎙 الموجات والخلفيات'], ['welcome', '🎁 الترحيب والمكافآت'], ['mods', 'المشرفين'], ['words', '🛡 كيمت جارد'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
+const ALL_TABS = [['stats', 'الإحصائيات'], ['gameeconomy', 'مكسب وخسارة الألعاب'], ['topups', '💳 الشحن'], ['payouts', '💸 السحب'], ['reports', 'البلاغات'], ['members', '👥 الأعضاء'], ['vrooms', '🎙 الغرف'], ['families', '👨‍👩‍👧 الأسر'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['bcast', '📣 إشعار للكل'], ['jackpot', '⚡ الجاكبوت'], ['gamecenter', '🎮 مركز الألعاب'], ['gems', '💎 لاكي جيمز'], ['dice', '🎲 ملك النرد'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 إدارة الهدايا'], ['vipart', '👑 مركز VIP'], ['levels', '⭐ المستويات'], ['pk', '⚔️ التحدي PK'], ['shopcat', '🎙 الموجات والخلفيات'], ['welcome', '🎁 الترحيب والمكافآت'], ['mods', 'المشرفين'], ['words', '🛡 كيمت جارد'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
 // 🗂 مجموعات التبويبات علشان توصل لأي حاجة أسرع
 const TAB_GROUPS = [
-  ['people', '👥 الأعضاء والغرف', ['stats', 'members', 'reports', 'vrooms', 'bans', 'mods', 'live', 'stars']],
+  ['people', '👥 الأعضاء والغرف', ['stats', 'members', 'reports', 'vrooms', 'families', 'bans', 'mods', 'live', 'stars']],
   ['money', '💰 الفلوس', ['topups', 'payouts', 'gameeconomy', 'jackpot', 'welcome']],
   ['games', '🎮 الألعاب', ['gamecenter', 'gems', 'dice', 'pk', 'levels']],
   ['content', '🎨 المحتوى', ['emoji', 'vgift', 'vipart', 'shopcat', 'banners', 'bcast']],
   ['safety', '🛡 الأمان', ['words', 'diag']],
 ]
 const groupOf = (k) => (TAB_GROUPS.find((g) => g[2].includes(k)) || TAB_GROUPS[0])[0]
-const TAB_PERM = { stats: 'stats', topups: 'topup', payouts: 'payouts', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', centry: 'content', vipart: 'content', shopcat: 'content', diag: 'diag', live: 'live', stars: 'stars', banners: 'banners', words: 'words', gems: 'gamesView', levels: 'stats', pk: 'stats', members: 'ban', vrooms: 'ban', dice: 'gamesView' }
+const TAB_PERM = { stats: 'stats', topups: 'topup', payouts: 'payouts', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', centry: 'content', vipart: 'content', shopcat: 'content', diag: 'diag', live: 'live', stars: 'stars', banners: 'banners', words: 'words', gems: 'gamesView', levels: 'stats', pk: 'stats', members: 'ban', vrooms: 'ban', dice: 'gamesView', families: 'ban' }
 
 export default function Admin() {
   const { user, profile, roles } = useAuth()
@@ -440,6 +441,7 @@ export default function Admin() {
         {tab === 'levels' && <LevelsAdmin showToast={showToast} />}
         {tab === 'pk' && <PkAdmin showToast={showToast} />}
         {tab === 'dice' && <DiceAdmin showToast={showToast} />}
+        {tab === 'families' && <FamiliesAdmin showToast={showToast} onOpenMember={(uid) => { setMemberUid(uid); setTab('members') }} />}
         {tab === 'vrooms' && <RoomsAdmin showToast={showToast} onOpenMember={(uid) => { setMemberUid(uid); setTab('members') }} />}
         {tab === 'members' && <MembersAdmin showToast={showToast} initialUid={memberUid} />}
         {tab === 'words' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><GuardAdmin showToast={showToast} /></Suspense>}

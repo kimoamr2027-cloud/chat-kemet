@@ -33,6 +33,7 @@ migrate((app) => {
     type: "base", name: "family_members",
     listRule: AUTH, viewRule: AUTH, createRule: null, updateRule: null, deleteRule: null,
     fields: [
+      { name: "id", type: "text", primaryKey: true, system: true, required: true, min: 1, max: 64, pattern: "^[A-Za-z0-9_-]+$", autogeneratePattern: "[a-z0-9]{15}" },
       { name: "family", type: "text", max: 64 },
       { name: "role", type: "select", maxSelect: 1, values: ["owner", "vice", "member", "pending"] },
       { name: "joinedAt", type: "number", onlyInt: true, min: 0 },
