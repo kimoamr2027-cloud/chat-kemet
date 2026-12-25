@@ -40,6 +40,13 @@ export function useParties() {
   return list
 }
 
+// 📌 الغرف اللي الإدارة مثبتاها فوق (لحد ٣)
+export function usePinnedRooms() {
+  const [ids, setIds] = useMem('pinned-rooms', [])
+  useEffect(() => { pb.send('/api/kemet/rooms/pinned', { requestKey: null }).then((r) => setIds(r.ids || [])).catch(() => {}) }, [])
+  return ids
+}
+
 export const openParty = (name) => pb.send('/api/kemet/party/open', { method: 'POST', body: { name } })
 export const renameParty = (id, name) => pb.send('/api/kemet/party/rename', { method: 'POST', body: { id, name } })
 export const closeParty = (id) => pb.send('/api/kemet/party/close', { method: 'POST', body: { id } })

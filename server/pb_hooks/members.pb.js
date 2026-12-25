@@ -108,3 +108,23 @@ routerAdd("POST", "/api/kemet/admin/members/act", (e) => {
   O.audit(app, e.auth.id, "member", text, tag, { reason, action })
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))
+
+// 🚩 قفل كل البلاغات على عضو بعد ما اتعامل معاها: البلاغات بتتشال، واللي اتعمل بيتسجل في سجل التدقيق (ويظهر في ملف العضو)
+routerAdd("POST", "/api/kemet/admin/reports/close", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const O = require(`${__hooks}/ownerlib.js`)
+  if (!O.can(e.app, e.auth.id, "reports")) lib.forbid()
+  const app = e.app
+  const b = e.requestInfo().body || {}
+  const uid = String(b.uid || "")
+  const note = String(b.note || "").trim().slice(0, 200)
+  if (!note) lib.fail("اكتب عملت إيه")
+  const list = app.findRecordsByFilter("reports", "reported = {:u}", "-created", 500, 0, { u: uid })
+  if (!list.length) lib.fail("مفيش بلاغات على العضو ده")
+  let num = 0, name = list[0].getString("reportedName")
+  try { const u = app.findRecordById("users", uid); num = u.getInt("num"); name = u.getString("name") } catch (_) {}
+  const reasons = list.slice(0, 10).map((r) => r.getString("reason"))
+  app.runInTransaction((tx) => { for (const r of list) tx.delete(tx.findRecordById("reports", r.id)) })
+  O.audit(app, e.auth.id, "report", "قفل " + list.length + " بلاغ على " + name + ": " + note, num ? "ID " + num : uid, { n: list.length, reasons, note })
+  return e.json(200, { n: list.length })
+}, $apis.requireAuth("users"))

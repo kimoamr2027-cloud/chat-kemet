@@ -11,6 +11,8 @@ import GemsAdmin from '../components/GemsAdmin.jsx'
 import LevelsAdmin from '../components/LevelsAdmin.jsx'
 import PkAdmin from '../components/PkAdmin.jsx'
 import MembersAdmin from '../components/MembersAdmin.jsx'
+import RoomsAdmin from '../components/RoomsAdmin.jsx'
+import DiceAdmin from '../components/DiceAdmin.jsx'
 import ServerAdmin from '../components/ServerAdmin.jsx'
 import { Link, Navigate } from 'react-router-dom'
 import { Back } from '../components/Icons.jsx'
@@ -19,7 +21,7 @@ import { useAuth } from '../auth.jsx'
 import { useUser } from '../dm.js'
 import { colorIndex, useRooms } from '../rooms.js'
 import { ago } from '../notifs.js'
-import { isAdminUid, useAdminList, appBan, appUnban, deleteReport, setMod } from '../roles.js'
+import { isAdminUid, useAdminList, appBan, appUnban, deleteReport, setMod, reloadReports } from '../roles.js'
 import { useMyStaff } from '../staff.js'
 import { loadStats } from '../stats.js'
 import { ar } from '../utils.js'
@@ -135,34 +137,62 @@ function Stats({ roles, full, perms = [] }) {
   )
 }
 
-function Reports({ me, showToast }) {
+// 🚩 البلاغات متجمعة لكل عضو: كل البلاغات عليه في كارت واحد، ومنه تفتح ملفه أو تحظره أو تقفل البلاغات بملاحظة
+function Reports({ me, showToast, onOpenMember }) {
   const reports = useAdminList('reports')
   const bans = useAdminList('bans')
+  const [open, setOpen] = useState({})
   const banned = new Set((bans || []).map((b) => b.id))
   if (reports === null) return <p className="empty">بيحمّل...</p>
   if (!reports.length) return <p className="empty">مفيش بلاغات 🎉</p>
-  return reports.map((r) => (
-    <div key={r.id} className="card admin-card">
-      <div className="admin-row">
-        <Avatar text={(r.reportedName || '؟').charAt(0)} c={colorIndex(r.reported)} size={44} round />
-        <div className="row-body">
-          <span className="row-title">{r.reportedName || 'عضو'}</span>
-          <span className="admin-reason">{r.reason}</span>
-          <span className="row-time">بلّغ عنه <Name uid={r.reporter} /> · {ago(r.when)}</span>
-        </div>
-      </div>
-      <div className="mod-tools">
-        {banned.has(r.reported)
-          ? <span className="status-muted">محظور من التطبيق</span>
-          : <button type="button" className="pill-btn pill-danger" onClick={() => appBan(r.reported, r.reportedName, r.reason, me)
-              .then(() => showToast(`اتحظر ${r.reportedName} من التطبيق`)).catch(() => showToast('حصلت مشكلة'))}>حظر من التطبيق</button>}
-        {r.chatId?.startsWith('live:') && <Link to={`/live/${r.chatId.slice(5)}`} className="pill-btn pill-gold">🔴 بلاغ عن لايف</Link>}
-        {r.chatId?.startsWith('post:') && <Link to={`/p/${r.chatId.slice(5)}`} className="pill-btn pill-gold">🏛 شوف البوست</Link>}
-        <Link to={`/dm/${r.reported}`} className="pill-btn pill-link">كلّمه خاص</Link>
-        <button type="button" className="pill-btn" onClick={() => deleteReport(r.id).then(() => showToast('اتشال البلاغ')).catch(() => showToast('حصلت مشكلة'))}>تجاهل</button>
-      </div>
-    </div>
-  ))
+  const groups = []
+  const by = new Map()
+  for (const r of reports) {
+    let g = by.get(r.reported)
+    if (!g) { g = { uid: r.reported, name: r.reportedName || 'عضو', list: [], reporters: new Set() }; by.set(r.reported, g); groups.push(g) }
+    g.list.push(r); g.reporters.add(r.reporter)
+  }
+  groups.sort((a, b) => b.reporters.size - a.reporters.size || b.list.length - a.list.length)
+  const close = (g) => {
+    const note = window.prompt(`قفل ${g.list.length} بلاغ على ${g.name}\nاكتب عملت إيه (مثلاً: اتكلمت معاه / اتحظر / البلاغ مش صح):`) || ''
+    if (!note.trim()) return
+    pb.send('/api/kemet/admin/reports/close', { method: 'POST', body: { uid: g.uid, note } })
+      .then((r) => { showToast(`اتقفل ${r.n} بلاغ ✓`); reloadReports() }).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
+  }
+  return (
+    <>
+      <p className="admin-hint">البلاغات متجمعة لكل عضو، والأول اللي بلّغ عنه ناس أكتر. «اتعامل معاه» بيقفل كل البلاغات عليه، وبيتسجل اللي كتبته في ملفه.</p>
+      {groups.map((g) => {
+        const shown = open[g.uid] ? g.list : g.list.slice(0, 3)
+        return (
+          <div key={g.uid} className="card admin-card">
+            <div className="admin-row">
+              <Avatar text={g.name.charAt(0)} c={colorIndex(g.uid)} size={44} round />
+              <div className="row-body">
+                <span className="row-title">{g.name} {banned.has(g.uid) && <span className="status-muted">· محظور</span>}</span>
+                <span className="row-time">🚩 {g.list.length} بلاغ من {g.reporters.size} {g.reporters.size === 1 ? 'شخص' : 'أشخاص'} · آخر بلاغ {ago(g.list[0].when)}</span>
+              </div>
+            </div>
+            {shown.map((r) => (
+              <div key={r.id} className="admin-reason">
+                «{r.reason}» · <Name uid={r.reporter} /> · {ago(r.when)}
+                {r.chatId?.startsWith('live:') && <> · <Link to={`/live/${r.chatId.slice(5)}`}>🔴 اللايف</Link></>}
+                {r.chatId?.startsWith('post:') && <> · <Link to={`/p/${r.chatId.slice(5)}`}>🏛 البوست</Link></>}
+              </div>
+            ))}
+            {g.list.length > 3 && <button type="button" className="pill-btn" onClick={() => setOpen((o) => ({ ...o, [g.uid]: !o[g.uid] }))}>{open[g.uid] ? 'أقل' : `كل البلاغات (${g.list.length})`}</button>}
+            <div className="mod-tools">
+              {onOpenMember && <button type="button" className="pill-btn pill-gold" onClick={() => onOpenMember(g.uid)}>📂 ملف العضو</button>}
+              {!banned.has(g.uid) && <button type="button" className="pill-btn pill-danger" onClick={() => appBan(g.uid, g.name, g.list[0].reason, me)
+                .then(() => showToast(`اتحظر ${g.name} من التطبيق`)).catch(() => showToast('حصلت مشكلة'))}>حظر من التطبيق</button>}
+              <Link to={`/dm/${g.uid}`} className="pill-btn pill-link">كلّمه خاص</Link>
+              <button type="button" className="pill-btn" onClick={() => close(g)}>✅ اتعامل معاه</button>
+            </div>
+          </div>
+        )
+      })}
+    </>
+  )
 }
 
 function Mods({ roles, me, myName, showToast }) {
@@ -338,12 +368,24 @@ function DiagLog({ showToast }) {
 }
 
 // التابات اللي ينفع تتدي لفريق الإدارة من مركز القيادة (الباقي للأدمن الكامل بس)
-const ALL_TABS = [['stats', 'الإحصائيات'], ['gameeconomy', 'مكسب وخسارة الألعاب'], ['topups', '💳 الشحن'], ['payouts', '💸 السحب'], ['reports', 'البلاغات'], ['members', '👥 الأعضاء'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['bcast', '📣 إشعار للكل'], ['jackpot', '⚡ الجاكبوت'], ['gamecenter', '🎮 مركز الألعاب'], ['gems', '💎 لاكي جيمز'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 إدارة الهدايا'], ['vipart', '👑 مركز VIP'], ['levels', '⭐ المستويات'], ['pk', '⚔️ التحدي PK'], ['shopcat', '🎙 الموجات والخلفيات'], ['welcome', '🎁 الترحيب والمكافآت'], ['mods', 'المشرفين'], ['words', '🛡 كيمت جارد'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
-const TAB_PERM = { stats: 'stats', topups: 'topup', payouts: 'payouts', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', centry: 'content', vipart: 'content', shopcat: 'content', diag: 'diag', live: 'live', stars: 'stars', banners: 'banners', words: 'words', gems: 'gamesView', levels: 'stats', pk: 'stats', members: 'ban' }
+const ALL_TABS = [['stats', 'الإحصائيات'], ['gameeconomy', 'مكسب وخسارة الألعاب'], ['topups', '💳 الشحن'], ['payouts', '💸 السحب'], ['reports', 'البلاغات'], ['members', '👥 الأعضاء'], ['vrooms', '🎙 الغرف'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['bcast', '📣 إشعار للكل'], ['jackpot', '⚡ الجاكبوت'], ['gamecenter', '🎮 مركز الألعاب'], ['gems', '💎 لاكي جيمز'], ['dice', '🎲 ملك النرد'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 إدارة الهدايا'], ['vipart', '👑 مركز VIP'], ['levels', '⭐ المستويات'], ['pk', '⚔️ التحدي PK'], ['shopcat', '🎙 الموجات والخلفيات'], ['welcome', '🎁 الترحيب والمكافآت'], ['mods', 'المشرفين'], ['words', '🛡 كيمت جارد'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
+// 🗂 مجموعات التبويبات علشان توصل لأي حاجة أسرع
+const TAB_GROUPS = [
+  ['people', '👥 الأعضاء والغرف', ['stats', 'members', 'reports', 'vrooms', 'bans', 'mods', 'live', 'stars']],
+  ['money', '💰 الفلوس', ['topups', 'payouts', 'gameeconomy', 'jackpot', 'welcome']],
+  ['games', '🎮 الألعاب', ['gamecenter', 'gems', 'dice', 'pk', 'levels']],
+  ['content', '🎨 المحتوى', ['emoji', 'vgift', 'vipart', 'shopcat', 'banners', 'bcast']],
+  ['safety', '🛡 الأمان', ['words', 'diag']],
+]
+const groupOf = (k) => (TAB_GROUPS.find((g) => g[2].includes(k)) || TAB_GROUPS[0])[0]
+const TAB_PERM = { stats: 'stats', topups: 'topup', payouts: 'payouts', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', centry: 'content', vipart: 'content', shopcat: 'content', diag: 'diag', live: 'live', stars: 'stars', banners: 'banners', words: 'words', gems: 'gamesView', levels: 'stats', pk: 'stats', members: 'ban', vrooms: 'ban', dice: 'gamesView' }
 
 export default function Admin() {
   const { user, profile, roles } = useAuth()
   const staff = useMyStaff(user?.uid)
+  const [memberUid, setMemberUid] = useState('')
+  const [group, setGroup] = useState('')
+  const [find, setFind] = useState('')
   const [tab, setTab] = useState(() => { const q = new URLSearchParams(window.location.hash.split('?')[1] || '').get('tab'); return q === 'banners' || q === 'payouts' ? q : 'stats' })
   const [toast, showToast] = useToast()
   // على الكمبيوتر: اللوحة بتتفرد على عرض الشاشة (الكلاس بيتشال لما تخرج منها)
@@ -363,14 +405,24 @@ export default function Admin() {
           <h1 className="h-mid admin-title"><Crown size={22} />لوحة الأدمن</h1>
         </div>
         <div className="tabs-pad">
-          <Tabs tabs={tabs} value={tab} onChange={setTab} />
+          {tabs.length > 6 && (
+            <div className="admin-groups">
+              <input className="input admin-find" type="search" aria-label="دوّر على تبويب" placeholder="🔎 دوّر على تبويب…" value={find} onChange={(e) => setFind(e.target.value)} />
+              <div className="admin-group-pills" role="group" aria-label="مجموعات اللوحة">
+                {TAB_GROUPS.filter((g) => tabs.some(([k]) => groupOf(k) === g[0])).map((g) => (
+                  <button key={g[0]} type="button" className={`pill-btn ${!find && (group || groupOf(tab)) === g[0] ? 'pill-gold' : ''}`} aria-pressed={!find && (group || groupOf(tab)) === g[0]} onClick={() => { setFind(''); setGroup(g[0]); const first = tabs.find(([k]) => groupOf(k) === g[0]); if (first && groupOf(tab) !== g[0]) setTab(first[0]) }}>{g[1]}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          <Tabs tabs={tabs.length <= 6 ? tabs : find.trim() ? tabs.filter(([, l]) => l.includes(find.trim())) : tabs.filter(([k]) => groupOf(k) === (group || groupOf(tab)))} value={tab} onChange={(k) => { setTab(k); setGroup(groupOf(k)); setFind('') }} />
         </div>
       </header>
       <div className="kemet-bg list list-tight admin-main">
         {tab === 'stats' && <Stats roles={roles} full={full} perms={staff.perms} />}
         {tab === 'topups' && <TopupAdmin showToast={showToast} />}
         {tab === 'payouts' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><WithdrawAdmin showToast={showToast} /></Suspense>}
-        {tab === 'reports' && <Reports me={user.uid} showToast={showToast} />}
+        {tab === 'reports' && <Reports me={user.uid} showToast={showToast} onOpenMember={tabs.some(([k]) => k === 'members') ? (uid) => { setMemberUid(uid); setTab('members') } : undefined} />}
         {tab === 'emoji' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><EmojiStudio showToast={showToast} /></Suspense>}
         {tab === 'vgift' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><VGiftStudio showToast={showToast} /></Suspense>}
         {tab === 'vipart' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><VipCenter showToast={showToast} full={full} /></Suspense>}
@@ -387,7 +439,9 @@ export default function Admin() {
         {tab === 'gems' && <GemsAdmin showToast={showToast} />}
         {tab === 'levels' && <LevelsAdmin showToast={showToast} />}
         {tab === 'pk' && <PkAdmin showToast={showToast} />}
-        {tab === 'members' && <MembersAdmin showToast={showToast} />}
+        {tab === 'dice' && <DiceAdmin showToast={showToast} />}
+        {tab === 'vrooms' && <RoomsAdmin showToast={showToast} onOpenMember={(uid) => { setMemberUid(uid); setTab('members') }} />}
+        {tab === 'members' && <MembersAdmin showToast={showToast} initialUid={memberUid} />}
         {tab === 'words' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><GuardAdmin showToast={showToast} /></Suspense>}
         {tab === 'bans' && <Bans showToast={showToast} />}
         {tab === 'diag' && <DiagLog showToast={showToast} />}
