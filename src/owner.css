@@ -109,3 +109,15 @@
 .oe-bpay{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:flex-end}
 .oe-bpay input{flex:1;min-width:200px}
 @media (max-width:820px){.oe-br{grid-template-columns:auto 1fr auto}.oe-br span:nth-of-type(2),.oe-br span:nth-of-type(3){grid-column:2;font-size:12px}}
+
+/* 💎 رواتب الماس */
+.oe-sal-ed{margin-top:12px;border-top:1px solid var(--line, rgba(255,255,255,.1));padding-top:10px}
+.oe-sal-ed summary{cursor:pointer;font-weight:700}
+.oe-sal-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;font-size:13px}
+.oe-sal-rows{display:flex;flex-direction:column;gap:4px;max-height:360px;overflow:auto}
+.oe-sal-rows > div{display:flex;gap:4px;align-items:center}
+.oe-sal-rows .hd{font-size:11px;color:var(--mu)}
+.oe-sal-rows .hd span{flex:none;text-align:center}.oe-sal-rows .hd span:nth-child(1){width:88px}.oe-sal-rows .hd span:nth-child(2){width:34px}.oe-sal-rows .hd span:nth-child(3){width:64px}.oe-sal-rows .hd span:nth-child(4){width:30px}.oe-sal-rows .hd span:nth-child(5){width:34px}
+.oe-sal-rows .oc-btn.sm{padding:4px 8px;flex:none}
+.oe-sin{padding:5px 6px !important;font-size:12.5px !important;text-align:center}
+@media (max-width:520px){.oe-sal-opts{grid-template-columns:1fr}}

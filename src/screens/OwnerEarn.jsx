@@ -49,6 +49,86 @@ function BonusReview({ call, say, on }) {
   )
 }
 
+// 💎 راتب الماس (نص شهري): مراجعة وصرف رواتب النص اللي فات + تعديل الجدول
+const bigN = (x) => ar(Math.round(x || 0).toLocaleString('en-US'))
+function SalaryCard({ call, say, on }) {
+  const [b, setB] = useState(null)
+  const [skip, setSkip] = useState([])
+  const [why, setWhy] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [edit, setEdit] = useState(null)
+  const load = useCallback(() => { call('earn/salary').then((x) => { setB(x); setEdit(null) }).catch(() => setB(null)) }, [call])
+  useEffect(load, [load])
+  if (!b || (!on && !b.list.length && !b.history.length)) return null
+  const due = b.list.filter((x) => x.ok && !x.paid && !skip.includes(x.uid))
+  const total = due.reduce((a, x) => a + x.host + x.agent, 0)
+  const pay = async () => {
+    if (skip.length && why.trim().length < 3) { say('اكتب سبب الاستبعاد'); return }
+    if (!window.confirm(`صرف رواتب الماس (${b.from} ← ${b.to}): ${n(total)} جنيه لـ ${n(due.length)} مضيف؟ (مرة واحدة ومش بيترجع)`)) return
+    setBusy(true)
+    try { const r = await call('earn/salary/pay', { body: { half: b.half, skip, reason: why } }); say(`✅ اتصرف لـ ${n(r.n)} مضيف — ${n(r.total)} جنيه`); setSkip([]); setWhy(''); load() } catch (e) { say(e?.response?.message || e?.message || 'حصل خطأ') }
+    setBusy(false)
+  }
+  const cfg = b.cfg
+  const ed = edit || { ...cfg, tiers: cfg.tiers.map((t) => ({ ...t })) }
+  const setT = (i, k, v) => setEdit({ ...ed, tiers: ed.tiers.map((t, j) => (j === i ? { ...t, [k]: v } : t)) })
+  const saveCfg = async () => {
+    setBusy(true)
+    try {
+      const body = { hostPct: +ed.hostPct, missPct: +ed.missPct, luckyPct: +ed.luckyPct, validH: +ed.validH, tiers: ed.tiers.filter((t) => +t.dia > 0 && +t.egp > 0).map((t) => ({ dia: +t.dia, days: +t.days || 0, egp: +t.egp, vip: +t.vip || 0, vipDays: +t.vipDays || 0 })) }
+      await call('earn/salary/cfg', { body }); say('✅ الجدول اتحفظ'); load()
+    } catch (e) { say(e?.response?.message || e?.message || 'حصل خطأ') }
+    setBusy(false)
+  }
+  const inp = (v, f, w = 70) => <input className="oe-in oe-sin" style={{ width: w }} inputMode="numeric" value={v} onChange={(e) => f(e.target.value.replace(/[^\d]/g, ''))} />
+  return (
+    <div className="oc-card oe-bonus oe-sal">
+      <h3>💎 رواتب الماس — {b.from} ← {b.to} {b.done ? <i>اتصرف {new Date(b.done.at).toLocaleDateString('ar-EG')} · {n(b.done.n)} مضيف · {n(b.done.total)} ج</i> : <i>{on ? 'مستني مراجعتك' : 'نظام الراتب مقفول'}</i>}</h3>
+      {b.list.length === 0 ? <p className="oc-mu sm">مفيش ماس في النص ده.</p> : (
+        <div className="oe-bl">
+          {b.list.map((x) => (
+            <label key={x.uid} className={`oe-br ${!x.ok || x.paid ? 'dim' : ''}`}>
+              {!b.done && x.ok && !x.paid ? <input type="checkbox" checked={!skip.includes(x.uid)} onChange={() => setSkip((s) => (s.includes(x.uid) ? s.filter((u) => u !== x.uid) : [...s, x.uid]))} /> : <span />}
+              <span className="nm">{x.name || x.uid}{x.agentName && <small className="oc-mu"> · وكيل: {x.agentName}</small>}</span>
+              <span>💎 {bigN(x.dia)}</span>
+              <span className="oc-mu sm">{ar(x.days)}{x.need ? `/${ar(x.need)}` : ''} يوم{x.ok && !x.full ? ` · ${ar(cfg.missPct)}%` : ''}{x.vip ? ` · VIP${ar(x.vip.level)}` : ''}</span>
+              <b>{x.paid ? '✅' : !x.ok ? 'تحت أول مستوى' : `${n(x.host)} + ${n(x.agent)} ج`}</b>
+            </label>
+          ))}
+        </div>
+      )}
+      {!b.done && due.length > 0 && <div className="oe-bpay">
+        {skip.length > 0 && <input className="oe-in" placeholder={`سبب استبعاد ${ar(skip.length)} (بيتسجل في سجل التدقيق)`} value={why} onChange={(e) => setWhy(e.target.value)} />}
+        <button type="button" className="oc-btn" disabled={busy} onClick={pay}>صرف الرواتب ({n(total)} ج)</button>
+      </div>}
+      <details className="oe-sal-ed" open={!!edit}>
+        <summary>📋 جدول الرواتب ({ar(cfg.tiers.length)} مستوى) — دوس للتعديل</summary>
+        <div className="oe-sal-opts">
+          <label>المضيف ياخد {inp(ed.hostPct, (v) => setEdit({ ...ed, hostPct: v }), 50)}% والوكيل الباقي</label>
+          <label>ناقص أيام = {inp(ed.missPct, (v) => setEdit({ ...ed, missPct: v }), 50)}% من الراتب</label>
+          <label>هدايا الحظ = {inp(ed.luckyPct, (v) => setEdit({ ...ed, luckyPct: v }), 50)}% ماس</label>
+          <label>اليوم الصالح = {inp(ed.validH, (v) => setEdit({ ...ed, validH: v }), 40)} ساعة مايك</label>
+        </div>
+        <div className="oe-sal-rows">
+          <div className="hd"><span>الماس</span><span>أيام</span><span>الراتب كله (ج)</span><span>VIP</span><span>أيام VIP</span><span /></div>
+          {ed.tiers.map((t, i) => (
+            <div key={i}>
+              {inp(t.dia, (v) => setT(i, 'dia', v), 88)}{inp(t.days, (v) => setT(i, 'days', v), 34)}{inp(t.egp, (v) => setT(i, 'egp', v), 64)}{inp(t.vip, (v) => setT(i, 'vip', v), 30)}{inp(t.vipDays, (v) => setT(i, 'vipDays', v), 34)}
+              <button type="button" className="oc-btn gh sm" onClick={() => setEdit({ ...ed, tiers: ed.tiers.filter((_, j) => j !== i) })} aria-label="امسح الصف">✕</button>
+            </div>
+          ))}
+        </div>
+        <small className="oc-mu">١٬٥٠٠٬٠٠٠ ماس = ١٬٠٠٠ ج من فلوس الأعضاء. كل صف لازم يبقى أعلى من اللي قبله في الماس والراتب.</small>
+        <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+          <button type="button" className="oc-btn gh" onClick={() => setEdit({ ...ed, tiers: [...ed.tiers, { dia: '', days: 0, egp: '', vip: 0, vipDays: 0 }] })}>+ صف</button>
+          <button type="button" className="oc-btn" disabled={busy || !edit} onClick={saveCfg}>حفظ الجدول</button>
+          {edit && <button type="button" className="oc-btn gh" onClick={() => setEdit(null)}>تراجع</button>}
+        </div>
+      </details>
+    </div>
+  )
+}
+
 // 💼 رواتب المشرفين (الشهر اللي فات) + 🏪 وكلاء الشحن — مرحلة ٤
 function Salaries({ call, say }) {
   const [b, setB] = useState(null)
@@ -183,6 +263,7 @@ export default function OwnerEarn({ call, say }) {
         <div><b>💸 طلبات السحب</b><span className={po.pending ? 'oe-po-n' : 'oc-mu sm'}>{po.pending ? `${n(po.pending)} طلب مستني · ${n(po.pendingEgp)} ج` : 'مفيش طلبات مستنية'}</span><small className="oc-mu sm">اتحوّل لحد دلوقتي {n(po.paidEgp)} ج · السحب {d.cfg.wOn ? 'مفتوح' : 'مقفول'}</small></div>
         <a className="oc-btn" href="#/admin?tab=payouts">افتح الطلبات</a>
       </div>
+      <SalaryCard call={call} say={say} on={!!d.cfg.on && d.cfg.mode === 'salary'} />
       <BonusReview call={call} say={say} on={!!d.cfg.tOn} />
       <Salaries call={call} say={say} />
       {d.cfg.on && d.cfg.cOn && <Sellers call={call} say={say} pct={d.cfg.seller} />}

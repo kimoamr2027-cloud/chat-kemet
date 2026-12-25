@@ -11,6 +11,7 @@ const KV = "earnpolicy"
 const pct = (a) => a.map((x) => [x, x + "%"])
 const SCHEMA = [
   { g: "gifts", t: "🎁 الهدايا", items: [
+    { k: "mode", q: "طريقة حساب المضيف", opts: [["pct", "نسبة من كل هدية"], ["salary", "💎 راتب بالماس كل نص شهر"]], rec: "pct", live: true, hint: "الراتب بالماس: جدول المستويات تحت" },
     { k: "hostPct", q: "نسبة المضيف من الهدية", opts: pct([30, 35, 40, 45, 50]), rec: 40, live: true },
     { k: "free", q: "الكوينز المجانية تعمل أرباح؟", opts: [["no", "لا"], ["half", "نص النسبة"], ["full", "زي المدفوعة"]], rec: "no", live: true },
     { k: "lucky", q: "هدايا الحظ تعمل أرباح؟", opts: [[false, "لا"], [true, "أيوه"]], rec: false, live: true },
@@ -190,7 +191,8 @@ function sumQ(app, sql, params) {
 function accrue(tx, x) {
   const st = state(tx), P = st.cfg, v = st.v
   if (!P.on || x.self || x.admin || !x.to) return null
-  if (x.lucky && !P.lucky) return null
+  const SAL = P.mode === "salary"
+  if (x.lucky && !P.lucky && !SAL) return null
   const paid = Math.max(0, Math.min(x.paid || 0, x.coins || 0))
   const freeUsed = Math.max(0, (x.coins || 0) - paid)
   const base = Math.floor(paid + (P.free === "full" ? freeUsed : P.free === "half" ? freeUsed / 2 : 0))
@@ -202,6 +204,13 @@ function accrue(tx, x) {
     if (m) { const a = tx.findRecordById("agencies", m.getString("agency")); if (a.getString("status") === "active") agency = a }
   } catch (_) {}
   if (P.who === "agency" && !agency) return null
+  // 💎 نظام الراتب: الهدية بتدي ماس بس (والراتب آخر النص)، ونصيب صاحب الروم زي ما هو
+  if (SAL) {
+    const SL = require(`${__hooks}/sallib.js`)
+    const out = { host: 0, agent: 0, dia: SL.addDia(tx, x, base, agency, P, SL.config(tx)) }
+    if (!x.lucky) { try { out.room = require(`${__hooks}/p4lib.js`).roomShare(tx, x, P, base, Date.now() + (P.holdDays || 7) * DAY) } catch (err) { console.log("room share: " + err) } }
+    return out
+  }
   const now = Date.now()
   const month = monthKey(now)
   const avail = now + (P.holdDays || 7) * DAY
@@ -237,7 +246,7 @@ function summary(app, uid) {
   const CT = require(`${__hooks}/cairo.js`)
   const iso = (ms) => new Date(ms).toISOString().replace("T", " ")
   // النهارده/الأسبوع/الشهر = اللي اتكسب بس (من غير قيود السحب)، والرصيد = الصافي بعد السحب
-  const K = " AND kind IN ('gift','agent','newbie','invite','bonus','room','salary')"
+  const K = " AND kind IN ('gift','agent','newbie','invite','bonus','room','salary','hsal','asal')"
   const q = (where, p) => sumQ(app, "SELECT COALESCE(SUM(amount),0) AS n FROM earnings WHERE uid = {:u}" + where, Object.assign({ u: uid }, p || {}))
   return {
     total: q(""),
