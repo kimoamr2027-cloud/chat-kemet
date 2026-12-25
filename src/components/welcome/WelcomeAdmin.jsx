@@ -7,6 +7,39 @@ import { ago } from '../../notifs.js'
 import { ar } from '../../utils.js'
 import TracksAdmin from './TracksAdmin.jsx'
 import './welcome.css'
+import { fmtC } from '../../cu.js'
+
+// 🪙 مستوى الكوينز المجانية (الترحيب + هدايا التسجيل + مكافآت الألعاب + الغرفة الصوتية) — الأرقام بالداخلي، والعرض ×٣٠
+const FREE = [['full', 'زي ما هي', 1], ['half', 'النص', 0.5], ['quarter', 'الربع', 0.25]]
+const DAILY7 = [50, 50, 75, 75, 100, 100, 250]
+const FREE_ROWS = [['هدية الترحيب', 300], ['هدايا التسجيل (٧ أيام)', DAILY7], ['مكافأة الفوز في لعبة', 30], ['أقصى مكافآت ألعاب في اليوم', 150], ['نص ساعة في الغرفة الصوتية', 50]]
+const scl = (n, m) => Math.max(1, Math.round(n * m))
+function FreeCoinsCard({ showToast }) {
+  const [lv, setLv] = useState(null)
+  const [pick, setPick] = useState(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { pb.send('/api/kemet/free', { method: 'GET' }).then((r) => { setLv(r.level); setPick(r.level) }).catch(() => setLv('full')) }, [])
+  if (!lv) return null
+  const save = async () => {
+    setBusy(true)
+    try { const r = await pb.send('/api/kemet/free', { method: 'POST', body: { level: pick } }); setLv(r.level); showToast?.('✓ اتحفظ — بيتطبق على الكوينز الجاية بس') } catch (e) { showToast?.(err(e)) }
+    setBusy(false)
+  }
+  return (
+    <section className="wa-card wa-free">
+      <h3>🪙 الكوينز المجانية</h3>
+      <p className="wa-hint">الكوينز اللي العضو بياخدها ببلاش. لو قلّلتها، الناس هتشحن أكتر. الأرصدة الموجودة والشحن والأسعار مش هيتغيروا.</p>
+      <div className="wa-free-pick" role="radiogroup" aria-label="مستوى الكوينز المجانية">
+        {FREE.map(([k, t]) => <button key={k} type="button" role="radio" aria-checked={pick === k} className={`pill-btn ${pick === k ? 'pill-gold' : ''}`} onClick={() => setPick(k)}>{t}{lv === k ? ' ✓' : ''}</button>)}
+      </div>
+      <table className="wa-free-tbl">
+        <thead><tr><th /> {FREE.map(([k, t]) => <th key={k} className={pick === k ? 'on' : ''}>{t}</th>)}</tr></thead>
+        <tbody>{FREE_ROWS.map(([t, n]) => <tr key={t}><td>{t}</td>{FREE.map(([k, , m]) => <td key={k} className={pick === k ? 'on' : ''}>{fmtC(Array.isArray(n) ? n.reduce((a, x) => a + scl(x, m), 0) : scl(n, m))}</td>)}</tr>)}</tbody>
+      </table>
+      <button type="button" className="btn btn-primary" disabled={busy || pick === lv} onClick={save}>{pick === lv ? 'ده المستوى الحالي' : '💾 حفظ'}</button>
+    </section>
+  )
+}
 
 const KINDS = [['frame', 'إطار'], ['entry', 'دخلة'], ['bubble', 'فقاعة'], ['wave', 'موجة'], ['theme', 'ثيم']]
 const KN = Object.fromEntries(KINDS)
@@ -42,6 +75,7 @@ export default function WelcomeAdmin({ showToast }) {
 
   return (
     <div className="wa">
+      <FreeCoinsCard showToast={showToast} />
       <section className="wa-card">
         <h3>🎁 صندوق الترحيب</h3>
         <p className="wa-hint">المشرف بيهديه للعضو الجديد مرة واحدة بس. جواه قطع لأيام — مفيش كوينز.</p>

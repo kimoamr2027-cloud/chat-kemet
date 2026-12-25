@@ -23,12 +23,35 @@ routerAdd("POST", "/api/kemet/daily", (e) => {
     const n = today - joined + 1
     if (!(n >= 1 && n <= g.DAILY.length)) lib.fail("هدايا التسجيل خلصت")
     if (w.getInt("day") === today) lib.fail("خدت هدية النهارده")
-    reward = g.DAILY[n - 1]
+    reward = g.sc(tx, g.DAILY[n - 1])
     w.set("day", today); w.set("streak", n)
     tx.save(w)
     g.addCoins(tx, e.auth.id, reward, "daily", "هدية التسجيل (يوم " + "1234567"[n - 1] + " من 7)")
   })
   return e.json(200, { reward })
+}, $apis.requireAuth("users"))
+
+// 🪙 مستوى الكوينز المجانية: أي عضو يعرف المضاعف (علشان أرقام هدايا التسجيل)، والمالك/المالية بيغيّره
+routerAdd("GET", "/api/kemet/free", (e) => {
+  const g = require(`${__hooks}/gamelib.js`)
+  const level = g.freeLevel(e.app)
+  return e.json(200, { level, mul: g.FREE_LEVELS[level] })
+}, $apis.requireAuth("users"))
+routerAdd("POST", "/api/kemet/free", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const g = require(`${__hooks}/gamelib.js`)
+  const ol = require(`${__hooks}/ownerlib.js`)
+  if (!ol.can(e.app, e.auth.id, "finance")) lib.forbid("للمالك أو المالية بس")
+  const level = String((e.requestInfo().body || {}).level || "")
+  if (!g.FREE_LEVELS[level]) lib.fail("اختيار غلط")
+  const old = g.freeLevel(e.app)
+  let r
+  try { r = e.app.findRecordById("config", "freecoins") } catch (_) { r = new Record(e.app.findCollectionByNameOrId("config")); r.set("id", "freecoins") }
+  r.set("data", { level })
+  e.app.save(r)
+  const AR = { full: "زي ما هي", half: "النص", quarter: "الربع" }
+  if (old !== level) ol.audit(e.app, e.auth.id, "money", "الكوينز المجانية: " + AR[old] + " ← " + AR[level], "", { from: old, to: level })
+  return e.json(200, { level, mul: g.FREE_LEVELS[level] })
 }, $apis.requireAuth("users"))
 
 // هدية من الأدمن
