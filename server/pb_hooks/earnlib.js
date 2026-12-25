@@ -152,11 +152,8 @@ function save(app, uid, input, reason) {
   const next = clean(input, st.cfg)
   const changes = diff(st.cfg, next)
   if (!changes.length) return { ok: true, changes: [], immediate: true, cfg: st.cfg, pending: st.pending }
-  // 🏅 لو التارجت كان مقفول قبل الحفظ، إعداداته مش شغالة على حد، فتغييرها بيتطبق على طول
-  const TGT = SCHEMA.find((g) => g.g === "target").items.map((x) => x.k)
-  const liveChanges = changes.filter((c) => c.live && !(!st.cfg.tOn && TGT.includes(c.k)))
-  const onlyOff = changes.length === 1 && changes[0].k === "on" && !next.on
-  const immediate = !st.cfg.on || !liveChanges.length || onlyOff
+  // ⚡ كل التغييرات بتتطبق على طول (المالك شال فترة الـ٧ أيام)
+  const immediate = true
   const ol = require(`${__hooks}/ownerlib.js`)
   const why = String(reason || "").trim().slice(0, 120)
   if (immediate) {

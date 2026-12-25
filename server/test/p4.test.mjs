@@ -149,10 +149,11 @@ await t('room share and salary count as earnings in the host summary', async () 
   const d = (await api('/api/kemet/earn/me', { token: R.token })).j
   ok(d.total > 0 && d.held > 0, JSON.stringify({ t: d.total, h: d.held }))
 })
-await t('changing phase-4 rules while ON is scheduled after 7 days', async () => {
-  const r = await save({ roomPct: 5 }, 'تعديل نصيب الروم')
-  ok(r.status === 200 && r.j.immediate === false, JSON.stringify(r.j))
-  ok((await api('/api/kemet/oc/earn/cancel', { method: 'POST', token: A.token, oc: OC, body: {} })).status === 200)
+await t('changing phase-4 rules while ON applies immediately', async () => {
+  const before = (await api('/api/kemet/oc/earn', { token: A.token, oc: OC })).j.cfg.roomPct
+  const r = await save({ roomPct: 5 }, '')
+  ok(r.status === 200 && r.j.immediate === true && r.j.cfg.roomPct === 5, JSON.stringify(r.j))
+  ok((await save({ roomPct: before }, '')).j.immediate === true)
 })
 await t('turning the group off is immediate and stops room share', async () => {
   ok((await save({ cOn: false })).j.immediate === true)
