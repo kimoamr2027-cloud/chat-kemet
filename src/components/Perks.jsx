@@ -8,8 +8,9 @@ import { ar } from '../utils.js'
 import { Sheet } from './ui.jsx'
 import { Coin } from './Coins.jsx'
 import { GiftPicker } from './Shop2.jsx'
+import { cv } from '../cu.js'
 
-const fmt = (n) => Number(n || 0).toLocaleString('ar-EG-u-nu-latn')
+const fmt = (n) => cv(n).toLocaleString('ar-EG-u-nu-latn') // أسعار بوحدة العرض (cu.js)
 const daysLeft = (until) => Math.max(0, Math.ceil((until - Date.now()) / 86400000))
 const errMsg = (e) => e?.response?.message || e?.data?.message || 'مقدرناش نكمّل، جرب تاني'
 

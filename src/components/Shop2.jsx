@@ -4,8 +4,8 @@ import { useMemberArts, memberArtName, isMemberArt } from '../vipArt.js'
 import { MemberWave } from './MemberArt.jsx'
 import { useAuth } from '../auth.jsx'
 import { Avatar } from './ui.jsx'
-import { usePerks, itemOn, myItems, buyItem, wearItem, findMember } from '../perks.js'
-import { WAVES, THEMES, waveInfo, themeInfo } from '../shop2.js'
+import { usePerks, useMyPerks, itemOn, myItems, buyItem, wearItem, findMember } from '../perks.js'
+import { WAVES, THEMES, waveInfo, themeInfo, useShopCat, arrange } from '../shop2.js'
 import { fmtCoins } from './Coins.jsx'
 import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
@@ -59,7 +59,7 @@ export function GiftBox({ kind, item, wallet, admin, showToast, Coin, send: send
 }
 
 // صورتي بالموجة شغّالة (للتجربة في المتجر)
-function WaveFace({ id, size = 64 }) {
+export function WaveFace({ id, size = 64 }) {
   const { user, profile } = useAuth()
   return (
     <span className={`wave-demo vs-talk ${id ? `vs-w vs-w-${id}` : ''}`} style={{ width: size, height: size }}>
@@ -68,34 +68,38 @@ function WaveFace({ id, size = 64 }) {
   )
 }
 
-function Shop({ kind, list, wallet, admin, showToast, Coin, render, note }) {
+function Shop({ kind, list: base, wallet, admin, showToast, Coin, render, note }) {
   const { user } = useAuth()
+  const cat = useShopCat()
+  const list = arrange(base, cat?.[kind], admin)
   const all = usePerks()
   const own = myItems(all, user.uid, kind)
   const on = itemOn(all, user.uid, kind)
-  const [pick, setPick] = useState(list[0].id)
+  const [pick, setPick] = useState(null)
   const [busy, setBusy] = useState(false)
-  const it = list.find((x) => x.id === pick)
+  const it = list.find((x) => x.id === pick) || list[0]
+  if (!it) return <p className="empty">مفيش حاجة متاحة هنا دلوقتي</p>
   async function buy() {
     if (!admin && (wallet?.coins ?? 0) < it.price) return showToast('رصيدك مش مكفي 🪙')
     setBusy(true)
-    try { await buyItem(kind, pick); showToast(`🎉 «${it.name}» بقت بتاعتك وشغّالة`) } catch (e) { showToast(errMsg(e)) }
+    try { await buyItem(kind, it.id); showToast(`🎉 «${it.name}» بقت بتاعتك وشغّالة`) } catch (e) { showToast(errMsg(e)) }
     setBusy(false)
   }
   return (
     <div className="store">
-      <div className="fr-preview">{render(pick, true)}<span><b>{it.name}</b><small>{own[pick] ? `معاك — فاضل ${ar(daysLeft(own[pick]))} يوم` : `${ar(it.days)} يوم`}</small></span></div>
+      <div className="fr-preview">{render(it.id, true)}<span><b>{it.name}</b><small>{own[it.id] ? `معاك — فاضل ${ar(daysLeft(own[it.id]))} يوم` : `${ar(it.days)} يوم`}</small></span></div>
       <div className="fr-grid">
         {list.map((x) => (
-          <button key={x.id} type="button" className={`fr-item ${pick === x.id ? 'on' : ''}`} onClick={() => setPick(x.id)}>
+          <button key={x.id} type="button" className={`fr-item ${it.id === x.id ? 'on' : ''}`} onClick={() => setPick(x.id)}>
             {render(x.id, false)}
             <b>{x.name}</b>
             <span><Coin size="sm" /> {fmtCoins(x.price)}</span>
             {on === x.id && <i className="fr-on">شغّالة</i>}
+            {x.hidden && <i className="fr-on fr-hid">🙈 مخفية</i>}
           </button>
         ))}
       </div>
-      <button type="button" className="btn-primary" disabled={busy} onClick={buy}>{own[pick] ? `جدّدها ${ar(it.days)} يوم` : 'اشتريها'} — <Coin size="sm" /> {admin ? 'ببلاش' : fmtCoins(it.price)}</button>
+      <button type="button" className="btn-primary" disabled={busy} onClick={buy}>{own[it.id] ? `جدّدها ${ar(it.days)} يوم` : 'اشتريها'} — <Coin size="sm" /> {admin ? 'ببلاش' : fmtCoins(it.price)}</button>
       <GiftBox kind={kind} item={it} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} />
       <small className="store-note">{note}</small>
     </div>
@@ -114,7 +118,7 @@ export function ThemeShop(p) {
 // 🎒 جوه الحقيبة: الموجات والخلفيات
 export function ItemBag({ kind, title, empty, showToast }) {
   const { user } = useAuth()
-  const all = usePerks()
+  const all = useMyPerks(user.uid)
   const own = myItems(all, user.uid, kind)
   const on = itemOn(all, user.uid, kind)
   const arts = useMemberArts()

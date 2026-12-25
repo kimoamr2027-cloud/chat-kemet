@@ -139,11 +139,11 @@ export function AuthProvider({ children }) {
   return <AuthCtx.Provider value={{ user, profile, privacy, roles, myBan }}>{children}</AuthCtx.Provider>
 }
 
-export const DEFAULT_PRIVACY = { blocked: {}, dmWho: 'rooms', callWho: 'follow', receipts: true, showOnline: true }
+export const DEFAULT_PRIVACY = { blocked: {}, dmWho: 'rooms', callWho: 'friends', receipts: true, showOnline: true }
 
 // سيرفر PocketBase: الحقول المقلوبة (noReceipts/hideOnline) علشان الافتراضي يبقى "شغال"
 const pbPrivacy = (r) => (r ? {
-  ...DEFAULT_PRIVACY, blocked: r.blocked || {}, dmWho: r.dmWho || 'rooms', callWho: r.callWho || 'follow', notif: r.notif || {},
+  ...DEFAULT_PRIVACY, blocked: r.blocked || {}, dmWho: r.dmWho || 'rooms', callWho: r.callWho === 'all' || r.callWho === 'none' ? r.callWho : 'friends', notif: r.notif || {},
   receipts: !r.noReceipts, showOnline: !r.hideOnline,
 } : DEFAULT_PRIVACY)
 async function pbSettings(uid, fn) {

@@ -22,7 +22,7 @@ routerAdd("POST", "/api/kemet/chest/claim", (e) => {
     g.addCoins(tx, me.id, c.getInt("coins"), "chest", "💰 صندوق الكنز")
     out = { won: true, coins: c.getInt("coins"), room: c.getString("room") }
   })
-  if (out.won) F.roomNote(e.app, out.room, "💰 " + me.getString("name") + " لقى صندوق الكنز وخد " + out.coins + " كوين! 🎉")
+  if (out.won) F.roomNote(e.app, out.room, "💰 " + me.getString("name") + " لقى صندوق الكنز وخد " + require(`${__hooks}/cu.js`).c(out.coins) + " كوين! 🎉")
   return e.json(200, out)
 }, $apis.requireAuth("users"))
 
@@ -61,7 +61,6 @@ routerAdd("GET", "/api/kemet/roomking", (e) => {
 }, $apis.requireAuth("users"))
 
 // الخريطة الحية
-routerAdd("GET", "/api/kemet/livemap", (e) => e.json(200, require(`${__hooks}/funlib.js`).liveMap(e.app)), $apis.requireAuth("users"))
 
 // ===== هدية كل دقيقة (صندوق شخصي) =====
 // وانت في أي غرفة أو في الغرفة الصوتية: كل دقيقة هدية صغيرة، ٥ مرات في اليوم (بتوقيت مصر)

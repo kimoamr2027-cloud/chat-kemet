@@ -16,9 +16,9 @@
 }
 .v-depth .vs-empty .v-illustrated-seat-art {
   position: absolute;
-  inset: -8%;
-  width: 116%;
-  height: 116%;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
   filter: var(--bear-color, none) drop-shadow(0 3px 5px #130c22b0);
 }
 .v-depth .v-pos:nth-child(4n + 2) { --bear-color: hue-rotate(315deg) saturate(.8); --bear-delay: -.65s; }

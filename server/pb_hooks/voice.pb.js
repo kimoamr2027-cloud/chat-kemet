@@ -56,18 +56,25 @@ routerAdd("GET", "/api/kemet/voice/follow", (e) => {
   const me = e.auth.id
   const empty = () => e.json(200, { room: "" })
   if (!uid || uid === me || lib.appBanned(e.app, me)) return empty()
-  const roomId = e.app.store().get("voice-follow-room:" + uid)
+  // 🎧 زرار «تتبّع»: المهم إن العضو جوه صوت الغرفة فعلاً (LiveKit)
+  // قبل كده كان لازم كمان «نشط آخر ٥ دقايق»، فلو قفل الشاشة وهو في الغرفة الزرار كان بيختفي
+  let presence = null
+  try { presence = e.app.findRecordById("presence", uid) } catch (_) { /* مفيش */ }
+  let roomId = e.app.store().get("voice-follow-room:" + uid)
+  // (لو السيرفر اتعمله restart الذاكرة بتتمسح: ناخد الغرفة من آخر ظهور)
+  if ((typeof roomId !== "string" || !roomId) && presence) roomId = presence.getString("room")
   if (typeof roomId !== "string" || !roomId) return empty()
   let room
-  try {
-    const presence = e.app.findRecordById("presence", uid)
-    const at = Date.parse(presence.getString("at").replace(" ", "T"))
-    if (!at || Date.now() - at > 300000) return empty()
-    room = e.app.findRecordById("voice", roomId)
-  } catch (_) { return empty() }
+  try { room = e.app.findRecordById("voice", roomId) } catch (_) { return empty() }
   if (lib.settingsOf(e.app, uid).blocked[me] || lib.settingsOf(e.app, me).blocked[uid]) return empty()
   if (vl.isBanned(room, me) && !vl.isStaff(e.app, me, room)) return empty()
-  if (!(vl.participants(room.id) || []).includes(uid)) return empty()
+  const live = vl.participants(room.id)
+  if (live) { if (!live.includes(uid)) return empty() }
+  else {
+    // LiveKit مش بيرد: نرجع للطريقة القديمة (آخر ظهور ٥ دقايق)
+    const at = presence ? Date.parse(presence.getString("at").replace(" ", "T")) : 0
+    if (!at || Date.now() - at > 300000) return empty()
+  }
   return e.json(200, { room: room.id, theme: (lib.readJSON(room, "roomLook") || {}).room || "" })
 }, $apis.requireAuth("users"))
 
@@ -210,7 +217,7 @@ routerAdd("POST", "/api/kemet/voice/act", (e) => {
         const key = String(b.key || "")
         const value = String(b.value || "")
         const themes = ["", "black", "blue", "green", "pink", "purple", "sand", "white"]
-        const choices = { seat: ["classic", "mic", "celebrate", "bear", "velvet", "pets", "lanterns", "crystals", "celestial"], room: [...themes, "neon-palace"], gift: themes, effects: ["on", "off"] }
+        const choices = { seat: ["classic", "mic", "celebrate", "bear", "velvet", "pets", "lanterns", "crystals", "celestial"], room: [...themes, "neon-palace"], gift: themes, effects: ["on", "off"], esnd: ["on", "off"] }
         if (!Object.prototype.hasOwnProperty.call(choices, key) || !choices[key].includes(value)) lib.fail("اختيار غير متاح")
         look[key] = value
         v.rec.set("roomLook", look)
@@ -306,6 +313,12 @@ cronAdd("kemetVoiceSweep", "* * * * *", () => {
     // الحفلة: آخر مرة كان فيها حد (علشان تتقفل لوحدها لو فضيت أيام)
     if (here.length && v.rec.getString("owner") && Date.now() - v.rec.getInt("lastAt") > 600000) { v.rec.set("lastAt", Date.now()); changed = true }
     if (changed) vl.save($app, v)
+    // 🏅 التارجت: دقيقة مايك لكل حد على كرسي وموجود فعلاً (ومش مكتوم من المشرفين)
+    try {
+      const onMic = []
+      for (const side of ["center", "ring"]) for (const s of v.seats[side]) if (s && !s.away && here.indexOf(s.uid) >= 0 && !v.muted[s.uid] && onMic.indexOf(s.uid) < 0) onMic.push(s.uid)
+      require(`${__hooks}/tgtlib.js`).tickMic($app, onMic)
+    } catch (err) { console.log("target tick: " + err) }
     // دقايق الغرفة الصوتية (مكافأة يومية)
     const g = require(`${__hooks}/gamelib.js`)
     const today = g.dayNum()
@@ -314,7 +327,7 @@ cronAdd("kemetVoiceSweep", "* * * * *", () => {
       // نقاط الوكالات على نشاط LiveKit، بحد أقصى دقيقة واحدة في كل دورة لكل عضو.
       try { require(`${__hooks}/agencylib.js`).credit($app, uid) } catch (err) { console.log("agency activity: " + err) }
       // ⭐ دقيقة في الغرفة الصوتية = نقطة
-      try { require(`${__hooks}/levellib.js`).add($app, uid, 1, true) } catch (_) {}
+      try { require(`${__hooks}/levellib.js`).grant($app, uid, "voice") } catch (_) {}
       try {
         $app.runInTransaction((tx) => {
           const w = g.wallet(tx, uid)
@@ -337,7 +350,10 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   // هدايا «عادي» (أسعار معتمدة من صاحب المشروع)
   // هدية جديدة: سعرها في PRICES واسمها في NAMES (ولو هدية حظ 3D: سعرها كمان في LUCKY_ONLY، بتتبعت محظوظة على طول في الغرفة الصوتية)
   const PRICES = { g_rose: 10, g_coffee: 20, g_icecream: 30, g_heart: 50, g_teddy: 100, g_crown: 500, g_car: 2000, g_yacht: 10000 }
+  // سلّم الهدايا (موافقة صاحب المشروع): ٥ / ٢٠ / ١٠٠ / ٥٠٠ / ١٠٠٠ جنيه
+  Object.assign(PRICES, { g_ring: 250, g_bouquet: 1000, g_rocket: 5000, g_jet: 25000, g_palace: 50000 })
   const NAMES = { g_rose: "وردة", g_coffee: "قهوة", g_icecream: "آيس كريم", g_heart: "قلب", g_teddy: "دبدوب", g_crown: "تاج", g_car: "عربية سبور", g_yacht: "يخت" }
+  Object.assign(NAMES, { g_ring: "خاتم ألماظ", g_bouquet: "بوكيه ورد", g_rocket: "صاروخ", g_jet: "طيارة خاصة", g_palace: "قصر الأحلام" })
   // 🏳️ البلد: علم 5,000 ومعلم 20,000 (أسعار معتمدة)
   Object.assign(PRICES, { fl_eg: 5000, fl_sa: 5000, fl_ae: 5000, fl_kw: 5000, fl_ma: 5000, lm_eg: 20000, lm_sa: 20000, lm_kw: 20000, lm_ma: 20000 })
   Object.assign(NAMES, { fl_eg: "علم مصر", fl_sa: "علم السعودية", fl_ae: "علم الإمارات", fl_kw: "علم الكويت", fl_ma: "علم المغرب", lm_eg: "الأهرامات", lm_sa: "برج المملكة", lm_kw: "أبراج الكويت", lm_ma: "الباب المغربي" })
@@ -403,14 +419,18 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   let luckyOn = (!!b.lucky || !!LUCKY_ONLY[gift]) && kind === "voice" && !admin
   // خلّص حد الحظ النهارده: الهدية بتتبعت عادي (من غير حظ) بدل ما تترفض، علشان مفيش هدايا غيرها
   if (luckyOn && LK.lgiftToday(e.app, me.id) >= LK.LGIFT_DAY) luckyOn = false
-  let lx = 0, lwin = 0, lk = 0
+  let lx = 0, lwin = 0, lk = 0, spentCoins = 0, spentPaid = 0
   try {
     e.app.runInTransaction((tx) => {
       // الأدمن رصيده مفتوح
       if (!admin) {
+        // 💎 الجزء المدفوع (من الشحن) اللي اتصرف في الهدية دي — لحساب أرباح المضيف
+        const paidBefore = g.wallet(tx, me.id).getInt("paid")
         // كوينز الحظ بتتصرف الأول، واللي استلم بياخد ٢٠٪ من الجزء المدفوع بكوينز عادية بس
         const paid = LK.spend(tx, me.id, price, "gift-sent", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " لـ " + toName)
         lk = paid.lucky
+        spentCoins = paid.coins
+        spentPaid = Math.max(0, paidBefore - g.wallet(tx, me.id).getInt("paid"))
         const back = Math.floor(paid.coins * 0.2)
         if (back > 0 && !self) g.addCoins(tx, to, back, "gift-got", "هدية " + NAMES[gift] + (count > 1 ? " ×" + count : "") + " من " + fromName)
       }
@@ -428,6 +448,8 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
       if (nonce) r.set("nonce", nonce)
       tx.save(r)
       id = r.id
+      // 💎 أرباح المضيف والوكيل (لو نظام الأرباح شغال) — من الكوينز المدفوعة بس
+      require(`${__hooks}/earnlib.js`).accrue(tx, { from: me.id, to, gift, giftId: r.id, room, coins: spentCoins, paid: spentPaid, lucky: luckyOn || !!LUCKY_ONLY[gift], self, admin })
     })
   } catch (err) {
     // طلبين بنفس الـ nonce في نفس اللحظة: التاني بيقع على الـ index الفريد والخصم بيترجع كله (transaction)
@@ -446,11 +468,11 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
     const sid = anon ? "anon" : me.id
     if (!self && !K.addPoints(e.app, room, to, sid, fromName, price)) K.addLivePoints(e.app, room, to, sid, fromName, price)
   } catch (_) {}
-  // ⭐ نقط المستوى: اللي بعت (كل ١٠ كوينز = ١) واللي استلم (كل ٢٠ = ١) — الأدمن رصيده مفتوح فمش بيتحسبله
+  // ⭐ نقط المستوى: اللي بعت (كل ١٠ كوينز = ١) واللي استلم (كل ٢٠ = ١)، والأرقام من لوحة الأدمن — الأدمن رصيده مفتوح فمش بيتحسبله
   try {
     const L = require(`${__hooks}/levellib.js`)
-    if (!admin) L.add(e.app, me.id, price / 10, false)
-    if (!self) L.add(e.app, to, price / 20, false)
+    if (!admin) L.grant(e.app, me.id, "sent", price)
+    if (!self) L.grant(e.app, to, "got", price)
   } catch (_) {}
   // 🎯 أمنية الغرفة
   let wish = null
@@ -575,3 +597,54 @@ routerAdd("GET", "/api/kemet/voice/operations", (e) => {
   if (!vl.isRoyal(e.app, e.auth.id, v.rec)) lib.forbid("المشرفين بس")
   return e.json(200, { items: lib.readJSON(v.rec, "opsLog") || [] })
 }, $apis.requireAuth("users"))
+
+// 💬 شات الغرفة الصوتية: بيعدي على السيرفر (🛡 Kemet Guard + الحظر + قفل الشات) وبعدين السيرفر يبعته للكل من LiveKit.
+// التطبيق بيقبل رسايل الشات اللي جاية من السيرفر بس، فمحدش يقدر يبعت كلام ممنوع من غير ما يعدي هنا.
+routerAdd("POST", "/api/kemet/voice/say", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const vl = require(`${__hooks}/voicelib.js`)
+  const me = e.auth
+  if (!me.getString("name")) lib.forbid("كمّل بياناتك الأول")
+  if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
+  const b = e.requestInfo().body || {}
+  const v = vl.readRoom(e.app, b.room)
+  const room = v.rec.id
+  if (vl.isBanned(v.rec, me.id) && !vl.isStaff(e.app, me.id, v.rec)) lib.forbid("صاحب الروم مانعك ⛔")
+  // لازم يكون جوه الغرفة دي (من آخر join، ولو السيرفر اتعمله restart نسأل LiveKit مرة)
+  const st = e.app.store()
+  if (st.get("voice-follow-room:" + me.id) !== room) {
+    const ps = vl.participants(room)
+    if (!ps || ps.indexOf(me.id) < 0) lib.forbid("ادخل الغرفة الأول")
+    st.set("voice-follow-room:" + me.id, room)
+  }
+  const royal = vl.isRoyal(e.app, me.id, v.rec)
+  if (v.rec.getBool("chatLock") && !royal) lib.forbid("🔒 الشات مقفول دلوقتي — المشرفين بس اللي بيكتبوا")
+  const s = Number(b.s)
+  const sticker = Number.isInteger(s) && s >= 100 && s < 100000 ? s : null
+  let text = sticker ? "✨" : String(b.text || "").trim().slice(0, 200)
+  if (!text) lib.fail("الرسالة فاضية")
+  if (!sticker) text = lib.guard(e.app, me.id, "room", text, me.getString("name"))
+  if (sticker) {
+    // 🗿 الستيكر لازم يكون منشور، والإيموشن الصوتي: صاحب الغرفة ممكن يقفله + مهلة بين كل واحد والتاني
+    const el = require(`${__hooks}/emojilib.js`)
+    const ok = el.allowed(e.app, sticker)
+    if (!ok.ok) lib.fail("الإيموشن ده مش متاح")
+    if (el.noisy(ok.rec)) {
+      if ((lib.readJSON(v.rec, "roomLook") || {}).esnd === "off") lib.fail("🔇 الإيموشنات الصوتية مقفولة في الغرفة دي")
+      const sk = "esnd:" + me.id, cd = el.cfg(e.app).soundCd * 1000, last = Number(st.get(sk) || 0)
+      if (cd > 0 && Date.now() - last < cd) lib.fail(`⏳ استنى ${Math.ceil((cd - (Date.now() - last)) / 1000)} ثانية قبل إيموشن صوتي تاني`)
+      st.set(sk, Date.now())
+    }
+    el.count(e.app, sticker)
+  }
+  // حد بسيط حتى للمشرفين: ١٠ رسايل كل ٥ ثواني
+  const rk = "vsay:" + me.id, now = Date.now()
+  const t = String(st.get(rk) || "").split(",").map(Number).filter((x) => x > now - 5000)
+  if (t.length >= 10) throw new TooManyRequestsError("براحة شوية")
+  t.push(now); st.set(rk, t.join(","))
+  const msg = { t: "chat", srv: 1, uid: me.id, name: me.getString("name").slice(0, 30), text, ...(sticker ? { s: sticker } : {}) }
+  const res = vl.call("SendData", { room, data: vl.b64(JSON.stringify(msg)), kind: 0 })
+  if (!res) return e.json(503, { message: "الشات مش واصل دلوقتي، جرب تاني" })
+  return e.json(200, { text, s: sticker })
+}, $apis.requireAuth("users"))
+

@@ -167,7 +167,7 @@ function payout(app, round) {
   let ncol = null
   try { ncol = app.findCollectionByNameOrId("notifications") } catch (_) {}
   for (const w of won) {
-    const text = "⚡ كسبت " + w.amount + " كوينز حظ من " + NAMES[kind] + " (المركز " + w.rank + ")"
+    const text = "⚡ كسبت " + require(`${__hooks}/cu.js`).c(w.amount) + " كوينز حظ من " + NAMES[kind] + " (المركز " + w.rank + ")"
     try {
       const x = new Record(ncol)
       x.set("owner", w.uid); x.set("type", "jackpot"); x.set("from", "kemetbot"); x.set("fromName", "كيمت")

@@ -43,10 +43,15 @@ function addLivePoints(app, liveId, to, from, fromName, pts) {
 function addToPk(app, p, to, from, fromName, pts) {
   try {
     if (!p || p.getString("status") !== "live" || Date.now() > p.getInt("endAt")) return false
-    if (p.getInt("endAt") - Date.now() <= DOUBLE_MS) pts *= 2
+    let dbl = DOUBLE_MS
+    try { dbl = require(`${__hooks}/pkcfg.js`).cfg(app).doubleSec * 1000 } catch (_) {}
+    if (dbl > 0 && p.getInt("endAt") - Date.now() <= dbl) pts *= 2
     const tA = lib.readJSON(p, "teamA") || [], tB = lib.readJSON(p, "teamB") || []
     const side = p.getString("a") === to || tA.indexOf(to) >= 0 ? "A" : p.getString("b") === to || tB.indexOf(to) >= 0 ? "B" : ""
     if (!side) return false
+    // 🔥 كارت الضعف شغال للناحية دي (بيتجمع مع ضعف آخر الوقت)
+    const fx = lib.readJSON(p, "fx") || {}
+    if (fx[side] && fx[side].until > Date.now()) pts *= 2
     p.set("score" + side, p.getInt("score" + side) + pts)
     const sup = lib.readJSON(p, "sup" + side) || {}
     const s = sup[from] || { n: 0, name: fromName }
@@ -56,6 +61,21 @@ function addToPk(app, p, to, from, fromName, pts) {
     app.save(p)
     return true
   } catch (_) { return false }
+}
+// 🔥 كارت الضعف: مرة واحدة لكل ناحية في التحدي، يستخدمه اللاعب نفسه (أو أي حد في فريقه). ببلاش
+function useCard(app, p, uid) {
+  const C = require(`${__hooks}/pkcfg.js`).cfg(app)
+  if (!C.cardOn) lib.fail("كارت الضعف مقفول دلوقتي")
+  if (p.getString("status") !== "live" || Date.now() > p.getInt("endAt")) lib.fail("التحدي خلص")
+  const tA = lib.readJSON(p, "teamA") || [], tB = lib.readJSON(p, "teamB") || []
+  const side = p.getString("a") === uid || tA.indexOf(uid) >= 0 ? "A" : p.getString("b") === uid || tB.indexOf(uid) >= 0 ? "B" : ""
+  if (!side) lib.forbid("الكارت للاعبين بس")
+  const fx = lib.readJSON(p, "fx") || {}
+  if (fx[side]) lib.fail("ناحيتك استخدمت الكارت خلاص")
+  fx[side] = { until: Math.min(p.getInt("endAt"), Date.now() + C.cardSec * 1000), by: uid }
+  p.set("fx", fx)
+  app.save(p)
+  return side
 }
 // خلّص التحدي: الكسبان (أو تعادل)
 function finish(app, p) {
@@ -74,6 +94,8 @@ function recordStats(app, p) {
   if (!w || w === "draw") return
   const g = require(`${__hooks}/gamelib.js`)
   const week = g.weekKey()
+  const P = require(`${__hooks}/pkcfg.js`)
+  const C = P.cfg(app), season = P.seasonKey()
   const team = (k) => { const t = lib.readJSON(p, "team" + k) || []; return t.length ? t : [p.getString(k.toLowerCase())] }
   const aWon = w === p.getString("a")
   const winners = aWon ? team("A") : team("B"), losers = aWon ? team("B") : team("A")
@@ -86,6 +108,10 @@ function recordStats(app, p) {
     }
     try { s.set("name", app.findRecordById("users", uid).getString("name")) } catch (_) {}
     if (s.getString("week") !== week) { s.set("week", week); s.set("weekWins", 0) }
+    if (C.seasonOn) {
+      if (s.getString("season") !== season) { s.set("season", season); s.set("sp", 0) }
+      s.set("sp", Math.max(0, s.getInt("sp") + (won ? C.winPts : -C.losePts)))
+    }
     if (won) {
       s.set("wins", s.getInt("wins") + 1); s.set("streak", s.getInt("streak") + 1); s.set("weekWins", s.getInt("weekWins") + 1)
       if (s.getInt("streak") > s.getInt("best")) s.set("best", s.getInt("streak"))
@@ -121,7 +147,7 @@ function payPkWeek(app) {
     try {
       app.runInTransaction((tx) => { g.addCoins(tx, s.id, PK_PRIZES[i], "pkweek", "⚔️ المركز " + (i + 1) + " في أبطال التحديات") })
       paid.push({ uid: s.id, name: s.getString("name"), n: s.getInt("weekWins"), coins: PK_PRIZES[i] })
-      try { require(`${__hooks}/pushlib.js`).send(app, s.id, { title: "⚔️ انت من أبطال التحديات!", body: "المركز " + (i + 1) + " الأسبوع اللي فات بـ " + s.getInt("weekWins") + " انتصار — خدت " + PK_PRIZES[i] + " كوين", url: "#/live", tag: "pkweek" }) } catch (_) {}
+      try { require(`${__hooks}/pushlib.js`).send(app, s.id, { title: "⚔️ انت من أبطال التحديات!", body: "المركز " + (i + 1) + " الأسبوع اللي فات بـ " + s.getInt("weekWins") + " انتصار — خدت " + require(`${__hooks}/cu.js`).c(PK_PRIZES[i]) + " كوين", url: "#/live", tag: "pkweek" }) } catch (_) {}
     } catch (_) {}
   })
   if (!cur) { cur = new Record(app.findCollectionByNameOrId("config")); cur.set("id", "pkweek") }
@@ -165,4 +191,4 @@ function board(app, period, room) {
   return { ...(room ? { room } : {}), givers: q("from", "fromName"), takers: q("to", "toName") }
 }
 
-module.exports = { pkBoard, streaks, payPkWeek, PK_PRIZES, INVITE_MS, ROSE_MAX, TIERS, DOUBLE_MS, active, activeLive, addPoints, addLivePoints, addToPk, finish, supporters, supportersOf, board, tierOf }
+module.exports = { useCard, pkBoard, streaks, payPkWeek, PK_PRIZES, INVITE_MS, ROSE_MAX, TIERS, DOUBLE_MS, active, activeLive, addPoints, addLivePoints, addToPk, finish, supporters, supportersOf, board, tierOf }

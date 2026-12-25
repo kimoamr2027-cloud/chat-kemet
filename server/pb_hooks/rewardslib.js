@@ -12,6 +12,9 @@ const DEFAULTS = {
   streak: { on: false, steps: [{ at: 3, items: [] }, { at: 7, items: [] }, { at: 14, items: [] }] },
   // ⭐ مكافآت المستوى: مرة واحدة لكل مستوى
   levels: { on: false, steps: [{ at: 5, items: [] }, { at: 10, items: [] }, { at: 20, items: [] }] },
+  // 💰 مكافآت مستوى الثروة و✨ مستوى السحر (نفس الفكرة، مستوى من ٢ لـ ١٥٠)
+  wealth: { on: false, steps: [{ at: 10, items: [] }, { at: 30, items: [] }, { at: 50, items: [] }] },
+  charm: { on: false, steps: [{ at: 10, items: [] }, { at: 30, items: [] }, { at: 50, items: [] }] },
   // 🎡 عجلة الحظ اليومية: لفّة مجانية كل يوم، كل خانة قطعة ليها وزن (فرصة)
   wheel: { on: false, slots: [] },
 }
@@ -76,6 +79,8 @@ function config(app) {
     box: Object.assign({}, DEFAULTS.box, d.box || {}),
     streak: Object.assign({}, DEFAULTS.streak, d.streak || {}),
     levels: Object.assign({}, DEFAULTS.levels, d.levels || {}),
+    wealth: Object.assign({}, DEFAULTS.wealth, d.wealth || {}),
+    charm: Object.assign({}, DEFAULTS.charm, d.charm || {}),
     wheel: Object.assign({}, DEFAULTS.wheel, d.wheel || {}),
   })
 }
@@ -95,6 +100,8 @@ function saveConfig(app, raw) {
     welcomeRoom: b.welcomeRoom !== undefined ? String(b.welcomeRoom || "").trim().slice(0, 40) : cur.welcomeRoom,
     streak: b.streak ? { on: !!b.streak.on, steps: cleanSteps(app, b.streak.steps, 1, 60) } : cur.streak,
     levels: b.levels ? { on: !!b.levels.on, steps: cleanSteps(app, b.levels.steps, 2, 99) } : cur.levels,
+    wealth: b.wealth ? { on: !!b.wealth.on, steps: cleanSteps(app, b.wealth.steps, 2, 150) } : cur.wealth,
+    charm: b.charm ? { on: !!b.charm.on, steps: cleanSteps(app, b.charm.steps, 2, 150) } : cur.charm,
     wheel: b.wheel ? { on: !!b.wheel.on, slots: cleanSlots(app, b.wheel.slots) } : cur.wheel,
   }
   if (b.quotas && typeof b.quotas === "object") {
@@ -194,6 +201,8 @@ function award(tx, user, kind, key, items, opened) {
   tx.save(r)
   return given
 }
+// 💰✨ نقط ومستوى الثروة والسحر (الحسبة نفسها في trackslib.js والإدارة بتتحكم فيها)
+function tracks(app, uid) { return require(`${__hooks}/trackslib.js`).points(app, uid) }
 // اليوم في السلسلة → الخطوة (بعد آخر خطوة بتلف من الأول)
 function streakStep(steps, n) {
   const ok = steps.filter((s) => s.items.length)
@@ -203,4 +212,4 @@ function streakStep(steps, n) {
   return ok.find((s) => s.at === pos) || null
 }
 const named = (app, items) => (items || []).map((it) => Object.assign({}, it, { name: itemName(app, it) }))
-module.exports = { autoBox, named, state, award, streakStep, DAY, KINDS, KIND_NAMES, catalog, itemName, cleanItems, config, saveConfig, grant, ageDays, quotaOf, usedToday, todayStart, pbDate }
+module.exports = { autoBox, tracks, named, state, award, streakStep, DAY, KINDS, KIND_NAMES, catalog, itemName, cleanItems, config, saveConfig, grant, ageDays, quotaOf, usedToday, todayStart, pbDate }

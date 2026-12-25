@@ -2,6 +2,7 @@
 import { ar } from './utils.js'
 
 export function notifTarget(n) {
+  if (n.type === 'bcast') return n.msgId && n.msgId[0] === '/' ? n.msgId : '/'
   if (n.type === 'sgift' || n.type === 'cgift') return '/me'
   if (n.type === 'friend' || n.type === 'follow') return `/u/${n.from}`
   if (n.type === 'fparty' || n.type === 'flive') return n.roomId || '/rooms'
@@ -11,6 +12,7 @@ export function notifTarget(n) {
 }
 
 export function notifAction(n) {
+  if (n.type === 'bcast') return `📣 ${n.roomName || 'إشعار جديد'}`
   if (n.type === 'event') return '🔔 فكّرتك بالحدث'
   if (n.type === 'dm') return 'بعتلك رسالة خاصة'
   if (n.type === 'reply') return `رد على رسالتك في ${n.roomName}`

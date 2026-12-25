@@ -4,13 +4,15 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from './auth.jsx'
-import { joinVoice, voiceAct, useVoiceRoom, seatOf, REACTS, THROWS, songUrl, musicAct } from './voice.js'
+import { joinVoice, voiceSay, voiceAct, useVoiceRoom, seatOf, REACTS, THROWS, songUrl, musicAct } from './voice.js'
 import { tierOf, SUPPORT_TIERS } from './pk.js'
 import { useAvatar } from './dm.js'
 import { logDiag } from './diag.js'
 import { isRoomSound, playRoomSound, prepareRoomSound, ROOM_SOUND_DELAY, setVoiceActive } from './sound.js'
 import { useVoiceRoomAudio } from './voiceRoomAudio.js'
-import { useNativeVoice, nativeApp, nativeCapture, nativeCaptureReady, nativeMediaBusy, onNative, nativeFloatInfo } from './native.js'
+import { remoteTalkMeter } from './echoGate.js'
+import { useNativeVoice, nativeApp, nativeCapture, nativeCaptureReady, nativeMediaBusy, onNative, nativeFloatInfo, nativeHeadphones } from './native.js'
+import { emojiOf } from './emojis.jsx'
 
 export const MIC_MODES = ['voice', 'music'] // «متوازن» اتشال: إلغاء الصدى على الموبايل بيشيل الأغنية برضه
 // مستوى الأغنية اللي بيتبعت للغرفة في وضع الموسيقى (بعد الليميتر)
@@ -18,7 +20,7 @@ export const MUSIC_LEVELS = { low: 0.3, mid: 0.5, high: 0.8 }
 // وضع الموسيقى: صوتك للغرفة بيوطى للنسبة دي لما حد تاني يتكلم، وأصوات الناس عندك بتوطى للنسبة التانية
 // وضع الموسيقى لوحده (من غير زرار) — مقفول لحد ما نتأكد إنه مايقلبش المايك
 const AUTO_MUSIC_MODE = false
-const DUCK_OUT = 0.25
+const DUCK_OUT = 0.03 // 🔁 لما حد تاني يتكلم: اللي طالع منك يتقفل تقريباً (علشان صوته مايرجعلوش صدى)
 const VOICES_IN_MUSIC = 0.55
 
 // معالج صوت LiveKit: ضاغط بيقصّ القمم العالية + مستوى ثابت
@@ -58,7 +60,7 @@ function musicLevelProcessor(level) {
     setDuck(on) {
       if (proc.ducked === on) return
       proc.ducked = on
-      if (proc.duck) proc.duck.gain.setTargetAtTime(on ? DUCK_OUT : 1, proc.ctx.currentTime, on ? 0.04 : 0.3)
+      if (proc.duck) proc.duck.gain.setTargetAtTime(on ? DUCK_OUT : 1, proc.ctx.currentTime, on ? 0.015 : 0.3)
     },
   }
   return proc
@@ -141,12 +143,39 @@ export function useLiveVoice(roomId, me, onSys) {
   // 🛡️ أقل صدى في وضع الموسيقى (لو «وطّي الأغنية لما حد يتكلم» شغّال)
   const othersTalking = [...st.speakers].some((id) => id !== me)
   const echoGuard = micMode === 'music' && roomAudio.duckOn
-  duckWant.current = echoGuard && othersTalking
-  useEffect(() => { levelProc.current?.setDuck(duckWant.current) }, [echoGuard, othersTalking])
+  // 🔁 وضع الموسيقى من غير سماعة: مانع الصدى دايماً شغال (حتى لو «وطّي الأغنية» مقفولة)
+  const musicEcho = micMode === 'music'
+  const localTalk = useRef(false)
+  duckWant.current = musicEcho && (othersTalking || localTalk.current) && (roomAudio.duckOn || nativeHeadphones() !== true)
+  useEffect(() => { levelProc.current?.setDuck(duckWant.current) }, [echoGuard, othersTalking, musicEcho])
+  // 👂 بنسمع صوت الناس عندنا كل ٣٠ مللي ثانية (أسرع بكتير من إشارة السيرفر) علشان الصدى يتقفل من أول حرف
+  useEffect(() => {
+    if (!musicEcho) return undefined
+    const meter = remoteTalkMeter()
+    if (!meter) return undefined
+    let last = -1e9
+    const t = setInterval(() => {
+      const r = roomRef.current
+      if (!r) return
+      const a = audioRef.current
+      const tracks = []
+      r.remoteParticipants.forEach((p) => {
+        if (a.roomMuted || a.mutedMembers.has(p.identity)) return // مكتوم عندك = مش بيطلع من سماعتك
+        p.audioTrackPublications.forEach((pub) => { if (pub.source === 'microphone' && pub.track && !pub.isMuted) tracks.push(pub.track.mediaStreamTrack) })
+      })
+      const now = performance.now()
+      if (meter.level(tracks) > 0.01) last = now
+      localTalk.current = now - last < 450
+      const want = (othersTalking || localTalk.current) && (audioRef.current.duckOn || nativeHeadphones() !== true)
+      if (want !== duckWant.current) { duckWant.current = want; levelProc.current?.setDuck(want) }
+    }, 30)
+    return () => { clearInterval(t); meter.close(); localTalk.current = false }
+  }, [musicEcho, othersTalking]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { roomAudio.setVoiceDuck(echoGuard ? VOICES_IN_MUSIC : 1) }, [echoGuard]) // eslint-disable-line react-hooks/exhaustive-deps
   const [chat, setChat] = useState([])
   useEffect(() => { setChat([]); setFlies([]); setHits({}); setCoupleInvite(null) }, [roomId])
   const [flies, setFlies] = useState([])
+  const flyRef = useRef(null) // بيفضل شغّال حتى لو الاتصال بيرجع (علشان الإيموشن يظهر على كرسيك)
   const [coupleInvite, setCoupleInvite] = useState(null)
   useEffect(() => {
     if (!coupleInvite) return
@@ -270,7 +299,8 @@ export function useLiveVoice(roomId, me, onSys) {
           const id = Math.random().toString(36).slice(2)
           const stk = typeof emoji === 'number'
           setFlies((f) => [...f.slice(stk ? -6 : -12), { id, uid: uid || '', emoji: stk ? null : emoji, s: stk ? emoji : null, name: name || '', x: 8 + Math.random() * (stk ? 60 : 70) }])
-          setTimeout(() => setFlies((f) => f.filter((x) => x.id !== id)), stk ? 3600 : 2600)
+          const len = stk ? Math.min(8000, Math.max(3600, (emojiOf(emoji)?.dur || 0) * 1000 + 500)) : 2600
+          setTimeout(() => setFlies((f) => f.filter((x) => x.id !== id)), len)
         }
         room
           .on(RoomEvent.ParticipantConnected, (p) => {
@@ -326,7 +356,8 @@ export function useLiveVoice(roomId, me, onSys) {
               if (d.t === 'couple-mic' && p?.identity && d.to === me) {
                 setCoupleInvite({ roomId, from: p.identity })
               }
-              if (d.t === 'chat' && typeof d.text === 'string') setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: p?.name || '', uid: p?.identity, text: d.text.slice(0, 200), s: Number.isInteger(d.s) && d.s >= 100 && d.s < 100000 ? d.s : null }])
+              // 🛡 الشات بيتقبل من السيرفر بس (مفيش participant)، علشان محدش يبعت كلام من غير ما يعدي على الفلتر
+              if (d.t === 'chat' && !p && d.srv === 1 && typeof d.text === 'string' && typeof d.uid === 'string' && d.uid !== me) setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: String(d.name || '').slice(0, 30), uid: d.uid, text: d.text.slice(0, 200), s: Number.isInteger(d.s) && d.s >= 100 && d.s < 100000 ? d.s : null }])
               if (d.t === 'react' && REACTS.includes(d.e)) fly(d.e, p?.name, p?.identity)
               if (d.t === 'react' && Number.isInteger(d.s) && d.s >= 100 && d.s < 100000) fly(d.s, p?.name, p?.identity)
               if (d.t === 'throw' && THROWS[d.e] && typeof d.to === 'string') {
@@ -345,6 +376,7 @@ export function useLiveVoice(roomId, me, onSys) {
             scheduleRetry(1500)
           })
         room.fly = fly
+        flyRef.current = fly
         await room.connect(j.url, j.token, retries.current ? { websocketTimeout: 25000, peerConnectionTimeout: 25000 } : {})
         joined = true
         if (dead) { room.disconnect(); return }
@@ -407,7 +439,7 @@ export function useLiveVoice(roomId, me, onSys) {
       setSt((s) => ({ ...s, mic: lp.isMicrophoneEnabled }))
     } else setSt((s) => ({ ...s, mic: false }))
   }
-  const send = (obj) => room()?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(obj)), { reliable: true }).catch(() => {})
+  const send = (obj) => { try { return room()?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(obj)), { reliable: true }).catch(() => {}) } catch { /* النت فاصل: مانوقفش اللي بعده */ } }
   return {
     st, chat, flies, hits, audioBox, skewRef, roomAudio,
     // 🔊 مستوى صوت اللي بيتكلم دلوقتي (٠ → ١) للحلقات اللي في الشريط العائم
@@ -475,10 +507,16 @@ export function useLiveVoice(roomId, me, onSys) {
       return op
     },
     micBusy: () => !!micOp.current,
-    say: (text) => { send({ t: 'chat', text }); setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: 'انت', uid: me, text, mine: true }]) },
+    // 🛡 الشات بيعدي على السيرفر (الفلتر + الحظر + قفل الشات) وبعدين يتبعت للكل. بيرجّع promise علشان الشاشة تعرض سبب الرفض
+    say: (text) => voiceSay(roomId, { text }).then((r) => { setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: 'انت', uid: me, text: r?.text || text, mine: true }]) }),
     // إيموشن كيمت كرسالة في الشات (للي مش قاعد على كرسي) — النسخ القديمة بتشوف ✨
-    saySticker: (sid) => { send({ t: 'chat', text: '✨', s: sid }); setChat((c) => [...c.slice(-40), { id: Math.random(), at: Date.now(), name: 'انت', uid: me, text: '', s: sid, mine: true }]) },
-    react: (e) => { send(typeof e === 'number' ? { t: 'react', s: e } : { t: 'react', e }); room()?.fly?.(e, 'انت', me) },
+    // الإيموشن بيظهر ويشتغل عندك على طول (من غير مايستنى رد السيرفر)، ولو السيرفر رفضه بيتشال
+    saySticker: (sid) => {
+      const id = Math.random()
+      setChat((c) => [...c.slice(-40), { id, at: Date.now(), name: 'انت', uid: me, text: '', s: sid, mine: true }])
+      return voiceSay(roomId, { s: sid }).catch((er) => { setChat((c) => c.filter((x) => x.id !== id)); throw er })
+    },
+    react: (e) => { (room()?.fly || flyRef.current)?.(e, 'انت', me); send(typeof e === 'number' ? { t: 'react', s: e } : { t: 'react', e }) },
     throwAt: (to, toName, e) => { send({ t: 'throw', e, to, toName }); hitRef.current?.(to, e); sysRef.current?.(`${e} انت رميت ${THROWS[e]} على ${toName}`) },
   }
 }

@@ -35,10 +35,10 @@ onRecordCreateRequest((e) => {
   r.set("uid", me.id)
   r.set("reactions", {})
   r.set("edited", false)
-  lib.content(e.app, r, { chat: chatId })
+  lib.content(e.app, r, { chat: chatId, name: me.getString("name") })
   const rep = lib.readJSON(r, "replyTo")
   if (rep) {
-    if (!lib.str(rep.name, 1, 30) || !lib.str(rep.text, 1, 200)) lib.fail("الرد غلط")
+    if (!lib.str(rep.name, 1, 30) || !lib.str(rep.text, 1, 200) || !lib.clean(e.app, rep.name + " " + rep.text)) lib.fail("الرد غلط")
     r.set("replyTo", { name: rep.name, text: rep.text })
   }
   e.next()
@@ -137,10 +137,11 @@ routerAdd("POST", "/api/kemet/dm/react", (e) => {
 routerAdd("POST", "/api/kemet/dm/edit", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const b = e.requestInfo().body || {}
-  const text = String(b.text || "").trim()
-  if (!lib.str(text, 1, 1000) || !lib.clean(e.app, text)) lib.fail("الرسالة غلط أو فيها كلمة ممنوعة")
+  let text = String(b.text || "").trim()
+  if (!lib.str(text, 1, 1000)) lib.fail("الرسالة غلط")
   const r = e.app.findRecordById("dms", String(b.id || ""))
   if (r.getString("uid") !== e.auth.id || r.getString("kind") !== "text") lib.forbid()
+  text = lib.guard(e.app, e.auth.id, "dm", text, e.auth.getString("name"))
   if (Date.now() - new Date(r.getString("created").replace(" ", "T")).getTime() > 15 * 60 * 1000) lib.forbid("التعديل خلال 15 دقيقة بس")
   r.set("text", text)
   r.set("edited", true)

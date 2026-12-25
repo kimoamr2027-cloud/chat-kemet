@@ -6,10 +6,10 @@ import { Coin } from './Coins.jsx'
 import { useAuth } from '../auth.jsx'
 import { useAvatar } from '../dm.js'
 import { colorIndex } from '../rooms.js'
-import { useTribeOf } from '../tribes.js'
 import { pb } from '../pb/client.js'
 import { ar } from '../utils.js'
 import WelcomeGift from './welcome/WelcomeGift.jsx'
+import { fmtC } from '../cu.js'
 
 // ===== مهام أول أسبوع =====
 const TASKS = {
@@ -35,7 +35,7 @@ export function FirstTasks({ showToast, inSheet = false }) {
   const claim = (t) => {
     setBusy(t.key)
     pb.send('/api/kemet/tasks/claim', { method: 'POST', body: { task: t.key } })
-      .then(() => { showToast?.(`🎉 خدت ${ar(t.coins)} كوين`); load() })
+      .then(() => { showToast?.(`🎉 خدت ${fmtC(t.coins)} كوين`); load() })
       .catch((e) => showToast?.(e?.response?.message || 'حصلت مشكلة، جرب تاني'))
       .finally(() => setBusy(''))
   }
@@ -51,7 +51,7 @@ export function FirstTasks({ showToast, inSheet = false }) {
         return (
           <div key={t.key} className={`task-row ${t.claimed ? 'task-done' : ''}`}>
             <span className="task-ic" aria-hidden="true">{t.claimed ? '✅' : ic}</span>
-            <span className="task-label">{label}<small><Coin size="sm" /> {ar(t.coins)}</small></span>
+            <span className="task-label">{label}<small><Coin size="sm" /> {fmtC(t.coins)}</small></span>
             {t.claimed ? <span className="task-st">تمام</span>
               : t.locked ? <span className="task-st">🔒 للمسجّلين</span>
               : t.done ? <button type="button" className="pill-btn pill-gold" disabled={busy === t.key} onClick={() => claim(t)}>خد الكوينز</button>
@@ -107,15 +107,3 @@ export function Newcomers({ showToast }) {
   )
 }
 
-// ===== القبايل =====
-export function TribeBanner() {
-  const { user } = useAuth()
-  const tribe = useTribeOf(user?.uid)
-  return (
-    <Link to="/tribes" className="tribe-banner">
-      <span className="star-ic" aria-hidden="true">{tribe ? tribe.icon : '🏺'}</span>
-      <span><b>{tribe ? `قبيلتك: ${tribe.name}` : 'القبايل 🏺 انضم لقبيلتك'}</b><small>{tribe ? 'شوف ترتيب الأسبوع وكسّب قبيلتك نقط' : 'القبيلة الأولى كل أسبوع أعضاؤها ياخدوا كوينز'}</small></span>
-      <span className="tribe-go" aria-hidden="true">‹</span>
-    </Link>
-  )
-}

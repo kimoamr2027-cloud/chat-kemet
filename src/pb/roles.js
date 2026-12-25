@@ -90,3 +90,4 @@ export function useAdminList(name) {
 }
 let reload = () => {}
 export const deleteReport = (id) => pb.send(`/api/kemet/reports/${id}`, { method: 'DELETE' }).then(() => reload())
+export const reloadReports = () => reload()

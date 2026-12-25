@@ -40,6 +40,13 @@ export function useParties() {
   return list
 }
 
+// 📌 الغرف اللي الإدارة مثبتاها فوق (لحد ٣)
+export function usePinnedRooms() {
+  const [ids, setIds] = useMem('pinned-rooms', [])
+  useEffect(() => { pb.send('/api/kemet/rooms/pinned', { requestKey: null }).then((r) => setIds(r.ids || [])).catch(() => {}) }, [])
+  return ids
+}
+
 export const openParty = (name) => pb.send('/api/kemet/party/open', { method: 'POST', body: { name } })
 export const renameParty = (id, name) => pb.send('/api/kemet/party/rename', { method: 'POST', body: { id, name } })
 export const closeParty = (id) => pb.send('/api/kemet/party/close', { method: 'POST', body: { id } })
@@ -59,6 +66,19 @@ export function useBanners(all) {
   const load = useCallback(() => pb.send(`/api/kemet/banners${all ? '?all=1' : ''}`, { requestKey: null }).then(setList).catch(() => setList([])), [all])
   useEffect(() => { load() }, [load])
   return { list, setList, reload: load }
+}
+// 🖼 صورة البانر: بتتحمّل مرة واحدة بالمفتاح
+const bannerImgs = new Map()
+export function useBannerImage(b) {
+  const key = b.imgNew ? '' : b.img || ''
+  const [got, setGot] = useState({})
+  useEffect(() => {
+    if (!key || bannerImgs.has(key)) return
+    let alive = true
+    pb.send(`/api/kemet/banners/img/${key}`, { requestKey: null }).then((r) => { bannerImgs.set(key, r.img); if (alive) setGot({ [key]: r.img }) }).catch(() => {})
+    return () => { alive = false }
+  }, [key])
+  return b.imgNew || bannerImgs.get(key) || got[key] || ''
 }
 export const saveBanners = (list) => pb.send('/api/kemet/banners', { method: 'POST', body: { list } })
 

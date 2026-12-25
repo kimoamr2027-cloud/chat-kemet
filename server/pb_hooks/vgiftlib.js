@@ -15,7 +15,7 @@ function validCategory(app, id) {
 
 function vgOut(r) {
   const lib = require(`${__hooks}/lib.js`)
-  return { id: r.id, gid: r.getString("gid"), name: r.getString("name"), price: r.getInt("price"), cat: r.getString("cat"), status: r.getString("status"), video: r.getString("video"), poster: r.getString("poster"), cfg: lib.readJSON(r, "cfg") || {}, sort: r.getInt("sort"), collectionId: r.collection().id }
+  return { id: r.id, gid: r.getString("gid"), name: r.getString("name"), price: r.getInt("price"), cat: r.getString("cat"), status: r.getString("status"), video: r.getString("video"), song: r.getString("song"), poster: r.getString("poster"), cfg: lib.readJSON(r, "cfg") || {}, sort: r.getInt("sort"), collectionId: r.collection().id }
 }
 
 // الإعدادات المسموحة بس، وكل رقم في حدوده
@@ -34,6 +34,8 @@ function vgCfg(raw) {
     dim: num(c.dim, 0, 70, 0), flip: c.flip === true, op: num(c.op, 20, 100, 100),
     dur: num(c.dur, 0.5, 60, 6), w: Math.round(num(c.w, 0, 8000, 0)), h: Math.round(num(c.h, 0, 8000, 0)),
     sound: c.sound !== false,
+    // 🎵 علو صوت الهدية (الملف المرفوع) من ٠ لـ ١٠٠
+    vol: Math.round(num(c.vol, 0, 100, 100)),
     // ✂️ قص الأجناب [شمال، فوق، يمين، تحت] كنسبة (لحد ٤٥٪ من كل ناحية)
     // 🗑️ اتحذفت من اللوحة بعد ما اتبعتت: مخفية للأبد، بس فاضلة في حائط الهدايا وسجل الأعضاء
     gone: c.gone === true,

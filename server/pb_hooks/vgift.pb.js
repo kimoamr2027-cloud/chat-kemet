@@ -18,6 +18,8 @@ routerAdd("POST", "/api/kemet/vgift/upload", (e) => {
   let video = [], poster = []
   try { video = e.findUploadedFiles("video") || [] } catch (_) {}
   try { poster = e.findUploadedFiles("poster") || [] } catch (_) {}
+  let song = []
+  try { song = e.findUploadedFiles("song") || [] } catch (_) {}
   if (!video.length && !poster.length) lib.fail("ارفع فيديو أو صورة للهدية")
   const b = e.requestInfo().body || {}
   const name = String(b.name || "").trim().slice(0, 40) || "هدية جديدة"
@@ -30,6 +32,7 @@ routerAdd("POST", "/api/kemet/vgift/upload", (e) => {
   r.set("cfg", vgCfg(b.cfg))
   if (video.length) r.set("video", video[0])
   if (poster.length) r.set("poster", poster[0])
+  if (song.length) r.set("song", song[0])
   r.set("sort", Math.floor(Date.now() / 1000) % 1000000)
   try { e.app.save(r) } catch (err) { console.log("vgift save: " + err); lib.fail("مقدرناش نحفظ الفيديو: " + err) }
   return e.json(200, vgOut(r))
@@ -54,6 +57,11 @@ routerAdd("POST", "/api/kemet/vgift/update", (e) => {
   let poster = []
   try { poster = e.findUploadedFiles("poster") || [] } catch (_) {}
   if (poster.length) r.set("poster", poster[0])
+  // 🎵 صوت الهدية: ملف جديد، أو شيل الصوت
+  let song = []
+  try { song = e.findUploadedFiles("song") || [] } catch (_) {}
+  if (song.length) r.set("song", song[0])
+  else if (b.noSong === true || String(b.noSong) === "true") r.set("song", "")
   if (b.status !== undefined) {
     const st = String(b.status)
     if (["draft", "published", "hidden"].indexOf(st) < 0) lib.fail("حالة غلط")
@@ -107,7 +115,7 @@ routerAdd("POST", "/api/kemet/vgift/categories", (e) => {
   const { validCategory } = require(`${__hooks}/vgiftlib.js`)
   if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
   const { gift, cat } = e.requestInfo().body || {}
-  const catalog = "g_rose g_coffee g_icecream g_heart g_teddy g_crown g_car g_yacht fl_eg fl_sa fl_ae fl_kw fl_ma lm_eg lm_sa lm_kw lm_ma lk_balloon lk_melon lk_donut lk_juice lk_cat lk_clover lk_box lk_money".split(" ")
+  const catalog = "g_rose g_coffee g_icecream g_heart g_teddy g_ring g_crown g_bouquet g_car g_rocket g_yacht g_jet g_palace fl_eg fl_sa fl_ae fl_kw fl_ma lm_eg lm_sa lm_kw lm_ma lk_balloon lk_melon lk_donut lk_juice lk_cat lk_clover lk_box lk_money".split(" ")
   if (!catalog.includes(gift) || !validCategory(e.app, cat)) lib.fail("الهدية أو القسم غير صالح")
   e.app.runInTransaction((tx) => {
     let record

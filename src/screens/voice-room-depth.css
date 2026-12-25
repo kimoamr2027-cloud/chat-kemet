@@ -9,8 +9,8 @@
 .v-depth .v-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: clamp(9px, 3.5vw, 16px); }
 .v-depth .v-grid .v-pos, .v-depth .v-grid .vs { width: 100%; min-width: 0; }
 .v-depth .v-grid .vs-av {
-  width: min(76%, 60px);
-  min-width: 41px;
+  width: min(86%, 66px);
+  min-width: 46px;
   aspect-ratio: 1;
   box-sizing: border-box;
   border: 2px solid #d6a75c;
@@ -200,7 +200,7 @@
 @media (max-height: 720px) {
   .v-depth .v-grid { row-gap: clamp(4px, 1.4dvh, 11px); }
   .v-depth .v-grid .vs-av {
-    width: clamp(36px, 7.3dvh, 53px);
+    width: clamp(44px, 9dvh, 62px);
     min-width: 0;
   }
   .v-depth .v-circle {

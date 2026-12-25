@@ -3,4 +3,4 @@ export const HOST_ID = 'nefertari' // «نفرتاري 🤖» مضيفة كيم�
 export const BOT_IDS = ['nefertari', 'kemetbot']
 export const isBot = (uid) => BOT_IDS.includes(uid)
 // أسئلة جاهزة في الخاص مع نفرتاري
-export const HOST_QUICK = ['🪙 إزاي أجيب كوينز؟', '🎲 فين الألعاب؟', '📝 إزاي أسجّل؟', '🔥 فين الناس دلوقتي؟', '🏺 يعني إيه قبيلة؟', '🤝 لينك الدعوة']
+export const HOST_QUICK = ['🪙 إزاي أجيب كوينز؟', '🎲 فين الألعاب؟', '📝 إزاي أسجّل؟', '🔥 فين الناس دلوقتي؟', '🤝 لينك الدعوة']

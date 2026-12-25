@@ -7,7 +7,8 @@ import { UserName, Avatar } from './ui.jsx'
 import { useAvatar } from '../dm.js'
 import { Link } from 'react-router-dom'
 import { STICKERS, REACTIONS, dur } from '../utils.js'
-import { useEmojis, CATEGORIES, PACKS } from '../emojis.jsx'
+import { useEmojis, usePacks, CATEGORIES, KINDS, matches, byOrder, favs, toggleFav, recents, pushRecent, useSoundMuted, setSoundMuted, preloadEmoSounds } from '../emojis.jsx'
+import EmoSticker from './EmoSticker.jsx'
 import { AnimSticker } from '../stickerAnim.jsx'
 import { LudoInvite } from './LudoBits.jsx'
 import { usePerks, bubbleOf, myUid } from '../perks.js'
@@ -113,44 +114,76 @@ function VoicePlayer({ m }) {
   )
 }
 
-export function Sticker({ i, size, still }) {
+export function Sticker({ i, size, still, auto, mute }) {
   const cat = useEmojis()
   const e = cat.get(i)
-  if (!e) return <span className={`stk s${i}`} style={{ width: size, height: size }} />
+  // لسه الكتالوج بيتحمّل: مكان فاضي بنفس المقاس (مش الستيكرات القديمة اللي فيها الرسمة الفرعونية)
+  if (!e) return <span className="stk-wait" style={{ display: 'block', width: size, height: size }} />
+  if (e.kind && e.kind !== 'static') return <EmoSticker e={e} size={size} still={still} auto={auto} mute={mute} />
   if (still) return <img className="stk-img" src={e.src} alt="" width={size} height={size} loading="lazy" draggable="false" />
   return <AnimSticker sid={i} src={e.src} size={size} anim={e.anim} replaced={e.replaced} />
 }
 
-// 🗿 لوحة الستيكرات: تابات الباقات + «تصنيفات» — بتعرض المنشور بس، وبتفتكر آخر تاب
+// 🗿 لوحة الستيكرات: 🔎 بحث + ⭐ المفضلة + 🕘 الأخيرة + تابات الباقات + «تصنيفات» — بتعرض المنشور بس، وبتفتكر آخر تاب
+// ضغطة طويلة (أو كليك يمين) على أي إيموشن = إضافة/شيل من المفضلة
 const PACK_KEY = 'kemet-stk-tab'
 export function StickerPanel({ onSend }) {
   const cat = useEmojis()
-  const tabs = [...PACKS.map((p) => ({ k: `p${p.p}`, name: p.name, test: (e) => e.pack === p.p, icon: p.p })), { k: 'new', name: 'جديد', test: (e) => e.sid >= 1000 }, { k: 'cat', name: 'تصنيفات', test: null }]
+  const packs = usePacks()
+  const [q, setQ] = useState('')
   const [tk, setTk] = useState(() => { try { return localStorage.getItem(PACK_KEY) || 'p100' } catch { return 'p100' } })
   const [cf, setCf] = useState('love')
-  const pick = (k) => { setTk(k); try { localStorage.setItem(PACK_KEY, k) } catch { /* مش مهم */ } }
+  const muted = useSoundMuted()
+  const hold = useRef(0)
+  const pick = (k) => { setTk(k); setQ(''); try { localStorage.setItem(PACK_KEY, k) } catch { /* مش مهم */ } }
   const pub = [...cat.values()].filter((e) => e.status === 'published')
-  const hasNew = pub.some((e) => e.sid >= 1000)
-  const t = tabs.find((x) => x.k === tk && (x.k !== 'new' || hasNew)) || tabs[0]
-  const items = t.k === 'cat' ? pub.filter((e) => e.cats.includes(cf)) : pub.filter(t.test)
+  const fav = favs().map((s) => cat.get(s)).filter((e) => e && e.status === 'published')
+  const rec = recents().map((s) => cat.get(s)).filter((e) => e && e.status === 'published')
+  const tabs = [
+    ...(rec.length ? [{ k: 'recent', name: 'الأخيرة', emo: '🕘' }] : []),
+    ...(fav.length ? [{ k: 'fav', name: 'المفضلة', emo: '⭐' }] : []),
+    ...packs.filter((p) => !p.off && pub.some((e) => e.pk === p.k)),
+    { k: 'cat', name: 'تصنيفات', emo: '🏷' },
+  ]
+  const t = tabs.find((x) => x.k === tk) || tabs.find((x) => x.k.startsWith('p')) || tabs[0]
+  const items = q.trim() ? pub.filter((e) => matches(e, q)).sort(byOrder).slice(0, 120)
+    : t.k === 'recent' ? rec : t.k === 'fav' ? fav : t.k === 'cat' ? pub.filter((e) => e.cats.includes(cf)) : pub.filter((e) => e.pk === t.k).sort(byOrder)
+  // أصوات الإيموشنات اللي قدامك بتتحمّل من دلوقتي، فلما تبعت الصوت يشتغل على طول
+  useEffect(() => { preloadEmoSounds([...rec, ...items]) }, [t.k, q, cat]) // eslint-disable-line react-hooks/exhaustive-deps
+  const send = (sid) => { pushRecent(sid); onSend(sid) }
+  const favOn = (sid) => { toggleFav(sid); navigator.vibrate?.(15) }
   return (
     <div className="sticker-panel">
-      <div className="stk-tabs" role="tablist">
-        {tabs.filter((x) => x.k !== 'new' || hasNew).map((x) => (
-          <button key={x.k} type="button" role="tab" aria-selected={t.k === x.k} className={t.k === x.k ? 'on' : ''} onClick={() => pick(x.k)}>
-            {x.icon ? <img src={cat.get(x.icon)?.src} alt="" /> : <span>{x.k === 'cat' ? '🏷' : '🆕'}</span>}<span>{x.name}</span>
-          </button>
-        ))}
+      <div className="stk-search">
+        <input className="input" placeholder="🔎 دوّر: بحبك، love، ba7ebak، #105" value={q} onChange={(e) => setQ(e.target.value)} enterKeyHint="search" />
+        <button type="button" className="stk-mute" aria-pressed={muted} aria-label={muted ? 'شغّل صوت الإيموشنات' : 'اكتم صوت الإيموشنات'} title={muted ? 'صوت الإيموشنات مكتوم' : 'صوت الإيموشنات شغّال'} onClick={() => setSoundMuted(!muted)}>{muted ? '🔇' : '🔊'}</button>
       </div>
-      {t.k === 'cat' && (
+      {!q.trim() && (
+        <div className="stk-tabs" role="tablist">
+          {tabs.map((x) => (
+            <button key={x.k} type="button" role="tab" aria-selected={t.k === x.k} className={t.k === x.k ? 'on' : ''} onClick={() => pick(x.k)}>
+              {x.icon && cat.get(x.icon) ? <img src={cat.get(x.icon).src} alt="" /> : <span>{x.emo || '📦'}</span>}<span>{x.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {!q.trim() && t.k === 'cat' && (
         <div className="stk-tabs stk-cats">
           {CATEGORIES.map(([k, n, ic]) => <button key={k} type="button" className={cf === k ? 'on' : ''} onClick={() => setCf(k)}><span>{ic}</span><span>{n}</span></button>)}
         </div>
       )}
       <div className="stk-grid">
         {items.map((e) => (
-          <button key={e.sid} type="button" onClick={() => onSend(e.sid)} aria-label="ابعت الستيكر"><img className="stk-img" src={e.src} alt="" width={68} height={68} loading="lazy" draggable="false" /></button>
+          <button key={e.sid} type="button" onClick={() => { if (hold.current === -1) { hold.current = 0; return } send(e.sid) }} aria-label={e.name ? `ابعت ${e.name}` : 'ابعت الستيكر'} title={e.name || undefined}
+            onContextMenu={(ev) => { ev.preventDefault(); favOn(e.sid) }}
+            onPointerDown={() => { clearTimeout(hold.current); hold.current = setTimeout(() => { favOn(e.sid); hold.current = -1 }, 550) }}
+            onPointerUp={() => { if (hold.current !== -1) clearTimeout(hold.current) }} onPointerLeave={() => { if (hold.current !== -1) clearTimeout(hold.current) }}>
+            <img className="stk-img" src={e.src} alt="" width={68} height={68} loading="lazy" draggable="false" />
+            {e.kind && e.kind !== 'static' && <i className="stk-kind">{KINDS[e.kind]?.[1]}</i>}
+            {favs().includes(e.sid) && t.k !== 'fav' && <i className="stk-fav">⭐</i>}
+          </button>
         ))}
+        {!items.length && <p className="stk-empty">{q.trim() ? 'مفيش إيموشن بالاسم ده' : t.k === 'fav' ? 'دوس ضغطة طويلة على أي إيموشن يتضاف هنا' : 'مفيش حاجة هنا'}</p>}
       </div>
     </div>
   )

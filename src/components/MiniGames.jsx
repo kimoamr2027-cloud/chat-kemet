@@ -1,12 +1,16 @@
 // 🎮 ألعاب الغرفة: الزهر، وعجلة الحظ الفرعونية، وحجر ورقة مقص (والحسبة كلها على السيرفر)
 import { useEffect, useState } from 'react'
+import { useGcConfig } from '../gamecenter/api.js'
+import { mergeGames } from '../gamecenter/registry.js'
 import { pb, live } from '../pb/client.js'
 import { Sheet } from './ui.jsx'
 import { GoldIcon } from './SkinArt.jsx'
 import { ar } from '../utils.js'
 import { isPlay } from '../browser.js'
 import { E3 } from './E3.jsx'
+import { LuckHappyStrip } from './LuckHappy.jsx'
 import { LUCK_GAMES, LuckGame, useLuck } from './LuckGames.jsx'
+import { fmtC } from '../cu.js'
 
 const post = (p, body) => pb.send(`/api/kemet/mini/${p}`, { method: 'POST', body, requestKey: null })
 const HANDS = { rock: '✊', paper: '✋', scissors: '✌️' }
@@ -42,7 +46,7 @@ function Bets({ bets, bet, setBet }) {
   return (
     <div className="mg-bets">
       {(bets || [10, 50, 100, 200, 500]).map((b) => (
-        <button key={b} type="button" className={bet === b ? 'on' : ''} onClick={() => setBet(b)}><E3 t={`${ar(b)} 🪙`} /></button>
+        <button key={b} type="button" className={bet === b ? 'on' : ''} onClick={() => setBet(b)}><E3 t={`${fmtC(b)} 🪙`} /></button>
       ))}
     </div>
   )
@@ -65,7 +69,7 @@ function Dice({ room, mine, reload, showToast }) {
         <Die3D n={res?.d?.[0] || 6} rolling={res?.rolling} k={res?.d ? res.d.join() : 'a'} />
         <Die3D n={res?.d?.[1] || 1} rolling={res?.rolling} k={res?.d ? res.d.join() + 'b' : 'b'} />
       </div>
-      {res?.d && <p className={`mg-res ${res.won ? 'win' : 'lose'}`}>المجموع {ar(res.sum)} — <E3 t={res.won ? `🎉 كسبت ${ar(res.win)} 🪙` : res.sum === 7 ? '7 — البيت كسب' : 'خسرت المرة دي'} /></p>}
+      {res?.d && <p className={`mg-res ${res.won ? 'win' : 'lose'}`}>المجموع {ar(res.sum)} — <E3 t={res.won ? `🎉 كسبت ${fmtC(res.win)} 🪙` : res.sum === 7 ? '7 — البيت كسب' : last.payout > 0 ? `رجع لك ${fmtC(last.payout)} كوين` : 'خسرت المرة دي'} /></p>}
       <Bets bets={mine?.bets} bet={bet} setBet={setBet} />
       <div className="mg-two">
         <button type="button" className="mg-btn" disabled={busy} onClick={() => play('small')}>صغير<small>2 لـ 6</small></button>
@@ -99,7 +103,7 @@ function Wheel({ room, mine, reload, showToast }) {
   const spin = async () => {
     setBusy(true); setRes(null)
     try {
-      const r = await post('wheel', { room })
+      const r = await post('wheel', { room, revision: mine?.gameRevision })
       const target = 360 * 5 + (360 - (r.slot * seg + seg / 2))
       setRot((x) => x - (x % 360) + target)
       setTimeout(() => { setRes(r); setBusy(false); reload() }, 3200)
@@ -144,47 +148,50 @@ function Wheel({ room, mine, reload, showToast }) {
         {W3_BULBS.map(([x, y], i) => <i key={i} className="mg-w3-bulb" style={{ left: `${(x / 12.64).toFixed(2)}%`, top: `${(y / 8.48).toFixed(2)}%`, animationDelay: `${(i % 2) * 0.5}s` }} aria-hidden="true" />)}
         <W3Img cls="mg-w3-hub" name="wheel-hub" />
       </div>
-      {res && <p className={`mg-res ${res.win > (mine?.wheelCost || 50) ? 'win' : res.win ? '' : 'lose'}`}><E3 t={res.win ? `🎉 ${labels[res.slot]} — خدت ${ar(res.win)} 🪙` : 'حظ أوفر المرة الجاية'} /></p>}
-      <button type="button" className="btn-primary lk-go" disabled={busy} onClick={spin}>{<E3 t={busy ? 'بتلف...' : `🎡 لِف — ${ar(mine?.wheelCost || 50)} 🪙`} />}</button>
+      {res && <p className={`mg-res ${res.win > (mine?.wheelCost || 50) ? 'win' : res.win ? '' : 'lose'}`}><E3 t={res.win ? `🎉 ${labels[res.slot]} — خدت ${fmtC(res.win)} 🪙` : 'حظ أوفر المرة الجاية'} /></p>}
+      {mine?.wheelWeights && <details className="mg-note"><summary>فرص ونتائج العجلة</summary><ul>{labels.map((label, index) => <li key={label}>{label} — {ar(mine.wheelWeights[index])}٪</li>)}</ul></details>}
+      <button type="button" className="btn-primary lk-go" disabled={busy || mine?.wheelEnabled === false || !mine} onClick={spin}>{<E3 t={busy ? 'بتلف...' : `🎡 لِف — ${ar(mine?.wheelCost || 50)} 🪙`} />}</button>
     </div>
   )
 }
 
-function Mora({ room, me, mine, reload, showToast }) {
+function Mora({ room, me, mine, reload, showToast, onOpened }) {
   const [bet, setBet] = useState(50)
+  const allowedBets = (mine?.bets || [10, 50, 100, 200, 500]).filter((value) => value <= (mine?.mora?.maxBet ?? 500))
+  const wager = allowedBets.includes(bet) ? bet : allowedBets[0]
   const [hand, setHand] = useState('rock')
   const [open, setOpen] = useState([])
   const [last, setLast] = useState(null)
   const load = () => pb.collection('moras').getList(1, 20, { filter: pb.filter("room = {:r} && status = 'open'", { r: room || '' }), sort: '-created', requestKey: null }).then((r) => setOpen(r.items)).catch(() => {})
   useEffect(() => { load(); return live('moras', '*', load) }, [room]) // eslint-disable-line react-hooks/exhaustive-deps
   const mineOpen = open.find((m) => m.a === me)
-  const start = () => post('mora', { action: 'open', bet, hand, room }).then(() => { showToast(`✊ فتحت تحدي بـ ${ar(bet)} 🪙 — استنى حد يقبل`); reload() }).catch((e) => showToast(err(e)))
+  const start = () => post('mora', { action: 'open', bet: wager, hand, room, revision: mine?.gameRevision }).then(() => { showToast(`✊ فتحت تحدي بـ ${fmtC(wager)} 🪙 — استنى حد يقبل`); reload(); onOpened?.() }).catch((e) => showToast(err(e)))
   const cancel = (id) => post('mora', { action: 'cancel', id }).then(() => { showToast('رجعتلك الكوينز'); reload() }).catch((e) => showToast(err(e)))
-  const accept = (m) => post('mora', { action: 'accept', id: m.id, hand }).then((r) => { setLast({ ...r, vs: m.aName }); reload() }).catch((e) => showToast(err(e)))
+  const accept = (m) => post('mora', { action: 'accept', id: m.id, hand, bet: m.bet, refundPercent: m.refundPercent || 0 }).then((r) => { setLast({ ...r, vs: m.aName }); reload() }).catch((e) => showToast(err(e)))
   return (
     <div className="mg-game">
       <p className="mg-lbl">اختار إيدك</p>
       <div className="mg-hands">
         {Object.keys(HANDS).map((h) => <button key={h} type="button" className={hand === h ? 'on' : ''} onClick={() => setHand(h)}><img className="mg-hand3d" src={HAND_IMG(h)} alt="" />{HAND_AR[h]}</button>)}
       </div>
-      {last && <p className={`mg-res ${last.winner === me ? 'win' : last.winner === 'tie' ? '' : 'lose'}`}><E3 t={`انت ${HANDS[last.b]} ضد ${last.vs} ${HANDS[last.a]} — `} /><E3 t={last.winner === me ? `🎉 كسبت ${ar(last.bet * 2)} 🪙` : last.winner === 'tie' ? '🤝 تعادل، رجعتلك الكوينز' : 'خسرت المرة دي'} /></p>}
+      {last && <p className={`mg-res ${last.winner === me ? 'win' : last.winner === 'tie' ? '' : 'lose'}`}><E3 t={`انت ${HANDS[last.b]} ضد ${last.vs} ${HANDS[last.a]} — `} /><E3 t={last.winner === me ? `🎉 كسبت ${fmtC(last.payout ?? last.bet * 2)} 🪙` : last.winner === 'tie' ? '🤝 تعادل، رجعتلك الكوينز' : last.payout > 0 ? `رجع لك ${fmtC(last.payout)} كوين` : 'خسرت المرة دي'} /></p>}
       {open.filter((m) => m.a !== me).length > 0 && (
         <div className="mg-open">
           <p className="mg-lbl">تحديات مستنية حد يقبلها</p>
           {open.filter((m) => m.a !== me).map((m) => (
-            <div key={m.id} className="mg-ch"><span><b>{m.aName}</b> متحدي بـ {ar(m.bet)} <E3 t="🪙" /></span><button type="button" className="pill-btn pill-gold" onClick={() => accept(m)}>اقبل بـ <E3 t={HANDS[hand]} /></button></div>
+            <div key={m.id} className="mg-ch"><span><b>{m.aName}</b> متحدي بـ {fmtC(m.bet)} <E3 t="🪙" />{m.refundPercent > 0 && <small> · الخاسر يسترد {fmtC(Math.floor(m.bet * m.refundPercent / 100))} كوين</small>}</span><button type="button" className="pill-btn pill-gold" onClick={() => accept(m)}>اقبل بـ <E3 t={HANDS[hand]} /></button></div>
           ))}
         </div>
       )}
       {mineOpen ? (
-        <div className="mg-ch mine"><span>تحديك بـ {ar(mineOpen.bet)} <E3 t="🪙" /> مستني حد يقبل…</span><button type="button" className="pill-btn" onClick={() => cancel(mineOpen.id)}>إلغاء</button></div>
+        <div className="mg-ch mine"><span>تحديك بـ {fmtC(mineOpen.bet)} <E3 t="🪙" /> مستني حد يقبل…</span><button type="button" className="pill-btn" onClick={() => cancel(mineOpen.id)}>إلغاء</button></div>
       ) : (
         <>
-          <Bets bets={mine?.bets} bet={bet} setBet={setBet} />
-          <button type="button" className="btn-primary lk-go" onClick={start}><E3 t={`✊✋✌️ افتح تحدي بـ ${ar(bet)} 🪙`} /></button>
+          <Bets bets={allowedBets} bet={wager} setBet={setBet} />
+          <button type="button" className="btn-primary lk-go" disabled={!mine || mine.mora?.enabled === false} onClick={start}><E3 t={`✊✋✌️ افتح تحدي بـ ${fmtC(wager)} 🪙`} /></button>
         </>
       )}
-      <small className="mg-note">اختيارك مستخبي لحد ما حد يقبل. الكسبان ياخد الرهانين، والتعادل بيرجّع لكل واحد فلوسه. لو محدش قبل في نص ساعة الكوينز بترجعلك.</small>
+      <small className="mg-note">اختيارك مستخبي لحد ما حد يقبل. الخاسر يسترد {ar(mine?.mora?.refundPercent ?? 0)}٪ من دخوله في تحديك الجديد، والفائز ياخد الباقي. التعادل بيرجّع لكل واحد دخوله. لو محدش قبل في نص ساعة الكوينز بترجعلك.</small>
     </div>
   )
 }
@@ -212,7 +219,7 @@ function Chest({ showToast }) {
   return (
     <div className="mg-game mg-chest">
       <div className={`mg-chest-ic ${st && st.left > 0 && !wait ? 'ready' : ''}`}><GoldIcon name="gift" size={120} /></div>
-      {got != null && <p className="mg-res win"><E3 t={`🎉 خدت ${ar(got)} 🪙 من الصندوق!`} /></p>}
+      {got != null && <p className="mg-res win"><E3 t={`🎉 خدت ${fmtC(got)} 🪙 من الصندوق!`} /></p>}
       {!st ? <p className="mg-note">بيحمّل...</p> : st.left <= 0 ? (
         <p className="mg-res">خلّصت صناديق النهارده، تعالى بكرة</p>
       ) : wait > 0 ? (
@@ -232,12 +239,20 @@ const OLD_GAMES = [
   { k: 'mora', img: 'games/mora.webp', e: '✊', name: 'حجر ورقة مقص', c: '#5a7ad0' },
 ]
 // 🕹 مركز النشاط: شبكة الألعاب، ودوسة على أي لعبة تفتحها
-export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '' }) {
+// 🎮 مركز الألعاب: المدخل بيظهر بس لو فيه لعبة متاحة (أو للأدمن علشان المعاينة)
+function useGcVisible(on) {
+  const cfg = useGcConfig(on)
+  return !!cfg && mergeGames(cfg, { admin: cfg.admin, play: isPlay() }).length > 0
+}
+
+export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '', onGameCenter, onMoraOpened }) {
   const [tab, setTab] = useState(start)
   const [mine, reload] = useMine()
   const [luck, reloadLuck] = useLuck()
   const play = isPlay()
-  const games = play ? OLD_GAMES : OLD_GAMES.concat(LUCK_GAMES)
+  const gcOn = useGcVisible(!!onGameCenter && !play)
+  const off = luck?.off || []
+  const games = (play ? OLD_GAMES : OLD_GAMES.concat(LUCK_GAMES)).filter((g) => !off.includes(g.k))
   const cur = games.find((g) => g.k === tab)
   const isLuck = LUCK_GAMES.some((g) => g.k === tab)
   const left = mine ? Math.max(0, mine.maxLoss + Math.min(0, mine.net)) : null
@@ -248,7 +263,15 @@ export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '' }
       {!cur ? (
         <>
           <h2 className="sheet-title"><E3 t="🕹" size={34} /> مركز النشاط</h2>
-          {!play && luck && <p className="lk-bal"><E3 t={`رصيدك: ${ar(luck.coins)} 🪙 · كوينز الحظ: ${ar(luck.lucky)} 🍀`} /></p>}
+          {!play && onGameCenter && gcOn && (
+            <button type="button" className="gc-entry" onClick={onGameCenter}>
+              <img src={import.meta.env.BASE_URL + 'games/lucky-gems/game_icon.webp'} alt="" />
+              <span><b>🎮 مركز الألعاب</b><small>جديد: لاكي جيمز</small></span>
+              <i aria-hidden="true">‹</i>
+            </button>
+          )}
+          {!play && luck && <p className="lk-bal"><E3 t={`رصيدك: ${fmtC(luck.coins)} 🪙 · كوينز الحظ: ${fmtC(luck.lucky)} 🍀`} /></p>}
+          {!play && <LuckHappyStrip />}
           <div className="lk-grid">
             {games.map((g) => (
               <button key={g.k} type="button" className="lk-tile" style={{ '--c': g.c }} onClick={() => setTab(g.k)}>
@@ -264,11 +287,11 @@ export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '' }
             <button type="button" className="lk-back" onClick={() => { setTab(''); both() }} aria-label="رجوع">→</button>
             {cur.img ? <img className="lk-head-ic" src={import.meta.env.BASE_URL + cur.img} alt="" /> : <E3 t={cur.e} size={34} />} {cur.name}
           </h2>
-          {isLuck && luck && <p className="lk-bal"><E3 t={`🪙 ${ar(luck.coins)} · 🍀 ${ar(luck.lucky)}`} /></p>}
+          {isLuck && luck && <p className="lk-bal"><E3 t={`🪙 ${fmtC(luck.coins)} · 🍀 ${fmtC(luck.lucky)}`} /></p>}
           {tab === 'chest' && <Chest showToast={showToast} />}
           {tab === 'dice' && <Dice room={room} mine={mine} reload={both} showToast={showToast} />}
           {tab === 'wheel' && <Wheel room={room} mine={mine} reload={both} showToast={showToast} />}
-          {tab === 'mora' && <Mora room={room} me={me} mine={mine} reload={both} showToast={showToast} />}
+          {tab === 'mora' && <Mora room={room} me={me} mine={mine} reload={both} showToast={showToast} onOpened={onMoraOpened} />}
           {isLuck && <LuckGame k={tab} room={room} mine={luck} reload={both} showToast={showToast} />}
           {mine && tab !== 'chest' && <small className="mg-limit">النهارده: تقدر تخسر لسه {ar(left)} <E3 t="🪙" /> بالكتير{isLuck && luck ? ` · لعبت ${ar(luck.plays)} من ${ar(luck.maxPlays)}` : ` · لعبت ${ar(mine.plays)} من ${ar(mine.maxPlays)}`}</small>}
         </>
@@ -277,7 +300,7 @@ export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '' }
   )
 }
 
-const LUCK_NAMES = { lgift: '🍀 الهدية المحظوظة', ...Object.fromEntries(LUCK_GAMES.map((g) => [g.k, `${g.e} ${g.name}`])) }
+const LUCK_NAMES = { lgift: '🍀 الهدية المحظوظة', gems: '💎 لاكي جيمز', fruit: '🍇 فروت رويال', ...Object.fromEntries(LUCK_GAMES.map((g) => [g.k, `${g.e} ${g.name}`])) }
 // اللي بيكسب في الغرفة بيظهر للكل
 export function useRoomWins(room, onWin, { enabled = true, acrossRooms = false } = {}) {
   useEffect(() => {

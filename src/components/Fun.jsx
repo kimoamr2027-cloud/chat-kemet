@@ -4,6 +4,7 @@ import { pb, q, live } from '../pb/client.js'
 import { useAuth } from '../auth.jsx'
 import { ar } from '../utils.js'
 import { dayNum as cairoDayNum } from '../cairoTime.js'
+import { fmtC } from '../cu.js'
 
 const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
 
@@ -32,7 +33,7 @@ export function ChestDrop({ roomId, showToast }) {
   const open = () => {
     setBusy(true)
     pb.send('/api/kemet/chest/claim', { method: 'POST', body: { id: chest.id } })
-      .then((r) => showToast?.(r.won ? `💰 كسبت ${ar(r.coins)} كوين من الكنز!` : r.winnerName ? `😅 ${r.winnerName} سبقك على الكنز` : 'الكنز اختفى'))
+      .then((r) => showToast?.(r.won ? `💰 كسبت ${fmtC(r.coins)} كوين من الكنز!` : r.winnerName ? `😅 ${r.winnerName} سبقك على الكنز` : 'الكنز اختفى'))
       .catch((e) => showToast?.(e?.response?.message || 'حصلت مشكلة'))
       .finally(() => { setBusy(false); setChest(null) })
   }
@@ -90,8 +91,8 @@ export function PyramidCard() {
       <div className="pyr-body">
         <b>🔺 نبني الهرم سوا</b>
         {p.done
-          ? <small>الهرم كمل الأسبوع ده! 🎉 اللي ساعدوا خدوا {ar(p.coins)} كوين. هرم جديد الاتنين الجاي.</small>
-          : <small>كل رسالة في الغرف حجر، وكل لعبة 5، وكل دعوة 20. لو كمل قبل آخر الأسبوع، كل اللي كتب {ar(p.min)} رسايل ياخد {ar(p.coins)} كوين.</small>}
+          ? <small>الهرم كمل الأسبوع ده! 🎉 اللي ساعدوا خدوا {fmtC(p.coins)} كوين. هرم جديد الاتنين الجاي.</small>
+          : <small>كل رسالة في الغرف حجر، وكل لعبة 5، وكل دعوة 20. لو كمل قبل آخر الأسبوع، كل اللي كتب {ar(p.min)} رسايل ياخد {fmtC(p.coins)} كوين.</small>}
         <span className="tribe-bar"><span style={{ width: `${pct * 100}%` }} /></span>
         <small className="pyr-count">{ar(Math.min(p.stones, p.goal))} / {ar(p.goal)} حجر</small>
       </div>
@@ -139,40 +140,6 @@ export function FortuneCard({ startOpen = false }) {
   )
 }
 
-// ===== الخريطة الحية (المتصلين من كل قبيلة) =====
-const SPOTS = { alex: [74, 40], delta: [108, 50], cairo: [116, 66], canal: [154, 56], saeed: [128, 124] }
-export function LiveMap({ tribes }) {
-  const [m, setM] = useState(null)
-  useEffect(() => {
-    if (!IS_PB) return
-    let alive = true
-    const load = () => pb.send('/api/kemet/livemap', { method: 'GET' }).then((r) => alive && setM(r)).catch(() => {})
-    load()
-    const t = setInterval(() => { if (document.visibilityState === 'visible') load() }, 60000)
-    return () => { alive = false; clearInterval(t) }
-  }, [])
-  if (!m) return null
-  const info = Object.fromEntries((tribes || []).map((t) => [t.id, t]))
-  const n = (id) => m.tribes[id] || 0
-  return (
-    <div className="card livemap">
-      <div className="livemap-head"><b>🗺️ مصر دلوقتي</b><small>{ar(m.online)} متصلين — النقطة بتكبر بعدد المتصلين من كل قبيلة</small></div>
-      <svg viewBox="0 0 200 180" className="livemap-svg" role="img" aria-label="خريطة المتصلين">
-        <path className="lm-land" d="M18 32 L62 26 L100 31 L146 29 L186 35 L168 86 L155 62 L149 70 L174 170 L20 170 Z" />
-        <path className="lm-sea" d="M0 0 H200 V24 L186 35 L146 29 L100 31 L62 26 L18 32 L0 30 Z" />
-        <path className="lm-nile" d="M132 170 C128 140 122 110 118 70 C116 56 108 46 96 34 M118 70 C122 56 130 44 136 32" />
-        {Object.entries(SPOTS).map(([id, [x, y]]) => (
-          <g key={id}>
-            {n(id) > 0 && <circle className="lm-pulse" cx={x} cy={y} r={6 + Math.min(14, n(id) * 2)} />}
-            <circle className={n(id) ? 'lm-dot lm-on' : 'lm-dot'} cx={x} cy={y} r={n(id) ? 5 : 3} />
-            <text x={x} y={y - 9} className="lm-label">{(info[id]?.icon || '') + ' ' + ar(n(id))}</text>
-          </g>
-        ))}
-      </svg>
-      <small className="lm-abroad">✈️ المصريين برّه مصر: {ar(n('abroad'))} متصلين</small>
-    </div>
-  )
-}
 
 // ===== هدية كل دقيقة (صندوق شخصي في كل الغرف والغرفة الصوتية، ٥ مرات في اليوم) =====
 export function DayChest({ showToast, compact }) {
@@ -196,7 +163,7 @@ export function DayChest({ showToast, compact }) {
   const open = () => {
     setBusy(true)
     pb.send('/api/kemet/daychest', { method: 'POST' })
-      .then((r) => { showToast?.(`🎁 خدت ${ar(r.coins)} كوين!${r.left ? ` فاضل ${ar(r.left)} هدايا النهارده` : ' دي آخر هدية النهارده'}`); setSt((s) => ({ ...s, left: r.left, readyAt: r.next })) })
+      .then((r) => { showToast?.(`🎁 خدت ${fmtC(r.coins)} كوين!${r.left ? ` فاضل ${ar(r.left)} هدايا النهارده` : ' دي آخر هدية النهارده'}`); setSt((s) => ({ ...s, left: r.left, readyAt: r.next })) })
       .catch((e) => { showToast?.(e?.response?.message || 'حصلت مشكلة'); setSt((s) => ({ ...s, readyAt: Date.now() + 30000 })) })
       .finally(() => setBusy(false))
   }

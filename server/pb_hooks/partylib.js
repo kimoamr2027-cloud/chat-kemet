@@ -33,8 +33,10 @@ function honor(app, period) {
   const takers = q("SELECT [[to]] AS uid, MAX(toName) AS name, SUM(price) AS n FROM gifts WHERE created >= {:a} AND [[to]] != '' GROUP BY [[to]] ORDER BY n DESC LIMIT 20", { uid: "", name: "", n: 0 })
   const rooms = q("SELECT m.room AS id, r.name AS name, r.photo AS photo, COUNT(*) AS n FROM messages m JOIN rooms r ON r.id = m.room WHERE m.created >= {:a} AND m.uid NOT IN ('kemetbot', 'nefertari') AND r.hidden = 0 GROUP BY m.room ORDER BY n DESC LIMIT 10", { id: "", name: "", photo: "", n: 0 })
   const voice = q("SELECT g.room AS id, v.name AS name, '' AS photo, SUM(g.price) AS n FROM gifts g JOIN voice v ON v.id = g.room WHERE g.created >= {:a} GROUP BY g.room ORDER BY n DESC LIMIT 10", { id: "", name: "", photo: "", n: 0 })
+  // 💞 أعلى ثنائي (مرتبطين couple) في الهدايا اللي بينهم في الفترة دي — قراية بس
+  const couples = q("SELECT p.id AS a, COALESCE(ua.name, '') AS aName, p.partner AS b, COALESCE(ub.name, p.partnerName) AS bName, SUM(g.price) AS n FROM perks p JOIN gifts g ON g.created >= {:a} AND ((g.[[from]] = p.id AND g.[[to]] = p.partner) OR (g.[[from]] = p.partner AND g.[[to]] = p.id)) LEFT JOIN users ua ON ua.id = p.id LEFT JOIN users ub ON ub.id = p.partner WHERE p.partner != '' AND p.id < p.partner AND COALESCE(p.rel, '') IN ('', 'couple') GROUP BY p.id, p.partner ORDER BY n DESC LIMIT 1", { a: "", aName: "", b: "", bName: "", n: 0 })
   const plain = (rs) => rs.map((r) => Object.assign({}, r))
-  return { givers: plain(givers), takers: plain(takers), rooms: plain(rooms), voice: plain(voice) }
+  return { givers: plain(givers), takers: plain(takers), rooms: plain(rooms), voice: plain(voice), couple: couples.length ? plain(couples)[0] : null }
 }
 
 function banners(app) {
@@ -57,10 +59,36 @@ function cleanBanner(app, x) {
     const goal = Number(x.goal || 0)
     if (b.category === "room-gifts" && Number.isSafeInteger(goal) && goal > 0 && goal <= 1000000000) b.goal = goal
   }
-  if (!b.title) lib.fail("اكتب عنوان البانر")
+  // 🖼 صورة البانر: هنا المفتاح بس، والصورة نفسها في سجل لوحدها (config/bnimg-…)
+  if (BANNER_IMG.test(String(x.img || ""))) { b.img = x.img; if (x.imgOnly) b.imgOnly = true }
+  // 📢 إعلان وسط الغرف: صورة بس، secs = بيقلب لوحده كل كام ثانية (0 = بالإيد بس)
+  if (x.place === "rooms") {
+    if (!b.img && !x.imgNew) lib.fail("حط صورة الإعلان")
+    b.place = "rooms"
+    b.secs = Math.min(60, Math.max(0, parseInt(x.secs, 10) || 0))
+  }
+  // العنوان اختياري، بس البانر مايبقاش فاضي
+  if (!b.title && !b.sub && !b.img && !x.imgNew) lib.fail("حط صورة أو اكتب عنوان للبانر")
   if (b.link && !/^\/[\w\/-]*$/.test(b.link)) lib.fail("اللينك لازم يبدأ بـ / (صفحة جوه الشات)")
   if (!lib.clean(app, b.title + " " + b.sub + " " + (b.winner || "") + " " + (b.rules || "") + " " + (b.prizes || ""))) lib.fail("فيه كلمة ممنوعة")
   return b
+}
+
+// 🖼 صور البانرات: كل صورة سجل في config علشان قايمة البانرات تفضل خفيفة
+const BANNER_IMG = /^bnimg-[a-z0-9]{12}$/
+function saveBannerImage(app, data) {
+  const img = String(data || "")
+  if (img.length > 190000 || !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+\/]+={0,2}$/.test(img)) require(`${__hooks}/lib.js`).fail("صورة البانر مش نافعة، جرب صورة تانية")
+  const rec = new Record(app.findCollectionByNameOrId("config"))
+  const key = "bnimg-" + $security.randomStringWithAlphabet(12, "abcdefghijklmnopqrstuvwxyz0123456789")
+  rec.set("id", key)
+  rec.set("data", { img })
+  app.save(rec)
+  return key
+}
+function bannerImage(app, key) {
+  if (!BANNER_IMG.test(key)) return ""
+  try { return (require(`${__hooks}/lib.js`).readJSON(app.findRecordById("config", key), "data") || {}).img || "" } catch (_) { return "" }
 }
 
 // 👑 بانر تلقائي: آخر 24 ساعة قبل تتويج ملك الأسبوع (بداية الأسبوع الجاي بتوقيت مصر)
@@ -92,7 +120,7 @@ function sendReminders(app) {
     app.db().newQuery("UPDATE event_reminders SET sent = 1 WHERE id = {:id}").bind({ id: r.id }).execute()
     if (now > b.end) continue
     const mins = Math.max(0, Math.round((b.at - now) / 60000))
-    const text = (b.e ? b.e + " " : "") + b.title + (mins > 0 ? " هيبدأ بعد " + (mins === 1 ? "دقيقة" : mins === 2 ? "دقيقتين" : mins <= 10 ? mins + " دقايق" : mins + " دقيقة") : " بدأ دلوقتي")
+    const text = (b.e ? b.e + " " : "") + (b.title || b.sub || "حدث كيمت") + (mins > 0 ? " هيبدأ بعد " + (mins === 1 ? "دقيقة" : mins === 2 ? "دقيقتين" : mins <= 10 ? mins + " دقايق" : mins + " دقيقة") : " بدأ دلوقتي")
     const link = b.link || "/events"
     try {
       const x = new Record(col)
@@ -116,4 +144,4 @@ function liveTop(app) {
   return out
 }
 
-module.exports = { iso, BOTS, PARTY_MAX, PARTY_IDLE_DAYS, PARTY_MIN_DAYS, BANNER_COLORS, dayStart, since, liveRooms, honor, banners, cleanBanner, liveTop, crownBanner, sendReminders, REMIND_BEFORE }
+module.exports = { iso, BOTS, PARTY_MAX, PARTY_IDLE_DAYS, PARTY_MIN_DAYS, BANNER_COLORS, dayStart, since, liveRooms, honor, banners, cleanBanner, saveBannerImage, bannerImage, liveTop, crownBanner, sendReminders, REMIND_BEFORE }

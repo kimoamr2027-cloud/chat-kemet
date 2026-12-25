@@ -18,13 +18,17 @@ function isMod(app, room, uid) {
   // صاحب غرفة الأعضاء مشرفها
   try { return !!room && app.findRecordById("rooms", room).getString("owner") === uid } catch (_) { return false }
 }
-// فلتر الشتايم: النمط بيتعمل في التطبيق ويتحفظ في config/filter
+// فلتر الشتايم: 🛡 Kemet Guard (guardlib.js). لو الفلتر الجديد مقفول بيرجع للنمط القديم في config/filter
 function clean(app, text) {
-  try {
-    const d = readJSON(app.findRecordById("config", "filter"), "data") || {}
-    if (!d.pattern) return true
-    return !new RegExp(d.pattern).test(String(text).toLowerCase())
-  } catch (_) { return true }
+  try { return require(`${__hooks}/guardlib.js`).isClean(app, text) } catch (err) {
+    if (err && err.status) throw err
+    console.log("guard clean: " + err)
+    return require(`${__hooks}/guardlib.js`).legacyClean(app, text)
+  }
+}
+// 🛡 الفلتر الكامل على نص عضو في مكان معيّن (room/dm/live/name/bio/roomname): بيرجّع النص (ممكن متغطي بنجوم) أو بيرفض
+function guard(app, uid, area, text, name) {
+  return require(`${__hooks}/guardlib.js`).enforce(app, uid, area, text, name)
 }
 // محظور من التطبيق؟ مكتوم أو مطرود من الغرفة؟
 function appBanned(app, uid) {
@@ -54,16 +58,13 @@ function content(app, r, scope) {
   }
   if (kind === "text") {
     if (!str(text.trim(), 1, 1000)) fail("الرسالة فاضية أو طويلة")
-    if (!clean(app, text)) fail("الرسالة فيها كلمة ممنوعة")
+    r.set("text", guard(app, r.getString("uid"), scope.room ? "room" : "dm", text, r.getString("name") || scope.name))
     for (const f of ["media", "thumb", "table"]) r.set(f, "")
   } else if (kind === "sticker") {
     const s = r.getInt("sticker")
-    // ٠–٥ القديمة + نطاقات الستيكرات المدمجة + اللي اتنشرت من الاستوديو (والمخفي ممنوع)
-    const RANGES = [[0, 5], [100, 171], [200, 249], [300, 335], [400, 459], [600, 628], [700, 745], [800, 849]]
-    let er = null
-    try { er = app.findFirstRecordByFilter("emojis", "sid = {:s}", { s }) } catch (_) {}
-    const builtin = RANGES.some(([a, b]) => s >= a && s <= b)
-    if (er ? er.getString("status") !== "published" : !builtin) fail("ستيكر غلط")
+    const el = require(`${__hooks}/emojilib.js`)
+    if (!el.allowed(app, s).ok) fail("ستيكر غلط")
+    el.count(app, s)
     for (const f of ["text", "media", "thumb", "table"]) r.set(f, "")
   } else if (kind === "image") {
     const w = r.getInt("w"), h = r.getInt("h")
@@ -193,4 +194,4 @@ function automod(app, room, me, rec) {
   if (same === 1) fail("🛡 بلاش تكرار نفس الرسالة")
 }
 
-module.exports = { automod, ADMIN_NAME, adminize, checkSettings, REACTIONS, readJSON, roles, isAdmin, isMod, clean, appBanned, restricted, str, fail, forbid, content, preview, settingsOf, canMessage, chatOther }
+module.exports = { guard, automod, ADMIN_NAME, adminize, checkSettings, REACTIONS, readJSON, roles, isAdmin, isMod, clean, appBanned, restricted, str, fail, forbid, content, preview, settingsOf, canMessage, chatOther }

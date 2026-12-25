@@ -27,7 +27,7 @@ routerAdd("POST", "/api/kemet/auth", (e) => {
       // الزائر سجّل: ياخد باقي هدية الترحيب
       if (upgraded) {
         try { const g = require(`${__hooks}/gamelib.js`); $app.runInTransaction((tx) => { g.memberBonus(tx, rec.id) }) } catch (err) { console.log("member bonus failed", err) }
-        try { require(`${__hooks}/hostlib.js`).send($app, rec.id, "🎉 مبروك يا " + rec.getString("name") + "! حسابك اتسجّل، وخدت باقي هدية الترحيب.\nدلوقتي تقدر تدخل الغرفة الصوتية 🎙، وتحط صورة 📷، وتنضم لقبيلة 🏺، وتعمل غرفتك 🏠.\nولينك الدعوة بتاعك في الإعدادات — كل صاحب يسجّل بيه ويتكلم = 200 كوين ليك وليه 🤝") } catch (_) {}
+        try { require(`${__hooks}/hostlib.js`).send($app, rec.id, "🎉 مبروك يا " + rec.getString("name") + "! حسابك اتسجّل، وخدت باقي هدية الترحيب.\nدلوقتي تقدر تدخل الغرفة الصوتية 🎙، وتحط صورة 📷، وتعمل غرفتك 🏠.\nولينك الدعوة بتاعك في الإعدادات — كل صاحب يسجّل بيه ويتكلم = " + require(`${__hooks}/cu.js`).c(200) + " كوين ليك وليه 🤝") } catch (_) {}
       }
     }
   } catch (_) {
@@ -54,7 +54,7 @@ onRecordUpdateRequest((e) => {
   if (e.hasSuperuserAuth()) return e.next()
   const r = e.record
   const old = r.original()
-  for (const f of ["num", "numVip", "partyNum", "email", "verified", "emailVisibility", "guest", "welcomed", "invitedBy", "nudgedAt", "tasks", "tribe", "tribeAt", "invitePaid", "liveHost", "liveBan", "livePledge"]) {
+  for (const f of ["num", "numVip", "partyNum", "email", "verified", "emailVisibility", "guest", "welcomed", "invitedBy", "nudgedAt", "tasks", "invitePaid", "liveHost", "liveBan", "livePledge"]) {
     if (String(r.get(f)) !== String(old.get(f))) lib.forbid("مش مسموح تغيّر " + f)
   }
   // الأدمن: اسمه «الأدمن» دايمًا ومن غير نوع ولا سن
@@ -63,7 +63,7 @@ onRecordUpdateRequest((e) => {
   r.set("name", name)
   if (name !== old.getString("name")) {
     if (!lib.str(name, 1, 30)) lib.fail("الاسم لازم من 1 لـ 30 حرف")
-    if (!lib.clean(e.app, name)) lib.fail("الاسم فيه كلمة ممنوعة")
+    lib.guard(e.app, r.id, "name", name, old.getString("name"))
     // محدش يسمّي نفسه أدمن أو مشرف أو باسم الشات (علشان مايضحكش على الناس)
     const flat = name.toLowerCase().replace(/[أإآ]/g, "ا").replace(/[\s\u0640._-]+/g, "")
     const RESERVED = ["ادمن", "admin", "مشرف", "الادارة", "الاداره", "شاتكيمت", "kemetbot", "chatkemet", "دعمفني", "support", "🤖", "بوت", "bot", "nefertari"]
@@ -77,7 +77,7 @@ onRecordUpdateRequest((e) => {
   if (old.getBool("guest") && (r.getUnsavedFiles("cover").length > 0 || r.getString("cover") !== old.getString("cover"))) lib.forbid("سجّل حسابك الأول علشان تحط غلاف")
   const rooms = lib.readJSON(r, "rooms") || []
   if (!Array.isArray(rooms) || rooms.length > 100 || rooms.some((x) => typeof x !== "string" || x.length > 40)) lib.fail("rooms غلط")
-  if (!lib.clean(e.app, r.getString("bio"))) lib.fail("النبذة فيها كلمة ممنوعة")
+  if (r.getString("bio") !== old.getString("bio")) lib.guard(e.app, r.id, "bio", r.getString("bio"), name)
   e.next()
 }, "users")
 

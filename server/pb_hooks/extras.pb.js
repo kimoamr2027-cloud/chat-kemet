@@ -80,7 +80,7 @@ routerAdd("GET", "/api/kemet/rooms/weektop", (e) => {
 
 // ⭐ رسالة في غرفة دردشة = نقطة مستوى
 onRecordAfterCreateSuccess((e) => {
-  try { require(`${__hooks}/levellib.js`).add(e.app, e.record.getString("uid"), 1, true) } catch (_) {}
+  try { require(`${__hooks}/levellib.js`).grant(e.app, e.record.getString("uid"), "chat") } catch (_) {}
   e.next()
 }, "messages")
 
@@ -102,16 +102,28 @@ routerAdd("GET", "/api/kemet/levels", (e) => {
 routerAdd("GET", "/api/kemet/my-level-tracks", (e) => {
   const uid = String(e.request.url.query().get("uid") || e.auth.id)
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(uid)) throw new BadRequestError("Invalid member ID")
-  const rows = arrayOf(new DynamicModel({ wealth: 0, charm: 0 }))
-  e.app.db().newQuery(`
-    SELECT
-      (SELECT COALESCE(SUM(-amount), 0) FROM coinlog WHERE owner = {:uid} AND amount < 0) AS wealth,
-      (SELECT COALESCE(SUM(price), 0) FROM gifts
-        WHERE "to" = {:uid} AND COALESCE(NULLIF("by", ''), "from", '') != {:uid} AND price > 0) AS charm
-  `).bind({ uid }).all(rows)
-  if (uid !== e.auth.id) {
-    const level = (xp) => Math.min(150, Math.floor(Math.sqrt(Math.max(0, xp) / 100)) + 1)
-    return e.json(200, { wealthLevel: level(rows[0].wealth), charmLevel: level(rows[0].charm) })
+  // الحسبة والأرقام من لوحة الإدارة (trackslib.js)
+  const T = require(`${__hooks}/trackslib.js`)
+  const c = T.cfg(e.app)
+  const p = T.points(e.app, uid, c)
+  if (uid !== e.auth.id) return e.json(200, { wealthLevel: p.wealthLevel, charmLevel: p.charmLevel })
+  return e.json(200, { ...p, wealthP: T.progress(c, "wealth", p.wealth), charmP: T.progress(c, "charm", p.charm), wealthFrom: c.wealthFrom })
+}, $apis.requireAuth("users"))
+
+// 💰✨ مستوى الثروة والسحر لمجموعة أعضاء مرة واحدة (للشارات جنب الأسامي): ?ids=a,b,c → { uid: [ثروة، سحر] }
+// النتيجة بتتحفظ في الذاكرة ٥ دقايق لكل عضو علشان الحسبة ماتتكررش
+routerAdd("GET", "/api/kemet/level-tracks", (e) => {
+  const ids = String(e.request.url.query().get("ids") || "").split(",").map((x) => x.trim()).filter((x) => /^[A-Za-z0-9_-]{1,64}$/.test(x)).slice(0, 50)
+  const R = require(`${__hooks}/rewardslib.js`)
+  const out = {}, now = Date.now()
+  for (const id of ids) {
+    const k = "ltr:" + id
+    const c = e.app.store().get(k)
+    if (c && now - c.at < 300000) { out[id] = c.v; continue }
+    const t = R.tracks(e.app, id)
+    const v = [t.wealthLevel, t.charmLevel]
+    e.app.store().set(k, { at: now, v })
+    out[id] = v
   }
-  return e.json(200, rows[0])
+  return e.json(200, out)
 }, $apis.requireAuth("users"))

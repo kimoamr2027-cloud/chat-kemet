@@ -34,6 +34,7 @@ import { useUser, reportUser } from '../../dm.js'
 import { useVips, vipLevelOf, vipPieceOn, VIP_LEVELS } from '../../vip.js'
 import { useCouple, relInfo } from '../../perks.js'
 import MyVip from './MyVip.jsx'
+import { useFamilyOf } from '../../families.jsx'
 import LevelTracks, { BadgeArtwork, trackLevel, useLevelTracks } from './LevelTracks.jsx'
 import { useFollowStats, followUser } from '../../follow.js'
 import { useFriends, useNewVisits, recordVisit, friendState, friendAct } from '../../social.js'
@@ -52,6 +53,7 @@ import { AdminTools } from './AdminTools.jsx'
 import { A, coverStyle, coverUrl, coverVideoUrl, hasCover } from './assets.js'
 import { CoverMedia } from './CoverMedia.jsx'
 import './unified-profile.css'
+import { cv } from '../../cu.js'
 
 // 👑 التاج: للفرعون (VIP ٦ — «تاج جنب اسمك في كل حتة») والأدمن بس
 const crownOf = (admin) => admin
@@ -89,6 +91,9 @@ function useFitProfile(ref, off) {
     const el = ref.current
     if (off || !el) return
     let raf = 0
+    let lastAvail = 0
+    let flips = 0
+    let prevZ = 0
     const check = () => {
       cancelAnimationFrame(raf)
       raf = requestAnimationFrame(() => {
@@ -104,7 +109,23 @@ function useFitProfile(ref, off) {
         const natural = top.getBoundingClientRect().height / z + ((end ? end.getBoundingClientRect().top : bottom.getBoundingClientRect().bottom) - bt) / z + 28 + pad
         const nz = Math.max(MIN_FIT, Math.min(1, Math.floor((avail / natural) * 100) / 100))
         const lock = natural * nz <= avail + 1
-        setFit((f) => (Math.abs(f.z - nz) < 0.015 && f.lock === lock ? f : { z: nz, lock }))
+        // 🛑 منع الهزّة: التصغير نفسه ممكن يغيّر طول المحتوى (كلام يلف على سطرين أو سطر)، فالحساب يتقلّب بين رقمين ورا بعض.
+        // فطول ما مساحة الشاشة زي ما هي، ماكبّرش تاني إلا لو الفرق كبير (٥٪)، وماترجعش تفتح السكرول بسبب فرق صغير.
+        const same = Math.abs(avail - lastAvail) < 2
+        if (!same) flips = 0
+        lastAvail = avail
+        setFit((f) => {
+          if (Math.abs(f.z - nz) < 0.015 && f.lock === lock) return f
+          // (التصغير بيوسّع السطر فالكلام يرجع سطر واحد، فيطلب تكبير، فيلف تاني… وهكذا)
+          if (same && nz > f.z && (nz - f.z < 0.05 || Math.abs(nz - prevZ) < 0.015)) return f
+          if (same && f.lock !== lock && Math.abs(f.z - nz) < 0.015) {
+            // القفل بيفتح ويقفل ورا بعض: بعد مرتين نسيب السكرول مفتوح ونثبت
+            flips += 1
+            if (flips > 2) return f.lock ? { z: f.z, lock: false } : f
+          }
+          prevZ = f.z
+          return { z: nz, lock }
+        })
       })
     }
     check()
@@ -169,6 +190,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const activity = (
     <>
       <StatsPanel uid={uid} mine={mine} own={own} onList={setSheet} />
+      {!guest && <FamilyLine uid={uid} mine={mine} />}
       {!own && <OtherActions uid={uid} name={name} showToast={showToast} onMore={() => setSheet('more')} />}
     </>
   )
@@ -198,8 +220,8 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
             <div className="up-pair profile-rank-cards" dir="ltr">
               <button type="button" className="profile-rank-card profile-rank-level" onClick={() => setSheet('level')}>
                 {levelTracks.points && <span className="profile-rank-values" aria-hidden="true">
-                  <span><BadgeArtwork track="charm" level={trackLevel(levelTracks.points.charm)} /> {trackLevel(levelTracks.points.charm)}</span>
-                  <span><BadgeArtwork track="wealth" level={trackLevel(levelTracks.points.wealth)} /> {trackLevel(levelTracks.points.wealth)}</span>
+                  <span><BadgeArtwork track="charm" level={(levelTracks.points.charmLevel ?? trackLevel(levelTracks.points.charm, 150, 'charm'))} /> {(levelTracks.points.charmLevel ?? trackLevel(levelTracks.points.charm, 150, 'charm'))}</span>
+                  <span><BadgeArtwork track="wealth" level={(levelTracks.points.wealthLevel ?? trackLevel(levelTracks.points.wealth))} /> {(levelTracks.points.wealthLevel ?? trackLevel(levelTracks.points.wealth))}</span>
                 </span>}
                 <b dir="ltr">LV {levelTracks.points ? levelTracks.points.wealthLevel ?? trackLevel(levelTracks.points.wealth) : '–'}</b>
               </button>
@@ -278,7 +300,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
 function WalletValue({ admin }) {
   const { wallet } = useMyCoins()
   // ∞ بس للأدمن (رصيده مش بيخلص فعلًا في السيرفر) — غير كده الرصيد الحقيقي
-  return <em>{admin ? '∞' : wallet ? big(wallet.coins) : '…'}</em>
+  return <em>{admin ? '∞' : wallet ? big(cv(wallet.coins)) : '…'}</em>
 }
 
 // ===== الرأس: الخلفية، الترس، الصورة والتاج، الاسم، الـ ID =====
@@ -295,10 +317,11 @@ function VoiceFollowButton({ uid, showToast }) {
     let active = true
     let timer
     const refresh = async () => {
+      // لو النت قطع لحظة: الزرار يفضل زي ما هو (مايختفيش غير لما السيرفر يقول إن العضو خرج)
       let result
       try { if (document.visibilityState === 'visible' && pb.authStore.isValid) result = await pb.send(endpoint, { method: 'GET', requestKey: null }) } catch { /* Retry while open. */ }
       if (!active) return
-      setDestination(result?.room ? result : null)
+      if (result) setDestination(result.room ? result : null)
       timer = setTimeout(refresh, 5000)
     }
     refresh()
@@ -332,7 +355,7 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
   const vip = vipLevelOf(memberships, uid)
   const presence = useUserPresence(uid)
   const crown = crownOf(admin)
-  const charmLevel = points ? points.charmLevel ?? trackLevel(points.charm) : null
+  const charmLevel = points ? points.charmLevel ?? trackLevel(points.charm, 150, 'charm') : null
   const wealthLevel = points ? points.wealthLevel ?? trackLevel(points.wealth) : null
   const vipBadge = vipPieceOn(memberships, uid, 'badge') && VIP_LEVELS[vip - 1]?.badge
   const frame = hasVipKit(vip) && vipPieceOn(memberships, uid, 'round')
@@ -396,8 +419,16 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
         <span className="up-agency-name">{agency.name}</span>
       </Link>}
       {AGENCIES_ON && mine && !embedded && !agency && <Link className="up-agency-discover" to="/agencies">الوكالات</Link>}
+      {AGENCIES_ON && mine && !embedded && <EarnLink />}
     </header>
   )
+}
+
+// 💎 زرار «أرباحي»: بيظهر بس لو نظام الأرباح شغال أو العضو عنده أرباح
+function EarnLink() {
+  const [show, setShow] = useState(false)
+  useEffect(() => { let on = true; pb.send('/api/kemet/earn/me', { method: 'GET' }).then((x) => on && setShow(!!x?.show)).catch(() => {}); return () => { on = false } }, [])
+  return show ? <Link className="up-agency-discover" to="/earnings">💎 أرباحي</Link> : null
 }
 
 // ===== بطاقة الكابل (واحدة بس) =====
@@ -423,7 +454,7 @@ function CoupleCard({ uid, person, mine }) {
         <div className="up-couple-side up-couple-r">
           <b>الكابل</b>
           <small>{couple ? `${rel.icon} ${rel.name}` : mine ? 'لسه مش مرتبط' : 'مش مرتبط'}</small>
-          {couple && <span className="up-cbar"><i style={{ width: `${meter ? Math.min(100, meter.pct) : 0}%` }} /><em>{big(meter?.n || 0)}</em></span>}
+          {couple && <span className="up-cbar"><i style={{ width: `${meter ? Math.min(100, meter.pct) : 0}%` }} /><em>{big(cv(meter?.n || 0))}</em></span>}
         </div>
         {couple ? (
           <div className="up-couple-neon">
@@ -485,6 +516,21 @@ function StatsPanel({ uid, mine, own, onList }) {
         <button key={label} type="button" onClick={go || undefined} disabled={!go}><b>{n}{dot && <i className="me-dot" />}</b><small>{label}</small></button>
       ))}
     </div>
+  )
+}
+
+// 👨‍👩‍👧 أسرة العضو (أو زرار «الأسر» في صفحتي لو مش في أسرة)
+function FamilyLine({ uid, mine }) {
+  const f = useFamilyOf(uid)
+  if (!f && !mine) return null
+  return (
+    <Link to={f ? `/family/${f.id}` : '/families'} className={`up-family ${f?.top ? 'fam-row-top' : ''}`}>
+      <span aria-hidden="true">{f ? f.emoji : '👨‍👩‍👧'}</span>
+      <b>{f ? (f.name.startsWith('أسرة') ? f.name : `أسرة ${f.name}`) : 'الأسر'}</b>
+      {f?.top && <small className="fam-top-tag">🏆 أسرة الأسبوع</small>}
+      {!f && <small>ادخل أسرة أو افتح واحدة</small>}
+      <i aria-hidden="true">‹</i>
+    </Link>
   )
 }
 

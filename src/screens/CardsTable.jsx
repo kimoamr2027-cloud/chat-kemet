@@ -15,6 +15,7 @@ import { playStep, playWin, playTurn, soundOn } from '../sound.js'
 import { useTable, useTableChat, sendTableChat, leaveTable, claimWin, closeTable, joinTable, createTable, game, TURN_MS } from '../ludo.js'
 import { useHand, getHands } from '../domino.js'
 import { cardOf, canPlay, isWild, CARD_COLORS, SKIP, REV, DRAW2, WILD, WILD4 } from '../cardsShared.js'
+import { fmtC } from '../cu.js'
 
 const KIND = 'cards'
 export const CARD_HEX = ['#1F6FB2', '#E0A82E', '#2F8A43', '#C0392B']
@@ -113,7 +114,7 @@ export default function CardsTable() {
     <main className="screen ludo-screen kc-screen">
       <header className="l-head">
         <button type="button" className="l-ibtn" aria-label="رجوع" onClick={() => navigate('/games')}><Back /></button>
-        <div className="l-title">ورق كيمت<small>ترابيزة {t.hostName}{t.fee ? ` · ${ar(t.fee)} كوين` : ''}</small></div>
+        <div className="l-title">ورق كيمت<small>ترابيزة {t.hostName}{t.fee ? ` · ${fmtC(t.fee)} كوين` : ''}</small></div>
         {seated && t.status !== 'done' && !iLeft ? <button type="button" className="l-ibtn l-exit" onClick={() => setConfirmLeave(true)}>خروج</button> : <span className="l-ibtn l-ghost" />}
       </header>
 
@@ -178,7 +179,7 @@ export default function CardsTable() {
             <div className="l-ribbon">🎉 {t.winner === me ? 'مبروك!' : 'اللعبة خلصت'} 🎉</div>
             <Pin uid={t.winner} name={t.winnerName} off={t.seats.indexOf(t.winner) * 13} className="l-winner" />
             <h2>👑 {t.winner === me ? 'انت كسبت!' : `${t.winnerName} كسب!`}</h2>
-            {t.winner === me && <ShareWinButton game="ورق كيمت" detail={t.fee ? `ترابيزة بـ ${t.fee} كوين` : ''} />}
+            {t.winner === me && <ShareWinButton game="ورق كيمت" detail={t.fee ? `ترابيزة بـ ${fmtC(t.fee)} كوين` : ''} />}
             <PotLine t={t} />
             <div className="l-pods">
               {t.seats.filter((u) => u !== t.winner).map((u) => (

@@ -29,10 +29,11 @@ function isStaff(app, uid, rec) {
   return false
 }
 
-function token(uid, name, room, canPublish, sources) {
+// noSub = بيدخل الغرفة من غير ما يسمع (المكالمة وهي بترن)
+function token(uid, name, room, canPublish, sources, noSub) {
   return $security.createJWT({
     iss: KEY, sub: uid, name,
-    video: { room, roomJoin: true, canPublish: !!canPublish, ...(sources ? { canPublishSources: sources } : {}), canSubscribe: true, canPublishData: true },
+    video: { room, roomJoin: true, canPublish: !!canPublish, ...(sources ? { canPublishSources: sources } : {}), canSubscribe: !noSub, canPublishData: !noSub },
   }, secret(), 6 * 3600)
 }
 
@@ -103,4 +104,23 @@ function logOp(rec, user, action) {
   rec.set("opsLog", [{ at: Date.now(), name: user.getString("name").slice(0, 80), action }, ...log].slice(0, 50))
 }
 
-module.exports = { logOp, isBanned, secret, publicUrl, isRoyal, isStaff, roomMods, pinHash, canEnter, token, call, setPublish, participants, readRoom, seatOf, clearSeat, save }
+// UTF-8 → base64 (الـ JSVM مفيهوش btoa)
+function b64(str) {
+  const bytes = []
+  for (const ch of str) {
+    let c = ch.codePointAt(0)
+    if (c < 0x80) bytes.push(c)
+    else if (c < 0x800) bytes.push(0xc0 | (c >> 6), 0x80 | (c & 63))
+    else if (c < 0x10000) bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63))
+    else bytes.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63))
+  }
+  const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+  let o = ""
+  for (let i = 0; i < bytes.length; i += 3) {
+    const n = (bytes[i] << 16) | ((bytes[i + 1] || 0) << 8) | (bytes[i + 2] || 0)
+    o += A[(n >> 18) & 63] + A[(n >> 12) & 63] + (i + 1 < bytes.length ? A[(n >> 6) & 63] : "=") + (i + 2 < bytes.length ? A[n & 63] : "=")
+  }
+  return o
+}
+
+module.exports = { b64, logOp, isBanned, secret, publicUrl, isRoyal, isStaff, roomMods, pinHash, canEnter, token, call, setPublish, participants, readRoom, seatOf, clearSeat, save }

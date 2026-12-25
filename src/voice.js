@@ -112,6 +112,8 @@ async function sendRoomImage(kind, room, file, side) {
 export const setVoiceBg = (room, file) => sendRoomImage('bg', room, file, 1280)
 // 🖼 غلاف الحفلة (بيظهر في كارت الحفلة)
 export const setVoiceCover = (room, file) => sendRoomImage('cover', room, file, 480)
+// 💬 شات الغرفة بيعدي على السيرفر (🛡 Kemet Guard) والسيرفر بيبعته للكل
+export const voiceSay = (room, body) => pb.send('/api/kemet/voice/say', { method: 'POST', body: { room, ...body } })
 export const voiceAct = (room, action, body = {}) => pb.send('/api/kemet/voice/act', { method: 'POST', body: { room, action, ...body } })
 
 // الكرسي اللي العضو قاعد عليه

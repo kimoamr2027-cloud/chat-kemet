@@ -28,10 +28,10 @@ function today(app, uid) {
 }
 function check(app, uid, bet) {
   const lib = require(`${__hooks}/lib.js`)
-  if (!(bet > 0 && bet <= MAX_BET)) lib.fail("الرهان من 10 لـ 500 كوين")
+  if (!(bet > 0 && bet <= MAX_BET)) lib.fail("الرهان من 300 لـ 15,000 كوين")
   const d = today(app, uid)
   if (d.n >= DAY_PLAYS) lib.fail("لعبت كتير النهارده 😅 تعالى بكرة")
-  if (-d.net + bet > DAY_LOSS) lib.fail("وصلت لأقصى خسارة النهارده (100,000 كوين) — ارتاح وتعالى بكرة 🌙")
+  if (-d.net + bet > DAY_LOSS) lib.fail("وصلت لأقصى خسارة النهارده (3,000,000 كوين) — ارتاح وتعالى بكرة 🌙")
 }
 function log(tx, uid, name, room, game, bet, win, detail) {
   const r = new Record(tx.findCollectionByNameOrId("miniplays"))

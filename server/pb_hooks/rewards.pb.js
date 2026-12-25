@@ -176,6 +176,18 @@ routerAdd("POST", "/api/kemet/rewards/checkin", (e) => {
         if (g) got.push({ kind: "level", at: step.at })
       }
     }
+    // 💰✨ مستوى الثروة والسحر (نفس حسبة البروفايل: من الكوينز المصروفة والهدايا اللي وصلت)
+    if (cfg.wealth.on || cfg.charm.on) {
+      const t = R.tracks(tx, me.id)
+      for (const [k, key, lv] of [["wealth", "wl", t.wealthLevel], ["charm", "ch", t.charmLevel]]) {
+        if (!cfg[k].on) continue
+        for (const step of cfg[k].steps) {
+          if (step.at > lv || !step.items.length) continue
+          const g = R.award(tx, me, "level", key + ":" + me.id + ":" + step.at, step.items, false)
+          if (g) got.push({ kind: k, at: step.at })
+        }
+      }
+    }
   })
   return e.json(200, { n, got })
 }, $apis.requireAuth("users"))

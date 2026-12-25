@@ -82,7 +82,7 @@ function checkPyramid(app) {
     try {
       app.runInTransaction((tx) => { g.addCoins(tx, r.uid, PYRAMID_COINS, "pyramid", "🔺 الهرم كمل! هدية كل اللي ساعدوا") })
       paid++
-      try { push.send(app, r.uid, { title: "🔺 الهرم كمل!", body: "بنينا الهرم سوا الأسبوع ده — خدت " + PYRAMID_COINS + " كوين علشان ساعدت 👏", url: "#/rooms", tag: "pyramid" }) } catch (_) {}
+      try { push.send(app, r.uid, { title: "🔺 الهرم كمل!", body: "بنينا الهرم سوا الأسبوع ده — خدت " + require(`${__hooks}/cu.js`).c(PYRAMID_COINS) + " كوين علشان ساعدت 👏", url: "#/rooms", tag: "pyramid" }) } catch (_) {}
     } catch (_) {}
   }
   p.d.done = true; p.d.paid = paid; p.d.doneAt = Date.now()
@@ -103,16 +103,6 @@ function roomKing(app, room) {
   return { uid: rows[0].uid, name, n: rows[0].n, until: hourStart + 3600000 }
 }
 
-// ===== الخريطة الحية: المتصلين دلوقتي من كل قبيلة =====
-function liveMap(app) {
-  const rows = arrayOf(new DynamicModel({ t: "", n: 0 }))
-  app.db().newQuery("SELECT u.tribe AS t, COUNT(*) AS n FROM presence p JOIN users u ON u.id = p.id WHERE p.at >= {:c} AND u.tribe != '' GROUP BY u.tribe")
-    .bind({ c: iso(Date.now() - 5 * 60000) }).all(rows)
-  const out = {}
-  for (const r of rows) out[r.t] = r.n
-  const all = app.countRecords("presence", $dbx.exp("at >= {:c} AND id NOT IN ('kemetbot', 'nefertari')", { c: iso(Date.now() - 5 * 60000) }))
-  return { tribes: out, online: all }
-}
 
 // ===== هدية كل دقيقة =====
 const DAYCHEST_MAX = 5

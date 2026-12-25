@@ -27,9 +27,14 @@ export const GIFTS = [
   N('g_icecream', '🍦', 'آيس كريم', 30),
   N('g_heart', '❤️', 'قلب', 50),
   N('g_teddy', '🧸', 'دبدوب', 100),
+  N('g_ring', '💍', 'خاتم ألماظ', 250),
   N('g_crown', '👑', 'تاج', 500, { big: true }),
+  N('g_bouquet', '💐', 'بوكيه ورد', 1000, { big: true }),
   N('g_car', '🏎️', 'عربية سبور', 2000, { big: true, anim: 'drive' }),
+  N('g_rocket', '🚀', 'صاروخ', 5000, { big: true, anim: 'launch' }),
   N('g_yacht', '🛥️', 'يخت', 10000, { big: true, anim: 'sail' }),
+  N('g_jet', '✈️', 'طيارة خاصة', 25000, { big: true, anim: 'fly', vip: true }),
+  N('g_palace', '🏰', 'قصر الأحلام', 50000, { big: true, anim: 'rise', vip: true, tag: 'أسطوري' }),
   F('fl_eg', '🇪🇬', 'علم مصر', 5000),
   F('fl_sa', '🇸🇦', 'علم السعودية', 5000),
   F('fl_ae', '🇦🇪', 'علم الإمارات', 5000),
@@ -56,7 +61,7 @@ const giftMs = (id) => { const g = giftOf(id); return g?.ms || (g?.big ? 4600 : 
 
 // nonce: رقم لكل ضغطة (ولكل عضو بتبعتله)، لو الطلب اتبعت مرتين (نت بطيء/دوسة مزدوجة) السيرفر بيخصم مرة واحدة بس
 export const giftNonce = () => (globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`)
-export const sendGift = (room, to, gift, n = 1, anon = false, lucky = false, nonce = giftNonce()) => pb.send('/api/kemet/voice/gift', { method: 'POST', body: { room, to, gift, n, anon, lucky, nonce } })
+export const sendGift = (room, to, gift, n = 1, anon = false, lucky = false, nonce = giftNonce()) => pb.send('/api/kemet/voice/gift', { method: 'POST', body: { room, to, gift, n, anon, lucky, nonce } }).then((r) => { try { window.dispatchEvent(new Event('kemet-gift-sent')) } catch { /* */ } return r })
 // العدد: قايمة بتفتح لفوق (زي التطبيقات المشهورة)، أو اكتب أي رقم لحد ٩٩٩
 export const GIFT_COMBOS = [1, 3, 10, 50, 100, 500, 999]
 
@@ -69,7 +74,7 @@ const niceName = (n) => { const x = String(n || ''); return /_/.test(x) && !/[\u
 export const vgiftOf = (r) => {
   const f = (name) => (name ? pb.files.getURL(r, name) : '')
   const cfg = r.cfg || {}
-  return { id: r.gid, e: '🎁', name: niceName(r.name), price: r.price, cat: r.cat || 'star', big: Boolean(r.video), fx: r.video ? 'chroma' : undefined, video: f(r.video), img: f(r.poster), cfg, ms: r.video ? Math.round((showSec(cfg) + 0.6) * 1000) : undefined, off: r.status !== 'published' || !inWindow(cfg), tag: r.video ? 'فيديو' : '' }
+  return { id: r.gid, e: '🎁', name: niceName(r.name), price: r.price, cat: r.cat || 'star', big: Boolean(r.video), fx: r.video ? 'chroma' : undefined, video: f(r.video), img: f(r.poster), song: f(r.song), cfg, ms: r.video ? Math.round((showSec(cfg) + 0.6) * 1000) : undefined, off: r.status !== 'published' || !inWindow(cfg), tag: r.video ? 'فيديو' : '' }
 }
 export function loadVGifts(force = false) {
   if (import.meta.env.VITE_BACKEND !== 'pb') return Promise.resolve()

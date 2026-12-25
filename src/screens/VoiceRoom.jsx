@@ -1,4 +1,5 @@
 import { ROOM_SOUND_EFFECTS, playThemeSound, playRoomActivitySound, prepareRoomActivitySound } from '../sound.js'
+import { useSoundMuted, setSoundMuted } from '../emojis.jsx'
 import './voice-couple.css'
 import './voice-room-bear.css'
 import { useVoiceRoomActivity, VoiceActivityTabs, VoiceActivityFeed, swipeTabs } from './voice-room-activity.jsx'
@@ -12,7 +13,8 @@ import { useIsGuest, GuestWall } from '../components/Signup.jsx'
 import { GoldIcon } from '../components/SkinArt.jsx'
 import { Home, Back, Close, Gear, Lock, Members, Mic, RoomChat, RoomSeat, RoomTheme, RoomVolume } from '../components/Icons.jsx'
 import { MiniGamesSheet, useRoomWins } from '../components/MiniGames.jsx'
-import { usePk, pkAct, pkRose, pkSideOf } from '../pk.js'
+import { MoraChatCard, useRoomMoras, mergeMoraLines } from '../components/MoraChatCard.jsx'
+import { usePk, pkAct, pkRose, pkSideOf, usePkCfg } from '../pk.js'
 import { PkBar, PkResult, pkMark, SupportBoard } from '../components/Pk.jsx'
 import { useRoyalAudio } from '../components/support-royal-audio.js'
 import BottomNav from '../components/BottomNav.jsx'
@@ -26,6 +28,7 @@ import { PhoneMusicIcon } from '../components/RoomPhoneMusic.jsx'
 import { isAdminUid } from '../roles.js'
 import { pb } from '../pb/client.js'
 import { Sticker, StickerPanel } from '../components/Chat.jsx'
+import { emojiOf, useEmojis, preloadNoisyEmojis } from '../emojis.jsx'
 import { usePerks, useFrame, coupleOf, itemOn } from '../perks.js'
 import { EnvelopeLayer, EnvIcon } from '../components/Envelope.jsx'
 import { RoomCoupleGifts } from '../components/CoupleGifts.jsx'
@@ -37,7 +40,7 @@ import { useUser } from '../dm.js'
 import NewbieTag from '../components/welcome/NewbieTag.jsx'
 import { MemberWave } from '../components/MemberArt.jsx'
 import Quick3dIcon from '../components/Quick3dIcon.jsx'
-import { isMemberArt } from '../vipArt.js'
+import { isMemberArt, setArtCalm } from '../vipArt.js'
 import { colorIndex } from '../rooms.js'
 import { hasBadWord, useFilter } from '../filter.js'
 import { logDiag } from '../diag.js'
@@ -58,10 +61,14 @@ import { VipEntry } from '../components/Vip.jsx'
 import { royalKit, RoyalMicWave, RoyalBubble } from '../components/VipRoyal.jsx'
 import { useWish, useWishDone, SeatGot } from '../components/Wish.jsx'
 import { JackpotPill } from '../components/Jackpot.jsx'
+import { LuckHappyStrip } from '../components/LuckHappy.jsx'
 import { closeParty, renameParty } from '../party.js'
 
 import { useMyCoins } from '../components/Coins.jsx'
 import { isPlay } from '../browser.js'
+import { GameCenterSheet, GameDock } from '../gamecenter/GameCenter.jsx'
+import IceInvite from '../gamecenter/IceInvite.jsx'
+import { GC_GAMES } from '../gamecenter/registry.js'
 
 function Face({ uid, name, size }) {
   const u = useUser(uid)
@@ -167,7 +174,7 @@ function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, 
         {mark === 'lose' && <i className="vs-pklose" aria-hidden="true">🍅</i>}
         {love && <i key={love} className="vs-love" aria-hidden="true">💞</i>}
         {/* 😀 الإيموشن اللي صاحب الكرسي داسه: بيظهر على كرسيه هو بس */}
-        {s && emo && <i key={emo.id} className={`vs-emo ${emo.s ? 'stk' : ''}`} aria-hidden="true">{emo.s ? <Sticker i={emo.s} size={big ? 92 : 66} /> : emo.emoji}</i>}
+        {s && emo && <i key={emo.id} className={`vs-emo ${emo.s ? 'vs-emo-stk' : ''}`} aria-hidden="true">{emo.s ? <Sticker i={emo.s} size={big ? 92 : 66} auto mute /> : emo.emoji}</i>}
         {(hits || []).map((h) => <i key={h.id} className={`vs-hit ${h.e === '🍅' ? 'vs-splat' : 'vs-rose'}`} aria-hidden="true">{h.e}</i>)}
       </span>
       {coupleMark && <span className={`vs-couple-mark vs-couple-${coupleMark}`} role="img" aria-label="الكابل على المايك" />}
@@ -521,6 +528,9 @@ function VoiceRoomInner({ id }) {
   const announcements = useRoomAnnouncements(me)
   const gravity = useRoomGravity(me)
   const speedMode = useRoomSpeedMode(me)
+  const soundsMuted = useSoundMuted()
+  // 🐢 وضع السرعة: الإطارات المتحركة بتبان ثابتة جوه الغرفة بس
+  useEffect(() => { setArtCalm(speedMode); return () => setArtCalm(false) }, [speedMode])
   const [confirmSpeedMode, setConfirmSpeedMode] = useState(false)
   const [gameAnnouncement, setGameAnnouncement] = useState(null)
   useRoomWins(id, (text) => setGameAnnouncement({ text }), { enabled: announcements, acrossRooms: true })
@@ -548,6 +558,7 @@ function VoiceRoomInner({ id }) {
   }, [arrivalWelcome])
   const badWords = useFilter()
   const [draft, setDraft] = useState('')
+  const [gcGame, setGcGame] = useState(null) // 🎮 اللعبة المفتوحة في النافذة السفلية
   const [sheet, setSheet] = useState(null) // { kind: 'seat'|'person'|'topic'|'react', ... }
   const royalAudio = useRoyalAudio(sheet?.kind === 'support')
   // الهدايا: أي هدية بتتبعت في الغرفة بتظهر للكل
@@ -555,6 +566,9 @@ function VoiceRoomInner({ id }) {
   const [giftVibration, setGiftVibration] = useState(false)
   const [listenBusy, setListenBusy] = useState(false)
   const roomGiftEffects = v?.look.effects !== 'off'
+  const roomEmoSound = v?.look.esnd !== 'off'
+  const emoCat = useEmojis()
+  useEffect(() => { if (roomEmoSound && emoCat.size) preloadNoisyEmojis() }, [roomEmoSound, emoCat])
   const showGiftEffects = roomGiftEffects && !speedMode
   useEffect(() => gq.clear, [id]) // الغرفة اتغيرت/اتقفلت: الهدايا القديمة تتشال
   const wish = useWish(id)
@@ -573,6 +587,10 @@ function VoiceRoomInner({ id }) {
   const [envSheet, setEnvSheet] = useState(false) // 🧧
   // عمود الاختصارات (الألعاب/العيدية/الموسيقى): بيتقفل ويتفتح بسهم، وبيفتكر اختيارك
   const [sideOpen, setSideOpen] = useState(() => { try { return localStorage.getItem('kemet.vside') !== '0' } catch { return true } })
+  // 💬 فتح وقفل «الكل/الهدايا/الدردشة» (بيتحفظ زي عمود الاختصارات)
+  const [chatOpen, setChatOpen] = useState(() => { try { return localStorage.getItem('kemet.vchat') !== '0' } catch { return true } })
+  const chatSeen = useRef('')
+  const toggleChat = () => setChatOpen((o) => { if (o) chatSeen.current = messages[messages.length - 1]?.id || ''; try { localStorage.setItem('kemet.vchat', o ? '0' : '1') } catch { /* مش مهم */ } return !o })
   const toggleSide = () => setSideOpen((o) => { try { localStorage.setItem('kemet.vside', o ? '0' : '1') } catch { /* مش مهم */ } return !o })
   // 💞 هدية بين اتنين مرتبطين: قلب فوق الكرسيين
   const [love, setLove] = useState(null)
@@ -664,7 +682,11 @@ function VoiceRoomInner({ id }) {
   const messages = lk.chat.filter((line) => line.mine || canTalk(line.uid))
   const visibleLines = [...sys.map((line) => ({ ...line, sys: true })), ...messages].slice(-40)
   const chatRanks = useRoomChatRanks(visibleLines)
-  const lastLineKey = visibleLines.at(-1)?.id
+  const connectedToRoom = st.status === 'on' && roomId === id
+  const { challenges, reload: refreshMoras } = useRoomMoras(connectedToRoom ? id : null)
+  const chatLines = mergeMoraLines(visibleLines, challenges.filter((challenge) => challenge.a === me || canTalk(challenge.a)))
+  const lastLine = chatLines.at(-1)
+  const lastLineKey = lastLine?.mora ? lastLine.id + ':' + lastLine.mora.status : lastLine?.id
   const lastMessageId = messages.at(-1)?.id
   const previousMessage = useRef(lastMessageId)
   const roomMuted = lk.roomAudio.roomMuted
@@ -709,6 +731,8 @@ function VoiceRoomInner({ id }) {
   }
 
   const pk = usePk(id)
+  const pkCfg = usePkCfg()
+  const teamMins = pkCfg.teamMins.includes(sheet?.mins) ? sheet.mins : pkCfg.teamMins.includes(5) ? 5 : pkCfg.teamMins[0]
   // ورد وطماطم: ٣٠ رمية في اليوم لكل واحد
   const throwAt = (uid, name, e) => {
     const k = `kemet-throws-${new Date().toISOString().slice(0, 10)}`
@@ -861,7 +885,10 @@ function VoiceRoomInner({ id }) {
     }
     for (const p of st.people) if (p.uid !== me && !m.has(p.uid)) m.set(p.uid, { name: p.name, seat: '' })
     // 🎁 وكمان لنفسك (أول واحد في القايمة علشان يبان على طول)
-    return [{ uid: me, name: 'لنفسي', seat: '', self: true }, ...[...m].map(([uid, x]) => ({ uid, ...x }))]
+    // لو انت قاعد على المايك: «لنفسي» بتاخد رقم كرسيك وبتدخل مع «كل المايك»
+    let mine = ''
+    if (v) { if (v.seats.center.some((x) => x?.uid === me)) mine = '👑'; else { const i = v.seats.ring.findIndex((x) => x?.uid === me); if (i >= 0) mine = ar(i + 1) } }
+    return [{ uid: me, name: 'لنفسي', seat: mine, self: true }, ...[...m].map(([uid, x]) => ({ uid, ...x }))]
   }, [v, st.people, me])
   // 🎁 لوحة الهدايا (GiftPanel): لمين، التابات، العدد، والكومبو جواها
   function openGift(uid) {
@@ -887,13 +914,17 @@ function VoiceRoomInner({ id }) {
     addEventListener('popstate', onPop)
     return () => removeEventListener('popstate', onPop)
   }, [inRoomNow, id])
-  // 😀 قاعد على كرسي: الإيموشن بيظهر على كرسيك — مش قاعد: بيتبعت رسالة في الشات
+  // 😀 قاعد على كرسي: الإيموشن بيظهر على كرسيك (فوق) وفي الشات (تحت) مع بعض — مش قاعد: في الشات بس
   function sendReact(e) {
     setSheet(null)
-    if (mySeat) return lk.react(e)
-    if (!canTalk(me)) return showToast('🔒 الشات مقفول دلوقتي — المشرفين بس اللي بيكتبوا')
-    if (typeof e === 'number') lk.saySticker(e)
-    else lk.say(e)
+    // الإيموشن الصوتي/الفيديو بيعدي على السيرفر الأول (قفل الصوت في الغرفة)، وبعدها يظهر على الكرسي
+    const noisy = typeof e === 'number' && !!emojiOf(e)?.noisy
+    if (noisy && !roomEmoSound) return showToast('🔇 الإيموشنات الصوتية مقفولة في الغرفة دي')
+    if (mySeat) lk.react(e)
+    if (!canTalk(me)) return mySeat ? undefined : showToast('🔒 الشات مقفول دلوقتي — المشرفين بس اللي بيكتبوا')
+    const why = (err) => showToast(err?.response?.message || 'الرسالة ماتبعتتش، جرب تاني')
+    if (typeof e === 'number') lk.saySticker(e).catch(why)
+    else lk.say(e).catch(why)
   }
   function sendText() {
     const t = draft.trim()
@@ -903,7 +934,12 @@ function VoiceRoomInner({ id }) {
     followsChat.current = true
     setHasNewRoomMessage(false)
     setActivityTab('chat')
-    lk.say(t.slice(0, 200)); setDraft('')
+    setDraft('')
+    // 🛡 السيرفر هو اللي بيقرر (Kemet Guard): لو اترفضت، الكلام يرجع في الخانة والسبب يظهر
+    lk.say(t.slice(0, 200)).catch((err) => {
+      setDraft((d) => d || t)
+      showToast(err?.response?.message || 'الرسالة ماتبعتتش، جرب تاني')
+    })
   }
 
   if (v === null) return <main className="screen voice-screen"><p className="v-msg">الحفلة دي اتقفلت أو الغرفة مش موجودة 🌙</p><button type="button" className="v-btn-gold" style={{ margin: '0 auto' }} onClick={leave}>ارجع للغرف</button></main>
@@ -1012,8 +1048,12 @@ function VoiceRoomInner({ id }) {
         if (g.id === 'rose') { throwAt(to, name, '🌹'); return true }
         return sendGift(id, to, g.id).then(() => true).catch((e) => { showToast(e?.response?.message || 'رصيدك مش مكفي 🪙'); return false })
       }} />
-      {!pk.cur && <PkResult pk={pk.last} />}
-      <JackpotPill />
+      {!pk.cur && <PkResult pk={pk.last} onRematch={royal && pk.last && ((pk.last.teamA || []).length ? pkCfg.teamsOn : pkCfg.roomOn) ? () => {
+        const L = pk.last, n = (L.teamA || []).length
+        const body = n ? { action: 'teams', size: [1, 4, 6, 9].includes(n) ? n : 1, mins: L.mins } : { action: 'start', a: L.a, b: L.b, mins: L.mins }
+        pkAct(id, body).then(() => showToast('🔁 الجولة التانية بدأت!')).catch((er) => showToast(er?.response?.message || 'حصلت مشكلة'))
+      } : undefined} />}
+      <LuckHappyStrip compact onClick={() => setSheet({ kind: 'games' })} />
 
 
       {st.status === 'nortc' && (
@@ -1078,20 +1118,23 @@ function VoiceRoomInner({ id }) {
 
       <RoomSongBar audio={lk.roomAudio} me={me} onOpen={() => setSheet({ kind: 'audio' })} />
 
-      <VoiceActivityTabs selected={activityTab} onSelect={setActivityTab} muted={activityMuted} onToggleSound={toggleActivitySound} />
+      <VoiceActivityTabs selected={activityTab} onSelect={setActivityTab} muted={activityMuted} onToggleSound={toggleActivitySound}
+        open={chatOpen} onToggle={toggleChat} fresh={!chatOpen && !!messages.length && messages[messages.length - 1].id !== chatSeen.current} />
 
       {arrivalWelcome && <div className="v-pinned v-arrival-welcome" role="status">
         <span aria-hidden="true">👋</span><span>{ar(arrivalWelcome)}</span>
       </div>}
       {v?.chatLock && <div className="v-locked-chat">🔒 الشات مقفول — المشرفين بس اللي بيكتبوا</div>}
-      <div className="v-chat v-room-chat" ref={chatRef} onScroll={trackChatScroll} hidden={activityTab !== 'chat'} {...swipeTabs(activityTab, setActivityTab)}>
-        {visibleLines.map((line) => {
+      <div className="v-chat v-room-chat" ref={chatRef} onScroll={trackChatScroll} hidden={!chatOpen || activityTab !== 'chat'} {...swipeTabs(activityTab, setActivityTab)}>
+        {chatLines.map((line) => {
+          if (line.mora) return <MoraChatCard key={line.id} room={id} challenge={line.mora} me={me}
+            canAccept={connectedToRoom && !myBan} onChange={refreshMoras} showToast={showToast} />
           const vip = vipLevelOf(vipRanks, line.uid)
           const royal = !line.sys && !!royalKit(vip)
           const redDragon = !line.sys && vip === 6 && !royal
           const swan = !line.sys && hasVipKit(vip) && vipPieceOn(vipRanks, line.uid, 'message')
           const animated = !speedMode && animatedMessage === line.id
-          const message = line.s ? <Sticker i={line.s} size={56} /> : line.text
+          const message = line.s ? <Sticker i={line.s} size={56} auto={roomEmoSound && line.at > Date.now() - 5000} /> : line.text
           return <div key={line.id} className={`v-cm${line.sys ? ' v-sys' : ''}${swan ? ' swan-vip-message' : ''}${swan && royal ? ' royal-vip-message' : ''}${redDragon ? ' vip6-chat-message' : ''}${animated ? ' v-activity-animated' : ''}`}>
             {line.sys ? <>
               {ar(line.text ?? '')}
@@ -1112,7 +1155,8 @@ function VoiceRoomInner({ id }) {
         })}
       </div>
 
-      {activityTab !== 'chat' && <VoiceActivityFeed key={activityTab} activity={activity} selected={activityTab} room={id} roomName={v.name} speedMode={speedMode} swipe={swipeTabs(activityTab, setActivityTab)} />}
+      {!chatOpen && <div className="v-chat-spacer" aria-hidden="true" />}
+      {chatOpen && activityTab !== 'chat' && <VoiceActivityFeed key={activityTab} activity={activity} selected={activityTab} room={id} roomName={v.name} speedMode={speedMode} swipe={swipeTabs(activityTab, setActivityTab)} />}
 
       <footer className="v-bar v-room-toolbar" dir="rtl">
         {activityTab === 'chat' && hasNewRoomMessage && <button className="v-new-room-message" type="button" onClick={jumpToLatestMessage}>
@@ -1155,7 +1199,7 @@ function VoiceRoomInner({ id }) {
             onClick={() => setSheet({ kind: 'topic', section: 'موسيقى الغرفة' })}>
             <RoomMusicIcon />
           </button>
-          {royal && !pk.cur && <button type="button" className="v-btn v-btn-pk" aria-label="PK" onClick={() => setSheet({ kind: 'teams' })}>
+          {royal && !pk.cur && pkCfg.teamsOn && <button type="button" className="v-btn v-btn-pk" aria-label="PK" onClick={() => setSheet({ kind: 'teams' })}>
             <b className="v-side-pk" dir="ltr" aria-hidden="true"><i>P</i><i>K</i></b>
           </button>}
           </div>
@@ -1283,12 +1327,12 @@ function VoiceRoomInner({ id }) {
           </div>
           <p className="rename-lbl">مدة التحدي</p>
           <div className="v-throws">
-            {[5, 15, 30].map((m) => (
-              <button key={m} type="button" aria-pressed={(sheet.mins ?? 5) === m} className={`pill-btn ${(sheet.mins ?? 5) === m ? 'pill-gold' : ''}`} onClick={() => setSheet({ ...sheet, mins: m })}>{ar(m)} دقايق</button>
+            {pkCfg.teamMins.map((m) => (
+              <button key={m} type="button" aria-pressed={teamMins === m} className={`pill-btn ${teamMins === m ? 'pill-gold' : ''}`} onClick={() => setSheet({ ...sheet, mins: m })}>{ar(m)} دقايق</button>
             ))}
           </div>
           <button type="button" className="pill-btn pill-gold" onClick={() => {
-            pkAct(id, { action: 'teams', size: sheet.size ?? 1, mins: sheet.mins ?? 5 }).then(() => showToast('⚔️ تحدي الفرق بدأ!')).catch((er) => showToast(er?.response?.message || 'حصلت مشكلة'))
+            pkAct(id, { action: 'teams', size: sheet.size ?? 1, mins: teamMins }).then(() => showToast('⚔️ تحدي الفرق بدأ!')).catch((er) => showToast(er?.response?.message || 'حصلت مشكلة'))
             setSheet(null)
           }}>ابدأ التحدي</button>
         </Sheet>
@@ -1296,6 +1340,8 @@ function VoiceRoomInner({ id }) {
       {sheet?.kind === 'support' && (
         <Sheet className="v-support-sheet" onClose={() => setSheet(null)}>
           <span className="grabber" aria-hidden="true" />
+          {/* ⏳ الجاكبوت بقى هنا جوه الكاس بدل ما يبقى شريط في نص الغرفة */}
+          <div className="v-support-jp"><JackpotPill /></div>
           <SupportBoard key={id} room={id} roomName={v.name} sound={royalAudio} onClose={() => setSheet(null)} />
         </Sheet>
       )}
@@ -1334,7 +1380,7 @@ function VoiceRoomInner({ id }) {
               {royal && <RoomSettingsTile label="قفل الغرفة" icon={<Lock />} onClick={() => setSheet({ kind: 'topic', section: 'قفل الغرفة' })} />}
               {royal && <RoomSettingsTile label="مظهر المايك" icon={<Mic />} onClick={() => setSheet({ kind: 'topic', section: 'مظهر المايك' })} />}
               {royal && <RoomSettingsTile label={`قائمة الانتظار (${ar(requests.length)})`} icon={<Members />} onClick={() => setSheet({ kind: 'reqs' })} />}
-              {royal && !pk.cur && <RoomSettingsTile label="PK" icon={<b className="v-settings-pk" dir="ltr"><i>P</i><i>K</i></b>} onClick={() => setSheet({ kind: 'teams' })} />}
+              {royal && !pk.cur && pkCfg.teamsOn && <RoomSettingsTile label="PK" icon={<b className="v-settings-pk" dir="ltr"><i>P</i><i>K</i></b>} onClick={() => setSheet({ kind: 'teams' })} />}
               <RoomSettingsTile label="دعوة للغرفة" icon="↗" onClick={() => setSheet({ kind: 'invite' })} />
               <RoomSettingsTile label="إعدادات الصوت" icon={<RoomVolume />} onClick={() => setSheet({ kind: 'audio' })} />
               <RoomSettingsTile label="الهدايا" icon={<GoldIcon name="gift" size={24} />} onClick={() => setSheet({ kind: 'gift-preferences' })} />
@@ -1352,6 +1398,8 @@ function VoiceRoomInner({ id }) {
                   setRoomAnnouncements(me, !announcements)
                 }} />
                 {royal && <RoomSettingsTile label="تأثير الهدية" description="المؤثرات في الغرفة" icon={<GoldIcon name="gift" size={24} />} pressed={roomGiftEffects} onClick={() => act('look', { key: 'effects', value: roomGiftEffects ? 'off' : 'on' })} />}
+                {royal && <RoomSettingsTile label="الإيموشنات الصوتية" description={roomEmoSound ? 'شغّالة' : 'مقفولة'} icon={roomEmoSound ? '🔊' : '🔇'} pressed={roomEmoSound} onClick={() => act('look', { key: 'esnd', value: roomEmoSound ? 'off' : 'on' }, roomEmoSound ? '🔇 الإيموشنات الصوتية اتقفلت في الغرفة' : '🔊 الإيموشنات الصوتية اتفتحت')} />}
+                <RoomSettingsTile label="كتم الأصوات" description="الإيموشنات والهدايا عندك" icon={soundsMuted ? '🔇' : '🔊'} pressed={soundsMuted} onClick={() => setSoundMuted(!soundsMuted)} />
                 <RoomSettingsTile label="أغنية من موبايلك" description={lk.roomAudio.fileShare ? 'شغّالة في الغرفة' : 'شغّلها للغرفة كلها'}
                   icon={<PhoneMusicIcon />} pressed={!!lk.roomAudio.fileShare} onClick={() => setSheet({ kind: 'audio' })} />
 
@@ -1370,6 +1418,7 @@ function VoiceRoomInner({ id }) {
               ))}
               <RoomText key={v.topic} label="موضوع الغرفة" hint="بيظهر مع بيانات الغرفة" value={v.topic} onSave={(text) => act('topic', { text }, 'موضوع الغرفة اتحفظ')} />
               <RoomSettingsTile label="تأثير هدية الغرفة" icon={<GoldIcon name="gift" size={24} />} pressed={roomGiftEffects} onClick={() => act('look', { key: 'effects', value: roomGiftEffects ? 'off' : 'on' })} />
+              <RoomSettingsTile label="الإيموشنات الصوتية" description={roomEmoSound ? 'شغّالة' : 'مقفولة'} icon={roomEmoSound ? '🔊' : '🔇'} pressed={roomEmoSound} onClick={() => act('look', { key: 'esnd', value: roomEmoSound ? 'off' : 'on' }, roomEmoSound ? '🔇 الإيموشنات الصوتية اتقفلت في الغرفة' : '🔊 الإيموشنات الصوتية اتفتحت')} />
             </div>}
             {sheet.section === 'سجل عمليات الغرفة' && <RoomOperations room={id} />}
             {sheet.section === 'مظهر المايك' && <div className="v-settings-grid">
@@ -1558,7 +1607,13 @@ function VoiceRoomInner({ id }) {
       )}
       {sheet?.kind === 'phone-lib' && <PhoneLibrarySheet audio={lk.roomAudio} add={sheet.add} showToast={showToast}
         onClose={() => setSheet(sheet.back === 'audio' ? { kind: 'audio' } : { kind: 'topic', section: 'موسيقى الغرفة' })} />}
-      {sheet?.kind === 'games' && <MiniGamesSheet room={id} me={me} onClose={() => setSheet(null)} showToast={showToast} />}
+      {sheet?.kind === 'games' && <MiniGamesSheet room={id} me={me} onClose={() => setSheet(null)} showToast={showToast} onGameCenter={() => setSheet({ kind: 'gamecenter' })}
+        onMoraOpened={() => { refreshMoras(); setSheet(null); setChatOpen(true); setActivityTab('chat'); followsChat.current = true }} />}
+      {sheet?.kind === 'gamecenter' && <GameCenterSheet onClose={() => setSheet(null)} showToast={showToast} onOpen={(g) => { setSheet(null); setGcGame(g) }} />}
+      {!gcGame && <IceInvite room={id} onOpen={() => { const g = GC_GAMES.find((x) => x.id === 'ice-battle'); if (g) setGcGame({ ...g, ver: g.latest }) }} />}
+      {!gcGame && <IceInvite room={id} prefix="bomblb_" api="bomb" emoji="💣" label="للقنبلة المجنونة" onOpen={() => { const g = GC_GAMES.find((x) => x.id === 'crazy-bomb'); if (g) setGcGame({ ...g, ver: g.latest }) }} />}
+      {!gcGame && <IceInvite room={id} prefix="spylb_" api="spy" emoji="🕵️" label="لمين الجاسوس؟" onOpen={() => { const g = GC_GAMES.find((x) => x.id === 'who-is-the-spy'); if (g) setGcGame({ ...g, ver: g.latest }) }} />}
+      {gcGame && <GameDock key={gcGame.id + '@' + gcGame.ver} game={gcGame} room={id} onClose={() => setGcGame(null)} onBack={() => { setGcGame(null); setSheet({ kind: 'gamecenter' }) }} />}
       {sheet?.kind === 'person' && (
         <>
           <Sheet className="up-sheet v-member-profile" onClose={() => setSheet(null)}>
@@ -1609,9 +1664,9 @@ function VoiceRoomInner({ id }) {
                   <button type="button" className="menu-item" onClick={() => lk.roomAudio.toggleMemberMute(sheet.uid)}>
                     {lk.roomAudio.mutedMembers.has(sheet.uid) ? 'شغّل صوته عندي' : 'كتم صوته عندي'}
                   </button>
-                  {royal && mySeat && sheet.seated && !pk.cur && (
+                  {royal && mySeat && sheet.seated && !pk.cur && pkCfg.roomOn && (
                     <div className="v-throws">
-                      {[3, 5, 10].map((m) => (
+                      {pkCfg.roomMins.map((m) => (
                         <button key={m} type="button" className="pill-btn pill-gold" onClick={() => { pkAct(id, { action: 'invite', to: sheet.uid, mins: m }).then(() => showToast(`⚔️ بعتنا التحدي لـ ${sheet.name}`)).catch((er) => showToast(er?.response?.message || 'حصلت مشكلة')); setSheet(null) }}>⚔️ تحداه {ar(m)} د</button>
                       ))}
                     </div>

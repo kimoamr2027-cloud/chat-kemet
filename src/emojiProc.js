@@ -74,12 +74,49 @@ export function splitSheet(clean, minFrac = 0.004) {
   return boxes.map(([a, b, c2, d2]) => { const cw = Math.round(c2 - a), ch = Math.round(d2 - b); const cc = canvasOf(cw, ch); cc.getContext('2d').drawImage(clean, a, b, cw, ch, 0, 0, cw, ch); return cc })
 }
 
-// ملف → قايمة إيموشنات جاهزة (Blob WebP + رابط معاينة)
+// 🔍 فحص جودة: شفافية، مقاس، أطراف مقصوصة، حجم الملف، ومتوسط الألوان (علشان نقارن بستايل الباقة)
+function alphaInfo(cv) {
+  const w = cv.width, h = cv.height, d = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data
+  let clear = 0, edge = 0, n = 0, r = 0, g = 0, b = 0
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4, a = d[i + 3]
+    if (a < 24) { clear++; continue }
+    if (x === 0 || y === 0 || x === w - 1 || y === h - 1) edge++
+    if (a > 200 && (x + y) % 3 === 0) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++ }
+  }
+  return { clear: clear / (w * h), edge: edge / (2 * (w + h)), rgb: n ? [r / n, g / n, b / n] : [0, 0, 0] }
+}
+export async function colorOf(src) {
+  const img = await new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = no; i.src = src })
+  const c = canvasOf(64, 64); c.getContext('2d').drawImage(img, 0, 0, 64, 64)
+  return alphaInfo(c).rgb
+}
+export const colorDist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+function qcOf(part, clean, blob, sheet) {
+  const warn = []
+  const side = Math.max(part.width, part.height)
+  if (side < 160) warn.push(`صغيرة (${side}px) — هتبان مش واضحة`)
+  const a = alphaInfo(clean)
+  if (a.clear < 0.04) warn.push('الخلفية ماتشالتش — جرّب تغيّر الحساسية')
+  if (!sheet && a.edge > 0.04) warn.push('الشكل لازق في حافة الصورة — ممكن يكون مقصوص')
+  if (blob.size > 180 * 1024) warn.push(`الملف كبير (${Math.round(blob.size / 1024)}KB)`)
+  return { warn, rgb: alphaInfo(part).rgb, side }
+}
+
+// ملف → قايمة إيموشنات جاهزة (Blob WebP + رابط معاينة + فحص الجودة)
 export async function processFile(file, { sheet = false, tol = 34 } = {}) {
   const img = await loadImg(file)
   const clean = removeBg(img, tol)
   const parts = sheet ? splitSheet(clean) : [clean]
   const out = []
-  for (const p of parts) { const b = await squareWebp(p); if (b) out.push({ blob: b, url: URL.createObjectURL(b), orig: sheet ? null : URL.createObjectURL(file) }) }
+  for (const p of parts) { const b = await squareWebp(p); if (b) out.push({ blob: b, url: URL.createObjectURL(b), orig: sheet ? null : URL.createObjectURL(file), qc: qcOf(p, sheet ? p : clean, b, sheet) }) }
   return out
+}
+
+// 🖼 صورة غلاف من فيديو (فريم من النص) → WebP مربع
+export async function videoPoster(video, at) {
+  await new Promise((ok) => { const f = () => { video.removeEventListener('seeked', f); ok() }; video.addEventListener('seeked', f); video.currentTime = Math.min(at, Math.max(0, (video.duration || 1) - 0.05)) })
+  const w = video.videoWidth, h = video.videoHeight
+  const c = canvasOf(w, h); c.getContext('2d').drawImage(video, 0, 0, w, h)
+  return c
 }

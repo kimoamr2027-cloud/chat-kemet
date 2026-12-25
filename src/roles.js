@@ -78,3 +78,4 @@ export function useAdminList(name) {
 }
 export const deleteReport = (id) => deleteDoc(doc(db, 'reports', id))
 
+export const reloadReports = () => {} // في Firebase القايمة بتتحدّث لوحدها

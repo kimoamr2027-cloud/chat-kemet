@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStaffBadge, STAFF_ROLE_NAME } from '../staff.js'
 import { useWeekTop, WeekChip } from '../weektop.jsx'
 import { LvChip } from '../levels.jsx'
+import { FamChip } from '../families.jsx'
 import { useVips, vipLevelOf, vipPieceOn, vipVars, vipInfo } from '../vip.js'
 import { useFrame } from '../perks.js'
 import { Framed, innerSize } from './Frames.jsx'
@@ -9,10 +10,10 @@ import { Search as SearchIcon } from './Icons.jsx'
 import { tint, ar } from '../utils.js'
 import { useQuizTitles, titleOf } from '../titles.js'
 import { useStar } from '../star.js'
-import { useTribeOf } from '../tribes.js'
 import { isBot } from '../bots.js'
 import { useSupportTier, SUPPORT_TIERS, useStreak } from '../pk.js'
 import { useCouple, ringInfo, useNameColor } from '../perks.js'
+import { TrackChips } from '../trackLevels.jsx'
 
 export function Avatar({ text, c = 0, size = 52, round = false, src, uid, fillFrame = false }) {
   const frame = useFrame(uid)
@@ -140,15 +141,13 @@ export function UserName({ name, role, color, badge = true, uid }) {
   const isChamp = !!uid && champ === uid
   const star = useStar()
   const isStar = !!uid && star?.uid === uid
-  const tribe = useTribeOf(uid)
   const sup = useSupportTier(uid)
   const streak = useStreak(uid)
   const wtop = useWeekTop()
   const weekChip = badge && uid && wtop?.uid === uid ? <WeekChip /> : null
-  const lvChip = badge && uid ? <LvChip uid={uid} /> : null
+  const lvChip = badge && uid ? <><LvChip uid={uid} /><TrackChips uid={uid} /><FamChip uid={uid} /></> : null
   const streakChip = streak >= 2 && badge ? <span className="streak-chip" title={`كسب ${streak} تحديات ورا بعض`}>🔥{streak}</span> : null
   const supChip = sup && badge ? <span className={`sup-chip sup-${sup}`} title={SUPPORT_TIERS[sup].name}>{SUPPORT_TIERS[sup].icon}</span> : null
-  const tribeChip = tribe && badge ? <span className="tribe-chip" title={`قبيلة ${tribe.name}`}>{tribe.icon}</span> : null
   const couple = useCouple(uid)
   const paidColor = useNameColor(uid)
   const ring = couple && badge ? <RingChip couple={couple} /> : null
@@ -163,7 +162,6 @@ export function UserName({ name, role, color, badge = true, uid }) {
         {ring}
         {lvChip}
         {weekChip}
-        {tribeChip}
         {supChip}
         {streakChip}
         {vipBadge && <VipChip level={vip} />}
@@ -182,7 +180,6 @@ export function UserName({ name, role, color, badge = true, uid }) {
       {ring}
       {lvChip}
       {weekChip}
-      {tribeChip}
       {supChip}
       {streakChip}
       {role === 'mod' && badge && <span className="mod-chip">مشرف</span>}

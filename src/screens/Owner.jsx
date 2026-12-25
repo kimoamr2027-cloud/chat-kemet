@@ -7,6 +7,8 @@ import { pb } from '../pb/client.js'
 import { useAuth } from '../auth.jsx'
 import { ar } from '../utils.js'
 import '../owner.css'
+import OwnerEarn from './OwnerEarn.jsx'
+import { cv } from '../cu.js'
 
 const NAV = [
   ['home', '📊', 'النظرة العامة'],
@@ -15,6 +17,7 @@ const NAV = [
   ['members', '👤', 'الأعضاء'],
   ['rooms', '🗺️', 'الغرف الحية'],
   ['ledger', '💰', 'دفتر الكوينز'],
+  ['earn', '💎', 'سياسة الأرباح'],
   ['audit', '📜', 'سجل التدقيق'],
   ['security', '🛡️', 'الدرع والطوارئ'],
 ]
@@ -100,6 +103,7 @@ export default function Owner() {
           {page === 'members' && <Members call={call} say={say} />}
           {page === 'rooms' && <Rooms call={call} />}
           {page === 'ledger' && <Ledger call={call} />}
+          {page === 'earn' && <OwnerEarn call={call} say={say} />}
           {page === 'audit' && <Audit call={call} />}
           {page === 'security' && <Security call={call} say={say} onPin={(t) => { TOKEN = t; exp.current = Date.now() + 900000 }} />}
         </div>
@@ -199,7 +203,7 @@ function Home({ call, go }) {
 
 const ROLE_CLS = { manager: 'r1', admin: 'r2', mod: 'r3', support: 'r4', custom: 'r5' }
 // ترتيب الصلاحيات في الفورم والمصفوفة (السيرفر بيرجعها مترتبة أبجدياً)
-const PERM_ORDER = ['stats', 'topup', 'finance', 'reports', 'ban', 'live', 'stars', 'banners', 'words', 'content', 'diag']
+const PERM_ORDER = ['stats', 'topup', 'finance', 'payouts', 'reports', 'ban', 'live', 'stars', 'banners', 'words', 'content', 'diag']
 const permList = (perms) => [...PERM_ORDER.filter((k) => perms[k]), ...Object.keys(perms).filter((k) => !PERM_ORDER.includes(k))].map((k) => [k, perms[k]])
 function Team({ call, say }) {
   const [d, load, err] = useLoad(call, 'staff')
@@ -323,7 +327,7 @@ function Members({ call, say }) {
             <div className="hd"><div className="av">{(m.name || '؟')[0]}</div><div><b>{m.name}</b><small>ID {m.num} · {m.guest ? 'زائر' : 'عضو'} · من {when(m.created)}</small></div>
               <span className="tags">{m.owner && <span className="oc-rb r0">المالك</span>}{m.admin && !m.owner && <span className="oc-rb r1">أدمن</span>}{m.staff && <span className="oc-rb r2">فريق</span>}{m.ban && <span className="oc-rb red">محظور</span>}</span></div>
             <div className="oc-kpis s">
-              <div className="kpi"><small>الرصيد</small><b>{n(m.coins)}</b></div>
+              <div className="kpi"><small>الرصيد</small><b>{n(cv(m.coins))}</b></div>
               <div className="kpi"><small>إجمالي الشحن</small><b>{n(m.topupEgp)} ج</b><span>{n(m.topups)} مرة</span></div>
               <div className="kpi"><small>هدايا بعت / جاله</small><b>{n(m.giftsSent)} / {n(m.giftsGot)}</b></div>
               <div className="kpi"><small>بلاغات عليه</small><b className={m.reportsN ? 'warn' : ''}>{n(m.reportsN)}</b></div>
@@ -332,7 +336,7 @@ function Members({ call, say }) {
             {m.ban && <p className="oc-mu sm">سبب الحظر: {m.ban.reason || '—'} · {when(m.ban.created)}</p>}
           </div>
           <div className="oc-grid2">
-            <div className="oc-card"><h3>📒 آخر حركات الكوينز</h3>{m.ledger.length === 0 ? <p className="oc-mu">مفيش</p> : m.ledger.map((l, i) => <div key={i} className="oc-row"><span>{l.note || l.kind}<small className="oc-mu"> · {when(l.created)}</small></span><b className={l.amount > 0 ? 'ok' : 'bad'}>{l.amount > 0 ? '+' : ''}{n(l.amount)}</b></div>)}</div>
+            <div className="oc-card"><h3>📒 آخر حركات الكوينز</h3>{m.ledger.length === 0 ? <p className="oc-mu">مفيش</p> : m.ledger.map((l, i) => <div key={i} className="oc-row"><span>{l.note || l.kind}<small className="oc-mu"> · {when(l.created)}</small></span><b className={l.amount > 0 ? 'ok' : 'bad'}>{l.amount > 0 ? '+' : ''}{n(cv(l.amount))}</b></div>)}</div>
             <div className="oc-card"><h3>🚩 البلاغات عليه</h3>{m.reports.length === 0 ? <p className="oc-mu">مفيش بلاغات 👌</p> : m.reports.map((r, i) => <div key={i} className="oc-row"><span>{r.reason}</span><small className="oc-mu">{when(r.created)}</small></div>)}
               <h3 style={{ marginTop: 14 }}>📜 في السجل</h3>{m.audit.length === 0 ? <p className="oc-mu">مفيش</p> : m.audit.map((a, i) => <div key={i} className="oc-row col"><span><b className="gold">{a.actorName}</b> {a.action}</span><small>{when(a.created)}</small></div>)}</div>
           </div>
@@ -364,16 +368,16 @@ function Ledger({ call }) {
   return (
     <>
       <div className="oc-kpis">
-        <div className="oc-card kpi"><small>كوينز دخلت النهارده</small><b className="ok">+{n(d.today.inn)}</b></div>
-        <div className="oc-card kpi"><small>كوينز اتصرفت النهارده</small><b className="bad">−{n(d.today.out)}</b></div>
+        <div className="oc-card kpi"><small>كوينز دخلت النهارده</small><b className="ok">+{n(cv(d.today.inn))}</b></div>
+        <div className="oc-card kpi"><small>كوينز اتصرفت النهارده</small><b className="bad">−{n(cv(d.today.out))}</b></div>
         <div className="oc-card kpi"><small>مجموع كل المحافظ</small><b>{n(d.walletsTotal)}</b></div>
         <div className="oc-card kpi"><small>أكتر حاجة النهارده</small><b className="sm">{d.byKind[0] ? (KIND_AR[d.byKind[0].kind] || d.byKind[0].kind) : '—'}</b></div>
       </div>
       <div className="oc-grid2">
         <div className="oc-card"><h3>📒 آخر الحركات <i>قراءة بس · كل كوين ليها أثر</i></h3>
-          {d.list.map((l, i) => <div key={i} className="oc-row"><span><b>{l.name || '—'}</b> · {l.note || KIND_AR[l.kind] || l.kind}<small className="oc-mu"> · {when(l.created)}</small></span><b className={l.amount > 0 ? 'ok' : 'bad'}>{l.amount > 0 ? '+' : ''}{n(l.amount)}</b></div>)}</div>
+          {d.list.map((l, i) => <div key={i} className="oc-row"><span><b>{l.name || '—'}</b> · {l.note || KIND_AR[l.kind] || l.kind}<small className="oc-mu"> · {when(l.created)}</small></span><b className={l.amount > 0 ? 'ok' : 'bad'}>{l.amount > 0 ? '+' : ''}{n(cv(l.amount))}</b></div>)}</div>
         <div className="oc-card"><h3>📊 النهارده حسب النوع</h3>
-          {d.byKind.map((k) => <div key={k.kind} className="oc-row"><span>{KIND_AR[k.kind] || k.kind}</span><b className={k.total > 0 ? 'ok' : 'bad'}>{n(k.total)}</b></div>)}</div>
+          {d.byKind.map((k) => <div key={k.kind} className="oc-row"><span>{KIND_AR[k.kind] || k.kind}</span><b className={k.total > 0 ? 'ok' : 'bad'}>{n(cv(k.total))}</b></div>)}</div>
       </div>
     </>
   )

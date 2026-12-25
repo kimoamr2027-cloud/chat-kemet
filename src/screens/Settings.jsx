@@ -15,6 +15,7 @@ import { useIsGuest, SignupSheet } from '../components/Signup.jsx'
 import { ar } from '../utils.js'
 import { InviteCard } from '../components/Invite.jsx'
 import { SongEditor } from '../components/ProfileSong.jsx'
+import { fmtC } from '../cu.js'
 
 export default function Settings() {
   const navigate = useNavigate()
@@ -54,7 +55,7 @@ export default function Settings() {
         {guest && (
           <div className="guest-card">
             <b>👤 انت داخل كزائر</b>
-            <small>سجّل حسابك ببلاش وخد 200 كوين كمان، وتدخل الغرفة الصوتية، ومحدش ياخد اسمك. اسمك ورسايلك هيفضلوا زي ما هم.</small>
+            <small>سجّل حسابك ببلاش وخد {fmtC(200)} كوين كمان، وتدخل الغرفة الصوتية، ومحدش ياخد اسمك. اسمك ورسايلك هيفضلوا زي ما هم.</small>
             <button type="button" className="btn-primary" onClick={() => setSignup(true)}>سجّل حسابك</button>
           </div>
         )}
@@ -136,13 +137,13 @@ export default function Settings() {
             <span id="call-who" className="set-q">📞 مين يقدر يتصل بيك؟</span>
             <div role="radiogroup" aria-labelledby="call-who" className="radio-list">
               {[
+                ['friends', '👫 الأصدقاء', 'أصحابك اللي في قايمة «أصحابي» بس'],
                 ['all', 'الكل', 'أي حد بتكلمه في الخاص'],
-                ['follow', 'اللي أنا متابعهم بس', 'الناس اللي انت عامل لهم متابعة'],
                 ['none', 'محدش', 'محدش يقدر يتصل بيك'],
               ].map(([id, label, hint]) => (
-                <button key={id} type="button" role="radio" aria-checked={(privacy.callWho || 'follow') === id}
-                  className={`choice choice-start choice-tall ${(privacy.callWho || 'follow') === id ? 'choice-on' : ''}`} onClick={() => savePrivacy({ callWho: id })}>
-                  <Radio on={(privacy.callWho || 'follow') === id} />
+                <button key={id} type="button" role="radio" aria-checked={(privacy.callWho || 'friends') === id}
+                  className={`choice choice-start choice-tall ${(privacy.callWho || 'friends') === id ? 'choice-on' : ''}`} onClick={() => savePrivacy({ callWho: id })}>
+                  <Radio on={(privacy.callWho || 'friends') === id} />
                   <span className="choice-text"><b>{label}</b><small>{hint}</small></span>
                 </button>
               ))}

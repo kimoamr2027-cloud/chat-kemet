@@ -1,0 +1,27 @@
+/* 💎 LUCKY GEMS */
+.lgm { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; color: #fff; }
+.lgm-top { display: flex; align-items: center; gap: 6px; }
+.lgm-bal { padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 210, 74, .35); font-weight: 800; font-size: 12px; font-variant-numeric: tabular-nums; }
+.lgm-lucky { border-color: rgba(125, 255, 106, .35); }
+.lgm-pay-btn { margin-inline-start: auto; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .2); background: transparent; color: #ffd86b; font: inherit; font-size: 12px; font-weight: 800; }
+.lgm-stage { position: relative; flex: 1 1 auto; min-height: 160px; border-radius: 14px; overflow: hidden; background: #0c0847 center / cover; }
+.lgm-canvas { position: absolute; inset: 0; outline: none; }
+.lgm-canvas:focus-visible { box-shadow: inset 0 0 0 2px #ffd24a; }
+.lgm-canvas canvas { display: block; }
+.lgm-loading { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; color: #cbb8ff; }
+.lgm-paytable { position: absolute; inset: 0; background: rgba(10, 6, 40, .94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px; }
+.lgm-paytable table { border-collapse: collapse; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.lgm-paytable th { color: #ffd86b; font-size: 11px; padding: 2px 8px; }
+.lgm-paytable td { text-align: center; padding: 1px 8px; }
+.lgm-paytable img { width: 26px; height: 26px; display: block; }
+.lgm-paytable small { opacity: .7; text-align: center; max-width: 100%; line-height: 1.4; }
+.lgm-msg { text-align: center; font-weight: 900; font-size: 14px; min-height: 20px; color: #cbb8ff; }
+.lgm-msg.ok { color: #ffd86b; text-shadow: 0 0 12px rgba(255, 210, 74, .6); }
+.lgm-msg.err { color: #ff8a8a; }
+.lgm-bets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.lgm-bets button { height: 34px; border-radius: 10px; border: 1.5px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .06); color: #fff; font: inherit; font-weight: 800; font-size: 12px; }
+.lgm-bets button.on { border-color: #ffd24a; background: rgba(255, 210, 74, .18); color: #ffd86b; }
+.lgm-note { text-align: center; font-size: 10.5px; opacity: .6; }
+.lgm-free { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 0 8px; }
+.lgm-free button { border: 1px solid rgba(255, 216, 107, .5); background: rgba(40, 20, 90, .85); color: #ffd86b; border-radius: 999px; padding: 6px 11px; font-size: 12px; font-weight: 800; }
+.lgm-free button:disabled { opacity: .5; }

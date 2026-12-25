@@ -7,7 +7,9 @@ import { fmtCoins } from './Coins.jsx'
 import { Avatar } from './ui.jsx'
 import { FRAME_DAYS, Framed, frameInfo, innerSize } from './Frames.jsx'
 import { useLegends, useFrameCat, RARITIES } from '../legends.js'
-import { usePerks, myFrames, frameOf, buyFrame, wearFrame, bubbleOf, BUBBLES } from '../perks.js'
+import { usePerks, useMyPerks, myFrames, frameOf, buyFrame, wearFrame, bubbleOf, BUBBLES, colorOf, NAME_COLORS } from '../perks.js'
+import { useVips, vipLevelOf, VIP_LEVELS } from '../vip.js'
+import { isMemberArt } from '../vipArt.js'
 import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
 import { EntryBag } from './Entries.jsx'
@@ -16,7 +18,7 @@ import { GiftBox, ItemBag } from './Shop2.jsx'
 const daysLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000))
 
 // صورتي جوه إطار معيّن (للعرض في المتجر)
-function MyFace({ frame, size = 64 }) {
+export function MyFace({ frame, size = 64 }) {
   const { user, profile } = useAuth()
   const face = (s) => <Avatar text={(profile?.name || '؟').charAt(0)} c={colorIndex(user?.uid || '')} size={s} round src={profile?.avatar} />
   return frame ? <Framed id={frame} size={size}>{face(innerSize(size, frame))}</Framed> : face(size)
@@ -73,17 +75,29 @@ export function FrameShop({ wallet, admin, showToast, Coin }) {
 // 🎒 الحقيبة: اللي معاك (وتلبس أنهي إطار)
 export function Bag({ showToast }) {
   const { user, profile } = useAuth()
-  const all = usePerks()
+  const all = useMyPerks(user.uid)
   const own = myFrames(all, user.uid)
   const wearing = frameOf(all, user.uid)
   const bubble = bubbleOf(all, user.uid)
   const arts = useMemberArts()
-  const nameOf = (id) => frameInfo(id)?.name || memberArtName(arts, id)
+  // 👑 أساطير كيمت: أساميها من الكتالوج (علشان مفيش إطار يظهر من غير اسم)
+  const legends = useLegends() || {}
+  const [cat] = useFrameCat()
+  const nameOf = (id) => frameInfo(id)?.name || cat?.frames?.[id]?.name || legends[id]?.name || memberArtName(arts, id) || (isMemberArt(id) ? '✨ قطعة خاصة (مش متاحة دلوقتي)' : 'إطار')
   const bub = bubble && (BUBBLES.find((b) => b.id === bubble) || (memberArtName(arts, bubble) && { name: memberArtName(arts, bubble) }))
+  const vips = useVips()
+  const vip = vipLevelOf(vips, user.uid)
+  const color = colorOf(all, user.uid)
+  const colorName = color && NAME_COLORS.find((c) => c.c === color)?.name
+  const hoursLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 3600000))
   const ids = Object.keys(own)
   const wear = (id) => wearFrame(id).then(() => showToast(id ? `🖼 لبست «${nameOf(id)}»` : 'قلعت الإطار')).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
   return (
     <div className="store">
+      {vip > 0 && <>
+        <p className="store-h">👑 VIP</p>
+        <div className="bag-list"><div className="bag-row on"><span className="bag-ic">👑</span><span><b>VIP {ar(vip)}{VIP_LEVELS[vip - 1]?.name ? ` — ${VIP_LEVELS[vip - 1].name}` : ''}</b><small>فاضل {ar(daysLeft(vips[user.uid].until))} يوم</small></span></div></div>
+      </>}
       <p className="store-h">🖼 إطاراتي</p>
       {ids.length === 0 ? <small className="store-note">لسه ماشتريتش إطارات — شوفهم في «🖼 إطارات».</small> : (
         <div className="bag-list">
@@ -102,7 +116,16 @@ export function Bag({ showToast }) {
       <ItemBag kind="wave" title="🎙 موجات الصوت" empty="مفيش — شوفها في «🎙 موجات»." showToast={showToast} />
       <ItemBag kind="theme" title="🏛 خلفيات حفلتي" empty="مفيش — شوفها في «🏛 خلفيات»." showToast={showToast} />
       <p className="store-h">💬 فقاعة الكلام</p>
-      <small className="store-note">{bub ? `«${bub.name}» — فاضل ${ar(daysLeft(all[user.uid].bubbleUntil))} يوم` : 'مفيش — شوفها في «💬 فقاعات».'}</small>
+      {bub ? (
+        <div className="bag-list"><div className="bag-row on">
+          {BUBBLES.some((b) => b.id === bubble) ? <span className={`bub bub-${bubble} bub-demo bag-bub`}>أهلًا 👋</span> : <span className="bag-ic">💬</span>}
+          <span><b>{bub.name}</b><small>فاضل {ar(daysLeft(all[user.uid].bubbleUntil))} يوم — شغّالة على رسايلك</small></span>
+        </div></div>
+      ) : <small className="store-note">مفيش — شوفها في «💬 فقاعات».</small>}
+      {color && <>
+        <p className="store-h">🎨 لون اسمك</p>
+        <div className="bag-list"><div className="bag-row on"><span className="bag-ic" style={{ color }}>●</span><span><b style={{ color }}>{profile?.name || colorName || 'اسمك'}</b><small>{colorName ? `${colorName} — ` : ''}فاضل {ar(hoursLeft(all[user.uid].colorUntil))} ساعة</small></span></div></div>
+      </>}
       <p className="store-h">🆔 رقمي</p>
       <small className="store-note"><b dir="ltr">{profile?.numVip ? '👑 ' : ''}{profile?.num || '—'}</b> {profile?.numVip ? '(رقم مميز — معاك على طول)' : '— تقدر تشتري رقم مميز من «🆔 ID مميز»'}</small>
     </div>

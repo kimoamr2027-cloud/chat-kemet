@@ -1,15 +1,15 @@
-// كارت العضوية الفرعوني: صورة على شكل بردية فيها اسمك بالهيروغليفي وقبيلتك وتاريخ دخولك، وتشاركها بلينك دعوتك
+// كارت العضوية الفرعوني: صورة على شكل بردية فيها اسمك بالهيروغليفي وتاريخ دخولك، وتشاركها بلينك دعوتك
 import { useEffect, useState } from 'react'
 import { Sheet } from './ui.jsx'
 import { useAuth, isGuest } from '../auth.jsx'
-import { useTribeOf } from '../tribes.js'
 import { useVip, vipInfo } from '../vip.js'
 import { toHiero, loadHieroFont, HIERO_FONT } from '../hiero.js'
+import { fmtC } from '../cu.js'
 
 const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src })
 const digits = (t) => String(t ?? '')
 
-export async function makeCard({ name, avatar, tribe, vip, joined, uid }) {
+export async function makeCard({ name, avatar, vip, joined, uid }) {
   const W = 1080, H = 1350
   const c = document.createElement('canvas')
   c.width = W; c.height = H
@@ -47,7 +47,6 @@ export async function makeCard({ name, avatar, tribe, vip, joined, uid }) {
   x.fillStyle = '#4A2C08'; x.direction = 'ltr'; x.fillText(hiero, W / 2, 772); x.direction = 'rtl'
   // البيانات
   const rows = [
-    tribe ? [`${tribe.icon} قبيلة`, tribe.name] : null,
     vip ? [`${vipInfo(vip).icon} VIP`, vipInfo(vip).name] : null,
     joined ? ['📅 عضو من', digits(joined.toLocaleDateString('ar-EG-u-nu-latn', { year: 'numeric', month: 'long' }))] : null,
   ].filter(Boolean)
@@ -66,7 +65,6 @@ export async function makeCard({ name, avatar, tribe, vip, joined, uid }) {
 
 export function MemberCardButton({ className = '' }) {
   const { user, profile } = useAuth()
-  const tribe = useTribeOf(user?.uid)
   const vip = useVip(user?.uid)
   const [open, setOpen] = useState(false)
   const [img, setImg] = useState(null)
@@ -75,7 +73,7 @@ export function MemberCardButton({ className = '' }) {
     if (!open || !profile) return
     let url = null
     const joined = profile.created ? new Date(String(profile.created).replace(' ', 'T')) : null
-    makeCard({ name: profile.name, avatar: profile.avatar, tribe, vip, joined, uid: user.uid }).then((b) => { setBlob(b); url = URL.createObjectURL(b); setImg(url) })
+    makeCard({ name: profile.name, avatar: profile.avatar, vip, joined, uid: user.uid }).then((b) => { setBlob(b); url = URL.createObjectURL(b); setImg(url) })
     return () => { if (url) URL.revokeObjectURL(url) }
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!user || !profile) return null
@@ -96,7 +94,7 @@ export function MemberCardButton({ className = '' }) {
           <h2 className="sheet-title">🪪 كارت عضويتك</h2>
           {img ? <img src={img} alt="كارت العضوية" className="member-card-img" /> : <p className="empty">بيرسم الكارت...</p>}
           <button type="button" className="btn-primary" disabled={!blob} onClick={share}>📤 شارك كارتي</button>
-          <p className="sheet-sub">الكارت فيه لينك دعوتك — كل صاحب يسجّل بيه ويتكلم = 200 كوين ليك وليه.</p>
+          <p className="sheet-sub">الكارت فيه لينك دعوتك — كل صاحب يسجّل بيه ويتكلم = {fmtC(200)} كوين ليك وليه.</p>
         </Sheet>
       )}
     </>

@@ -9,6 +9,7 @@ import { useAuth, isGuest } from '../auth.jsx'
 import { isAdminUid } from '../roles.js'
 import { ar } from '../utils.js'
 import { useFeed, useChallenge, createPost } from '../square.js'
+import { fmtC } from '../cu.js'
 
 function left(end) {
   const ms = end - Date.now()
@@ -32,7 +33,7 @@ function ChallengeCard({ c, onJoin }) {
         </div>
       </div>
       <p className="ch-how">نزّل صورة على الموضوع، والناس تصوّت بـ ❤️. الأكتر أصوات يكسب:</p>
-      <div className="ch-prizes">{c.prizes.map((x, i) => <span key={i}>{medals[i]} {ar(x)} 🪙</span>)}</div>
+      <div className="ch-prizes">{c.prizes.map((x, i) => <span key={i}>{medals[i]} {fmtC(x)} 🪙</span>)}</div>
       {c.top?.length > 0 && (
         <div className="ch-top">
           {c.top.map((t, i) => (

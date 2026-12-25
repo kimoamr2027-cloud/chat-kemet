@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Track } from 'livekit-client'
-import { nativeCapture, nativeMediaBusy } from './native.js'
+import { nativeCapture, nativeMediaBusy, nativeHeadphones } from './native.js'
+import { songGateProcessor, SONG_GATE, rmsOf } from './echoGate.js'
 import { duckPref, rememberSong, saveDuckPref } from './songPrefs.js'
 
 // 🎚 الكلام أعلى من الأغنية: أول ما حد يتكلم الأغنية توطى للنسبة دي، وترجع لما يسكت
@@ -105,6 +106,7 @@ export function useVoiceRoomAudio(roomRef) {
     if (!b) return
     clearInterval(b.duckTimer)
     clearInterval(b.announceTimer)
+    dropGate(b.room)
     announce(b, { off: true })
     if (b.published) b.room.localParticipant.unpublishTrack(b.audio).catch(() => {})
     b.audio?.stop()
@@ -222,6 +224,10 @@ export function useVoiceRoomAudio(roomRef) {
       b.meter = b.context.createAnalyser()
       b.meter.fftSize = 1024
       b.meterBuf = new Float32Array(b.meter.fftSize)
+      // 🔁 مستوى الأغنية زي ما بتطلع من السماعة (قبل التوطية) — لبوابة المايك
+      b.ref = b.context.createAnalyser()
+      b.ref.fftSize = 512
+      b.refBuf = new Float32Array(b.ref.fftSize)
       b.sendGain.connect(b.limiter)
       b.limiter.connect(destination)
       b.limiter.connect(b.meter)
@@ -299,6 +305,7 @@ export function useVoiceRoomAudio(roomRef) {
       if (bus.current !== b) return false
       const d = { node: new AudioWorkletNode(b.context, 'kemet-pcm', { numberOfInputs: 0, outputChannelCount: [1] }) }
       d.node.connect(b.sendGain)
+      d.node.connect(b.ref)
       d.onPcm = (b64) => {
         if (dev.current !== d) return
         const bin = atob(b64)
@@ -416,6 +423,7 @@ export function useVoiceRoomAudio(roomRef) {
         p.monitor = b.context.createGain()
         p.monitor.gain.value = roomMutedRef.current ? 0 : volumes.current.music
         p.source.connect(b.sendGain)
+        p.source.connect(b.ref)
         p.source.connect(p.monitor).connect(b.context.destination)
         el.addEventListener('ended', () => { if (ply.current === p) next(true).catch(() => {}) })
         el.addEventListener('play', () => { if (ply.current === p) { nativeMediaBusy('phone-player', true); publishPlayer(p); announceNow() } })
@@ -548,6 +556,28 @@ export function useVoiceRoomAudio(roomRef) {
   // الأغنية الواحدة القديمة (زرار «شغّل أغنية من موبايلك» في المتصفح)
   const shareFile = (file) => playSongs([{ file }])
 
+  // 🚪 وانت بتشغّل أغنية: المايك مابيبعتش غير كلامك (مش الأغنية اللي بيلقطها من سماعة الموبايل)
+  // مش بتشتغل مع السماعة، ولا في «وضع الموسيقى» (هناك المايك هو اللي بيلقط الأغنية)
+  function syncGate(active, lt) {
+    if (!lt || lt.kind !== 'audio') return null
+    const cur = lt.getProcessor?.()
+    const music = lt.mediaStreamTrack?.getSettings?.().echoCancellation === false
+    const want = !music && nativeHeadphones() !== true && !!active.ref
+    if (cur?.name === SONG_GATE) {
+      if (!want && !lt.__gateBusy) { lt.__gateBusy = true; lt.stopProcessor().catch(() => {}).finally(() => { lt.__gateBusy = false }) }
+      return want ? cur : null
+    }
+    if (want && !cur && !lt.__gateBusy && lt.setProcessor) {
+      lt.__gateBusy = true
+      lt.setProcessor(songGateProcessor(() => rmsOf(active.ref, active.refBuf))).catch(() => {}).finally(() => { lt.__gateBusy = false })
+    }
+    return null
+  }
+  function dropGate(room) {
+    const lt = room?.localParticipant?.getTrackPublication?.(Track.Source.Microphone)?.track
+    if (lt?.getProcessor?.()?.name === SONG_GATE) lt.stopProcessor().catch(() => {})
+  }
+
   // صاحب الأغنية بيتكلم: نوطّي الأغنية قبل ما تتبعت (بنسمع مستوى المايك بتاعه كل ١٠٠ مللي ثانية)
   function duckWhileTalking(active) {
     const analyser = active.context.createAnalyser()
@@ -567,13 +597,10 @@ export function useVoiceRoomAudio(roomRef) {
           try { micSource = active.context.createMediaStreamSource(new MediaStream([t])); micSource.connect(analyser) } catch { micSource = null }
         }
       }
+      const gate = syncGate(active, pub?.track)
       let talking = false
-      if (micSource) {
-        analyser.getFloatTimeDomainData(buf)
-        let sum = 0
-        for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i]
-        talking = Math.sqrt(sum / buf.length) > 0.02
-      }
+      if (gate) talking = gate.talking() // البوابة عارفة الفرق بين كلامك والأغنية اللي المايك لقطها
+      else if (micSource) talking = rmsOf(analyser, buf) > 0.02
       const now = Date.now()
       if (talking) lastTalk = now
       const down = duckOnRef.current && now - lastTalk < 700

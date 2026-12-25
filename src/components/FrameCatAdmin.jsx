@@ -1,17 +1,19 @@
 // 👑 لوحة الأدمن: أسعار الندرة وتفعيل إطارات أساطير كيمت (من غير ما الأسعار القديمة تتغير)
 import { useEffect, useState } from 'react'
 import { useLegends, useFrameCat, saveFrameCat, RARITIES } from '../legends.js'
+import { cvS, inC } from '../cu.js'
 
 export default function FrameCatAdmin({ showToast }) {
   const legends = useLegends() || {}
   const [cat, setCat] = useFrameCat()
   const [rp, setRp] = useState({})
   const [fr, setFr] = useState({})
-  useEffect(() => { if (cat) { setRp(cat.rarity || {}); setFr(cat.frames || {}) } }, [cat])
+  // الأسعار بتظهر للأدمن بوحدة العرض وبتتحفظ داخلي (cu.js)
+  useEffect(() => { if (cat) { setRp(Object.fromEntries(Object.entries(cat.rarity || {}).map(([k, v]) => [k, cvS(v)]))); setFr(Object.fromEntries(Object.entries(cat.frames || {}).map(([k, v]) => [k, { ...v, ownPrice: v.ownPrice ? cvS(v.ownPrice) : v.ownPrice }]))) } }, [cat])
   if (!cat) return <p className="empty">بيحمّل...</p>
   const ids = [...new Set([...Object.keys(legends), ...Object.keys(fr)])]
   const setF = (id, k, v) => setFr((x) => ({ ...x, [id]: { ...(x[id] || {}), [k]: v } }))
-  const save = () => saveFrameCat({ rarity: rp, frames: Object.fromEntries(ids.map((id) => [id, { rarity: fr[id]?.rarity || legends[id]?.rarity || 'rare', price: fr[id]?.ownPrice || 0, days: fr[id]?.days || 30, enabled: !!fr[id]?.enabled }])) })
+  const save = () => saveFrameCat({ rarity: Object.fromEntries(Object.entries(rp).map(([k, v]) => [k, inC(v)])), frames: Object.fromEntries(ids.map((id) => [id, { rarity: fr[id]?.rarity || legends[id]?.rarity || 'rare', price: inC(fr[id]?.ownPrice || 0), days: fr[id]?.days || 30, enabled: !!fr[id]?.enabled }])) })
     .then((c) => { setCat(c); showToast('✅ اتحفظت الأسعار') }).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
   return (
     <div className="fca">

@@ -14,6 +14,7 @@ import { logDiag } from '../diag.js'
 import { playStep, playWin, playTurn, soundOn } from '../sound.js'
 import { useTable, useTableChat, sendTableChat, leaveTable, claimWin, closeTable, joinTable, createTable, game, TURN_MS } from '../ludo.js'
 import { simulate, strikerFree, BASE_X, BASE_Y, R_COIN, R_STRIKER, POCKETS, POCKET_R } from '../carromSim.js'
+import { fmtC } from '../cu.js'
 
 const KIND = 'carrom'
 const COLOR = ['w', 'b']
@@ -223,7 +224,7 @@ export default function CarromTable() {
     <main className="screen ludo-screen cr-screen">
       <header className="l-head">
         <button type="button" className="l-ibtn" aria-label="رجوع" onClick={() => navigate('/games')}><Back /></button>
-        <div className="l-title">كيرم كيمت<small>ترابيزة {t.hostName}{t.fee ? ` · ${ar(t.fee)} كوين` : ''}</small></div>
+        <div className="l-title">كيرم كيمت<small>ترابيزة {t.hostName}{t.fee ? ` · ${fmtC(t.fee)} كوين` : ''}</small></div>
         {seated && t.status !== 'done' && !iLeft ? <button type="button" className="l-ibtn l-exit" onClick={() => setConfirmLeave(true)}>خروج</button> : <span className="l-ibtn l-ghost" />}
       </header>
       <Player seat={opp} />
@@ -257,7 +258,7 @@ export default function CarromTable() {
             <div className="l-ribbon">🎉 {t.winner === me ? 'مبروك!' : 'اللعبة خلصت'} 🎉</div>
             <Pin uid={t.winner} name={t.winnerName} off={t.seats.indexOf(t.winner) * 2} className="l-winner" />
             <h2>👑 {t.winner === me ? 'انت كسبت!' : `${t.winnerName} كسب!`}</h2>
-            {t.winner === me && <ShareWinButton game="كيرم" detail={t.fee ? `ترابيزة بـ ${t.fee} كوين` : ''} />}
+            {t.winner === me && <ShareWinButton game="كيرم" detail={t.fee ? `ترابيزة بـ ${fmtC(t.fee)} كوين` : ''} />}
             <PotLine t={t} />
             <p>{(t.w || 0) >= 9 || (t.b || 0) >= 9 ? 'دخّل حجارته التسعة الأول' : 'التاني خرج من اللعبة'}</p>
             <button type="button" className="lbtn lbtn-green l-again" onClick={again}>نلعب تاني؟</button>

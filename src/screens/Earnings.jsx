@@ -1,0 +1,222 @@
+// 💎 أرباحي (للمضيف والوكيل): الرصيد + القواعد + السحب (فودافون كاش / إنستاباي / بنك — التحويل يدوي من الإدارة)
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Back } from '../components/Icons.jsx'
+import { pb } from '../pb/client.js'
+import { ar } from '../utils.js'
+import '../earnings.css'
+import { cv } from '../cu.js'
+
+const n = (x) => ar(Math.round(x || 0))
+const money = (d, x) => {
+  const egp = (x || 0) / (d.rate || 100)
+  const e = `${ar(egp.toFixed(egp < 10 ? 2 : 0))} ج`
+  const u = `$${ar((egp / (d.usdRate || 50)).toFixed(2))}`
+  return d.currency === 'usd' ? u : d.currency === 'both' ? `${e} · ${u}` : e
+}
+const day = (ms) => new Date(ms).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' })
+const when = (s) => new Date(String(s).replace(' ', 'T')).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+export function useEarnings() {
+  const [d, setD] = useState(null)
+  const [k, setK] = useState(0)
+  useEffect(() => { let on = true; pb.send('/api/kemet/earn/me', { method: 'GET' }).then((x) => on && setD(x)).catch(() => on && setD({ show: false })); return () => { on = false } }, [k])
+  return [d, () => setK((x) => x + 1)]
+}
+
+const ST = { pending: ['⏳ بيتراجع', 'wait'], paid: ['✅ اتحوّل', 'ok'], rejected: ['❌ اترفض', 'no'], cancelled: ['↩️ اتلغى', 'mu'] }
+const HINT = {
+  vodafone: { ph: 'رقم فودافون كاش (010...)', mode: 'tel' },
+  instapay: { ph: 'عنوان إنستاباي (name@instapay) أو الرقم', mode: 'email' },
+  bank: { ph: 'رقم الحساب أو الـ IBAN (EG...)', mode: 'text' },
+}
+
+const hm = (m) => (m >= 60 ? `${ar(Math.floor(m / 60))} س ${m % 60 ? ar(m % 60) + ' د' : ''}` : `${ar(m)} د`)
+function Target({ t }) {
+  const need = t.validH * 60
+  const pctMic = Math.min(100, Math.round((t.today.mic / need) * 100))
+  const nx = t.next
+  return (
+    <div className="card ern-tg">
+      <b>🏅 التارجت الشهري</b>
+      <div className="ern-tg-today">
+        <div className="ern-tg-row"><span>النهارده على المايك</span><span>{hm(t.today.mic)} / {hm(need)}</span></div>
+        <div className="ern-bar"><i style={{ width: pctMic + '%' }} /></div>
+        <small>{t.today.valid ? '✅ النهارده يوم صالح' : `يبقى يوم صالح لما تكمّل ${hm(need)} على المايك${t.needEarn ? ' وتوصلك هدية مدفوعة' : ''}`}{t.needEarn && !t.today.valid ? (t.today.earn > 0 ? ' · ✓ الهدية وصلت' : '') : ''}</small>
+      </div>
+      <div className="ern-tg-kpis">
+        <div><small>أيام صالحة الشهر ده</small><b>{ar(t.days)}</b></div>
+        <div><small>أرباح هدايا الشهر</small><b>{n(t.gifts)}</b></div>
+        <div><small>مستواك</small><b>{t.tier ? t.tier.name : '—'}</b></div>
+      </div>
+      {t.tier && <div className="ern-tg-bonus">🎉 لو الشهر خلص كده: بونص {ar(t.tier.pct)}% ≈ <b>{n(t.bonus)}</b> أرباح</div>}
+      {nx && <div className="ern-tg-next">علشان توصل <b>{nx.name}</b> ({ar(nx.pct)}%): {t.days < nx.days ? `${ar(nx.days - t.days)} يوم صالح كمان` : '✓ الأيام'} · {t.gifts < nx.earn ? `${n(nx.earn - t.gifts)} أرباح هدايا كمان` : '✓ الأرباح'}</div>}
+      <div className="ern-tg-tiers">
+        {t.tiers.map((x) => (
+          <div key={x.n} className={t.tier && t.tier.n >= x.n ? 'on' : ''}>
+            <b>{x.name}</b><span>{ar(x.pct)}%</span><small>{ar(x.days)} يوم · {n(x.earn)}</small>
+          </div>
+        ))}
+      </div>
+      <small className="ern-wd-note">البونص بيتحسب من أرباح هدايا الشهر بعد ما يخلص ({day(Date.parse(t.monthEnd + 'T12:00:00Z'))})، والإدارة بتراجعه وتصرفه. لو مكملتش المستوى مفيش عقوبة.</small>
+      <div className="ern-tg-extra">
+        <div>🌱 مضيف جديد؟ {n(t.newAmt)} أرباح لكل يوم صالح في أول {ar(t.newDays)} يوم{t.newbieTotal ? ` — خدت ${n(t.newbieTotal)} لحد دلوقتي` : ''}.</div>
+        <div>🤝 جبت مضيف؟ {n(t.invite)} أرباح لما يكمّل {ar(t.inviteDays)} أيام صالحة.</div>
+      </div>
+    </div>
+  )
+}
+
+// 🪙 تحويل الأرباح لكوينز (مرحلة ٤)
+function Convert({ d, reload }) {
+  const c = d.conv
+  const [amt, setAmt] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const ready = Math.max(0, d.available || 0)
+  const v = parseInt(String(amt).replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)), 10) || 0
+  const coins = Math.floor(v / c.rate * c.per)
+  const go = async () => {
+    setMsg('')
+    if (v < c.min) { setMsg(`أقل تحويل ${n(c.min)} أرباح`); return }
+    if (!window.confirm(`تحويل ${n(v)} أرباح إلى ${n(cv(coins))} كوين؟\nالتحويل مابيرجعش.`)) return
+    setBusy(true)
+    try { const r = await pb.send('/api/kemet/earn/convert', { method: 'POST', body: { amount: v } }); setAmt(''); setMsg(`✅ وصلك ${n(cv(r.coins))} كوين`); reload() } catch (e) { setMsg(e?.response?.message || e?.message || 'حصل خطأ') } finally { setBusy(false) }
+  }
+  return (
+    <div className="card ern-cv">
+      <b>🪙 حوّل أرباحك لكوينز {c.mode === 'plus10' && <span className="ern-chip on">+10% زيادة</span>}</b>
+      <small className="ern-wd-note">كل {n(c.rate)} أرباح = {n(cv(c.per))} كوين. من الأرباح الجاهزة بس ({n(ready)}).</small>
+      <div className="ern-wd-amt">
+        <input inputMode="numeric" placeholder={`عدد الأرباح (أقل حاجة ${n(c.min)})`} value={amt} onChange={(e) => setAmt(e.target.value)} />
+        <button type="button" className="ern-chip" disabled={ready < c.min} onClick={() => setAmt(String(ready))}>الكل</button>
+      </div>
+      {v > 0 && <div className="ern-cv-out">هتاخد <b>{n(cv(coins))}</b> كوين</div>}
+      <button type="button" className="btn-primary" disabled={busy || v < c.min || v > ready} onClick={go}>{busy ? 'لحظة...' : 'حوّل'}</button>
+      {msg && <small className="ern-wd-msg">{msg}</small>}
+    </div>
+  )
+}
+
+function Withdraw({ d, reload }) {
+  const w = d.wd
+  const readyEgp = Math.max(0, Math.floor((d.available || 0) / (d.rate || 100)))
+  const [f, setF] = useState(() => ({ egp: '', method: w.last?.method && w.methods.some((m) => m[0] === w.last.method) ? w.last.method : w.methods[0]?.[0], account: w.last?.account || '', holder: w.last?.holder || '', bank: w.last?.bank || '' }))
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
+  const left = w.monthMax ? Math.max(0, w.monthMax - w.monthUsed) : Infinity
+  const maxEgp = Math.min(readyEgp, left)
+  const send = async () => {
+    setMsg('')
+    const egp = parseInt(String(f.egp).replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)), 10)
+    if (!(egp >= w.minW)) { setMsg(`أقل سحب ${ar(w.minW)} جنيه`); return }
+    const label = w.methods.find((m) => m[0] === f.method)?.[1]
+    if (!window.confirm(`تأكيد طلب سحب ${ar(egp)} جنيه على ${label}\n${f.account}\n\nالمبلغ هيتخصم من أرباحك الجاهزة لحد ما الطلب يتراجع.`)) return
+    setBusy(true)
+    try { await pb.send('/api/kemet/earn/withdraw', { method: 'POST', body: { ...f, egp } }); setF((x) => ({ ...x, egp: '' })); setMsg('✅ الطلب اتبعت — هيوصلك إشعار لما يتحوّل'); reload() } catch (e) { setMsg(e?.response?.message || e?.message || 'حصل خطأ') } finally { setBusy(false) }
+  }
+  const cancel = async (id) => {
+    if (!window.confirm('تلغي طلب السحب؟ المبلغ هيرجع لأرباحك الجاهزة.')) return
+    setBusy(true)
+    try { await pb.send('/api/kemet/earn/withdraw/cancel', { method: 'POST', body: { id } }); reload() } catch (e) { setMsg(e?.response?.message || 'حصل خطأ') } finally { setBusy(false) }
+  }
+  return (
+    <div className="card ern-wd">
+      <b>💸 سحب الأرباح</b>
+      {w.can ? <>
+        <div className="ern-wd-ready">جاهز للسحب: <b>{ar(readyEgp)} ج</b>{w.monthMax ? <small> · باقي الشهر ده {ar(left)} ج</small> : null}</div>
+        <div className="ern-wd-amt">
+          <input inputMode="numeric" placeholder={`المبلغ بالجنيه (أقل حاجة ${ar(w.minW)})`} value={f.egp} onChange={(e) => set('egp', e.target.value)} />
+          <button type="button" className="ern-chip" disabled={maxEgp < w.minW} onClick={() => set('egp', String(maxEgp))}>الكل</button>
+        </div>
+        <div className="ern-chips">
+          {w.methods.map(([k, t]) => <button type="button" key={k} className={`ern-chip ${f.method === k ? 'on' : ''}`} onClick={() => set('method', k)}>{t}</button>)}
+        </div>
+        <input dir="ltr" inputMode={HINT[f.method]?.mode} placeholder={HINT[f.method]?.ph} value={f.account} onChange={(e) => set('account', e.target.value)} />
+        {f.method !== 'vodafone' && <input placeholder={f.method === 'bank' ? 'اسم صاحب الحساب زي ما هو في البنك' : 'الاسم اللي على حساب إنستاباي'} value={f.holder} onChange={(e) => set('holder', e.target.value)} />}
+        {f.method === 'bank' && <input placeholder="اسم البنك" value={f.bank} onChange={(e) => set('bank', e.target.value)} />}
+        <button type="button" className="btn btn-primary" disabled={busy || readyEgp < w.minW} onClick={send}>{readyEgp < w.minW ? `محتاج ${ar(w.minW)} ج جاهزين على الأقل` : 'اطلب السحب'}</button>
+        <small className="ern-wd-note">التحويل بيتعمل يدوي من الإدارة. السحب {w.freqText}{w.monthMax ? ` · حد أقصى ${ar(w.monthMax)} ج في الشهر` : ''}. بياناتك بتظهر للإدارة بس.</small>
+      </> : <div className="ern-wd-why">{w.why}{w.nextAt ? ` — تقدر تطلب تاني ${day(w.nextAt)}` : ''}</div>}
+      {msg && <div className="ern-wd-msg">{msg}</div>}
+      {w.list.length > 0 && <div className="ern-wd-list">
+        {w.list.map((r) => (
+          <div key={r.id} className="ern-row">
+            <span>
+              {ar(r.egp)} ج · {w.methods.find((m) => m[0] === r.method)?.[1] || ({ vodafone: 'فودافون كاش', instapay: 'إنستاباي', bank: 'تحويل بنكي' })[r.method]}
+              <small>{when(r.created)} · <i dir="ltr">{r.account}</i>{r.ref ? ` · رقم العملية ${r.ref}` : ''}{r.note ? ` · ${r.note}` : ''}</small>
+            </span>
+            <span className="ern-wd-side">
+              <em className={`ern-st ${ST[r.status]?.[1]}`}>{ST[r.status]?.[0]}</em>
+              {r.status === 'pending' && <button type="button" className="ern-chip" disabled={busy} onClick={() => cancel(r.id)}>إلغاء</button>}
+            </span>
+          </div>
+        ))}
+      </div>}
+    </div>
+  )
+}
+
+export default function Earnings() {
+  const [d, reload] = useEarnings()
+  return (
+    <main className="screen">
+      <header className="head head-row">
+        <Link to="/me" aria-label="رجوع" className="icon-btn"><Back /></Link>
+        <h1 className="h-mid">💎 أرباحي</h1>
+      </header>
+      <div className="kemet-bg list list-tight ern">
+        {!d && <p className="empty">بيحمّل...</p>}
+        {d && !d.show && <p className="empty">نظام الأرباح لسه مش شغال.</p>}
+        {d?.show && <>
+          {d.pending && (
+            <div className="card ern-note">
+              <b>📢 تغيير جاي في سياسة الأرباح — يبدأ {day(d.pending.at)}</b>
+              {d.pending.changes.map((c, i) => <div key={i}>{c.q}: {c.from} ← <b>{c.to}</b></div>)}
+              <small>السبب: {d.pending.reason}. الأرباح اللي كسبتها قبل كده مابتتغيرش.</small>
+            </div>
+          )}
+          {!d.on && <div className="card ern-note">⏸ حساب الأرباح متوقف مؤقتاً. أرباحك القديمة زي ما هي.</div>}
+          {d.on && !d.eligible && <div className="card ern-note">الأرباح لأعضاء الوكالات بس. <Link to="/agencies">شوف الوكالات</Link></div>}
+          <div className="card ern-hero">
+            <small>رصيد الأرباح</small>
+            <b>💎 {n(d.total)}</b>
+            <span>≈ {money(d, d.total)}</span>
+            <div className="ern-split">
+              <div><small>جاهزة</small><b>{n(d.available)}</b></div>
+              <div><small>في الانتظار ({ar(d.holdDays)} أيام)</small><b>{n(d.held)}</b></div>
+            </div>
+          </div>
+          {d.tgt && <Target t={d.tgt} />}
+          {d.conv && <Convert d={d} reload={reload} />}
+          {d.wd && <Withdraw d={d} reload={reload} />}
+          <div className="ern-kpis">
+            <div className="card"><small>النهارده</small><b>{n(d.today)}</b></div>
+            <div className="card"><small>الأسبوع ده</small><b>{n(d.week)}</b></div>
+            <div className="card"><small>الشهر ده</small><b>{n(d.month)}</b></div>
+          </div>
+          <div className="card ern-rules">
+            <b>إزاي بتكسب؟</b>
+            <div>🎁 {ar(d.hostPct)}% من قيمة أي هدية بتوصلك بكوينز مدفوعة{d.video ? ` (+${ar(d.video)}% لهدايا الفيديو)` : ''}.</div>
+            <div>🆓 الكوينز المجانية {d.free === 'no' ? 'وكوينز الألعاب وهدايا الحظ مابتعملش أرباح' : d.free === 'half' ? 'بتعمل نص النسبة' : 'بتعمل نفس النسبة'}.</div>
+            <div>⏳ الأرباح الجديدة بتستنى {ar(d.holdDays)} أيام قبل ما تبقى جاهزة.</div>
+            <div>🏢 عمولة الوكيل من نصيب الشات — مابتتخصمش منك.</div>
+            <div>🔒 أي تغيير في النسب أو قواعد السحب بيتعلن هنا قبلها بـ٧ أيام.</div>
+          </div>
+          <div className="card">
+            <b>آخر الأرباح</b>
+            {d.recent.length === 0 ? <p className="empty">لسه مفيش أرباح</p> : d.recent.map((r, i) => (
+              <div key={i} className="ern-row">
+                {['withdraw', 'wd_back', 'newbie', 'invite', 'bonus', 'convert', 'salary'].includes(r.kind)
+                  ? <span>{({ withdraw: '💸 طلب سحب', wd_back: '↩️ رجوع طلب سحب', newbie: '🌱 مكافأة مضيف جديد', invite: '🤝 مكافأة جلب مضيف', bonus: '🏅 بونص التارجت', convert: `🪙 تحويل لـ ${n(r.base)} كوين`, salary: '💼 راتب الشهر' })[r.kind]}<small>{when(r.created)}{r.avail > Date.now() ? ' · في الانتظار' : ''}</small></span>
+                  : <span>{r.kind === 'agent' ? '🏢 عمولة وكالة' : r.kind === 'room' ? `🏠 نصيب الروم${r.from ? ' — هدية من ' + r.from : ''}` : `🎁 هدية${r.from ? ' من ' + r.from : ''}`}<small>{when(r.created)} · {ar(r.pct)}% من {n(r.base)} كوين{r.avail > Date.now() ? ' · في الانتظار' : ''}</small></span>}
+                <b className={r.amount < 0 ? 'neg' : ''}>{r.amount > 0 ? '+' : ''}{n(r.amount)}</b>
+              </div>
+            ))}
+          </div>
+        </>}
+      </div>
+    </main>
+  )
+}

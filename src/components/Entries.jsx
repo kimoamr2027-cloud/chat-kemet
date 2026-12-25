@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth.jsx'
 import { ENTRIES, entryInfo } from '../entries.js'
-import { usePerks, myEntries, entryOf, buyEntry, wearEntry } from '../perks.js'
+import { usePerks, useMyPerks, myEntries, entryOf, buyEntry, wearEntry } from '../perks.js'
 import { fmtCoins } from './Coins.jsx'
 import { ar, tint } from '../utils.js'
 import { useUser } from '../dm.js'
@@ -199,7 +199,7 @@ export function EntryShop({ wallet, admin, showToast, Coin }) {
 // 🎒 دخلاتي (جوه الحقيبة)
 export function EntryBag({ showToast }) {
   const { user, profile } = useAuth()
-  const all = usePerks()
+  const all = useMyPerks(user.uid)
   const own = myEntries(all, user.uid)
   const on = entryOf(all, user.uid)
   const ids = Object.keys(own).filter((id) => entryInfo(id) || isCustomEntry(id))

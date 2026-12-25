@@ -25,12 +25,16 @@ function warmTabs() {
   if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 2500 }); else setTimeout(go, 1200)
 }
 const Messages = lazy(() => import('./screens/Messages.jsx'))
+// 🎲 ملك النرد: معاينة محلية معزولة (مش مربوطة بأي صفحة ولا بالسيرفر)
+const DiceRoyale = lazy(() => import('./gamecenter/games/diceRoyale/DiceRoyale.jsx'))
 const Calls = lazy(() => import('./screens/Calls.jsx'))
 const AppLogin = lazy(() => import('./screens/AppLogin.jsx'))
 const Online = lazy(() => import('./screens/Online.jsx'))
-const Tribes = lazy(() => import('./screens/Tribes.jsx'))
 const Agencies = lazy(() => import('./screens/Agencies.jsx'))
 const Visitors = lazy(() => import('./screens/Visitors.jsx'))
+const Families = lazy(() => import('./screens/Families.jsx'))
+const Family = lazy(() => import('./screens/Family.jsx'))
+const Earnings = lazy(() => import('./screens/Earnings.jsx'))
 const Lives = lazy(() => import('./screens/Lives.jsx'))
 const Square = lazy(() => import('./screens/Square.jsx'))
 const Post = lazy(() => import('./screens/Post.jsx'))
@@ -123,8 +127,11 @@ function AppRoutes() {
       <Route path="/calls" element={<Private><Calls /></Private>} />
       <Route path="/online" element={<Private><Online /></Private>} />
       {AGENCIES_ON && <Route path="/agencies/:id?" element={<Private><Agencies /></Private>} />}
-      <Route path="/tribes" element={<Private><Tribes /></Private>} />
+      <Route path="/tribes" element={<Navigate to="/" replace />} />
       <Route path="/visitors" element={<Private><Visitors /></Private>} />
+      <Route path="/families" element={<Private><Families /></Private>} />
+      <Route path="/family/:id" element={<Private><Family /></Private>} />
+      {AGENCIES_ON && <Route path="/earnings" element={<Private><Earnings /></Private>} />}
       <Route path="/live" element={<Private><Lives /></Private>} />
       <Route path="/square" element={<Private><Square /></Private>} />
       <Route path="/p/:id" element={<Private><Post /></Private>} />
@@ -140,6 +147,7 @@ function AppRoutes() {
       <Route path="/admin" element={<Private><Admin /></Private>} />
       <Route path="/cc" element={<Private><Owner /></Private>} />
       <Route path="/games" element={<Private><Games /></Private>} />
+      <Route path="/lab/dice-royale" element={<DiceRoyale />} />
       <Route path="/rewards" element={<Private><Rewards /></Private>} />
       <Route path="/ludo/:id" element={<Private><LudoTable /></Private>} />
       <Route path="/snakes/:id" element={<Private><SnakesTable /></Private>} />

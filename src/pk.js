@@ -20,6 +20,34 @@ export function usePk(room) {
   const last = list.find((p) => p.status === 'done') || null
   return { cur, last }
 }
+// ⚔️ إعدادات التحدي من اللوحة (المدد، وقت الضعف، الورد). لحد ما تتحمّل: القيم الأصلية
+export const PK_CFG_DEF = { roomOn: true, teamsOn: true, liveOn: true, roomMins: [3, 5, 10], teamMins: [5, 15, 30], liveMins: [3, 5, 10], doubleSec: 60, roseMax: 20, roseGap: 2, inviteSec: 30, seasonOn: true, winPts: 10, losePts: 5, cardOn: true, cardSec: 30 }
+let pkCfg = PK_CFG_DEF, pkCfgAt = 0
+const pkCfgSubs = new Set()
+function loadPkCfg() {
+  if (!IS_PB || Date.now() - pkCfgAt < 60000) return
+  pkCfgAt = Date.now()
+  pb.send('/api/kemet/pk/cfg', { method: 'GET', requestKey: null }).then((c) => { pkCfg = { ...PK_CFG_DEF, ...c }; pkCfgSubs.forEach((f) => f()) }).catch(() => { pkCfgAt = 0 })
+}
+export function usePkCfg() {
+  useEffect(() => { loadPkCfg() }, [])
+  return useSyncExternalStore((f) => { pkCfgSubs.add(f); return () => pkCfgSubs.delete(f) }, () => pkCfg)
+}
+// 🏅 رتب الموسم (كاش دقيقتين لكل عضو)
+const rankCache = new Map()
+export function useRanks(uids) {
+  const key = (uids || []).filter((u) => u && !u.startsWith('team')).join(',')
+  const [, bump] = useState(0)
+  useEffect(() => {
+    if (!IS_PB || !key) return
+    const need = key.split(',').filter((u) => !rankCache.has(u) || Date.now() - rankCache.get(u).at > 120000)
+    if (!need.length) return
+    pb.send('/api/kemet/pk/ranks?uids=' + encodeURIComponent(need.join(',')), { method: 'GET', requestKey: null })
+      .then((r) => { for (const u of need) if (r[u]) rankCache.set(u, { ...r[u], at: Date.now() }); bump((x) => x + 1) }).catch(() => {})
+  }, [key])
+  return (uid) => rankCache.get(uid) || null
+}
+export const pkSeason = () => pb.send('/api/kemet/pk/season', { method: 'GET', requestKey: null })
 export const pkAct = (room, body) => pb.send('/api/kemet/pk', { method: 'POST', body: { room, ...body } })
 export const pkRose = (id, to) => pb.send('/api/kemet/pk/rose', { method: 'POST', body: { id, to } }).catch(() => ({ ok: false }))
 // أكبر ٣ داعمين لكل ناحية
@@ -75,7 +103,7 @@ export const DARES = [
 ]
 export function dareFor(pk) { let h = 0; for (const c of String(pk?.id || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return DARES[h % DARES.length] }
 export const PUNISH_MS = 60000
-export const DOUBLE_MS = 60000
+export const DOUBLE_MS = 60000 // الأصل بس، القيمة الحقيقية من usePkCfg().doubleSec
 
 // 🔥 سلسلة انتصارات التحدي (٢ وفوق) — للشارة جنب الاسم
 let streaksMap = {}
