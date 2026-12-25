@@ -174,6 +174,26 @@ await t('turning targets off is immediate; host_days is closed to the public API
   ok(r.status === 200 && r.j.immediate === true)
   ok([403, 404].includes((await api('/api/collections/host_days/records', { token: H.token })).status))
 })
+await t('while targets are OFF, setting newbie/invite to «مقفول» (0) applies immediately', async () => {
+  const r = await save({ newAmt: 0, invite: 0 })
+  ok(r.status === 200 && r.j.immediate === true && r.j.cfg.newAmt === 0 && r.j.cfg.invite === 0, JSON.stringify(r.j))
+})
+await t('targets back ON with rewards off: card shows, newbie/invite are 0, no newbie reward on a valid day', async () => {
+  ok((await save({ tOn: true })).j.immediate === true)
+  const N = await login('tgN' + tag, 'مضيف جديد ٢')
+  await create('agency_members', { agency: ag.id, member: N.id, role: 'member' })
+  const d = (await me(N)).tgt
+  ok(d && d.newAmt === 0 && d.invite === 0 && Array.isArray(d.tiers) && d.tiers.length > 0, JSON.stringify(d))
+  await hd(N.id, TODAY, 150)
+  ok((await gift(N)).status === 200)
+  ok((await kinds(N.id, 'newbie')).length === 0, 'newbie paid')
+})
+await t('with targets ON, changing a reward is scheduled again (7-day notice)', async () => {
+  const r = await save({ newAmt: 1000 }, 'رجوع المكافأة')
+  ok(r.status === 200 && r.j.immediate === false, JSON.stringify(r.j))
+  ok((await api('/api/kemet/oc/earn/cancel', { method: 'POST', token: A.token, oc: OC, body: {} })).status === 200)
+  ok((await save({ tOn: false })).j.immediate === true)
+})
 
 await save({ on: false })
 await save({ tOn: false, validH: 2, needEarn: true, tierSet: 'mid', tiers: 4, topBonus: 12, newAmt: 2000, newDays: 14, invite: 20000 })

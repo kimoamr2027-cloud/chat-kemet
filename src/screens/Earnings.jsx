@@ -75,10 +75,10 @@ function Target({ t }) {
         ))}
       </div>
       <small className="ern-wd-note">البونص بيتحسب من أرباح هدايا الشهر بعد ما يخلص ({day(Date.parse(t.monthEnd + 'T12:00:00Z'))})، والإدارة بتراجعه وتصرفه. لو مكملتش المستوى مفيش عقوبة.</small>
-      <div className="ern-tg-extra">
-        <div>🌱 مضيف جديد؟ {n(t.newAmt)} أرباح لكل يوم صالح في أول {ar(t.newDays)} يوم{t.newbieTotal ? ` — خدت ${n(t.newbieTotal)} لحد دلوقتي` : ''}.</div>
-        <div>🤝 جبت مضيف؟ {n(t.invite)} أرباح لما يكمّل {ar(t.inviteDays)} أيام صالحة.</div>
-      </div>
+      {(t.newAmt > 0 || t.invite > 0) && <div className="ern-tg-extra">
+        {t.newAmt > 0 && <div>🌱 مضيف جديد؟ {n(t.newAmt)} أرباح لكل يوم صالح في أول {ar(t.newDays)} يوم{t.newbieTotal ? ` — خدت ${n(t.newbieTotal)} لحد دلوقتي` : ''}.</div>}
+        {t.invite > 0 && <div>🤝 جبت مضيف؟ {n(t.invite)} أرباح لما يكمّل {ar(t.inviteDays)} أيام صالحة.</div>}
+      </div>}
     </div>
   )
 }
