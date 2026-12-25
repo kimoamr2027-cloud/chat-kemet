@@ -537,6 +537,19 @@ export default function VGiftStudio({ showToast }) {
       await loadVGifts(true); reload()
     } catch (e) { showToast(err(e)); reload() }
   }
+  // 👁️ إخفاء/إظهار هدية أساسية (الهدايا اللي جاية مع الشات مابتتحذفش، بتستخبى بس)
+  async function toggleBuiltin(gift) {
+    if (categoryBusy) return
+    const off = !giftOf(gift.id)?.off
+    if (off && !window.confirm(`تخفي «${gift.name}»؟ مش هتظهر في لوحة الهدايا ومحدش هيقدر يبعتها لحد ما تظهرها تاني.`)) return
+    setCategoryBusy(true)
+    try {
+      await pb.send('/api/kemet/vgift/categories', { method: 'POST', body: { gift: gift.id, off } })
+      await loadVGifts(true)
+      showToast(off ? '🙈 الهدية اتخفت' : '👁️ الهدية ظهرت')
+    } catch (error) { showToast(err(error)) }
+    finally { setCategoryBusy(false) }
+  }
   // 🗑️ حذف من القايمة على طول (نفس قواعد الحذف من شاشة التعديل: اللي اتبعتت قبل كده بتتشال بس وتفضل في حائط اللي وصلتهم)
   const [delBusy, setDelBusy] = useState('')
   const delGift = async (x) => {
@@ -571,14 +584,7 @@ export default function VGiftStudio({ showToast }) {
         </form>
         <p className="sheet-sub">القسم بيظهر للأعضاء بعد نشر أول هدية فيه.</p>
       </details>
-      <details>
-        <summary>نقل الهدايا الموجودة بين الأقسام</summary>
-        {BUILTIN_GIFTS.map((gift) => <div className="mod-tools" key={gift.id}>
-          <span>{gift.e} {gift.name}</span>
-          <GiftSection value={giftOf(gift.id)?.cat || gift.cat} disabled={categoryBusy} onChange={(cat) => changeSection(gift, cat, true)} />
-        </div>)}
-      </details>
-      {list === null ? <p className="empty">بيحمّل...</p> : !list.length ? <p className="empty">لسه مفيش هدايا مضافة</p> : (
+      {list === null ? <p className="empty">بيحمّل...</p> : (
         <div className="vgs-list">
           {list.map((x, i) => (
             <div key={x.id} className="vgs-cell">
@@ -598,6 +604,24 @@ export default function VGiftStudio({ showToast }) {
               </span>
             </div>
           ))}
+          {BUILTIN_GIFTS.map((gift) => {
+            const now = giftOf(gift.id) || gift
+            return (
+              <div key={gift.id} className={`vgs-cell vgs-builtin${now.off ? ' off' : ''}`}>
+                <div className="vgs-item">
+                  <span className="vgs-thumb">{gift.img ? <img src={gift.img} alt="" /> : <span className="vgs-emo">{gift.e}</span>}</span>
+                  <b>{gift.name}</b>
+                  <small>🪙 {fmtC(gift.price)}</small>
+                  <small className="vgs-stat">📊 {ar(stats[gift.id]?.n || 0)} مرة · 🪙 {fmtC(stats[gift.id]?.coins || 0)}</small>
+                  <i className="es-st" style={{ background: now.off ? ST.hidden[1] : ST.published[1] }}>{now.off ? ST.hidden[0] : ST.published[0]}</i>
+                </div>
+                <GiftSection value={now.cat || gift.cat} disabled={categoryBusy} onChange={(cat) => changeSection(gift, cat, true)} />
+                <span className="vgs-ord">
+                  <button type="button" className="vgs-eye" disabled={categoryBusy} onClick={() => toggleBuiltin(gift)}>{now.off ? '👁️ إظهار' : '🙈 إخفاء'}</button>
+                </span>
+              </div>
+            )
+          })}
         </div>
       )}
       {open?.image && <ImageGiftEditor key={open.item?.id || 'new-image'} item={open.item} onClose={() => setOpen(null)} showToast={showToast} onSaved={() => { setOpen(null); reload() }} />}

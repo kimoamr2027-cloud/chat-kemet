@@ -87,7 +87,8 @@ export function loadVGifts(force = false) {
   ]).then(([rows, categories, sections]) => {
     if (Array.isArray(sections)) GIFT_TABS.splice(0, GIFT_TABS.length, ...BUILTIN_TABS, ...sections.map(({ id, label }) => [id, label]))
     const overrides = categories || Object.fromEntries(GIFTS.map((gift) => [gift.id, gift.cat]))
-    const builtins = BUILTIN_GIFTS.map((gift) => ({ ...gift, cat: GIFT_TABS.some(([cat]) => cat === overrides[gift.id]) ? overrides[gift.id] : gift.cat }))
+    const hidden = Array.isArray(overrides._off) ? overrides._off : []
+    const builtins = BUILTIN_GIFTS.map((gift) => ({ ...gift, cat: GIFT_TABS.some(([cat]) => cat === overrides[gift.id]) ? overrides[gift.id] : gift.cat, off: gift.off || hidden.includes(gift.id) }))
     GIFTS.splice(0, GIFTS.length, ...builtins, ...rows.map(vgiftOf))
     vgSubs.forEach((f) => f())
   }).catch(() => { vgLoad = null })

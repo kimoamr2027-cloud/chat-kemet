@@ -97,7 +97,7 @@ routerAdd("GET", "/api/kemet/vgift/stats", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
   const rows = arrayOf(new DynamicModel({ gift: "", n: 0, coins: 0, last: "" }))
-  e.app.db().newQuery("SELECT gift, COALESCE(SUM(CASE WHEN n > 0 THEN n ELSE 1 END), 0) AS n, COALESCE(SUM(price), 0) AS coins, MAX(created) AS last FROM gifts WHERE gift LIKE 'v\\_%' ESCAPE '\\' GROUP BY gift").all(rows)
+  e.app.db().newQuery("SELECT gift, COALESCE(SUM(CASE WHEN n > 0 THEN n ELSE 1 END), 0) AS n, COALESCE(SUM(price), 0) AS coins, MAX(created) AS last FROM gifts GROUP BY gift").all(rows)
   const out = {}
   for (const r of rows) out[r.gift] = { n: r.n, coins: r.coins, last: r.last }
   return e.json(200, out)
@@ -114,9 +114,11 @@ routerAdd("POST", "/api/kemet/vgift/categories", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const { validCategory } = require(`${__hooks}/vgiftlib.js`)
   if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "content")) lib.forbid()
-  const { gift, cat } = e.requestInfo().body || {}
+  const { gift, cat, off } = e.requestInfo().body || {}
   const catalog = "g_rose g_coffee g_icecream g_heart g_teddy g_ring g_crown g_bouquet g_car g_rocket g_yacht g_jet g_palace fl_eg fl_sa fl_ae fl_kw fl_ma lm_eg lm_sa lm_kw lm_ma lk_balloon lk_melon lk_donut lk_juice lk_cat lk_clover lk_box lk_money".split(" ")
-  if (!catalog.includes(gift) || !validCategory(e.app, cat)) lib.fail("الهدية أو القسم غير صالح")
+  // 👁️ إخفاء/إظهار هدية أساسية (off): بتختفي من لوحة الهدايا والسيرفر بيرفض بعتها، وفاضلة في حائط الهدايا والسجل
+  const hide = typeof off === "boolean"
+  if (!catalog.includes(gift) || (!hide && !validCategory(e.app, cat))) lib.fail("الهدية أو القسم غير صالح")
   e.app.runInTransaction((tx) => {
     let record
     try { record = tx.findRecordById("config", "giftcats") } catch (_) {
@@ -124,7 +126,11 @@ routerAdd("POST", "/api/kemet/vgift/categories", (e) => {
       record.set("id", "giftcats")
     }
     const categories = lib.readJSON(record, "data") || {}
-    categories[gift] = cat
+    if (hide) {
+      const list = Array.isArray(categories._off) ? categories._off.filter((x) => x !== gift) : []
+      if (off) list.push(gift)
+      categories._off = list
+    } else categories[gift] = cat
     record.set("data", categories)
     tx.save(record)
   })
