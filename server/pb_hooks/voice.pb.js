@@ -350,7 +350,10 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
   // هدايا «عادي» (أسعار معتمدة من صاحب المشروع)
   // هدية جديدة: سعرها في PRICES واسمها في NAMES (ولو هدية حظ 3D: سعرها كمان في LUCKY_ONLY، بتتبعت محظوظة على طول في الغرفة الصوتية)
   const PRICES = { g_rose: 10, g_coffee: 20, g_icecream: 30, g_heart: 50, g_teddy: 100, g_crown: 500, g_car: 2000, g_yacht: 10000 }
+  // سلّم الهدايا (موافقة صاحب المشروع): ٥ / ٢٠ / ١٠٠ / ٥٠٠ / ١٠٠٠ جنيه
+  Object.assign(PRICES, { g_ring: 250, g_bouquet: 1000, g_rocket: 5000, g_jet: 25000, g_palace: 50000 })
   const NAMES = { g_rose: "وردة", g_coffee: "قهوة", g_icecream: "آيس كريم", g_heart: "قلب", g_teddy: "دبدوب", g_crown: "تاج", g_car: "عربية سبور", g_yacht: "يخت" }
+  Object.assign(NAMES, { g_ring: "خاتم ألماظ", g_bouquet: "بوكيه ورد", g_rocket: "صاروخ", g_jet: "طيارة خاصة", g_palace: "قصر الأحلام" })
   // 🏳️ البلد: علم 5,000 ومعلم 20,000 (أسعار معتمدة)
   Object.assign(PRICES, { fl_eg: 5000, fl_sa: 5000, fl_ae: 5000, fl_kw: 5000, fl_ma: 5000, lm_eg: 20000, lm_sa: 20000, lm_kw: 20000, lm_ma: 20000 })
   Object.assign(NAMES, { fl_eg: "علم مصر", fl_sa: "علم السعودية", fl_ae: "علم الإمارات", fl_kw: "علم الكويت", fl_ma: "علم المغرب", lm_eg: "الأهرامات", lm_sa: "برج المملكة", lm_kw: "أبراج الكويت", lm_ma: "الباب المغربي" })
