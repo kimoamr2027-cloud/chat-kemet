@@ -1,0 +1,11 @@
+{
+ "thr": 40,
+ "pad": 0.06,
+ "src": "tools/frames/src/thunder-wolf.jpg",
+ "out_dir": "public/frames/legends/thunder-wolf",
+ "mask": "gold",
+ "blue_gems": 0,
+ "white_gems": 8,
+ "shadow_sat": 120,
+ "shadow_reach": 0.05
+}

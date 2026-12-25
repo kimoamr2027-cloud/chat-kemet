@@ -1,0 +1,12 @@
+{
+  "src": "SOURCE-1024.png",
+  "ring": [256, 256, 114, 136],
+  "size": 320, "frames": 36, "seconds": 3, "quality": 62,
+  "out_anim": "bennu-anim.webp", "out_static": "bennu-static.webp",
+  "parts": [
+    {"name": "left-wing", "poly": [[150,118],[110,60],[40,95],[0,170],[0,300],[30,380],[100,430],[150,420],[120,330],[110,230],[140,170]], "pivot": [150,130], "move": "flap", "amp": 7, "squash": 0.06, "speed": 1, "feather": 4},
+    {"name": "head", "poly": [[140,105],[150,40],[230,40],[275,70],[275,110],[220,125],[175,140]], "pivot": [190,135], "move": "rotate", "amp": 3, "speed": 1, "phase": 0.15, "feather": 3},
+    {"name": "right-wing", "poly": [[290,380],[300,330],[360,240],[400,170],[440,160],[445,260],[420,340],[370,395],[300,400]], "pivot": [285,385], "move": "flap", "amp": -6, "squash": 0.05, "speed": 1, "phase": 0.5, "feather": 4},
+    {"name": "flames", "poly": [[330,60],[400,50],[450,120],[445,250],[400,175],[350,130]], "move": "wave", "amp": 3, "freq": 0.09, "speed": 2, "feather": 4}
+  ]
+}
