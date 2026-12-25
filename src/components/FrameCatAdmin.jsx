@@ -1,7 +1,12 @@
 // 👑 لوحة الأدمن: أسعار الندرة وتفعيل إطارات أساطير كيمت (من غير ما الأسعار القديمة تتغير)
 import { useEffect, useState } from 'react'
 import { useLegends, useFrameCat, saveFrameCat, RARITIES } from '../legends.js'
-import { cvS, inC } from '../cu.js'
+import { cvS, inC, fmtC } from '../cu.js'
+import { VIP_LEVELS } from '../vip.js'
+
+// 💡 أسعار مقترحة (بالداخلي، ٣٠ يوم): الإطار أرخص من الـ VIP زي البرامج المشهورة — أغلى إطار ≈ نص VIP6
+// الأدمن بيدوس «حط المقترح» والأرقام بتتكتب في الخانات بس، ومش بتتحفظ غير لما يدوس «حفظ»
+const SUGGEST = { rare: 500, epic: 1000, legendary: 2000, mythic: 3500, imperial: 6000 }
 
 export default function FrameCatAdmin({ showToast }) {
   const legends = useLegends() || {}
@@ -18,6 +23,16 @@ export default function FrameCatAdmin({ showToast }) {
   return (
     <div className="fca">
       <p className="admin-hint">أسعار الندرة بتتطبق على كل إطار من الأساطير مالوش سعر خاص. الإطارات الفرعونية القديمة أسعارها زي ما هي.</p>
+      <div className="fca-cmp">
+        <b>💡 مقارنة بالـ VIP (٣٠ يوم)</b>
+        <table>
+          <thead><tr><th>الندرة</th><th>دلوقتي</th><th>المقترح</th></tr></thead>
+          <tbody>{Object.entries(RARITIES).map(([k, r]) => <tr key={k}><td style={{ color: r.c }}>{r.name}</td><td>{fmtC(cat.rarity?.[k] || 0)}</td><td>{fmtC(SUGGEST[k])}</td></tr>)}</tbody>
+        </table>
+        <small>الـ VIP: {VIP_LEVELS.map((v) => `VIP${v.level} ${fmtC(v.price)}`).join(' · ')}</small>
+        <small>في البرامج المشهورة الإطار بيبقى أرخص من الـ VIP علشان ناس أكتر تشتريه. المقترح: أرخص إطار بنص سعر VIP1، وأغلى إطار بنص سعر VIP6.</small>
+        <button type="button" className="pill-btn pill-gold" onClick={() => { setRp(Object.fromEntries(Object.entries(SUGGEST).map(([k, v]) => [k, cvS(v)]))); showToast('اتكتب المقترح في الخانات — راجعه ودوس «حفظ» تحت') }}>حط المقترح في الخانات</button>
+      </div>
       <div className="fca-rar">
         {Object.entries(RARITIES).map(([k, r]) => (
           <label key={k}><span style={{ background: r.c }}>{r.name}</span>
