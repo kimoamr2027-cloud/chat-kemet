@@ -121,3 +121,11 @@
 .ern-sal-tbl span:nth-child(3){color:var(--accent-text);font-weight:700}
 .ern-sal-tbl > div.on span{color:#1a1300}
 .ern-row b.dia{color:var(--accent-text)}
+.ern-dx{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:14px;padding:10px}
+.ern-dx-in{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:12px;padding:8px 10px}
+.ern-dx-in input{flex:1;background:none;border:0;color:inherit;font-size:16px;outline:none}
+.ern-dx-out{color:var(--accent-text);font-weight:800;font-size:17px}
+.ern-dx small{color:var(--sub);font-size:12px;line-height:1.7}
+.ern-dx-quick{display:flex;gap:6px;flex-wrap:wrap}
+.ern-dx-quick button{background:var(--soft);border:1px solid var(--line);color:inherit;border-radius:999px;padding:4px 12px;font-size:12.5px;cursor:pointer}
+.ern-dx-msg{color:var(--text) !important;font-weight:700}

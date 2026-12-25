@@ -82,9 +82,39 @@ function Target({ t }) {
   )
 }
 
+// 🔄 تبديل الماس بكوينز (بمضاعفات الوحدة، والماس بيتشال من عداد الأسبوع)
+function DiaExchange({ s, onDone }) {
+  const [v, setV] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const x = s.ex
+  const amt = Math.floor(Number(String(v).replace(/[^\d]/g, '')) || 0)
+  const okAmt = amt >= x.unit && amt % x.unit === 0 && amt <= s.dia
+  const coins = okAmt ? Math.floor(amt * x.pct / 100) : 0
+  const go = async () => {
+    if (!okAmt || busy) return
+    if (!window.confirm(`تبدّل ${big(amt)} ماس بـ ${big(coins)} كوين؟ الماس ده هيتشال من عداد راتب الأسبوع.`)) return
+    setBusy(true); setMsg('')
+    try { const r = await pb.send('/api/kemet/earn/dia/exchange', { method: 'POST', body: { amount: amt } }); setMsg(`✅ وصلك ${big(r.coins)} كوين`); setV(''); onDone && onDone() } catch (e) { setMsg(e?.response?.message || e?.message || 'حصل خطأ') }
+    setBusy(false)
+  }
+  return (
+    <div className="ern-dx">
+      <b>🔄 بدّل ماسك بكوينز</b>
+      <div className="ern-dx-in"><span>💎</span><input inputMode="numeric" placeholder="اكتب الكمية" value={v} onChange={(e) => setV(e.target.value.replace(/[^\d٠-٩]/g, '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)))} /></div>
+      <div className="ern-dx-out">🪙 +{big(coins)}</div>
+      <small>{big(x.unit)} ماس = {big(x.coins)} كوين · التبديل بمضاعفات {big(x.unit)} بس · الماس اللي تبدّله بيتشال من عداد راتب الأسبوع</small>
+      <div className="ern-dx-quick">{[1, 10, 100].map((k) => k * x.unit).filter((q) => q <= s.dia).map((q) => <button type="button" key={q} onClick={() => setV(String(q))}>{big(q)}</button>)}
+        {s.dia >= x.unit && <button type="button" onClick={() => setV(String(Math.floor(s.dia / x.unit) * x.unit))}>الكل</button>}</div>
+      <button type="button" className="btn primary" disabled={!okAmt || busy} onClick={go}>استبدال</button>
+      {msg && <small className="ern-dx-msg">{msg}</small>}
+    </div>
+  )
+}
+
 // 💎 راتب الماس (أسبوعي): الماس + الأيام + المستوى + جدول الرواتب
 const big = (x) => ar(Math.round(x || 0).toLocaleString('en-US'))
-function Salary({ s }) {
+function Salary({ s, onDone }) {
   const need = s.validH * 60
   const pctMic = Math.min(100, Math.round((s.mic / need) * 100))
   const myEgp = (t) => Math.floor(t.egp * s.hostPct / 100)
@@ -117,6 +147,7 @@ function Salary({ s }) {
           </div>
         ))}
       </div>}
+      {s.ex && <DiaExchange s={s} onDone={onDone} />}
       <small className="ern-wd-note">💎 كل هدية بتديك ماس بعدد كوينزها (هدايا الحظ {ar(s.luckyPct)}%، والكوينز المجانية مابتعملش ماس). اليوم الصالح = {hm(need)} على المايك. الراتب بيتحسب كل أسبوع (من الاتنين للأحد) بأعلى مستوى وصلته، والإدارة بتراجعه وتصرفه في أرباحك وتقدر تسحبه.</small>
     </div>
   )
@@ -258,7 +289,7 @@ function Tabs({ d, reload }) {
       {all.length > 1 && <div className="ern-tabs" role="tablist">
         {all.map(([k, t]) => <button type="button" role="tab" key={k} aria-selected={cur === k} className={cur === k ? 'on' : ''} onClick={() => setTab(k)}>{t}</button>)}
       </div>}
-      {cur === 'sal' && <Salary s={d.sal} />}
+      {cur === 'sal' && <Salary s={d.sal} onDone={reload} />}
       {cur === 'tgt' && <Target t={d.tgt} />}
       {cur === 'conv' && <Convert d={d} reload={reload} />}
       {cur === 'wd' && <Withdraw d={d} reload={reload} />}

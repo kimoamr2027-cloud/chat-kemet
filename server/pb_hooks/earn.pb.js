@@ -129,6 +129,10 @@ routerAdd("POST", "/api/kemet/oc/earn/bonus/pay", (e) => {
 }, $apis.requireAuth("users"))
 
 // ===== 💎 راتب الماس (sallib.js) =====
+routerAdd("POST", "/api/kemet/earn/dia/exchange", (e) => {
+  return e.json(200, require(`${__hooks}/sallib.js`).exchange(e.app, e.auth, e.requestInfo().body || {}))
+}, $apis.requireAuth("users"))
+
 routerAdd("GET", "/api/kemet/oc/earn/salary", (e) => {
   require(`${__hooks}/ownerlib.js`).gate(e)
   return e.json(200, require(`${__hooks}/sallib.js`).review(e.app))

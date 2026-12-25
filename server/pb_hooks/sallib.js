@@ -21,7 +21,9 @@ const DEFAULT_TIERS = [
   [12500000, 0, 5125, 5, 3], [20000000, 0, 8200, 5, 7], [30000000, 0, 12300, 5, 7], [40000000, 0, 16400, 5, 7],
   [50000000, 0, 20500, 5, 7], [100000000, 0, 41000, 6, 7], [150000000, 0, 61500, 6, 7], [200000000, 0, 82000, 6, 7],
 ].map((t) => ({ dia: t[0], days: t[1], egp: t[2], vip: t[3], vipDays: t[4] }))
-const DEFAULTS = { tiers: DEFAULT_TIERS, hostPct: 80, missPct: 70, luckyPct: 10, validH: 2 }
+const DEFAULTS = { tiers: DEFAULT_TIERS, hostPct: 80, missPct: 70, luckyPct: 10, validH: 2, exPct: 40 }
+// 🔄 تبديل الماس بكوينز: بمضاعفات ١٬٥٠٠ ماس (= ٥٠ كوين داخلي)، والماس اللي يتبدّل بيتشال من عداد راتب الأسبوع
+const EX_UNIT = 1500
 
 const num = (v, lo, hi, d) => { const x = Math.floor(Number(v)); return Number.isFinite(x) && x >= lo && x <= hi ? x : d }
 function cleanTiers(list) {
@@ -46,6 +48,7 @@ function config(app) {
     missPct: num(d.missPct, 0, 100, DEFAULTS.missPct),
     luckyPct: num(d.luckyPct, 0, 100, DEFAULTS.luckyPct),
     validH: num(d.validH, 1, 6, DEFAULTS.validH),
+    exPct: num(d.exPct, 0, 60, DEFAULTS.exPct),
   }
 }
 function saveConfig(app, actor, b) {
@@ -57,6 +60,7 @@ function saveConfig(app, actor, b) {
   if (b && "missPct" in b) next.missPct = num(b.missPct, 0, 100, cur.missPct)
   if (b && "luckyPct" in b) next.luckyPct = num(b.luckyPct, 0, 100, cur.luckyPct)
   if (b && "validH" in b) next.validH = num(b.validH, 1, 6, cur.validH)
+  if (b && "exPct" in b) next.exPct = num(b.exPct, 0, 60, cur.exPct)
   let r
   try { r = app.findRecordById("config", "salary") } catch (_) { r = new Record(app.findCollectionByNameOrId("config")); r.set("id", "salary") }
   r.set("data", JSON.stringify(next))
@@ -145,8 +149,38 @@ function progress(app, uid, P) {
   const next = nx ? (see ? nx : { dia: nx.dia, days: nx.days }) : null
   return {
     on: on(P), week: H.key, from: H.from, to: H.to, dia, days, mic: today, validH: cfg.validH,
-    tier: t ? { dia: t.dia, days: t.days } : null, next, pay: salaryOf(cfg, t, days), see, tiers: see ? cfg.tiers : [], hostPct: cfg.hostPct, missPct: cfg.missPct, luckyPct: cfg.luckyPct, perEgp: PER_EGP,
+    tier: t ? { dia: t.dia, days: t.days } : null, next, pay: salaryOf(cfg, t, days), see, tiers: see ? cfg.tiers : [], ex: cfg.exPct > 0 ? { pct: cfg.exPct, unit: EX_UNIT, coins: Math.floor(EX_UNIT * cfg.exPct / 100) } : null, hostPct: cfg.hostPct, missPct: cfg.missPct, luckyPct: cfg.luckyPct, perEgp: PER_EGP,
   }
+}
+
+// 🔄 المضيف بيبدّل ماس الأسبوع ده بكوينز (كوينز مجانية: مابتعملش ماس تاني لو اتبعتت هدية)
+function exchange(app, me, body) {
+  const L = require(`${__hooks}/lib.js`)
+  if (me.getBool("guest")) L.forbid("سجّل حسابك الأول")
+  const P = E().policy(app)
+  if (!on(P)) L.fail("نظام الماس مش شغال")
+  const cfg = config(app)
+  if (!cfg.exPct) L.fail("تبديل الماس مقفول دلوقتي")
+  const shown = Math.floor(Number(body && body.amount) || 0)
+  if (shown < EX_UNIT || shown % EX_UNIT) L.fail("التبديل بمضاعفات " + EX_UNIT + " ماس بس")
+  const base = shown / SHOW // ماس داخلي
+  const coins = Math.floor(base * cfg.exPct / 100) // كوينز داخلي (العضو بيشوفها ×30)
+  let out
+  app.runInTransaction((tx) => {
+    const H = week()
+    const last = tx.findRecordsByFilter("earnings", "uid = {:u} && kind = 'dia' && base < 0", "-created", 1, 0, { u: me.id })[0]
+    if (last && Date.now() - Date.parse(last.getString("created").replace(" ", "T")) < 10000) L.fail("استنى شوية بين كل تبديل والتاني")
+    const have = E().sumQ(tx, "SELECT COALESCE(SUM(base),0) AS n FROM earnings WHERE uid = {:u} AND kind = 'dia' AND pct = {:n}", { u: me.id, n: H.n })
+    if (base > have) L.fail("ماسك الأسبوع ده " + (have * SHOW) + " بس")
+    const r = new Record(tx.findCollectionByNameOrId("earnings"))
+    r.set("uid", me.id); r.set("amount", 0); r.set("kind", "dia"); r.set("src", ""); r.set("gift", "ex"); r.set("room", "")
+    r.set("agency", ""); r.set("base", -base); r.set("pct", H.n); r.set("avail", 0); r.set("month", H.m); r.set("cfgv", E().state(tx).v)
+    tx.save(r)
+    const G = require(`${__hooks}/gamelib.js`)
+    G.addCoins(tx, me.id, coins, "dia-ex", "تبديل " + shown + " ماس")
+    out = { dia: shown, coins: coins * SHOW, left: (have - base) * SHOW, balance: G.wallet(tx, me.id).getInt("coins") }
+  })
+  return out
 }
 
 // كل المضيفين اللي جالهم ماس في أسبوع معين
@@ -242,4 +276,4 @@ function pay(app, actor, key, skip, reason) {
   return { total, n }
 }
 
-module.exports = { DEFAULTS, DEFAULT_TIERS, SHOW, PER_EGP, config, saveConfig, on, week, prevWeek, canSee, shareList, shareSet, addDia, diaOf, daysOf, tierOf, salaryOf, progress, compute, review, pay }
+module.exports = { DEFAULTS, DEFAULT_TIERS, SHOW, PER_EGP, config, saveConfig, on, week, prevWeek, canSee, shareList, shareSet, exchange, EX_UNIT, addDia, diaOf, daysOf, tierOf, salaryOf, progress, compute, review, pay }

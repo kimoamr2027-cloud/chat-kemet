@@ -102,7 +102,7 @@ function SalaryCard({ call, say, on }) {
   const saveCfg = async () => {
     setBusy(true)
     try {
-      const body = { hostPct: +ed.hostPct, missPct: +ed.missPct, luckyPct: +ed.luckyPct, validH: +ed.validH, tiers: ed.tiers.filter((t) => +t.dia > 0 && +t.egp > 0).map((t) => ({ dia: +t.dia, days: +t.days || 0, egp: +t.egp, vip: +t.vip || 0, vipDays: +t.vipDays || 0 })) }
+      const body = { hostPct: +ed.hostPct, missPct: +ed.missPct, luckyPct: +ed.luckyPct, validH: +ed.validH, exPct: +ed.exPct, tiers: ed.tiers.filter((t) => +t.dia > 0 && +t.egp > 0).map((t) => ({ dia: +t.dia, days: +t.days || 0, egp: +t.egp, vip: +t.vip || 0, vipDays: +t.vipDays || 0 })) }
       await call('earn/salary/cfg', { body }); say('✅ الجدول اتحفظ'); load()
     } catch (e) { say(e?.response?.message || e?.message || 'حصل خطأ') }
     setBusy(false)
@@ -136,6 +136,7 @@ function SalaryCard({ call, say, on }) {
           <label>ناقص أيام = {inp(ed.missPct, (v) => setEdit({ ...ed, missPct: v }), 50)}% من الراتب</label>
           <label>هدايا الحظ = {inp(ed.luckyPct, (v) => setEdit({ ...ed, luckyPct: v }), 50)}% ماس</label>
           <label>اليوم الصالح = {inp(ed.validH, (v) => setEdit({ ...ed, validH: v }), 40)} ساعة مايك</label>
+          <label>تبديل الماس بكوينز = {inp(ed.exPct, (v) => setEdit({ ...ed, exPct: v }), 50)}% (0 = مقفول)</label>
         </div>
         <div className="oe-sal-rows">
           <div className="hd"><span>الماس</span><span>أيام</span><span>الراتب كله (ج)</span><span>VIP</span><span>أيام VIP</span><span /></div>
