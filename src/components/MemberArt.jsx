@@ -7,20 +7,7 @@ import './vip-royal.css'
 
 const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false } }
 
-// الإطار: فتحة الإطار (o) بتتظبط على الصورة اللي جواه (photo = قطر الصورة بالبكسل)
-export function MemberFrame({ id, size, photo, children }) {
-  const art = useMemberArt(id)
-  if (!art) return children
-  const c = art.cfg, [ox, oy, ow, oh] = c.o || [0.25, 0.25, 0.5, 0.5]
-  const W = photo / ow, H = W * ((c.fh || 1) / (c.fw || 1))
-  const style = { position: 'absolute', width: W, height: H, left: size / 2 - (ox + ow / 2) * W, top: size / 2 - (oy + oh / 2) * H, pointerEvents: 'none' }
-  return (
-    <span className="framed caf" style={{ width: size, height: size }}>
-      {children}
-      <AnimArt art={art} className="frame-img caf-img" style={{ ...style, maxWidth: 'none' }} motion={!reduced()} capped />
-    </span>
-  )
-}
+// الإطار نفسه بقى في نظام الإطارات الموحّد (frameMeta.js + Frames.jsx)
 
 // الموجة: بتظهر بس والعضو بيتكلم
 export function MemberWave({ id }) {
