@@ -82,7 +82,7 @@ function Target({ t }) {
   )
 }
 
-// 💎 راتب الماس (نص شهري): الماس + الأيام + المستوى + جدول الرواتب
+// 💎 راتب الماس (أسبوعي): الماس + الأيام + المستوى + جدول الرواتب
 const big = (x) => ar(Math.round(x || 0).toLocaleString('en-US'))
 function Salary({ s }) {
   const need = s.validH * 60
@@ -94,7 +94,7 @@ function Salary({ s }) {
   return (
     <div className="card ern-tg ern-sal">
       <b>💎 راتب الماس <small className="oc-mu">({dd(s.from)} ← {dd(s.to)})</small></b>
-      <div className="ern-sal-dia"><small>ماسك في النص ده</small><b>💎 {big(s.dia)}</b></div>
+      <div className="ern-sal-dia"><small>ماسك الأسبوع ده</small><b>💎 {big(s.dia)}</b></div>
       <div className="ern-tg-today">
         <div className="ern-tg-row"><span>النهارده على المايك</span><span>{hm(s.mic)} / {hm(need)}</span></div>
         <div className="ern-bar"><i style={{ width: pctMic + '%' }} /></div>
@@ -117,7 +117,7 @@ function Salary({ s }) {
           </div>
         ))}
       </div>
-      <small className="ern-wd-note">💎 كل هدية بتديك ماس بعدد كوينزها (هدايا الحظ {ar(s.luckyPct)}%، والكوينز المجانية مابتعملش ماس). اليوم الصالح = {hm(need)} على المايك. الراتب بيتحسب آخر كل نص شهر (يوم ١٥ وآخر الشهر) بأعلى مستوى وصلته، والإدارة بتراجعه وتصرفه في أرباحك.</small>
+      <small className="ern-wd-note">💎 كل هدية بتديك ماس بعدد كوينزها (هدايا الحظ {ar(s.luckyPct)}%، والكوينز المجانية مابتعملش ماس). اليوم الصالح = {hm(need)} على المايك. الراتب بيتحسب كل أسبوع (من الاتنين للأحد) بأعلى مستوى وصلته، والإدارة بتراجعه وتصرفه في أرباحك وتقدر تسحبه.</small>
     </div>
   )
 }
@@ -304,7 +304,7 @@ export default function Earnings() {
           </div>
           <div className="card ern-rules">
             <b>إزاي بتكسب؟</b>
-            {d.sal ? <div>💎 الهدايا بتديك ماس، وراتبك كل نص شهر حسب جدول الماس في تبويب «💎 الراتب».</div>
+            {d.sal ? <div>💎 الهدايا بتديك ماس، وراتبك كل أسبوع حسب جدول الماس في تبويب «💎 الراتب».</div>
               : <div>🎁 {ar(d.hostPct)}% من قيمة أي هدية بتوصلك بكوينز مدفوعة{d.video ? ` (+${ar(d.video)}% لهدايا الفيديو)` : ''}.</div>}
             <div>🆓 الكوينز المجانية {d.free === 'no' ? 'وكوينز الألعاب وهدايا الحظ مابتعملش أرباح' : d.free === 'half' ? 'بتعمل نص النسبة' : 'بتعمل نفس النسبة'}.</div>
             <div>⏳ الأرباح الجديدة بتستنى {ar(d.holdDays)} أيام قبل ما تبقى جاهزة.</div>

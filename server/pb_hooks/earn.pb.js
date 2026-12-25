@@ -142,7 +142,7 @@ routerAdd("POST", "/api/kemet/oc/earn/salary/cfg", (e) => {
 routerAdd("POST", "/api/kemet/oc/earn/salary/pay", (e) => {
   const uid = require(`${__hooks}/ownerlib.js`).gate(e)
   const b = e.requestInfo().body || {}
-  return e.json(200, require(`${__hooks}/sallib.js`).pay(e.app, uid, String(b.half || ""), b.skip, b.reason))
+  return e.json(200, require(`${__hooks}/sallib.js`).pay(e.app, uid, String(b.week || ""), b.skip, b.reason))
 }, $apis.requireAuth("users"))
 
 // ===== 🏠 المرحلة الرابعة (p4lib.js) =====

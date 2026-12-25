@@ -1,8 +1,8 @@
-// 💎 راتب المضيف بالماس (نص شهري — زي سياسة فوفو، على أسعارنا: ١٬٥٠٠٬٠٠٠ ماس = ١٬٠٠٠ جنيه)
+// 💎 راتب المضيف بالماس (أسبوعي — على طريقة فوفو، بأسعارنا: ١٬٥٠٠٬٠٠٠ ماس = ١٬٠٠٠ جنيه)
 // - كل هدية مدفوعة بتدي المضيف «ماس» بنفس عدد كوينزها (بالأرقام اللي العضو شايفها ×30)، وهدايا الحظ بنسبة (luckyPct)
 //   الكوينز المجانية مابتعملش ماس. الماس بيتسجل في earnings بـ kind = "dia" و amount = 0 (مش فلوس) و base = الكوينز الداخلية
-//   و month = الشهر (توقيت مصر) و pct = نص الشهر (1 = من ١ لـ ١٥، 2 = من ١٦ لآخر الشهر)
-// - آخر كل نص: المستوى = أعلى صف وصله (أقل من أول صف = مفيش راتب)، ولو ماكمّلش أيام الصف ياخد missPct% بس
+//   و pct = رقم يوم أول الأسبوع (الاتنين، توقيت مصر) و month = شهر أول الأسبوع
+// - آخر كل أسبوع (الأحد بالليل): المستوى = أعلى صف وصله (أقل من أول صف = مفيش راتب)، ولو ماكمّلش أيام الصف ياخد missPct% بس
 //   الراتب: المضيف hostPct% والوكيل الباقي. المالك بيراجع ويصرف (مرة واحدة) → earnings بـ kind "hsal" / "asal" + مكافأة VIP
 // - الإعدادات (الجدول والنسب) في config/salary، والتشغيل من سياسة الأرباح (mode = "salary")
 const DAY = 86400000
@@ -13,13 +13,13 @@ const KV = "salpaid"
 const SHOW = 30 // الكوينز بتتعرض ×30
 const PER_EGP = 1500 // ١٬٥٠٠ كوين (معروضة) = ١ جنيه
 
-// الجدول الافتراضي: نفس صفوف وأيام فوفو، والراتب بنفس نسبتهم من قيمة الهدايا (الماس بالأرقام المعروضة، الراتب بالجنيه)
+// الجدول الافتراضي (أسبوعي): نص جدول فوفو النص شهري بنفس النسبة (الماس بالأرقام المعروضة، الراتب بالجنيه)
 const DEFAULT_TIERS = [
-  [200000, 10, 96, 0, 0], [300000, 10, 144, 0, 0], [600000, 7, 246, 0, 0], [1000000, 7, 410, 0, 0],
-  [1500000, 7, 615, 0, 0], [2000000, 5, 820, 0, 0], [3200000, 5, 1312, 3, 7], [5000000, 0, 2050, 3, 15],
-  [7500000, 0, 3075, 3, 15], [10000000, 0, 4100, 4, 7], [15000000, 0, 6150, 4, 7], [20000000, 0, 8200, 4, 15],
-  [25000000, 0, 10250, 5, 7], [40000000, 0, 16400, 5, 15], [60000000, 0, 24600, 5, 15], [80000000, 0, 32800, 5, 15],
-  [100000000, 0, 41000, 5, 15], [200000000, 0, 82000, 6, 15], [300000000, 0, 123000, 6, 15], [400000000, 0, 164000, 6, 15],
+  [100000, 5, 48, 0, 0], [150000, 5, 72, 0, 0], [300000, 4, 123, 0, 0], [500000, 4, 205, 0, 0],
+  [750000, 4, 307, 0, 0], [1000000, 3, 410, 0, 0], [1600000, 3, 656, 3, 3], [2500000, 0, 1025, 3, 7],
+  [3750000, 0, 1537, 3, 7], [5000000, 0, 2050, 4, 3], [7500000, 0, 3075, 4, 3], [10000000, 0, 4100, 4, 7],
+  [12500000, 0, 5125, 5, 3], [20000000, 0, 8200, 5, 7], [30000000, 0, 12300, 5, 7], [40000000, 0, 16400, 5, 7],
+  [50000000, 0, 20500, 5, 7], [100000000, 0, 41000, 6, 7], [150000000, 0, 61500, 6, 7], [200000000, 0, 82000, 6, 7],
 ].map((t) => ({ dia: t[0], days: t[1], egp: t[2], vip: t[3], vipDays: t[4] }))
 const DEFAULTS = { tiers: DEFAULT_TIERS, hostPct: 80, missPct: 70, luckyPct: 10, validH: 2 }
 
@@ -30,7 +30,7 @@ function cleanTiers(list) {
   for (const t of list.slice(0, 40)) {
     const dia = num(t && t.dia, 1000, 1e12, 0), egp = num(t && t.egp, 1, 1e8, 0)
     if (!dia || !egp) continue
-    out.push({ dia, days: num(t.days, 0, 15, 0), egp, vip: num(t.vip, 0, 8, 0), vipDays: num(t.vipDays, 0, 90, 0) })
+    out.push({ dia, days: num(t.days, 0, 7, 0), egp, vip: num(t.vip, 0, 8, 0), vipDays: num(t.vipDays, 0, 90, 0) })
   }
   out.sort((a, b) => a.dia - b.dia)
   // كل صف أعلى لازم راتبه أعلى (مايبقاش فيه صف أعلى بفلوس أقل)
@@ -66,41 +66,31 @@ function saveConfig(app, actor, b) {
 }
 const on = (P) => !!(P && P.on && P.mode === "salary")
 
-// نص الشهر: { m: "YYYY-MM", h: 1|2, from: "YYYY-MM-01", to: "YYYY-MM-15", key }
-function half(ms) {
-  const d = CT().dateStr(ms == null ? Date.now() : ms)
-  const m = d.slice(0, 7), h = parseInt(d.slice(8, 10), 10) <= 15 ? 1 : 2
-  return mk(m, h)
+// الأسبوع (من الاتنين للأحد، توقيت مصر): { n: رقم يوم الاتنين، m: "YYYY-MM"، from، to، key: "YYYY-MM-DD" }
+function week(ms) {
+  const C = CT()
+  const st = C.weekStart(ms == null ? Date.now() : ms)
+  const n = C.dayNum(st)
+  const from = C.dateStr(st), to = C.dateStr(C.dayStart(n + 6))
+  return { n, m: from.slice(0, 7), from, to, key: from }
 }
-function mk(m, h) { return { m, h, from: m + (h === 1 ? "-01" : "-16"), to: m + (h === 1 ? "-15" : "-31"), key: m + "-" + h } }
-function prevHalf(ms) {
-  const c = half(ms)
-  if (c.h === 2) return mk(c.m, 1)
-  const t = CT().local(CT().monthStart(ms == null ? Date.now() : ms) - DAY)
-  return mk(t.toISOString().slice(0, 7), 2)
-}
-// آخر يوم في النص (للعرض)
-function endDay(H) {
-  if (H.h === 1) return H.m + "-15"
-  const y = +H.m.slice(0, 4), mo = +H.m.slice(5, 7)
-  return new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10)
-}
+function prevWeek(ms) { const C = CT(); return week(C.dayStart(week(ms).n - 7)) }
 
 // 🎁 هدية اتبعتت والنظام على الراتب: سجّل الماس (جوه transaction الهدية)
 function addDia(tx, x, base, agency, P, cfg) {
   const amount = x.lucky ? Math.floor(base * cfg.luckyPct / 100) : base
   if (amount <= 0) return 0
-  const H = half()
+  const H = week()
   const r = new Record(tx.findCollectionByNameOrId("earnings"))
   r.set("uid", x.to); r.set("amount", 0); r.set("kind", "dia"); r.set("src", x.from || ""); r.set("gift", x.giftId || "")
-  r.set("room", x.room || ""); r.set("agency", agency ? agency.id : ""); r.set("base", amount); r.set("pct", H.h)
+  r.set("room", x.room || ""); r.set("agency", agency ? agency.id : ""); r.set("base", amount); r.set("pct", H.n)
   r.set("avail", 0); r.set("month", H.m); r.set("cfgv", E().state(tx).v)
   tx.save(r)
   return amount
 }
 
 function diaOf(app, uid, H) {
-  return E().sumQ(app, "SELECT COALESCE(SUM(base),0) AS n FROM earnings WHERE uid = {:u} AND kind = 'dia' AND month = {:m} AND pct = {:h}", { u: uid, m: H.m, h: H.h }) * SHOW
+  return E().sumQ(app, "SELECT COALESCE(SUM(base),0) AS n FROM earnings WHERE uid = {:u} AND kind = 'dia' AND pct = {:n}", { u: uid, n: H.n }) * SHOW
 }
 function daysOf(app, uid, H) {
   return E().sumQ(app, "SELECT COUNT(*) AS n FROM host_days WHERE uid = {:u} AND valid = TRUE AND day >= {:a} AND day <= {:b}", { u: uid, a: H.from, b: H.to })
@@ -115,26 +105,26 @@ function salaryOf(cfg, t, days) {
   return { total, host, agent: total - host, full }
 }
 
-// تقدّم المضيف في النص ده (لصفحة «أرباحي»)
+// تقدّم المضيف في الأسبوع ده (لصفحة «أرباحي»)
 function progress(app, uid, P) {
-  const cfg = config(app), H = half()
+  const cfg = config(app), H = week()
   const dia = diaOf(app, uid, H), days = daysOf(app, uid, H)
   let today = 0
   try { today = app.findFirstRecordByFilter("host_days", "uid = {:u} && day = {:d}", { u: uid, d: CT().dateStr(Date.now()) }).getInt("mic") } catch (_) {}
   const t = tierOf(cfg, dia)
   const next = cfg.tiers.find((x) => x.dia > dia) || null
   return {
-    on: on(P), half: H.key, h: H.h, from: H.from, to: endDay(H), dia, days, mic: today, validH: cfg.validH,
+    on: on(P), week: H.key, from: H.from, to: H.to, dia, days, mic: today, validH: cfg.validH,
     tier: t, next, pay: salaryOf(cfg, t, days), tiers: cfg.tiers, hostPct: cfg.hostPct, missPct: cfg.missPct, luckyPct: cfg.luckyPct, perEgp: PER_EGP,
   }
 }
 
-// كل المضيفين اللي جالهم ماس في نص معين
+// كل المضيفين اللي جالهم ماس في أسبوع معين
 function compute(app, H, P) {
   P = P || E().policy(app)
   const cfg = config(app)
   const rows = arrayOf(new DynamicModel({ uid: "", n: 0, agency: "" }))
-  app.db().newQuery("SELECT uid, SUM(base) AS n, MAX(agency) AS agency FROM earnings WHERE kind = 'dia' AND month = {:m} AND pct = {:h} GROUP BY uid").bind({ m: H.m, h: H.h }).all(rows)
+  app.db().newQuery("SELECT uid, SUM(base) AS n, MAX(agency) AS agency FROM earnings WHERE kind = 'dia' AND pct = {:n} GROUP BY uid").bind({ n: H.n }).all(rows)
   const out = []
   for (const r of rows) {
     const dia = r.n * SHOW
@@ -155,14 +145,14 @@ function compute(app, H, P) {
 }
 
 function review(app) {
-  const H = prevHalf()
+  const H = prevWeek()
   const kv = ol().kv(app, KV)
   const list = compute(app, H)
-  const done = (kv.halves || {})[H.key] || null
+  const done = (kv.weeks || {})[H.key] || null
   return {
-    half: H.key, from: H.from, to: endDay(H), done, list, cfg: config(app),
+    week: H.key, from: H.from, to: H.to, done, list, cfg: config(app),
     total: list.filter((x) => x.ok && !x.paid).reduce((s, x) => s + x.host + x.agent, 0),
-    history: Object.keys(kv.halves || {}).sort().reverse().slice(0, 6).map((k) => Object.assign({ half: k }, kv.halves[k])),
+    history: Object.keys(kv.weeks || {}).sort().reverse().slice(0, 6).map((k) => Object.assign({ week: k }, kv.weeks[k])),
   }
 }
 
@@ -180,14 +170,14 @@ function grantVip(tx, uid, level, days) {
   tx.save(r)
 }
 
-// المالك بيصرف رواتب النص اللي فات (مرة واحدة) — skip = مستبعدين بسبب
+// المالك بيصرف رواتب الأسبوع اللي فات (مرة واحدة) — skip = مستبعدين بسبب
 function pay(app, actor, key, skip, reason) {
   const L = require(`${__hooks}/lib.js`)
-  const H = prevHalf()
-  if (key !== H.key) L.fail("الرواتب بتتصرف للنص اللي فات بس")
+  const H = prevWeek()
+  if (key !== H.key) L.fail("الرواتب بتتصرف للأسبوع اللي فات بس")
   const kv = ol().kv(app, KV)
-  kv.halves = kv.halves || {}
-  if (kv.halves[H.key]) L.fail("رواتب النص ده اتصرفت قبل كده")
+  kv.weeks = kv.weeks || {}
+  if (kv.weeks[H.key]) L.fail("رواتب الأسبوع ده اتصرفت قبل كده")
   skip = Array.isArray(skip) ? skip.map(String) : []
   if (skip.length && String(reason || "").trim().length < 3) L.fail("اكتب سبب الاستبعاد")
   const P = E().policy(app)
@@ -211,9 +201,9 @@ function pay(app, actor, key, skip, reason) {
       total += x.host + x.agent; n++
     }
   })
-  kv.halves[H.key] = { at: now, by: ol().nameOf(app, actor), total, n, skipped: skip.length }
+  kv.weeks[H.key] = { at: now, by: ol().nameOf(app, actor), total, n, skipped: skip.length }
   ol().setKv(app, KV, kv)
-  ol().audit(app, actor, "money", "صرف رواتب الماس (" + H.from + " ← " + endDay(H) + "): " + n + " مضيف · " + total + " جنيه" + (skip.length ? " (استبعد " + skip.length + ")" : ""), "", { half: H.key, total, n, skip, reason: String(reason || "").slice(0, 120) })
+  ol().audit(app, actor, "money", "صرف رواتب الماس (" + H.from + " ← " + H.to + "): " + n + " مضيف · " + total + " جنيه" + (skip.length ? " (استبعد " + skip.length + ")" : ""), "", { week: H.key, total, n, skip, reason: String(reason || "").slice(0, 120) })
   for (const x of list) {
     if (!x.ok || x.paid || skip.indexOf(x.uid) >= 0) continue
     try { require(`${__hooks}/pushlib.js`).send(app, x.uid, { title: "💎 راتبك نزل!", body: x.host + " جنيه اتضافوا لأرباحك" + (x.vip ? " + VIP" + x.vip.level : ""), url: "#/earnings", tag: "sal" }) } catch (_) {}
@@ -221,4 +211,4 @@ function pay(app, actor, key, skip, reason) {
   return { total, n }
 }
 
-module.exports = { DEFAULTS, DEFAULT_TIERS, SHOW, PER_EGP, config, saveConfig, on, half, prevHalf, endDay, addDia, diaOf, daysOf, tierOf, salaryOf, progress, compute, review, pay }
+module.exports = { DEFAULTS, DEFAULT_TIERS, SHOW, PER_EGP, config, saveConfig, on, week, prevWeek, addDia, diaOf, daysOf, tierOf, salaryOf, progress, compute, review, pay }

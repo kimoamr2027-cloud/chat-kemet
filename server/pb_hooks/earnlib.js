@@ -11,7 +11,7 @@ const KV = "earnpolicy"
 const pct = (a) => a.map((x) => [x, x + "%"])
 const SCHEMA = [
   { g: "gifts", t: "🎁 الهدايا", items: [
-    { k: "mode", q: "طريقة حساب المضيف", opts: [["pct", "نسبة من كل هدية"], ["salary", "💎 راتب بالماس كل نص شهر"]], rec: "pct", live: true, hint: "الراتب بالماس: جدول المستويات تحت" },
+    { k: "mode", q: "طريقة حساب المضيف", opts: [["pct", "نسبة من كل هدية"], ["salary", "💎 راتب بالماس كل أسبوع"]], rec: "pct", live: true, hint: "الراتب بالماس: جدول المستويات تحت" },
     { k: "hostPct", q: "نسبة المضيف من الهدية", opts: pct([30, 35, 40, 45, 50]), rec: 40, live: true },
     { k: "free", q: "الكوينز المجانية تعمل أرباح؟", opts: [["no", "لا"], ["half", "نص النسبة"], ["full", "زي المدفوعة"]], rec: "no", live: true },
     { k: "lucky", q: "هدايا الحظ تعمل أرباح؟", opts: [[false, "لا"], [true, "أيوه"]], rec: false, live: true },

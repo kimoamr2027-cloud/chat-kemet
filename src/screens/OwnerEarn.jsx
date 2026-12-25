@@ -49,7 +49,7 @@ function BonusReview({ call, say, on }) {
   )
 }
 
-// 💎 راتب الماس (نص شهري): مراجعة وصرف رواتب النص اللي فات + تعديل الجدول
+// 💎 راتب الماس (أسبوعي): مراجعة وصرف رواتب الأسبوع اللي فات + تعديل الجدول
 const bigN = (x) => ar(Math.round(x || 0).toLocaleString('en-US'))
 function SalaryCard({ call, say, on }) {
   const [b, setB] = useState(null)
@@ -66,7 +66,7 @@ function SalaryCard({ call, say, on }) {
     if (skip.length && why.trim().length < 3) { say('اكتب سبب الاستبعاد'); return }
     if (!window.confirm(`صرف رواتب الماس (${b.from} ← ${b.to}): ${n(total)} جنيه لـ ${n(due.length)} مضيف؟ (مرة واحدة ومش بيترجع)`)) return
     setBusy(true)
-    try { const r = await call('earn/salary/pay', { body: { half: b.half, skip, reason: why } }); say(`✅ اتصرف لـ ${n(r.n)} مضيف — ${n(r.total)} جنيه`); setSkip([]); setWhy(''); load() } catch (e) { say(e?.response?.message || e?.message || 'حصل خطأ') }
+    try { const r = await call('earn/salary/pay', { body: { week: b.week, skip, reason: why } }); say(`✅ اتصرف لـ ${n(r.n)} مضيف — ${n(r.total)} جنيه`); setSkip([]); setWhy(''); load() } catch (e) { say(e?.response?.message || e?.message || 'حصل خطأ') }
     setBusy(false)
   }
   const cfg = b.cfg
@@ -84,7 +84,7 @@ function SalaryCard({ call, say, on }) {
   return (
     <div className="oc-card oe-bonus oe-sal">
       <h3>💎 رواتب الماس — {b.from} ← {b.to} {b.done ? <i>اتصرف {new Date(b.done.at).toLocaleDateString('ar-EG')} · {n(b.done.n)} مضيف · {n(b.done.total)} ج</i> : <i>{on ? 'مستني مراجعتك' : 'نظام الراتب مقفول'}</i>}</h3>
-      {b.list.length === 0 ? <p className="oc-mu sm">مفيش ماس في النص ده.</p> : (
+      {b.list.length === 0 ? <p className="oc-mu sm">مفيش ماس في الأسبوع ده.</p> : (
         <div className="oe-bl">
           {b.list.map((x) => (
             <label key={x.uid} className={`oe-br ${!x.ok || x.paid ? 'dim' : ''}`}>
