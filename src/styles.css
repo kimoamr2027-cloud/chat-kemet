@@ -4992,3 +4992,18 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .up-family .fam-top-tag { color: #3B2A10; font-size: 11px; font-weight: 800; background: linear-gradient(135deg, #F7DC8C, #D4A23C); border-radius: 999px; padding: 1px 8px; }
 .up-family i { margin-inline-start: auto; font-style: normal; font-size: 20px; color: var(--sub); }
 .up-family.fam-row-top { border-color: #D4A23C; box-shadow: 0 0 0 2px rgba(212, 162, 60, .35); }
+
+/* 🚀 الصاروخ بيطلع من تحت لفوق بنار، ✈️ الطيارة الخاصة بتعدّي الشاشة (سلّم الهدايا) */
+.gx-launch .gx-pic { transform: rotate(-45deg); }
+.gx-launch .gx-emoji { animation: rkIn 1.2s cubic-bezier(.2, .9, .3, 1) both, rkShake .12s 1.2s linear infinite alternate, rkOut .9s 3.5s cubic-bezier(.6, 0, .9, .4) forwards; }
+.gx-launch .gx-emoji::after { content: ""; position: absolute; left: 50%; top: 88%; width: 46px; height: 120px; margin-left: -23px; border-radius: 50% 50% 40% 40%;
+  background: radial-gradient(ellipse at 50% 10%, #fff7c2, #ffb23a 35%, rgba(255, 80, 30, .6) 60%, transparent 75%); filter: blur(3px); animation: rkFire .14s linear infinite alternate; }
+@keyframes rkIn { from { transform: translateY(80vh) scale(.7) } to { transform: translateY(0) scale(1) } }
+@keyframes rkShake { to { transform: translateX(2px) } }
+@keyframes rkOut { to { transform: translateY(-110vh) scale(.8) } }
+@keyframes rkFire { to { transform: scaleY(1.25); opacity: .8 } }
+.gx-fly .gx-pic { transform: scaleX(-1); }
+.gx-fly .gx-emoji { animation: jetIn 1.4s cubic-bezier(.2, .8, .3, 1) both, jetHover 1.6s 1.4s ease-in-out infinite alternate, jetOut 1s 3.5s ease-in forwards; }
+@keyframes jetIn { from { transform: translate(80vw, 30vh) scale(.5) } to { transform: translate(0, 0) scale(1) } }
+@keyframes jetHover { to { transform: translateY(-10px) } }
+@keyframes jetOut { to { transform: translate(-90vw, -40vh) scale(.6) } }
