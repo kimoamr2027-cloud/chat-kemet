@@ -150,10 +150,11 @@ await t('staff cannot approve their own request (the owner can review any)', asy
   const y = await decide(A, { id: r.id, ok: false, note: 'اختبار المالك' })
   ok(y.status === 200 && y.j.status === 'rejected', JSON.stringify(y.j))
 })
-await t('narrowing payment methods is a live change → scheduled after 7 days with a reason', async () => {
-  const r = await save({ wMethods: 'vc' }, 'هنحوّل على فودافون كاش بس')
-  ok(r.status === 200 && r.j.immediate === false, JSON.stringify(r.j))
-  ok((await api('/api/kemet/oc/earn/cancel', { method: 'POST', token: A.token, oc: OC, body: {} })).status === 200)
+await t('narrowing payment methods applies immediately (no 7-day wait)', async () => {
+  const before = (await api('/api/kemet/oc/earn', { token: A.token, oc: OC })).j.cfg.wMethods
+  const r = await save({ wMethods: 'vc' }, '')
+  ok(r.status === 200 && r.j.immediate === true && r.j.cfg.wMethods === 'vc', JSON.stringify(r.j))
+  ok((await save({ wMethods: before }, '')).j.immediate === true)
 })
 await t('closing withdrawals is immediate; a pending request can still be reviewed', async () => {
   const p = (await req(H2, { egp: 1000, method: 'bank', account: 'EG380019000500000000263180002', holder: 'مضيف كبير', bank: 'البنك الأهلي' })).j

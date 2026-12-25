@@ -118,46 +118,36 @@ await t('agency owner receiving a gift: host share only, no commission to himsel
   ok(e.length === before + 1 && e.at(-1).kind === 'gift' && e.at(-1).amount === 200, JSON.stringify(e.slice(before)))
 })
 
-// قاعدة السبع أيام
-await t('changing a live setting while ON needs a reason', async () => {
-  const r = await save({ hostPct: 45 }, '')
-  ok(r.status === 400, 'status ' + r.status)
-})
-await t('live change is scheduled 7 days ahead; current rate stays until then', async () => {
-  const r = await save({ hostPct: 45 }, 'زيادة نسبة المضيفين')
-  ok(r.status === 200 && r.j.immediate === false && r.j.cfg.hostPct === 40 && r.j.pending.cfg.hostPct === 45, JSON.stringify(r.j))
-  const days = (r.j.pending.at - Date.now()) / 86400000
-  ok(days > 6.99 && days <= 7, 'days ' + days)
-  ok((await gift(S, H, 'g_crown')).status === 200)
-  ok((await earnOf(H.id)).at(-1).pct === 40, 'still 40%')
-})
-await t('hosts see the announcement (what changes, when, why) — without who made it', async () => {
-  const r = await api('/api/kemet/earn/me', { token: H.token })
-  ok(r.status === 200 && r.j.show && r.j.eligible, JSON.stringify(r.j).slice(0, 200))
-  ok(r.j.pending && r.j.pending.reason === 'زيادة نسبة المضيفين' && r.j.pending.changes[0].to === '45%' && !('by' in r.j.pending), JSON.stringify(r.j.pending))
-  ok(r.j.total > 0 && r.j.held === r.j.total && r.j.available === 0, 'held totals ' + JSON.stringify({ t: r.j.total, h: r.j.held, a: r.j.available }))
-  ok(r.j.recent[0].from === 'داعم', 'sender name in history')
-})
-await t('owner can cancel the scheduled change', async () => {
-  ok((await api('/api/kemet/oc/earn/cancel', { method: 'POST', token: A.token, oc: OC })).j.ok === true)
-  ok((await P()).j.pending === null)
-})
+// ⚡ من غير فترة الـ٧ أيام: أي تغيير بيتطبق على طول ومن غير سبب
 // باقة ١٠٠ ج بقت ٥٬٠٠٠ (بعد #160) بدل ٦٬٠٠٠ — نزوّد رصيد عضو الاختبار علشان الهدايا الجاية (محلي بس)
 { const w = await rec('wallets', S.id); await api('/api/collections/wallets/records/' + S.id, { method: 'PATCH', token: su, body: { coins: w.coins + 2000, paid: (w.paid || 0) + 2000 } }) }
-await t('when the date arrives the scheduled change applies by itself (and old earnings stay as they were)', async () => {
-  const sv = await save({ hostPct: 45 }, 'زيادة نسبة المضيفين')
-  const kv = await rec('owner_kv', 'earnpolicy')
-  ok(kv.data && kv.data.pending, 'save ' + JSON.stringify(sv.j).slice(0, 200))
-  kv.data.pending.at = Date.now() - 1000 // محاكاة مرور ٧ أيام (محلي بس)
-  const pt = await api('/api/collections/owner_kv/records/earnpolicy', { method: 'PATCH', token: su, body: { data: kv.data } })
-  ok(pt.status === 200, 'patch ' + JSON.stringify(pt.j).slice(0, 200))
+await t('a live change while ON applies immediately, no reason needed (old earnings stay as they were)', async () => {
+  const r = await save({ hostPct: 45 }, '')
+  ok(r.status === 200 && r.j.immediate === true && r.j.cfg.hostPct === 45 && !r.j.pending, JSON.stringify(r.j))
   const old = (await earnOf(H.id)).map((x) => x.amount).join(',')
   { const g = await gift(S, H, 'g_crown'); ok(g.status === 200, 'gift ' + JSON.stringify(g.j)) }
   const e = await earnOf(H.id)
   ok(e.at(-1).pct === 45 && e.at(-1).amount === 225, JSON.stringify(e.at(-1)))
   ok(e.slice(0, -1).map((x) => x.amount).join(',') === old, 'old earnings unchanged')
+})
+// تغيير متجدول قديم (من قبل الإلغاء) لسه بيتطبق في معاده، والمالك يقدر يلغيه
+const inject = async (at, cfgPatch) => {
+  const kv = await rec('owner_kv', 'earnpolicy')
+  kv.data.pending = { cfg: Object.assign({}, kv.data.cfg, cfgPatch), at, reason: 'تغيير قديم', by: A.id, created: Date.now(), changes: [{ k: 'minW', q: 'أقل سحب', from: '-', to: '-', live: true }] }
+  return api('/api/collections/owner_kv/records/earnpolicy', { method: 'PATCH', token: su, body: { data: kv.data } })
+}
+await t('an old scheduled change can still be cancelled', async () => {
+  ok((await inject(Date.now() + 86400000, { minW: 1000 })).status === 200)
+  ok((await P()).j.pending, 'pending shown')
+  ok((await api('/api/kemet/oc/earn/cancel', { method: 'POST', token: A.token, oc: OC })).j.ok === true)
+  ok((await P()).j.pending === null)
+})
+await t('an old scheduled change still applies by itself on its date', async () => {
+  const minW = (await P()).j.cfg.minW === 1000 ? 500 : 1000
+  ok((await inject(Date.now() - 1000, { minW })).status === 200)
+  { const g = await gift(S, H, 'g_rose'); ok(g.status === 200, 'gift ' + JSON.stringify(g.j)) }
   const p = await P()
-  ok(p.j.cfg.hostPct === 45 && p.j.pending === null && p.j.history.some((h) => /اتطبق/.test(h.action)), JSON.stringify(p.j.history[0]))
+  ok(p.j.cfg.minW === minW && p.j.pending === null && p.j.cfg.hostPct === 45, JSON.stringify({ c: p.j.cfg.minW, pe: p.j.pending }))
 })
 await t('next-phase settings (community etc.) apply immediately — nobody affected yet', async () => {
   const r = await save({ famMax: 100 }, '')

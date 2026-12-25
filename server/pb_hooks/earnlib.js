@@ -43,9 +43,9 @@ const SCHEMA = [
     { k: "tiers", q: "عدد مستويات البونص", opts: [[3, "3"], [4, "4"], [5, "5"]], rec: 4, live: true },
     { k: "topBonus", q: "أعلى بونص شهري", opts: pct([8, 12, 15]), rec: 12, live: true, hint: "من أرباح هدايا الشهر" },
     { k: "missed", q: "لو فوّت التارجت", opts: [["none", "مفيش بونص بس"]], rec: "none", live: true, hint: "من غير عقوبة" },
-    { k: "newAmt", q: "مكافأة المضيف الجديد (لكل يوم صالح)", opts: [[1000, "1,000"], [2000, "2,000"], [3000, "3,000"]], rec: 2000, live: true },
+    { k: "newAmt", q: "مكافأة المضيف الجديد (لكل يوم صالح)", opts: [[0, "مقفول"], [1000, "1,000"], [2000, "2,000"], [3000, "3,000"]], rec: 2000, live: true },
     { k: "newDays", q: "مدة مكافأة المضيف الجديد", opts: [[7, "7 أيام"], [14, "14 يوم"], [30, "30 يوم"]], rec: 14, live: true },
-    { k: "invite", q: "مكافأة جلب مضيف (بعد 7 أيام صالحة)", opts: [[10000, "10K"], [20000, "20K"], [50000, "50K"]], rec: 20000, live: true },
+    { k: "invite", q: "مكافأة جلب مضيف (بعد 7 أيام صالحة)", opts: [[0, "مقفول"], [10000, "10K"], [20000, "20K"], [50000, "50K"]], rec: 20000, live: true },
   ] },
   { g: "community", t: "🏠 الشحن والروم والأسر", items: [
     { k: "cOn", q: "نصيب الروم + التحويل لكوينز + الرواتب + وكلاء الشحن", opts: [[false, "مقفول"], [true, "شغال"]], rec: false, live: false, hint: "التشغيل والإيقاف فوري" },
@@ -152,9 +152,8 @@ function save(app, uid, input, reason) {
   const next = clean(input, st.cfg)
   const changes = diff(st.cfg, next)
   if (!changes.length) return { ok: true, changes: [], immediate: true, cfg: st.cfg, pending: st.pending }
-  const liveChanges = changes.filter((c) => c.live)
-  const onlyOff = changes.length === 1 && changes[0].k === "on" && !next.on
-  const immediate = !st.cfg.on || !liveChanges.length || onlyOff
+  // ⚡ كل التغييرات بتتطبق على طول (المالك شال فترة الـ٧ أيام)
+  const immediate = true
   const ol = require(`${__hooks}/ownerlib.js`)
   const why = String(reason || "").trim().slice(0, 120)
   if (immediate) {

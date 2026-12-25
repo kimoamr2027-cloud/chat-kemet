@@ -133,9 +133,8 @@ export default function OwnerEarn({ call, say }) {
 
   if (!d || !draft) return err ? <div className="oc-card oc-empty">مش قادر أحمّل الإعدادات — جرّب تاني</div> : <div className="oc-center" style={{ padding: 40 }}><div className="oc-spin" /></div>
 
-  const live = changes.filter((c) => c.live)
   const onlyOff = changes.length === 1 && changes[0].k === 'on' && !draft.on
-  const immediate = !d.cfg.on || !live.length || onlyOff
+  const immediate = true // ⚡ كل التغييرات فورية (من غير فترة الـ٧ أيام)
   const needReason = changes.length > 0 && !immediate
   const plan = Object.entries(d.presets).find(([, p]) => Object.keys(items).every((k) => ['wOn', 'tOn', 'cOn'].includes(k) || same(p.cfg[k], draft[k])))?.[0]
   const realPct = COINS_PER_EGP.map((c) => Math.round((draft.hostPct * c) / draft.rate))
@@ -197,7 +196,6 @@ export default function OwnerEarn({ call, say }) {
             </button>
           ))}
         </div>
-        <div className="oe-lock">🔒 أي تغيير في إعداد شغال بيتعلن للمضيفين ويبدأ بعد {ar(d.notice)} أيام — في كل الخطط</div>
       </div>
 
       <div className="oe-groups">
@@ -226,7 +224,7 @@ export default function OwnerEarn({ call, say }) {
             <h3>📝 التغييرات ({ar(changes.length)})</h3>
             <div className="sm">{changes.map((c) => `${c.q}: ${c.to}`).join(' · ')}</div>
             <div className={`oe-when ${immediate ? 'now' : ''}`}>{immediate
-              ? (d.cfg.on ? (onlyOff ? '⏸ الإيقاف فوري — والأرباح القديمة زي ما هي' : '⚡ هيتطبق فوراً (إعدادات المرحلة الجاية بس)') : '⚡ هيتطبق فوراً — النظام مقفول ومحدش بيكسب لسه')
+              ? (d.cfg.on ? (onlyOff ? '⏸ الإيقاف فوري — والأرباح القديمة زي ما هي' : '⚡ هيتطبق فوراً') : '⚡ هيتطبق فوراً — النظام مقفول ومحدش بيكسب لسه')
               : `📅 هيتعلن للمضيفين دلوقتي، ويبدأ ${day(Date.now() + d.notice * 86400000)}`}</div>
             {needReason && <input className="oe-in" maxLength={120} placeholder="سبب التغيير (بيظهر للمضيفين)" value={reason} onChange={(e) => setReason(e.target.value)} />}
             <div style={{ display: 'flex', gap: 8 }}>

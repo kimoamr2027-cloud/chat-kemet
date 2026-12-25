@@ -164,15 +164,34 @@ await t('bonus and rewards count as earnings (and are withdrawable once ready)',
   const au = (await api(`/api/collections/audit/records?perPage=20&sort=-created&filter=${encodeURIComponent("kind='money'")}`, { token: su })).j.items.map((x) => x.action)
   ok(au.some((a) => a.includes('صرف بونص التارجت')), au.slice(0, 3).join(' | '))
 })
-await t('changing target rules while ON is scheduled after 7 days (with a reason)', async () => {
-  const r = await save({ validH: 3 }, 'تعديل ساعات اليوم الصالح')
-  ok(r.status === 200 && r.j.immediate === false, JSON.stringify(r.j))
-  ok((await api('/api/kemet/oc/earn/cancel', { method: 'POST', token: A.token, oc: OC, body: {} })).status === 200)
+await t('changing target rules while ON applies immediately', async () => {
+  const r = await save({ validH: 3 }, '')
+  ok(r.status === 200 && r.j.immediate === true && r.j.cfg.validH === 3, JSON.stringify(r.j))
+  ok((await save({ validH: 2 }, '')).j.immediate === true)
 })
 await t('turning targets off is immediate; host_days is closed to the public API', async () => {
   const r = await save({ tOn: false })
   ok(r.status === 200 && r.j.immediate === true)
   ok([403, 404].includes((await api('/api/collections/host_days/records', { token: H.token })).status))
+})
+await t('setting newbie/invite to «مقفول» (0) applies immediately', async () => {
+  const r = await save({ newAmt: 0, invite: 0 })
+  ok(r.status === 200 && r.j.immediate === true && r.j.cfg.newAmt === 0 && r.j.cfg.invite === 0, JSON.stringify(r.j))
+})
+await t('targets back ON with rewards off: card shows, newbie/invite are 0, no newbie reward on a valid day', async () => {
+  ok((await save({ tOn: true })).j.immediate === true)
+  const N = await login('tgN' + tag, 'مضيف جديد ٢')
+  await create('agency_members', { agency: ag.id, member: N.id, role: 'member' })
+  const d = (await me(N)).tgt
+  ok(d && d.newAmt === 0 && d.invite === 0 && Array.isArray(d.tiers) && d.tiers.length > 0, JSON.stringify(d))
+  await hd(N.id, TODAY, 150)
+  ok((await gift(N)).status === 200)
+  ok((await kinds(N.id, 'newbie')).length === 0, 'newbie paid')
+})
+await t('with targets ON, changing a reward also applies immediately', async () => {
+  const r = await save({ newAmt: 1000 }, '')
+  ok(r.status === 200 && r.j.immediate === true && r.j.cfg.newAmt === 1000, JSON.stringify(r.j))
+  ok((await save({ tOn: false })).j.immediate === true)
 })
 
 await save({ on: false })
