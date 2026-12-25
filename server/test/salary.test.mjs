@@ -101,18 +101,18 @@ await t('lucky gifts give 10% diamonds', async () => {
   const d = (await kinds(H.id, 'dia')).at(-1)
   ok(d.base > 0 && (await me(H)).sal.dia === before + d.base * 30, JSON.stringify(d))
 })
-await t('diamonds → coins exchange: multiples of 1,500 at 40%, taken off the week counter, coins are free (no diamonds loop)', async () => {
+await t('diamonds → coins exchange: multiples of 1,500 at 50%, taken off the week counter, coins are free (no diamonds loop)', async () => {
   const ex = (u, amount) => api('/api/kemet/earn/dia/exchange', { method: 'POST', token: u.token, body: { amount } })
   const before = (await me(H)).sal
-  ok(before.ex && before.ex.unit === 1500 && before.ex.coins === 600, JSON.stringify(before.ex))
+  ok(before.ex && before.ex.unit === 1500 && before.ex.coins === 750, JSON.stringify(before.ex))
   ok((await ex(H, 1000)).status === 400, 'not a multiple')
   ok((await ex(H, before.dia + 15000)).status === 400, 'more than I have')
-  const w0 = (await list('wallets', `owner="${H.id}"`))[0]
+  const w0 = (await api('/api/collections/wallets/records/' + H.id, { token: su })).j
   const r = await ex(H, 1500)
-  ok(r.status === 200 && r.j.coins === 600 && r.j.left === before.dia - 1500, JSON.stringify(r.j))
+  ok(r.status === 200 && r.j.coins === 750 && r.j.left === before.dia - 1500, JSON.stringify(r.j))
   ok((await me(H)).sal.dia === before.dia - 1500, 'week counter went down')
-  const w1 = (await list('wallets', `owner="${H.id}"`))[0]
-  ok(w1.coins - (w0?.coins || 0) === 20 && (w1.paid || 0) === (w0?.paid || 0), JSON.stringify({ w0, w1 }))
+  const w1 = (await api('/api/collections/wallets/records/' + H.id, { token: su })).j
+  ok(w1.coins - (w0?.coins || 0) === 25 && (w1.paid || 0) === (w0?.paid || 0), JSON.stringify({ w0, w1 }))
   ok((await ex(H, 1500)).status === 400, 'cooldown')
 })
 await t('members outside an agency get no diamonds (who = agency)', async () => {

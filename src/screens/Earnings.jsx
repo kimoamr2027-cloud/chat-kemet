@@ -106,7 +106,7 @@ function DiaExchange({ s, onDone }) {
       <small>{big(x.unit)} ماس = {big(x.coins)} كوين · التبديل بمضاعفات {big(x.unit)} بس · الماس اللي تبدّله بيتشال من عداد راتب الأسبوع</small>
       <div className="ern-dx-quick">{[1, 10, 100].map((k) => k * x.unit).filter((q) => q <= s.dia).map((q) => <button type="button" key={q} onClick={() => setV(String(q))}>{big(q)}</button>)}
         {s.dia >= x.unit && <button type="button" onClick={() => setV(String(Math.floor(s.dia / x.unit) * x.unit))}>الكل</button>}</div>
-      <button type="button" className="btn primary" disabled={!okAmt || busy} onClick={go}>استبدال</button>
+      <button type="button" className="btn btn-primary" disabled={!okAmt || busy} onClick={go}>استبدال</button>
       {msg && <small className="ern-dx-msg">{msg}</small>}
     </div>
   )

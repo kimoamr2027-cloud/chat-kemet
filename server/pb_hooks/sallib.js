@@ -21,7 +21,7 @@ const DEFAULT_TIERS = [
   [12500000, 0, 5125, 5, 3], [20000000, 0, 8200, 5, 7], [30000000, 0, 12300, 5, 7], [40000000, 0, 16400, 5, 7],
   [50000000, 0, 20500, 5, 7], [100000000, 0, 41000, 6, 7], [150000000, 0, 61500, 6, 7], [200000000, 0, 82000, 6, 7],
 ].map((t) => ({ dia: t[0], days: t[1], egp: t[2], vip: t[3], vipDays: t[4] }))
-const DEFAULTS = { tiers: DEFAULT_TIERS, hostPct: 80, missPct: 70, luckyPct: 10, validH: 2, exPct: 40 }
+const DEFAULTS = { tiers: DEFAULT_TIERS, hostPct: 80, missPct: 70, luckyPct: 10, validH: 2, exPct: 50 }
 // 🔄 تبديل الماس بكوينز: بمضاعفات ١٬٥٠٠ ماس (= ٥٠ كوين داخلي)، والماس اللي يتبدّل بيتشال من عداد راتب الأسبوع
 const EX_UNIT = 1500
 
