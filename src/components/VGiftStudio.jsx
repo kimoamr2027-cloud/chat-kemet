@@ -537,6 +537,18 @@ export default function VGiftStudio({ showToast }) {
       await loadVGifts(true); reload()
     } catch (e) { showToast(err(e)); reload() }
   }
+  // 🗑️ حذف من القايمة على طول (نفس قواعد الحذف من شاشة التعديل: اللي اتبعتت قبل كده بتتشال بس وتفضل في حائط اللي وصلتهم)
+  const [delBusy, setDelBusy] = useState('')
+  const delGift = async (x) => {
+    const sent = stats[x.gid]?.n || 0
+    if (!window.confirm(`تحذف «${x.name}» نهائي؟${sent ? `\nاتبعتت ${sent} مرة قبل كده: هتفضل في حائط هدايا اللي وصلتهم بس، ومحدش هيقدر يبعتها تاني.` : ''}`)) return
+    setDelBusy(x.id)
+    try {
+      const r = await pb.send('/api/kemet/vgift/delete', { method: 'POST', body: { id: x.id } })
+      showToast(r?.archived ? '🗑️ اتشالت (وفاضلة في حائط اللي وصلتهم)' : '🗑️ اتحذفت'); reload()
+    } catch (e) { showToast(e?.response?.message || e?.message || 'حصل خطأ') }
+    setDelBusy('')
+  }
   const choose = (files) => {
     const videos = Array.from(files)
     const valid = videos.filter((file) => /^video\/(mp4|webm|quicktime)$/.test(file.type) && file.size > 0 && file.size <= MAX_MB * 1024 * 1024)
@@ -582,6 +594,7 @@ export default function VGiftStudio({ showToast }) {
               <span className="vgs-ord">
                 <button type="button" aria-label="قدّم" disabled={!i} onClick={() => move(i, -1)}>▲</button>
                 <button type="button" aria-label="أخّر" disabled={i === list.length - 1} onClick={() => move(i, 1)}>▼</button>
+                <button type="button" className="vgs-del" aria-label={`حذف ${x.name}`} disabled={delBusy === x.id} onClick={() => delGift(x)}>🗑️</button>
               </span>
             </div>
           ))}
