@@ -54,6 +54,9 @@ jobs:
           echo "KEYSTORE_PASSWORD=$SIGN_PASS" >> "$GITHUB_ENV"
           FP=$(keytool -list -v -keystore android/app/release.jks -storepass "$SIGN_PASS" | grep 'SHA256:' | head -1 | awk '{print $2}')
           echo "FINGERPRINT=$FP" >> "$GITHUB_ENV"
+          # 🔑 بصمة SHA-1 (مش سر): لازم تتسجل في Firebase علشان نافذة الدخول بجوجل من جوه التطبيق تشتغل
+          SHA1=$(keytool -list -v -keystore android/app/release.jks -storepass "$SIGN_PASS" | grep 'SHA1:' | head -1 | awk '{print $2}')
+          { echo "### 🔑 بصمة التطبيق للدخول بجوجل"; echo "SHA-1: \`$SHA1\`"; echo "SHA-256: \`$FP\`"; } >> "$GITHUB_STEP_SUMMARY"
           # assetlinks بيتعمل أول مرة بس (بعد كده فيه كمان بصمة جوجل بلاي ومانمسحهاش)
           if [ ! -f public/.well-known/assetlinks.json ]; then
             mkdir -p public/.well-known
