@@ -30,7 +30,6 @@ const DiceRoyale = lazy(() => import('./gamecenter/games/diceRoyale/DiceRoyale.j
 const Calls = lazy(() => import('./screens/Calls.jsx'))
 const AppLogin = lazy(() => import('./screens/AppLogin.jsx'))
 const Online = lazy(() => import('./screens/Online.jsx'))
-const Tribes = lazy(() => import('./screens/Tribes.jsx'))
 const Agencies = lazy(() => import('./screens/Agencies.jsx'))
 const Visitors = lazy(() => import('./screens/Visitors.jsx'))
 const Earnings = lazy(() => import('./screens/Earnings.jsx'))
@@ -126,7 +125,7 @@ function AppRoutes() {
       <Route path="/calls" element={<Private><Calls /></Private>} />
       <Route path="/online" element={<Private><Online /></Private>} />
       {AGENCIES_ON && <Route path="/agencies/:id?" element={<Private><Agencies /></Private>} />}
-      <Route path="/tribes" element={<Private><Tribes /></Private>} />
+      <Route path="/tribes" element={<Navigate to="/" replace />} />
       <Route path="/visitors" element={<Private><Visitors /></Private>} />
       {AGENCIES_ON && <Route path="/earnings" element={<Private><Earnings /></Private>} />}
       <Route path="/live" element={<Private><Lives /></Private>} />

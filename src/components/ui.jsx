@@ -9,7 +9,6 @@ import { Search as SearchIcon } from './Icons.jsx'
 import { tint, ar } from '../utils.js'
 import { useQuizTitles, titleOf } from '../titles.js'
 import { useStar } from '../star.js'
-import { useTribeOf } from '../tribes.js'
 import { isBot } from '../bots.js'
 import { useSupportTier, SUPPORT_TIERS, useStreak } from '../pk.js'
 import { useCouple, ringInfo, useNameColor } from '../perks.js'
@@ -141,7 +140,6 @@ export function UserName({ name, role, color, badge = true, uid }) {
   const isChamp = !!uid && champ === uid
   const star = useStar()
   const isStar = !!uid && star?.uid === uid
-  const tribe = useTribeOf(uid)
   const sup = useSupportTier(uid)
   const streak = useStreak(uid)
   const wtop = useWeekTop()
@@ -149,7 +147,6 @@ export function UserName({ name, role, color, badge = true, uid }) {
   const lvChip = badge && uid ? <><LvChip uid={uid} /><TrackChips uid={uid} /></> : null
   const streakChip = streak >= 2 && badge ? <span className="streak-chip" title={`كسب ${streak} تحديات ورا بعض`}>🔥{streak}</span> : null
   const supChip = sup && badge ? <span className={`sup-chip sup-${sup}`} title={SUPPORT_TIERS[sup].name}>{SUPPORT_TIERS[sup].icon}</span> : null
-  const tribeChip = tribe && badge ? <span className="tribe-chip" title={`قبيلة ${tribe.name}`}>{tribe.icon}</span> : null
   const couple = useCouple(uid)
   const paidColor = useNameColor(uid)
   const ring = couple && badge ? <RingChip couple={couple} /> : null
@@ -164,7 +161,6 @@ export function UserName({ name, role, color, badge = true, uid }) {
         {ring}
         {lvChip}
         {weekChip}
-        {tribeChip}
         {supChip}
         {streakChip}
         {vipBadge && <VipChip level={vip} />}
@@ -183,7 +179,6 @@ export function UserName({ name, role, color, badge = true, uid }) {
       {ring}
       {lvChip}
       {weekChip}
-      {tribeChip}
       {supChip}
       {streakChip}
       {role === 'mod' && badge && <span className="mod-chip">مشرف</span>}
