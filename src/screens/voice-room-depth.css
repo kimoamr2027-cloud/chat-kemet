@@ -6,11 +6,12 @@
   border: 1px solid #eac88259;
   box-shadow: inset 0 1px #fff2ba44, inset 0 -2px #1009158c, 0 3px 0 #2117129c, 0 5px 7px #09071270;
 }
-.v-depth .v-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: clamp(9px, 3.5vw, 16px); }
+/* ٤ مقاعد في الصف: مساحة كفاية للإطار حوالين الصورة من غير ما يدخل في اللي جنبه (اختيار صاحب المشروع) */
+.v-depth .v-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: clamp(9px, 3.5vw, 16px); }
 .v-depth .v-grid .v-pos, .v-depth .v-grid .vs { width: 100%; min-width: 0; }
 .v-depth .v-grid .vs-av {
-  width: min(86%, 66px);
-  min-width: 46px;
+  width: min(72%, 66px);
+  min-width: 40px;
   aspect-ratio: 1;
   box-sizing: border-box;
   border: 2px solid #d6a75c;
@@ -201,7 +202,7 @@
 @media (max-height: 720px) {
   .v-depth .v-grid { row-gap: clamp(4px, 1.4dvh, 11px); }
   .v-depth .v-grid .vs-av {
-    width: min(86%, clamp(44px, 9dvh, 62px));
+    width: min(72%, clamp(44px, 9dvh, 62px));
     min-width: 0;
   }
   .v-depth .v-circle {
