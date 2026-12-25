@@ -274,6 +274,26 @@ routerAdd("POST", "/api/kemet/framecat", (e) => {
   return e.json(200, P.frameCat(e.app))
 }, $apis.requireAuth("users"))
 
+// ===== 🎙️ مقاس صورة العضو على المايك (اختيار الأدمن من اللوحة) — a: ٥ في الصف صورة كبيرة، b: ٥ في الصف صورة أصغر، c: ٤ في الصف =====
+// بيتحفظ في config «seatsize» (مفيش تغيير في الجداول)
+routerAdd("GET", "/api/kemet/seatsize", (e) => {
+  let v = "c"
+  try { v = JSON.parse(e.app.findRecordById("config", "seatsize").getString("data") || "{}").size || "c" } catch (_) {}
+  return e.json(200, { size: ["a", "b", "c"].indexOf(v) >= 0 ? v : "c" })
+})
+routerAdd("POST", "/api/kemet/seatsize", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid()
+  const v = String((e.requestInfo().body || {}).size || "")
+  if (["a", "b", "c"].indexOf(v) < 0) lib.fail("اختيار غلط")
+  let rec = null
+  try { rec = e.app.findRecordById("config", "seatsize") } catch (_) {}
+  if (!rec) { rec = new Record(e.app.findCollectionByNameOrId("config")); rec.set("id", "seatsize") }
+  rec.set("data", { size: v })
+  e.app.save(rec)
+  return e.json(200, { size: v })
+}, $apis.requireAuth("users"))
+
 // ===== 🎬 الدخلات: شراء (٣٠ يوم، ولو عندك نفس الدخلة بتتجدّد) =====
 routerAdd("POST", "/api/kemet/entry/buy", (e) => {
   const lib = require(`${__hooks}/lib.js`)

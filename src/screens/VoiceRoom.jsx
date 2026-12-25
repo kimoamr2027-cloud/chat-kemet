@@ -60,6 +60,7 @@ import RoomChatRanks, { useRoomChatRanks } from '../components/RoomChatRanks.jsx
 import { VipEntry } from '../components/Vip.jsx'
 import { royalKit, RoyalMicWave, RoyalBubble } from '../components/VipRoyal.jsx'
 import UniversalAvatarFrame from '../components/UniversalAvatarFrame.jsx'
+import { useSeatSize } from '../seatSize.js'
 import { useWish, useWishDone, SeatGot } from '../components/Wish.jsx'
 import { JackpotPill } from '../components/Jackpot.jsx'
 import { LuckHappyStrip } from '../components/LuckHappy.jsx'
@@ -517,6 +518,7 @@ function VoiceRoomInner({ id }) {
   const ownerFrame = hasVipKit(ownerVip) && vipPieceOn(vipRanks, v?.owner, 'square')
   const neonPalace = v?.look.room === NEON_PALACE
   const [toast, showToast] = useToast()
+  const seatSize = useSeatSize()
   // الصوت شغال من مكان عام (voiceSession) علشان يفضل شغال لو رحت أي شاشة تانية
   const { roomId, lk, sys, enter, exit, music } = useVoiceSession()
   // 🎧 تطبيق بيمنع سحب صوته: بنقول بس (منع الصدى بيفضل شغّال)
@@ -1007,7 +1009,7 @@ function VoiceRoomInner({ id }) {
 
   return (
     <main onClickCapture={!activityMuted && !roomMuted && !speedMode ? prepareRoomActivitySound : undefined}
-      className={`screen voice-screen v-depth ${neonPalace ? 'v-neon-palace' : ''} ${theme ? 'has-theme' : ''} v-seat-${v.look.seat || 'classic'}${speedMode ? ' v-seat-still' : ''}`} style={!theme && (v.look.room || v.bg) ? { backgroundImage: `linear-gradient(rgba(15, 11, 34, .35), rgba(15, 11, 34, .5)), url("${neonPalace ? NEON_PALACE_ART : v.look.room ? `${import.meta.env.BASE_URL}skins/${v.look.room}.webp` : v.bg}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
+      className={`screen voice-screen v-depth v-seats-${seatSize} ${neonPalace ? 'v-neon-palace' : ''} ${theme ? 'has-theme' : ''} v-seat-${v.look.seat || 'classic'}${speedMode ? ' v-seat-still' : ''}`} style={!theme && (v.look.room || v.bg) ? { backgroundImage: `linear-gradient(rgba(15, 11, 34, .35), rgba(15, 11, 34, .5)), url("${neonPalace ? NEON_PALACE_ART : v.look.room ? `${import.meta.env.BASE_URL}skins/${v.look.room}.webp` : v.bg}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
       {theme && <div className={`v-theme v-th-${theme}`} aria-hidden="true" />}
       <header className="v-top v-room-header" dir="rtl">
         <span className={`v-room-header-photo${ownerFrame ? " swan-vip-host" : ""}`} aria-hidden="true">

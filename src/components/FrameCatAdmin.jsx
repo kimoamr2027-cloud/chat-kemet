@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useLegends, useFrameCat, saveFrameCat, RARITIES } from '../legends.js'
 import { cvS, inC, fmtC } from '../cu.js'
 import { VIP_LEVELS } from '../vip.js'
+import { SEAT_SIZES, useSeatSize, saveSeatSize } from '../seatSize.js'
 
 // 💡 أسعار مقترحة (بالداخلي، ٣٠ يوم): الإطار أرخص من الـ VIP زي البرامج المشهورة — أغلى إطار ≈ نص VIP6
 // الأدمن بيدوس «حط المقترح» والأرقام بتتكتب في الخانات بس، ومش بتتحفظ غير لما يدوس «حفظ»
@@ -22,6 +23,7 @@ export default function FrameCatAdmin({ showToast }) {
     .then((c) => { setCat(c); showToast('✅ اتحفظت الأسعار') }).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
   return (
     <div className="fca">
+      <SeatSizePick showToast={showToast} />
       <p className="admin-hint">أسعار الندرة بتتطبق على كل إطار من الأساطير مالوش سعر خاص. الإطارات الفرعونية القديمة أسعارها زي ما هي.</p>
       <div className="fca-cmp">
         <b>💡 مقارنة بالـ VIP (٣٠ يوم)</b>
@@ -51,6 +53,29 @@ export default function FrameCatAdmin({ showToast }) {
         </div>
       ))}
       <button type="button" className="btn-primary" onClick={save}>حفظ</button>
+    </div>
+  )
+}
+
+// 🎙️ مقاس صورة العضو على المايك في كل الغرف (الإطار دايماً بيتحسب من الصورة ومابيصغّرهاش)
+function SeatSizePick({ showToast }) {
+  const cur = useSeatSize()
+  const [busy, setBusy] = useState(false)
+  const pick = (v) => {
+    if (v === cur || busy) return
+    setBusy(true)
+    saveSeatSize(v).then(() => showToast('✅ اتغيّر مقاس المقاعد في كل الغرف')).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة')).finally(() => setBusy(false))
+  }
+  return (
+    <div className="fca-seat">
+      <b>🎙️ مقاس صورة العضو على المايك</b>
+      <div className="fca-seat-opts" role="radiogroup" aria-label="مقاس صورة العضو على المايك">
+        {SEAT_SIZES.map((o) => (
+          <button key={o.id} type="button" role="radio" aria-checked={cur === o.id} className={`fca-seat-opt ${cur === o.id ? 'on' : ''}`} disabled={busy} onClick={() => pick(o.id)}>
+            <span>{o.name}</span><small>{o.note}</small>
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

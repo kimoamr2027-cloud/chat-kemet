@@ -233,6 +233,12 @@
 }
 .v-new-room-message:focus-visible { outline: 2px solid #ffe5a6; outline-offset: 2px; }
 
+/* مقاس المقاعد حسب اختيار الأدمن (seatSize.js): c = الافتراضي فوق، a و b = ٥ في الصف */
+.v-depth.v-seats-a .v-grid, .v-depth.v-seats-b .v-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.v-depth.v-seats-a .v-grid .vs-av { width: min(86%, 66px); min-width: 46px; }
+@media (max-height: 720px) {
+  .v-depth.v-seats-a .v-grid .vs-av { width: min(86%, clamp(44px, 9dvh, 62px)); min-width: 0; }
+}
 /* 🎙️ الصورة والإطار في UniversalAvatarFrame: الصورة بقطر المقعد، والإطار بيتحسب منها (مفيش تصغير هنا).
    الاسم فوق أي إطار علشان زخرفة الإطار ماتغطيهوش */
 .v-depth .vs-face { overflow: visible; }
