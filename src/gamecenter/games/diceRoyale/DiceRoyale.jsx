@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createEngine, DEFAULT_CFG } from './engine.js'
 import { SUMS, SUM_MULT, TRIPLES, winningKeys, total, isTriple } from './rules.js'
+import { pb } from '../../../pb/client.js'
 import './dice-royale.css'
 
 const A = `${import.meta.env.BASE_URL}games/dice-royale/`
@@ -28,12 +29,29 @@ const T = {
 const fmt = (n, lang) => new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US').format(n)
 const load = () => { try { return JSON.parse(localStorage.getItem(LS)) || undefined } catch { return undefined } }
 
+// ⚙️ الإعدادات من اللوحة (مدة التوقع، قيم الرهان، رصيد البداية). لو السيرفر مارِدّش بنلعب بالأصلية
+let cfgCache = null
 export default function DiceRoyale({ ctx } = {}) {
+  const [cfg, setCfg] = useState(cfgCache)
+  useEffect(() => {
+    if (cfgCache) return
+    const done = (c) => { cfgCache = c; setCfg(c) }
+    pb.send('/api/kemet/dice/cfg', { requestKey: null }).then((c) => done({
+      on: c.on !== false, open: (c.openSec || 35) * 1000, chips: Array.isArray(c.chips) && c.chips.length >= 2 ? c.chips : DEFAULT_CFG.chips, start: c.start || DEFAULT_CFG.start,
+    })).catch(() => done({ on: true }))
+  }, [])
+  if (!cfg) return <div className="drl" role="status" style={{ display: 'grid', placeItems: 'center', minHeight: 240 }}>…</div>
+  if (!cfg.on) return <div className="drl" role="status" style={{ display: 'grid', placeItems: 'center', minHeight: 240, padding: 24, textAlign: 'center' }}>🎲 ملك النرد متوقفة دلوقتي، ارجع بعدين</div>
+  const { on: _on, ...c } = cfg
+  return <DiceGame ctx={ctx} cfg={{ ...DEFAULT_CFG, ...c }} />
+}
+
+function DiceGame({ ctx, cfg }) {
   const [lang, setLang] = useState(() => { try { return localStorage.getItem(LS_LANG) || (ctx?.lang === 'en' ? 'en' : 'ar') } catch { return 'ar' } })
   const [snd, setSnd] = useState(() => { try { return localStorage.getItem(LS_SND) !== '0' } catch { return true } })
-  const eng = useMemo(() => createEngine({ state: load() }), [])
+  const eng = useMemo(() => createEngine({ cfg, state: load() }), [])
   const [v, setV] = useState(() => eng.tick())
-  const [chip, setChip] = useState(DEFAULT_CFG.chips[0])
+  const [chip, setChip] = useState(cfg.chips[0])
   const [rules, setRules] = useState(false)
   const [toast, setToast] = useState('')
   const audio = useRef(null)
@@ -64,7 +82,7 @@ export default function DiceRoyale({ ctx } = {}) {
   }
   const cancel = () => { const r = eng.cancel(); if (!r.ok) say(t.closed); setV(eng.view()); save() }
   const reset = () => { eng.reset(); setV(eng.view()); save() }
-  const step = (d) => { const c = DEFAULT_CFG.chips, i = Math.max(0, Math.min(c.length - 1, c.indexOf(chip) + d)); setChip(c[i]) }
+  const step = (d) => { const c = cfg.chips, i = Math.max(0, Math.min(c.length - 1, c.indexOf(chip) + d)); setChip(c[i]) }
 
   const open = v.phase === 'OPEN'
   const showDice = v.dice && (v.phase === 'ROLLING' || v.phase === 'RESULT')
@@ -121,7 +139,7 @@ export default function DiceRoyale({ ctx } = {}) {
           <span><small>{t.staked}</small><b>{fmt(v.staked, lang)}</b></span></div>
         <div className="drl-chips">
           <button type="button" className="drl-pm" onClick={() => step(-1)} aria-label="-">−</button>
-          {DEFAULT_CFG.chips.map((c) => <button key={c} type="button" className={`drl-chip ${chip === c ? 'on' : ''}`} onClick={() => setChip(c)}>{fmt(c, lang)}</button>)}
+          {cfg.chips.map((c) => <button key={c} type="button" className={`drl-chip ${chip === c ? 'on' : ''}`} onClick={() => setChip(c)}>{fmt(c, lang)}</button>)}
           <button type="button" className="drl-pm" onClick={() => step(1)} aria-label="+">+</button>
         </div>
         <div className="drl-acts">

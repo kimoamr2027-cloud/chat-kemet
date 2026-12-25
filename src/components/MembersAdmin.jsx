@@ -18,14 +18,14 @@ const ago = (s) => {
   return `من ${num(Math.round(m / 1440))} يوم`
 }
 
-export default function MembersAdmin({ showToast }) {
+export default function MembersAdmin({ showToast, initialUid }) {
   const [q, setQ] = useState('')
   const [res, setRes] = useState(null)
   const [one, setOne] = useState(null)
   const [busy, setBusy] = useState(false)
   const search = (text) => pb.send(API + '?q=' + encodeURIComponent((text ?? q).trim()), { requestKey: null }).then(setRes).catch((e) => showToast?.(err(e)))
   const open = (uid) => pb.send(API + '/one?uid=' + encodeURIComponent(uid), { requestKey: null }).then(setOne).catch((e) => showToast?.(err(e)))
-  useEffect(() => { search('') }, [])
+  useEffect(() => { search(''); if (initialUid) open(initialUid) }, [initialUid])
 
   async function act(action, msg, needReason) {
     let reason = ''

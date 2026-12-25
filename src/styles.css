@@ -5008,3 +5008,12 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .bag-ic { width: 58px; min-width: 58px; display: grid; place-items: center; font-size: 30px; }
 .bag-bub { min-width: 58px; font-size: 12px; padding: 6px 8px; }
 .emo-under { pointer-events: none; display: grid; place-items: center; }
+
+/* 🗂 مجموعات تبويبات لوحة الأدمن + البحث */
+.admin-groups { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.admin-find { width: 100%; }
+.admin-group-pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.admin-group-pills::-webkit-scrollbar { display: none; }
+.admin-group-pills .pill-btn { white-space: nowrap; flex: none; }
+.dice-admin fieldset label:not(.check) { display: grid; gap: 6px; }
+.dice-admin fieldset label:not(.check) .input { width: 100%; box-sizing: border-box; }

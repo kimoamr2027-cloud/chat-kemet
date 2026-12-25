@@ -18,7 +18,7 @@ import { useVoiceRoom, VOICE_ROOM } from '../voice.js'
 import { Faces, PartyCard, OpenPartySheet, TopTrio } from '../components/Party.jsx'
 import EventBanners from '../components/EventBanners.jsx'
 import RoomAds from '../components/RoomAds.jsx'
-import { useParties, useHonor, useBanners } from '../party.js'
+import { useParties, useHonor, useBanners, usePinnedRooms } from '../party.js'
 import { useFollowedParties } from '../follow.js'
 import { ar } from '../utils.js'
 import { LIVE_PRO } from '../livePro.js'
@@ -88,7 +88,10 @@ export default function Rooms() {
   const { list: events } = useBanners(false)
   const rankOf = {}
   ;(honor?.voice || []).filter((v) => v.n > 0 && partyList.some((p) => p.id === v.id)).slice(0, 4).forEach((v, i) => { rankOf[v.id] = i + 1 })
-  const shownParties = filter === 'active' ? partyBusy : filter === 'fav' ? allParties.filter((p) => p.fav) : filter === 'mine' ? allParties.filter((p) => p.owner === user.uid) : [...allParties.filter((p) => rankOf[p.id]).sort((a, b) => rankOf[a.id] - rankOf[b.id]), ...allParties.filter((p) => !rankOf[p.id])]
+  const pinned = usePinnedRooms()
+  const pinRank = (p) => { const i = pinned.indexOf(p.id); return i < 0 ? 99 : i }
+  const shownParties0 = filter === 'active' ? partyBusy : filter === 'fav' ? allParties.filter((p) => p.fav) : filter === 'mine' ? allParties.filter((p) => p.owner === user.uid) : [...allParties.filter((p) => rankOf[p.id]).sort((a, b) => rankOf[a.id] - rankOf[b.id]), ...allParties.filter((p) => !rankOf[p.id])]
+  const shownParties = filter === 'all' ? [...shownParties0.filter((p) => pinRank(p) < 99).sort((a, b) => pinRank(a) - pinRank(b)), ...shownParties0.filter((p) => pinRank(p) === 99)] : shownParties0
   const lives = useLives()
   const setSec = (section) => { currentSection = section; setSecRaw(section) }
   const nLive = (lives || []).length
