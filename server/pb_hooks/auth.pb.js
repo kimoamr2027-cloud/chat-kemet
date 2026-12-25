@@ -27,7 +27,7 @@ routerAdd("POST", "/api/kemet/auth", (e) => {
       // الزائر سجّل: ياخد باقي هدية الترحيب
       if (upgraded) {
         try { const g = require(`${__hooks}/gamelib.js`); $app.runInTransaction((tx) => { g.memberBonus(tx, rec.id) }) } catch (err) { console.log("member bonus failed", err) }
-        try { require(`${__hooks}/hostlib.js`).send($app, rec.id, "🎉 مبروك يا " + rec.getString("name") + "! حسابك اتسجّل، وخدت باقي هدية الترحيب.\nدلوقتي تقدر تدخل الغرفة الصوتية 🎙، وتحط صورة 📷، وتنضم لقبيلة 🏺، وتعمل غرفتك 🏠.\nولينك الدعوة بتاعك في الإعدادات — كل صاحب يسجّل بيه ويتكلم = 200 كوين ليك وليه 🤝") } catch (_) {}
+        try { require(`${__hooks}/hostlib.js`).send($app, rec.id, "🎉 مبروك يا " + rec.getString("name") + "! حسابك اتسجّل، وخدت باقي هدية الترحيب.\nدلوقتي تقدر تدخل الغرفة الصوتية 🎙، وتحط صورة 📷، وتعمل غرفتك 🏠.\nولينك الدعوة بتاعك في الإعدادات — كل صاحب يسجّل بيه ويتكلم = 200 كوين ليك وليه 🤝") } catch (_) {}
       }
     }
   } catch (_) {
@@ -54,7 +54,7 @@ onRecordUpdateRequest((e) => {
   if (e.hasSuperuserAuth()) return e.next()
   const r = e.record
   const old = r.original()
-  for (const f of ["num", "numVip", "partyNum", "email", "verified", "emailVisibility", "guest", "welcomed", "invitedBy", "nudgedAt", "tasks", "tribe", "tribeAt", "invitePaid", "liveHost", "liveBan", "livePledge"]) {
+  for (const f of ["num", "numVip", "partyNum", "email", "verified", "emailVisibility", "guest", "welcomed", "invitedBy", "nudgedAt", "tasks", "invitePaid", "liveHost", "liveBan", "livePledge"]) {
     if (String(r.get(f)) !== String(old.get(f))) lib.forbid("مش مسموح تغيّر " + f)
   }
   // الأدمن: اسمه «الأدمن» دايمًا ومن غير نوع ولا سن
