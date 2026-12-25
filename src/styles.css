@@ -5070,3 +5070,10 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 @keyframes jetIn { from { transform: translate(80vw, 30vh) scale(.5) } to { transform: translate(0, 0) scale(1) } }
 @keyframes jetHover { to { transform: translateY(-10px) } }
 @keyframes jetOut { to { transform: translate(-90vw, -40vh) scale(.6) } }
+/* 💡 مقارنة أسعار الإطارات بالـ VIP */
+.fca-cmp { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 211, 77, .07); border: 1px dashed rgba(255, 211, 77, .4); margin: 8px 0 12px; font-size: 12.5px; }
+.fca-cmp table { width: 100%; border-collapse: collapse; }
+.fca-cmp th, .fca-cmp td { padding: 5px 4px; border-bottom: 1px solid var(--line); text-align: center; }
+.fca-cmp td:last-child { color: #7ee28a; font-weight: 800; }
+.fca-cmp small { color: var(--sub); line-height: 1.7; }
+.fca-cmp .pill-btn { align-self: flex-start; }
