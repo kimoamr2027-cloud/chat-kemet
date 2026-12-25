@@ -1,0 +1,15 @@
+/* 🎙️ UniversalAvatarFrame: كل طبقة مستقلة، والصندوق = قطر الصورة بس (الإطار بيطلع برّه من غير ما ياخد مساحة) */
+.uaf { position: relative; display: block; flex: none; overflow: visible; }
+.uaf > span { position: absolute; inset: 0; pointer-events: none; }
+.uaf-under { z-index: 0; }
+.uaf-avatar { z-index: 1; display: grid; place-items: center; }
+.uaf-avatar > .avatar, .uaf-avatar > img { width: 100% !important; height: 100% !important; border-radius: 50% !important; object-fit: cover; display: block; }
+.uaf-frame { z-index: 3; }
+.uaf-frame > *, .uaf-under > * { position: absolute; }
+.uaf-wait { visibility: hidden; }
+.uaf-mic { z-index: 0; }
+.uaf .uaf-score { z-index: 6; inset: auto 0 0 0; height: 0; overflow: visible; }
+.uaf .uaf-label { z-index: 6; inset: 100% 0 auto 0; }
+/* الحلقات المتحركة CSS في طبقة لوحدها: نفس رسمتها القديمة بالظبط */
+.afr-u, .afr-o { position: absolute; isolation: isolate; }
+.afr-u > i, .afr-o > i, .afr-o > svg { position: absolute; pointer-events: none; font-style: normal; }

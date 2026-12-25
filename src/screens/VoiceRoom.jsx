@@ -59,6 +59,7 @@ import { hasVipKit, vipKitArt, SwanArt, SwanFrame } from '../components/SwanVip.
 import RoomChatRanks, { useRoomChatRanks } from '../components/RoomChatRanks.jsx'
 import { VipEntry } from '../components/Vip.jsx'
 import { royalKit, RoyalMicWave, RoyalBubble } from '../components/VipRoyal.jsx'
+import UniversalAvatarFrame from '../components/UniversalAvatarFrame.jsx'
 import { useWish, useWishDone, SeatGot } from '../components/Wish.jsx'
 import { JackpotPill } from '../components/Jackpot.jsx'
 import { LuckHappyStrip } from '../components/LuckHappy.jsx'
@@ -94,35 +95,35 @@ function MicIcon({ off }) {
   )
 }
 
-// Avatar diameter relative to the microphone, matched to each kit frame's opening.
-const VIP_SEAT_PHOTO_SCALE = [0.82, 0.80, 0.78, 0.84, 0.83, 0.86]
-const ROYAL_SEAT_PHOTO = 0.74
-
-function SeatFace({ uid, name, talking }) {
+// 🎙️ صورة العضو على المايك: قطر الصورة = مقاس دايرة المقعد (واحد لكل المقاعد اللي في نفس الصف)
+// والإطار (من المتجر أو قطعة أو VIP) بيتحسب من القطر ده في UniversalAvatarFrame — مابيصغّرش الصورة أبداً
+function SeatFace({ uid, name, talking, got }) {
   const memberships = useVips()
   const level = vipLevelOf(memberships, uid)
   const equippedFrame = useFrame(uid)
   const vipFrame = !equippedFrame && hasVipKit(level) && vipPieceOn(memberships, uid, 'round')
   const ref = useRef(null)
-  const [size, setSize] = useState(0)
+  const [box, setBox] = useState({ size: 0, cell: 0 })
   useLayoutEffect(() => {
     const el = ref.current
-    const updateSize = () => setSize(el.clientWidth)
-    updateSize()
-    const observer = new ResizeObserver(updateSize)
+    const seat = el.closest('.vs')
+    const update = () => setBox((b) => {
+      const size = el.clientWidth, cell = seat ? seat.clientWidth : 0
+      return b.size === size && b.cell === cell ? b : { size, cell }
+    })
+    update()
+    const observer = new ResizeObserver(update)
     observer.observe(el)
+    if (seat) observer.observe(seat)
     return () => observer.disconnect()
   }, [])
-
-  const royal = vipFrame && royalKit(level)
-  const photoScale = royal ? ROYAL_SEAT_PHOTO : VIP_SEAT_PHOTO_SCALE[level - 1]
-  const photoSize = vipFrame ? Math.round(size * photoScale) : size
   // 🎙️ موجة الطقم الملكي: بس والعضو بيتكلم فعلاً (حالة الكلام من LiveKit)
   const wave = talking && level > 0 && royalKit(level) && vipPieceOn(memberships, uid, 'seat')
-  return <span ref={ref} className={`vs-face${vipFrame ? " vs-face-vip" : ""}`}>
-    {photoSize > 0 && <Face uid={uid} name={name} size={photoSize} />}
-    {vipFrame && <SwanFrame level={level} photo={photoScale} />}
-    {wave && <RoyalMicWave level={level} />}
+  return <span ref={ref} className="vs-face">
+    {box.size > 0 && <UniversalAvatarFrame uid={uid} name={name} size={box.size} cell={box.cell}
+      frameId={equippedFrame || ''} vipLevel={vipFrame ? level : 0}
+      mic={wave ? <RoyalMicWave level={level} /> : null}
+      score={got ? <SeatGot n={got} /> : null} />}
   </span>
 }
 
@@ -165,11 +166,10 @@ function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, 
         {talking && illustrated && !reduceMotion && <span aria-hidden="true" className={`v-bear-voice-sparks v-seat-sparks-${look}`}>
           {(SEAT_SPEAKING_SPARKS[look] || ['✦', '♥', '✧']).map((spark, i) => <i key={i}>{spark}</i>)}
         </span>}
-        {s ? <SeatFace uid={s.uid} name={s.name} talking={talking} />
+        {s ? <SeatFace uid={s.uid} name={s.name} talking={talking} got={got} />
           : <span className="vs-empty">{locked ? '🔒' : vipChair ? <SwanArt level={emptyVip} name="seat" className="v-illustrated-seat-art v-vip-seat-art" /> : side === 'center' ? '👑' : illustrated ? <IllustratedSeatArt look={look} index={index} /> : <><span className="v-seat-classic">+</span><span className="v-seat-mic-icon"><Mic /></span><span className="v-seat-celebrate-icon">✦</span></>}</span>}
         {/* 🧟 لعنة المومياء: الصورة بتتغطّى بالمومياء المتحركة وبترجع لوحدها (الكرسي الفاضي والمايك مالهمش دعوة) */}
         {hand && <i className="vs-hand">✋</i>}
-        {s && <SeatGot n={got} />}
         {mark === 'win' && <i className="vs-pkwin" aria-label="بطل التحدي">⚔️👑</i>}
         {mark === 'lose' && <i className="vs-pklose" aria-hidden="true">🍅</i>}
         {love && <i key={love} className="vs-love" aria-hidden="true">💞</i>}

@@ -23,8 +23,9 @@
 .v-depth .vs-host-icon { display: inline-flex; flex: none; color: #ffe8ac; }
 .v-depth .v-grid .vs-empty { width: 100%; height: 100%; }
 /* Both seat states reserve the same circle; the photo and its frame share its center. */
-.v-depth .v-circle .vs-av { width: 56px; aspect-ratio: 1; box-sizing: border-box; }
-.v-depth .v-circle .vs-big .vs-av { width: 86px; }
+.v-depth .v-circle { container-type: inline-size; }
+.v-depth .v-circle .vs-av { width: 56px; width: 15.5cqw; aspect-ratio: 1; box-sizing: border-box; }
+.v-depth .v-circle .vs-big .vs-av { width: 86px; width: 24cqw; }
 .v-depth .v-circle .vs-empty { width: 100%; height: 100%; }
 .v-depth .vs-face { position: absolute; inset: 0; display: grid; place-items: center; }
 .v-depth .vs[data-occ] .vs-av { border-width: 0; }
@@ -200,7 +201,7 @@
 @media (max-height: 720px) {
   .v-depth .v-grid { row-gap: clamp(4px, 1.4dvh, 11px); }
   .v-depth .v-grid .vs-av {
-    width: clamp(44px, 9dvh, 62px);
+    width: min(86%, clamp(44px, 9dvh, 62px));
     min-width: 0;
   }
   .v-depth .v-circle {
@@ -231,15 +232,10 @@
 }
 .v-new-room-message:focus-visible { outline: 2px solid #ffe5a6; outline-offset: 2px; }
 
-/* Keep the equipped frame within its microphone cell, separate from the name row. */
-.v-depth .vs-face > .framed { transform: scale(.78); }
-
-.v-depth .vs-face.vs-face-vip > .swan-vip-frame {
-  inset: -16%;
-  width: 132%;
-  height: 132%;
-  object-fit: contain;
-}
+/* 🎙️ الصورة والإطار في UniversalAvatarFrame: الصورة بقطر المقعد، والإطار بيتحسب منها (مفيش تصغير هنا).
+   الاسم فوق أي إطار علشان زخرفة الإطار ماتغطيهوش */
+.v-depth .vs-face { overflow: visible; }
+.v-depth .vs-name-line { position: relative; z-index: 5; }
 
 /* ترحيب الغرفة: زجاج شفاف بدل الشريط الأصفر، علشان تبان خلفية الغرفة وراه */
 .v-depth .v-pinned.v-arrival-welcome {
