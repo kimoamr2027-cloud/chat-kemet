@@ -61,7 +61,6 @@ routerAdd("GET", "/api/kemet/roomking", (e) => {
 }, $apis.requireAuth("users"))
 
 // الخريطة الحية
-routerAdd("GET", "/api/kemet/livemap", (e) => e.json(200, require(`${__hooks}/funlib.js`).liveMap(e.app)), $apis.requireAuth("users"))
 
 // ===== هدية كل دقيقة (صندوق شخصي) =====
 // وانت في أي غرفة أو في الغرفة الصوتية: كل دقيقة هدية صغيرة، ٥ مرات في اليوم (بتوقيت مصر)
