@@ -35,3 +35,5 @@
 .agency-podium-item[data-rank="1"] { padding-block: 18px; }
 .agency-podium-item[data-rank="2"] { order: -1; border-color: #aeb7c6; }
 .agency-podium-item[data-rank="3"] { border-color: #b17854; }
+/* 💎 زرار أرباحي والسحب في صفحة الوكالة */
+.agency-earn { display: flex; align-items: center; justify-content: center; text-decoration: none; margin: 4px 0 10px; }

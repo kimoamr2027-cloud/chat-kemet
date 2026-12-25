@@ -160,6 +160,8 @@ export default function Agencies() {
       {!data && !error && <p role="status">بنحمّل الوكالات…</p>}
       {data && !id && <AgencyList data={data} busy={busy} act={act} setError={setError} user={!profile?.guest} />}
       {agency && !activePage && <><div className="agency-banner"><AgencyEmblem agency={agency} /><p>{agency.description}</p></div><AgencyRank agency={agency} />
+        {/* 💎 أعضاء الوكالة: أرباحهم وطلبات السحب في صفحة «أرباحي» */}
+        {data.role && <Link className="agency-button agency-primary agency-earn" to="/earnings">💎 أرباحي وسحب الأرباح</Link>}
         {data.role && !owner && <button type="button" className="agency-button" disabled={busy} onClick={() => { if (window.confirm('تخرج من الوكالة؟')) act('leave', { agency: id }) }}>مغادرة الوكالة</button>}
       </>}
       {agency && activePage === 'settings' && <>
