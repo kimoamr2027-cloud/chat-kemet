@@ -50,6 +50,10 @@ export default function WelcomeAdmin({ showToast }) {
           <span>الصندوق شغال</span>
         </label>
         <label className="wa-row">
+          <input type="checkbox" checked={!!cfg.box.auto} onChange={(e) => setBox({ auto: e.target.checked })} />
+          <span>يوصل لوحده للعضو الجديد</span>
+        </label>
+        <label className="wa-row">
           <span>يتهادى للأعضاء اللي عمر حسابهم لحد</span>
           <input type="number" min="1" max="30" value={cfg.box.newDays} onChange={(e) => setBox({ newDays: +e.target.value })} />
           <span>يوم</span>

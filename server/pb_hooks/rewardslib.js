@@ -4,7 +4,7 @@ const DAY = 86400000
 const KINDS = ["frame", "entry", "wave", "theme", "bubble"]
 const KIND_NAMES = { frame: "إطار", entry: "دخلة", wave: "موجة صوت", theme: "خلفية حفلة", bubble: "فقاعة رسايل" }
 const DEFAULTS = {
-  box: { on: true, newDays: 7, items: [] },
+  box: { on: true, newDays: 7, items: [], auto: false }, // auto: العضو الجديد بياخد الصندوق لوحده أول ما يدخل
   quotas: {},           // { uid: عدد الصناديق في اليوم }
   newBadgeDays: 7,      // 🌱 شارة «جديد» جنب الاسم
   welcomeRoom: "",      // غرفة الترحيب اللي بنقترحها على الجداد
@@ -92,6 +92,7 @@ function saveConfig(app, raw) {
     box: {
       on: b.box ? b.box.on !== false : cur.box.on,
       newDays: num(b.box && b.box.newDays, 1, 30, cur.box.newDays),
+      auto: b.box && b.box.auto !== undefined ? !!b.box.auto : !!cur.box.auto,
       items: b.box && b.box.items !== undefined ? cleanItems(app, b.box.items) : cur.box.items,
     },
     quotas: cur.quotas,
@@ -143,6 +144,27 @@ function grant(tx, uid, items) {
   tx.save(r)
   return given
 }
+// 🎁 إهداء تلقائي: العضو الجديد (مسجّل، مش زائر، عمر حسابه لحد newDays) بياخد صندوق الترحيب مرة واحدة من «شات كيمت»
+// المفتاح box:uid فريد، فلو خده من مشرف قبل كده أو اتطلب مرتين مع بعض مابيتكررش
+function autoBox(app, uid) {
+  const cfg = config(app)
+  if (!cfg.box.on || !cfg.box.auto || !cfg.box.items.length) return false
+  let u
+  try { u = app.findRecordById("users", uid) } catch (_) { return false }
+  if (u.getBool("guest") || ageDays(u) > cfg.box.newDays) return false
+  if (require(`${__hooks}/lib.js`).appBanned(app, uid)) return false
+  try { app.findFirstRecordByData("rewards", "key", "box:" + uid); return false } catch (_) {}
+  try {
+    app.runInTransaction((tx) => {
+      const given = grant(tx, uid, cfg.box.items)
+      const r = new Record(tx.findCollectionByNameOrId("rewards"))
+      r.set("uid", uid); r.set("uname", u.getString("name")); r.set("kind", "box"); r.set("key", "box:" + uid)
+      r.set("by", "kemetbot"); r.set("byName", "شات كيمت"); r.set("items", given); r.set("opened", false)
+      tx.save(r)
+    })
+    return true
+  } catch (_) { return false }
+}
 const ageDays = (u) => (Date.now() - new Date(u.getString("created").replace(" ", "T")).getTime()) / DAY
 // بداية النهارده بتوقيت مصر (للحصة اليومية)
 function todayStart() {
@@ -190,4 +212,4 @@ function streakStep(steps, n) {
   return ok.find((s) => s.at === pos) || null
 }
 const named = (app, items) => (items || []).map((it) => Object.assign({}, it, { name: itemName(app, it) }))
-module.exports = { tracks, named, state, award, streakStep, DAY, KINDS, KIND_NAMES, catalog, itemName, cleanItems, config, saveConfig, grant, ageDays, quotaOf, usedToday, todayStart, pbDate }
+module.exports = { autoBox, tracks, named, state, award, streakStep, DAY, KINDS, KIND_NAMES, catalog, itemName, cleanItems, config, saveConfig, grant, ageDays, quotaOf, usedToday, todayStart, pbDate }
