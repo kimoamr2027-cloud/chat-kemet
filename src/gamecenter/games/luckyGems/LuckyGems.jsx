@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { pb } from '../../../pb/client.js'
 import { createGems, SYMBOLS } from './scene.js'
 import './lucky-gems.css'
+import { cv } from '../../../cu.js'
 
 const BETS = [10, 50, 100, 200, 500]
 const T = {
@@ -13,7 +14,7 @@ const T = {
 // الجدول الأصلي (لحد ما إعدادات اللوحة توصل) — للعرض بس، الحسبة الحقيقية على السيرفر
 const DEF_INFO = { chips: BETS, pay3: [6, 10, 16, 25, 40, 60, 100, 200], pay4: [20, 30, 50, 80, 120, 250, 500, 1000], pay5: [50, 80, 120, 200, 400, 800, 2000, 5000], lines: 5 }
 const nonceOf = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12))
-const fmt = (n) => Number(n || 0).toLocaleString('en-US')
+const fmt = (n) => cv(n).toLocaleString('en-US') // كوينز بوحدة العرض (cu.js)
 const errMsg = (e, t) => e?.response?.message || t.err
 
 export default function LuckyGems({ ctx }) {

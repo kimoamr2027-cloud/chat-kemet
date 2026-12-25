@@ -163,14 +163,14 @@ function bet(app, me, body, now) {
     const rd = st.rounds[cur.k] || { bets: {}, names: {}, rooms: {} }
     const mine = rd.bets[uid] || {}
     const total = FRUITS.reduce((a, x) => a + (mine[x] || 0), 0)
-    if (total + amt > MAX_ROUND) lib().fail(`أقصى رهان في الجولة ${MAX_ROUND} كوين`)
+    if (total + amt > MAX_ROUND) lib().fail(`أقصى رهان في الجولة ${require(`${__hooks}/cu.js`).c(MAX_ROUND)} كوين`)
     if (!rd.bets[uid]) {
       if (Object.keys(rd.bets).length >= MAX_PLAYERS) lib().fail("الجولة زحمة، استنى الجولة الجاية")
       if (roundsToday(tx, uid) >= DAY_ROUNDS) lib().fail("لعبت كتير النهارده 😅 تعالى بكرة")
     }
     // أقصى خسارة في اليوم (اللي اتلعب قبل كده + رهانات الجولة دي)
     const d = M().today(tx, uid)
-    if (-d.net + total + amt > M().DAY_LOSS) lib().fail("وصلت لأقصى خسارة النهارده (100,000 كوين) — ارتاح وتعالى بكرة 🌙")
+    if (-d.net + total + amt > M().DAY_LOSS) lib().fail("وصلت لأقصى خسارة النهارده (3,000,000 كوين) — ارتاح وتعالى بكرة 🌙")
     L().spend(tx, uid, amt, "luck", "🍇 فروت رويال")
     mine[f] = (mine[f] || 0) + amt
     rd.bets[uid] = mine; rd.names[uid] = me.getString("name").slice(0, 30); if (room) rd.rooms[uid] = room

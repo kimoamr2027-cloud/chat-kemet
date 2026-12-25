@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { pb } from '../pb/client.js'
 import './game-economy-admin.css'
+import { cv, inC } from '../cu.js'
 
 const API = '/api/kemet/admin/levels'
 const num = (v) => Number(v || 0).toLocaleString('ar-EG')
@@ -10,8 +11,10 @@ const err = (e) => e?.response?.message || 'حصل خطأ، جرّب تاني'
 const when = (s) => s ? new Date(String(s).replace(' ', 'T')).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' }) : ''
 const KEYS = ['on', 'voice', 'chat', 'dayCap', 'giftSent', 'giftGot']
 const NAMES = { on: 'تشغيل النقط', voice: 'نقط دقيقة الصوت', chat: 'نقط رسالة الدردشة', dayCap: 'الحد اليومي', giftSent: 'كل كام كوين مبعوتة = نقطة', giftGot: 'كل كام كوين مستلمة = نقطة' }
-const pick = (c) => Object.fromEntries(KEYS.map((k) => [k, c[k]]))
-const body = (f) => Object.fromEntries(KEYS.map((k) => [k, k === 'on' ? !!f[k] : +f[k]]))
+// giftSent/giftGot = كام كوين لكل نقطة → بوحدة العرض (cu.js)
+const COINK = ['giftSent', 'giftGot']
+const pick = (c) => Object.fromEntries(KEYS.map((k) => [k, COINK.includes(k) ? cv(c[k]) : c[k]]))
+const body = (f) => Object.fromEntries(KEYS.map((k) => [k, k === 'on' ? !!f[k] : COINK.includes(k) ? Math.max(1, inC(f[k])) : +f[k]]))
 
 export default function LevelsAdmin({ showToast }) {
   const [d, setD] = useState(null)
@@ -75,8 +78,8 @@ export default function LevelsAdmin({ showToast }) {
         {field('voice', d.hard.voice[0], d.hard.voice[1])}
         {field('chat', d.hard.chat[0], d.hard.chat[1])}
         {field('dayCap', d.hard.dayCap[0], d.hard.dayCap[1])}
-        {field('giftSent', d.hard.giftSent[0], d.hard.giftSent[1])}
-        {field('giftGot', d.hard.giftGot[0], d.hard.giftGot[1])}
+        {field('giftSent', cv(d.hard.giftSent[0]), cv(d.hard.giftSent[1]))}
+        {field('giftGot', cv(d.hard.giftGot[0]), cv(d.hard.giftGot[1]))}
         <small className="muted">الحد اليومي على نقط الصوت والدردشة بس. نقط الهدايا من غير حد. الأدمن مابياخدش نقط على الهدايا اللي بيبعتها.</small>
       </fieldset>
 

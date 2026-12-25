@@ -52,10 +52,10 @@ routerAdd("POST", "/api/kemet/luck/play", (e) => {
     if (!G.freeSpinAllowed(e.app, me.id, gc)) lib.fail("خلّصت لفاتك المجانية النهارده 🎁 تعالى بكرة")
   } else if (G) {
     try { G.check(e.app, me.id, bet, gc) } catch (err) { G.noteFail(e.app); throw err }
-  } else if (!(bet > 0 && bet <= M.MAX_BET)) lib.fail(lionBets ? "مجموع الرهان في اللفة لحد 500 كوين" : "الرهان من 10 لـ 500 كوين")
+  } else if (!(bet > 0 && bet <= M.MAX_BET)) lib.fail(lionBets ? "مجموع الرهان في اللفة لحد 15,000 كوين" : "الرهان من 300 لـ 15,000 كوين")
   if (!free && L.playsToday(e.app, me.id) >= L.DAY_PLAYS) lib.fail("لعبت كتير النهارده 😅 تعالى بكرة")
   const d = M.today(e.app, me.id)
-  if (!free && -d.net + bet > M.DAY_LOSS) lib.fail("وصلت لأقصى خسارة النهارده (100,000 كوين) — ارتاح وتعالى بكرة 🌙")
+  if (!free && -d.net + bet > M.DAY_LOSS) lib.fail("وصلت لأقصى خسارة النهارده (3,000,000 كوين) — ارتاح وتعالى بكرة 🌙")
   let res
   try { res = G ? G.spin(gc) : L.play(game, lionBets ? "0" : String(b.pick == null ? "" : b.pick)) } catch (err) { lib.fail(String(err.message || err)) }
   let x = game === "fish" ? (res.r.caught ? res.fx : 0) : res.x

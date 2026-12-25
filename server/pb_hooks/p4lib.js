@@ -148,8 +148,8 @@ function sellerSend(app, me, body) {
   const b = body || {}, uid = me.id
   if (!isSeller(app, uid)) L().forbid("الخدمة دي لوكلاء الشحن بس")
   const coins = Math.floor(Number(b.coins) || 0)
-  if (coins < 100) L().fail("أقل تحويل 100 كوين")
-  if (coins > SELL_MAX) L().fail("أقصى تحويل " + SELL_MAX + " كوين")
+  if (coins < 100) L().fail("أقل تحويل " + require(`${__hooks}/cu.js`).c(100) + " كوين")
+  if (coins > SELL_MAX) L().fail("أقصى تحويل " + require(`${__hooks}/cu.js`).c(SELL_MAX) + " كوين")
   const to = findMember(app, b.to)
   if (!to) L().fail("العضو مش موجود — اكتب رقم العضو")
   if (to.id === uid) L().fail("ماينفعش تحوّل لنفسك")
@@ -161,15 +161,15 @@ function sellerSend(app, me, body) {
     if (Date.now() - last < SELL_GAP) L().fail("استنى ثواني وجرب تاني")
     const w = G().wallet(tx, uid)
     const paid = Math.min(w.getInt("paid"), w.getInt("coins"))
-    if (coins > paid) L().fail("رصيدك المشحون " + paid + " كوين بس")
+    if (coins > paid) L().fail("رصيدك المشحون " + require(`${__hooks}/cu.js`).c(paid) + " كوين بس")
     G().addCoins(tx, uid, -coins, "seller-out", "تحويل لـ " + to.getString("name") + " (" + (to.getInt("num") || to.id) + ")")
     G().addCoins(tx, to.id, coins, "topup", "شحن من وكيل الشحن " + me.getString("name"))
     k.last = k.last || {}; k.last[uid] = Date.now()
     ol().setKv(tx, "sellers", k)
     out = { coins, to: { name: to.getString("name"), num: to.getInt("num") }, balance: G().wallet(tx, uid).getInt("coins"), paid: paid - coins }
   })
-  ol().audit(app, uid, "money", "وكيل شحن حوّل " + coins + " كوين لـ " + to.getString("name"), to.id, { coins })
-  push(app, to.id, { title: "🪙 الكوينز وصلت!", body: "اتشحنلك " + coins + " كوين من وكيل الشحن", url: "#/games", tag: "topup" })
+  ol().audit(app, uid, "money", "وكيل شحن حوّل " + require(`${__hooks}/cu.js`).c(coins) + " كوين لـ " + to.getString("name"), to.id, { coins })
+  push(app, to.id, { title: "🪙 الكوينز وصلت!", body: "اتشحنلك " + require(`${__hooks}/cu.js`).c(coins) + " كوين من وكيل الشحن", url: "#/games", tag: "topup" })
   return out
 }
 function sellerMe(app, uid) {

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { pb } from '../pb/client.js'
 import './game-economy-admin.css'
+import { fmtC } from '../cu.js'
 
 const endpoint = '/api/kemet/admin/luck-economy'
 const num = (v) => Number(v || 0).toLocaleString('ar-EG', { maximumFractionDigits: 1 })
@@ -94,7 +95,7 @@ export default function LuckEconomyAdmin({ showToast }) {
         <small>مقارنة آخر ٧ أيام</small>
       </article>
       <article className="game-economy-game" aria-label="أقصى مكسب في اللفة">
-        <div><h3>🛡️ أقصى مكسب في اللفة</h3><small>{d.settings.maxWin ? num(d.settings.maxWin) + ' كوين' : 'من غير حد'}</small></div>
+        <div><h3>🛡️ أقصى مكسب في اللفة</h3><small>{d.settings.maxWin ? fmtC(d.settings.maxWin) + ' كوين' : 'من غير حد'}</small></div>
         <p>محدش يكسب أكتر من الرقم ده في لفة واحدة في كل ألعاب الحظ والزهر. ٠ = من غير حد.</p>
         <input type="number" className="input" min="0" max="1000000" step="100" value={edit.maxWin} disabled={busy} onChange={(e) => { setReview(false); setEdit((x) => ({ ...x, maxWin: Math.max(0, Math.floor(Number(e.target.value) || 0)) })) }} aria-label="أقصى مكسب في اللفة" />
         {edit.maxWin > 0 && edit.maxWin < 100 && <small role="alert">أقل رقم ١٠٠</small>}

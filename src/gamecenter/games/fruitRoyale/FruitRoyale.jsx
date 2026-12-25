@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { pb } from '../../../pb/client.js'
 import './fruit-royale.css'
+import { cv, fmtCs } from '../../../cu.js'
 
 const T = {
   ar: {
@@ -11,20 +12,21 @@ const T = {
     left: 'فاضل', mine: 'رهانك', total: 'على الفاكهة', players: 'لاعب', last: 'آخر النتايج', win: 'كسبت', lose: 'حظ أوفر المرة الجاية', noBet: 'ماراهنتش الجولة دي',
     winners: 'الفايزين في الجولة', none: 'محدش كسب الجولة دي', how: 'إزاي بتلعب', close: 'تمام', sound: 'الصوت', mute: 'كتم', vol: 'مستوى الصوت', guest: 'سجّل حسابك الأول علشان تلعب',
     err: 'حصلت مشكلة، جرب تاني', max: (n) => `أقصى رهان في الجولة ${n}`, repeat: 'كرر رهاني', back: 'رجوع لمركز الألعاب',
-    note: 'المكسب «كوينز حظ»: بتتصرف في الألعاب والهدايا بس. أقصى رهان ٥٠٠ في الجولة، وأقصى خسارة في اليوم ١٠٠ ألف',
-    howText: ['كل جولة ٣٠ ثانية، وكل اللي في التطبيق بيلعبوا نفس الجولة.', 'أول ٢٠ ثانية: اختار قيمة الفيشة (١٠ أو ٥٠ أو ١٠٠) ودوس على الفاكهة اللي متوقع العجلة تقف عليها. تقدر تراهن على أكتر من فاكهة.', 'لما الرهان يقفل، السيرفر بيختار النتيجة والعجلة بتلف.', 'لو العجلة وقفت على فاكهة راهنت عليها، بتكسب رهانك عليها × المضاعف المكتوب عليها.', 'الفواكه اللي مضاعفها أكبر فرصتها أقل.'],
+    note: 'المكسب «كوينز حظ»: بتتصرف في الألعاب والهدايا بس. أقصى رهان ١٥٬٠٠٠ في الجولة، وأقصى خسارة في اليوم ٣ مليون',
+    howText: ['كل جولة ٣٠ ثانية، وكل اللي في التطبيق بيلعبوا نفس الجولة.', 'أول ٢٠ ثانية: اختار قيمة الفيشة (٣٠٠ أو ١٬٥٠٠ أو ٣٬٠٠٠) ودوس على الفاكهة اللي متوقع العجلة تقف عليها. تقدر تراهن على أكتر من فاكهة.', 'لما الرهان يقفل، السيرفر بيختار النتيجة والعجلة بتلف.', 'لو العجلة وقفت على فاكهة راهنت عليها، بتكسب رهانك عليها × المضاعف المكتوب عليها.', 'الفواكه اللي مضاعفها أكبر فرصتها أقل.'],
   },
   en: {
     title: 'Fruit Royale', bal: 'Balance', lucky: 'Lucky coins', bet: 'Bet on a fruit', closed: 'Betting closed', spin: 'Spinning…', next: 'Next round in',
     left: 'Left', mine: 'Your bet', total: 'On fruit', players: 'players', last: 'Last results', win: 'You won', lose: 'Better luck next time', noBet: 'No bet this round',
     winners: 'Round winners', none: 'No winners this round', how: 'How to play', close: 'OK', sound: 'Sound', mute: 'Mute', vol: 'Volume', guest: 'Sign up first to play',
     err: 'Something went wrong, try again', max: (n) => `Max ${n} per round`, repeat: 'Repeat my bet', back: 'Back to Game Center',
-    note: 'Winnings are lucky coins: usable in games and gifts only. Max 500 per round, max daily loss 100k',
-    howText: ['Each round is 30 seconds and everyone in the app plays the same round.', 'First 20 seconds: pick a chip (10, 50 or 100) and tap the fruit you think the wheel will stop on. You can bet on several fruits.', 'When betting closes, the server picks the result and the wheel spins.', 'If it stops on a fruit you bet on, you win that bet × the fruit’s multiplier.', 'Higher multipliers come up less often.'],
+    note: 'Winnings are lucky coins: usable in games and gifts only. Max 15,000 per round, max daily loss 3M',
+    howText: ['Each round is 30 seconds and everyone in the app plays the same round.', 'First 20 seconds: pick a chip (300, 1,500 or 3,000) and tap the fruit you think the wheel will stop on. You can bet on several fruits.', 'When betting closes, the server picks the result and the wheel spins.', 'If it stops on a fruit you bet on, you win that bet × the fruit’s multiplier.', 'Higher multipliers come up less often.'],
   },
 }
 const NAMES = { ar: { cherries: 'كريز', strawberry: 'فراولة', apple: 'تفاح', grapes: 'عنب', orange: 'برتقان', pineapple: 'أناناس', banana: 'موز', watermelon: 'بطيخ' }, en: { cherries: 'Cherries', strawberry: 'Strawberry', apple: 'Apple', grapes: 'Grapes', orange: 'Orange', pineapple: 'Pineapple', banana: 'Banana', watermelon: 'Watermelon' } }
-const fmt = (n) => Number(n || 0).toLocaleString('en-US')
+const fmt = (n) => cv(n).toLocaleString('en-US') // كوينز بوحدة العرض (cu.js)
+const cnt = (n) => Number(n || 0).toLocaleString('en-US')
 const SKEY = 'kemet-fruit-sound'
 const loadSound = () => { try { const v = JSON.parse(localStorage.getItem(SKEY) || '{}'); return { vol: v.vol >= 0 && v.vol <= 1 ? v.vol : 0.5, mute: !!v.mute } } catch (_) { return { vol: 0.5, mute: false } } }
 
@@ -171,7 +173,7 @@ export default function FruitRoyale({ ctx }) {
             </div>
           ))}
         </div>
-        {s?.players > 0 && phase === 'bet' && <span className="fr-players">👥 {fmt(s.players)} {t.players}</span>}
+        {s?.players > 0 && phase === 'bet' && <span className="fr-players">👥 {cnt(s.players)} {t.players}</span>}
       </div>
 
       {result && phase !== 'bet' && !spinning && (
@@ -198,7 +200,7 @@ export default function FruitRoyale({ ctx }) {
 
       <div className="fr-chips">
         {(cfg?.chips || [10, 50, 100]).map((c) => (
-          <button type="button" key={c} className={`fr-chip ${chip === c ? 'on' : ''}`} onClick={() => setChip(c)}><img src={img('coin')} alt="" /><b>{c}</b></button>
+          <button type="button" key={c} className={`fr-chip ${chip === c ? 'on' : ''}`} onClick={() => setChip(c)}><img src={img('coin')} alt="" /><b>{fmtCs(c)}</b></button>
         ))}
         {prevBet && phase === 'bet' && !myTotal && <button type="button" className="fr-rep" disabled={busy} onClick={repeat}>↻ {t.repeat}</button>}
       </div>

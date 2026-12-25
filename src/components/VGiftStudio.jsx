@@ -8,6 +8,7 @@ import { ChromaScene } from './ChromaVideo.jsx'
 import { DEF_CFG, cropOf, detectCrop, detectKey, inWindow, posterOf, showSec, trimOf } from '../chroma.js'
 import { BUILTIN_GIFTS, GIFT_TABS, giftOf, loadVGifts, useVGifts } from '../gifts.js'
 import { ar } from '../utils.js'
+import { cvS, inC, fmtC } from '../cu.js'
 
 const ST = { published: ['منشورة', '#2ECC71'], hidden: ['مخفية', '#8A8F98'], draft: ['مسودة', '#E9B23A'] }
 const BGS = [['room', 'غرفة'], ['chk', 'مربعات'], ['dark', 'غامق'], ['light', 'فاتح']]
@@ -103,7 +104,7 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
   const src = useRef(file ? URL.createObjectURL(file) : fileUrl(item, item.video)).current
   const [cfg, setCfg] = useState(() => ({ ...DEF_CFG, ...(isNew ? SCREEN_SIZE : item?.cfg || {}) }))
   const [name, setName] = useState(item?.name || '')
-  const [price, setPrice] = useState(item?.price || '')
+  const [price, setPrice] = useState(item?.price ? cvS(item.price) : '') // بوحدة العرض (cu.js)
   const [cat, setCat] = useState(item?.cat || 'star')
   const [bg, setBg] = useState('room')
   const [sound, setSound] = useState(false)
@@ -154,7 +155,7 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
     setCfg((c) => ({ ...c, key: k, auto: false })); setInfo(`💧 اللون اتاخد بالقطارة: ${hex(k)}`)
   }
   const save = async (status) => {
-    const p = parseInt(price, 10) || 0
+    const p = inC(price)
     if (!name.trim()) return showToast('اكتب اسم الهدية')
     if (status === 'published' && p < 1) return showToast('حط سعر للهدية الأول')
     setBusy(true)
@@ -193,7 +194,7 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
       const fd = new FormData()
       fd.append('video', new File([vb], 'video.mp4', { type: vb.type || 'video/mp4' }))
       try { const pst = await posterOf(aRef.current, cfg); if (pst) fd.append('poster', pst, 'poster.webp') } catch { /* */ }
-      fd.append('name', `${name.trim() || 'هدية'} (نسخة)`.slice(0, 40)); fd.append('price', String(parseInt(price, 10) || 0)); fd.append('cat', cat); fd.append('cfg', JSON.stringify(cfg))
+      fd.append('name', `${name.trim() || 'هدية'} (نسخة)`.slice(0, 40)); fd.append('price', String(inC(price))); fd.append('cat', cat); fd.append('cfg', JSON.stringify(cfg))
       const r = await pb.send('/api/kemet/vgift/upload', { method: 'POST', body: fd })
       showToast('📄 اتعملت نسخة (مسودة)'); onSaved(r)
     } catch (e) { showToast(err(e)) }
@@ -279,7 +280,7 @@ function Editor({ item, file, onClose, onSaved, showToast }) {
           {(cfg.from || cfg.to) ? <p className="vgs-info">{inWindow(cfg) ? '🟢 ظاهرة دلوقتي' : '⏳ مش ظاهرة دلوقتي'}{cfg.to ? ` — بتختفي ${fmtDate(cfg.to)}` : ''} <button type="button" className="es-chip" onClick={() => setCfg((c) => ({ ...c, from: 0, to: 0 }))}>مسح المواعيد</button></p> : null}
           <div className="vgs-fields">
             <label>اسم الهدية (بيظهر في خانة الهدية بس)<input value={name} maxLength={40} placeholder="مثلاً: الأسد الذهبي" onChange={(e) => setName(e.target.value)} /></label>
-            <label>السعر (كوينز)<input inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, '').slice(0, 7))} placeholder="مثلاً 10000" /></label>
+            <label>السعر (كوينز)<input inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, '').slice(0, 9))} placeholder="مثلاً 300000" /></label>
             <label>التاب<select value={cat} onChange={(e) => setCat(e.target.value)}>{GIFT_TABS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
           </div>
           <div className="vgs-row vgs-actions">
@@ -304,19 +305,19 @@ function GiftSection({ value, onChange, disabled = false }) {
 
 function ImageGiftEditor({ item, onClose, onSaved, showToast }) {
   const [name, setName] = useState(item?.name || '')
-  const [price, setPrice] = useState(item?.price ?? '')
+  const [price, setPrice] = useState(cvS(item?.price ?? '')) // بوحدة العرض (cu.js)
   const [cat, setCat] = useState(item?.cat || 'pop')
   const [file, setFile] = useState(null)
   const [busy, setBusy] = useState(false)
   const [snd, setSnd] = useState(null)
   const [vol, setVol] = useState(item?.cfg?.vol ?? 100)
   async function save(status) {
-    if (busy || !name.trim() || !Number.isInteger(Number(price)) || Number(price) < (status === 'published' ? 1 : 0) || Number(price) > 1000000 || (!item && !file)) return
+    if (busy || !name.trim() || !(inC(price) >= (status === 'published' ? 1 : 0) && inC(price) <= 1000000) || (!item && !file)) return
     setBusy(true)
     try {
       const body = new FormData()
       body.append('name', name.trim())
-      body.append('price', String(price || 0))
+      body.append('price', String(inC(price)))
       body.append('cat', cat)
       if (file) body.append('poster', file)
       const song = await giftSoundForUpload(snd)
@@ -346,7 +347,7 @@ function ImageGiftEditor({ item, onClose, onSaved, showToast }) {
     {item?.poster && <img src={fileUrl(item, item.poster)} width="72" height="72" alt="" style={{ objectFit: 'contain' }} />}
     <form className="new-room" onSubmit={(event) => { event.preventDefault(); save('published') }}>
       <label>اسم الهدية<input className="input" required maxLength={40} value={name} disabled={busy} onChange={(event) => setName(event.target.value)} /></label>
-      <label>السعر<input className="input" required type="number" min={1} max={1000000} step={1} value={price} disabled={busy} onChange={(event) => setPrice(event.target.value)} /></label>
+      <label>السعر<input className="input" required type="number" min={1} max={30000000} step={1} value={price} disabled={busy} onChange={(event) => setPrice(event.target.value)} /></label>
       <label>القسم<GiftSection value={cat} onChange={setCat} disabled={busy} /></label>
       <label>صورة الهدية<input type="file" required={!item} accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(event) => {
         const next = event.target.files?.[0]
@@ -415,7 +416,7 @@ function BatchVideoEditor({ files, onClose, onSaved, showToast }) {
 
   async function run(publish) {
     if (started.current) return
-    const invalid = rows.findIndex(({ name, price }) => !name.trim() || !Number.isInteger(Number(price)) || Number(price) < (publish ? 1 : 0) || Number(price) > 1000000)
+    const invalid = rows.findIndex(({ name, price }) => !name.trim() || !(inC(price) >= (publish ? 1 : 0) && inC(price) <= 1000000))
     if (invalid !== -1) {
       setError(`راجع اسم وسعر الهدية رقم ${invalid + 1}`)
       return
@@ -435,7 +436,7 @@ function BatchVideoEditor({ files, onClose, onSaved, showToast }) {
         body.append('video', row.file)
         if (poster) body.append('poster', poster, 'poster.webp')
         body.append('name', row.name.trim())
-        body.append('price', String(Number(row.price)))
+        body.append('price', String(inC(row.price)))
         body.append('cat', row.cat)
         body.append('cfg', JSON.stringify(cfg))
         draft = await pb.send('/api/kemet/vgift/upload', { method: 'POST', body, requestKey: null })
@@ -461,7 +462,7 @@ function BatchVideoEditor({ files, onClose, onSaved, showToast }) {
     <div className="new-room">
       <fieldset disabled={busy || finished}>
         <legend>إعدادات الدفعة</legend>
-        <label>سعر الكل<input className="input" type="number" min={1} max={1000000} step={1} value={commonPrice} onChange={(event) => setCommonPrice(event.target.value)} /></label>
+        <label>سعر الكل<input className="input" type="number" min={1} max={30000000} step={1} value={commonPrice} onChange={(event) => setCommonPrice(event.target.value)} /></label>
         <label>قسم الكل<GiftSection value={commonCat} onChange={setCommonCat} /></label>
         <button type="button" className="pill-btn" onClick={() => setRows((current) => current.map((row) => ({ ...row, cat: commonCat, price: commonPrice || row.price })))}>طبّق على الكل</button>
         <DisplaySize cfg={display} onChange={(patch) => setDisplay((current) => ({ ...current, ...patch }))} />
@@ -471,7 +472,7 @@ function BatchVideoEditor({ files, onClose, onSaved, showToast }) {
       {rows.map((row, index) => <fieldset key={index} disabled={busy || finished}>
         <legend><bdi>{row.file.name}</bdi></legend>
         <label>اسم الهدية<input className="input" maxLength={40} value={row.name} onChange={(event) => edit(index, { name: event.target.value })} /></label>
-        <label>السعر<input className="input" type="number" min={0} max={1000000} step={1} value={row.price} onChange={(event) => edit(index, { price: event.target.value })} /></label>
+        <label>السعر<input className="input" type="number" min={0} max={30000000} step={1} value={row.price} onChange={(event) => edit(index, { price: event.target.value })} /></label>
         <label>القسم<GiftSection value={row.cat} onChange={(cat) => edit(index, { cat })} /></label>
         <DisplaySize cfg={row.display} onChange={(patch) => edit(index, { display: { ...row.display, ...patch } })} />
         <button type="button" className="pill-btn" aria-expanded={previewIndex === index} onClick={() => setPreviewIndex(previewIndex === index ? null : index)}>{previewIndex === index ? 'اقفل المعاينة' : 'عاين الفيديو'}</button>
@@ -572,8 +573,8 @@ export default function VGiftStudio({ showToast }) {
               <button type="button" className="vgs-item" onClick={() => setOpen({ item: x, image: !x.video })}>
                 <span className="vgs-thumb">{x.poster ? <img src={fileUrl(x, x.poster)} alt="" /> : '🎬'}</span>
                 <b>{x.name}</b>
-                <small>🪙 {ar(x.price)}</small>
-                <small className="vgs-stat">📊 {ar(stats[x.gid]?.n || 0)} مرة · 🪙 {ar(stats[x.gid]?.coins || 0)}</small>
+                <small>🪙 {fmtC(x.price)}</small>
+                <small className="vgs-stat">📊 {ar(stats[x.gid]?.n || 0)} مرة · 🪙 {fmtC(stats[x.gid]?.coins || 0)}</small>
                 {(x.cfg?.from || x.cfg?.to) ? <small>{inWindow(x.cfg) ? '🗓️ ظاهرة' : '⏳ مستنية معادها'}</small> : null}
                 <i className="es-st" style={{ background: ST[x.status][1] }}>{ST[x.status][0]}</i>
               </button>

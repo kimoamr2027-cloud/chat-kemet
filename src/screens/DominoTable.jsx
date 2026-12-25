@@ -15,6 +15,7 @@ import { logDiag } from '../diag.js'
 import { playStep, playWin, playTurn, soundOn } from '../sound.js'
 import { useTable, useTableChat, sendTableChat, leaveTable, claimWin, closeTable, colorsFor } from '../ludo.js'
 import { DOMINO_TURN_MS as TURN_MS } from '../dominoShared.js'
+import { fmtC } from '../cu.js'
 import {
   useHand, getHands, joinDomino, startNowDomino, deal, playTile, drawTile, passDomino, reveal, claimBlocked,
   sidesFor, lo, hi, createDomino,
@@ -397,7 +398,7 @@ export default function DominoTable() {
             <div className="l-ribbon">🎉 {t.winner === me ? 'مبروك!' : 'اللعبة خلصت'} 🎉</div>
             <Pin uid={t.winner} name={t.winnerName} off={colorsFor(4)[t.seats.indexOf(t.winner)]} className="l-winner" />
             <h2>👑 {t.winner === me ? 'انت كسبت!' : `${t.winnerName} كسب!`}</h2>
-            {t.winner === me && <ShareWinButton game="دومينو" detail={t.fee ? `ترابيزة بـ ${t.fee} كوين` : ''} />}
+            {t.winner === me && <ShareWinButton game="دومينو" detail={t.fee ? `ترابيزة بـ ${fmtC(t.fee)} كوين` : ''} />}
             <PotLine t={t} />
             <p>{t.winnerSeat !== undefined ? 'الترابيزة اتقفلت وكان معاه أقل نقط' : t[`c${t.seats.indexOf(t.winner)}`] === 0 ? 'خلّص ورقه الأول' : 'الباقيين خرجوا من اللعبة'}</p>
             <div className="l-pods">

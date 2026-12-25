@@ -19,6 +19,7 @@ import { createDomino, joinDomino } from '../domino.js'
 import { CoinChip, DailyPopup, WalletSheet, Coin, fmtCoins, useMyCoins } from '../components/Coins.jsx'
 import { FEES, dailyState } from '../coins.js'
 import { createLocal, BOTS, LEVELS } from '../localGames.js'
+import { fmtC } from '../cu.js'
 
 function TableRow({ t, me, onSit, mine }) {
   const ic = GAME_ICONS[t.kind]
@@ -28,7 +29,7 @@ function TableRow({ t, me, onSit, mine }) {
       <Pin uid={t.host} name={t.hostName} off={0} tail={false} />
       <div className="lrow-b">
         <b>{mine ? (t.status === 'playing' ? `${ic} لعبتك شغالة` : '⏳ مستني لاعبين') : `${ic} ترابيزة ${t.hostName}`}</b>
-        <small>{t.fee ? <><Coin size="sm" /> {ar(t.fee)} · </> : ''}{t.mode && t.mode !== 'classic' ? `${MODES[t.mode].icon} ${MODES[t.mode].name} · ` : ''}{t.roomName ? `${t.roomName} · ` : ''}{t.size === 2 ? '1 ضد 1' : `${ar(t.size)} لاعبين`}{t.status === 'waiting' ? ` · فاضل ${free === 1 ? 'كرسي' : `${ar(free)} كراسي`}` : ''}</small>
+        <small>{t.fee ? <><Coin size="sm" /> {fmtC(t.fee)} · </> : ''}{t.mode && t.mode !== 'classic' ? `${MODES[t.mode].icon} ${MODES[t.mode].name} · ` : ''}{t.roomName ? `${t.roomName} · ` : ''}{t.size === 2 ? '1 ضد 1' : `${ar(t.size)} لاعبين`}{t.status === 'waiting' ? ` · فاضل ${free === 1 ? 'كرسي' : `${ar(free)} كراسي`}` : ''}</small>
       </div>
       <button type="button" className="lbtn lbtn-orange lbtn-sm" onClick={() => onSit(t)}>{mine || t.seats.includes(me) ? 'ادخل' : 'اقعد'}</button>
     </div>
@@ -263,7 +264,7 @@ export default function Games() {
               </div>
             </>
           )}
-          <p className="game-label">الدخولية <small className="coin-hint">(الكسبان بياخد الحصالة + 100 مكافأة الفوز، واللي يكمّل ويخسر ياخد 20)</small></p>
+          <p className="game-label">الدخولية <small className="coin-hint">(الكسبان بياخد الحصالة + {fmtC(100)} مكافأة الفوز، واللي يكمّل ويخسر ياخد {fmtC(20)})</small></p>
           <div className="coin-fees" role="radiogroup" aria-label="الدخولية">
             {FEES.map((f) => {
               const poor = f > 0 && !admin && (wallet?.coins ?? 0) < f

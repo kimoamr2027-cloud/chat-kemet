@@ -7,6 +7,7 @@ import { useAuth } from '../auth.jsx'
 import { giftOf } from '../gifts.js'
 import { ar } from '../utils.js'
 import { useRoomAnnouncements, useRoomSpeedMode } from '../roomAnnouncements.js'
+import { fmtC, fmtCs } from '../cu.js'
 
 export const BIG_GIFT = 500 // من إيزيس وطالع
 
@@ -31,7 +32,7 @@ export function useWishDone(w, showToast) {
   const prev = useRef(null)
   useEffect(() => {
     if (!w) return
-    if (prev.current !== null && w.level > prev.current && w.doneCoins) showToast(`🎯 أمنية الغرفة اتحققت! 🎉 كل الموجودين خدوا ${ar(w.doneCoins)} كوين 🪙`)
+    if (prev.current !== null && w.level > prev.current && w.doneCoins) showToast(`🎯 أمنية الغرفة اتحققت! 🎉 كل الموجودين خدوا ${fmtC(w.doneCoins)} كوين 🪙`)
     prev.current = w.level
   }, [w?.level]) // eslint-disable-line react-hooks/exhaustive-deps
 }
@@ -46,10 +47,10 @@ export function WishBar({ w, onGift, dark }) {
       <span className="wish-body">
         <span className="wish-t">
           {all ? <b>خلّصتوا أماني النهارده كلها 👑</b> : <><b>أمنية الغرفة</b> <small>المستوى {ar(w.level + 1)}/{ar(w.max)}</small></>}
-          {!all && <span className="wish-n">🪙 {ar(w.n)}/{ar(w.goal)}</span>}
+          {!all && <span className="wish-n">🪙 {fmtCs(w.n)}/{fmtCs(w.goal)}</span>}
         </span>
         <span className="wish-track"><i style={{ width: `${pct}%` }} /></span>
-        {!all && <span className="wish-sub">لما تكمل: كل الموجودين ياخدوا {ar(w.reward)} كوين 🎁</span>}
+        {!all && <span className="wish-sub">لما تكمل: كل الموجودين ياخدوا {fmtC(w.reward)} كوين 🎁</span>}
       </span>
     </button>
   )
@@ -58,7 +59,7 @@ export function WishBar({ w, onGift, dark }) {
 // عدد الكوينز اللي جات لكل واحد قاعد على كرسي
 export function SeatGot({ n }) {
   if (!n) return null
-  return <span className="vs-got">🎁 {n >= 1000 ? `${ar(Math.floor(n / 100) / 10)}k` : ar(n)}</span>
+  return <span className="vs-got">🎁 {fmtCs(n)}</span>
 }
 
 function where(g) {

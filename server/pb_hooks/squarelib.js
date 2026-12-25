@@ -79,7 +79,7 @@ function payPrevious(app) {
     tx.save(rec)
   })
   top.forEach((w, i) => notify(app, w.uid, "pwin", "", "نفرتاري 🤖", w.post, "المركز " + (i + 1) + " — " + w.coins + " كوين", "pwin_" + c.key + "_" + w.uid,
-    { title: "🏆 كسبت في تحدي الأسبوع!", body: "المركز " + (i + 1) + " في «" + c.title + "» وخدت " + w.coins + " كوين 🪙" }))
+    { title: "🏆 كسبت في تحدي الأسبوع!", body: "المركز " + (i + 1) + " في «" + c.title + "» وخدت " + require(`${__hooks}/cu.js`).c(w.coins) + " كوين 🪙" }))
   return top
 }
 function lastWinners(app) {

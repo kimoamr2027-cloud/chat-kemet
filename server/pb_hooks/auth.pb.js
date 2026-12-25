@@ -27,7 +27,7 @@ routerAdd("POST", "/api/kemet/auth", (e) => {
       // الزائر سجّل: ياخد باقي هدية الترحيب
       if (upgraded) {
         try { const g = require(`${__hooks}/gamelib.js`); $app.runInTransaction((tx) => { g.memberBonus(tx, rec.id) }) } catch (err) { console.log("member bonus failed", err) }
-        try { require(`${__hooks}/hostlib.js`).send($app, rec.id, "🎉 مبروك يا " + rec.getString("name") + "! حسابك اتسجّل، وخدت باقي هدية الترحيب.\nدلوقتي تقدر تدخل الغرفة الصوتية 🎙، وتحط صورة 📷، وتعمل غرفتك 🏠.\nولينك الدعوة بتاعك في الإعدادات — كل صاحب يسجّل بيه ويتكلم = 200 كوين ليك وليه 🤝") } catch (_) {}
+        try { require(`${__hooks}/hostlib.js`).send($app, rec.id, "🎉 مبروك يا " + rec.getString("name") + "! حسابك اتسجّل، وخدت باقي هدية الترحيب.\nدلوقتي تقدر تدخل الغرفة الصوتية 🎙، وتحط صورة 📷، وتعمل غرفتك 🏠.\nولينك الدعوة بتاعك في الإعدادات — كل صاحب يسجّل بيه ويتكلم = " + require(`${__hooks}/cu.js`).c(200) + " كوين ليك وليه 🤝") } catch (_) {}
       }
     }
   } catch (_) {

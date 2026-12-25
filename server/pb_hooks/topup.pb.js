@@ -1,39 +1,60 @@
 // شحن الكوينز بفودافون كاش (يدوي): العضو بيحوّل ويبعت الطلب، والأدمن بيتأكد من فودافون كاش ويوافق
-// الباقات (٥٠ كوين بجنيه + هدية على الباقات الكبيرة) — نفس اللي في src/topup.js
+// الباقات في toplib.js (٥٠ كوين داخلي بجنيه، من غير هدايا) — نفس اللي في src/topup.js
 
-// رقم فودافون كاش + الباقات (لأي عضو)
+// طرق الدفع المتاحة + الباقات + الدعم (لأي عضو). vodafone فاضل للنسخ القديمة
 routerAdd("GET", "/api/kemet/pay", (e) => {
-  const lib = require(`${__hooks}/lib.js`)
-  let d = {}
-  try { d = lib.readJSON(e.app.findRecordById("config", "pay"), "data") || {} } catch (_) {}
-  return e.json(200, { vodafone: d.vodafone || "", packs: [[10, 500], [25, 1375], [50, 2875], [100, 6000], [200, 12500]] })
+  const T = require(`${__hooks}/toplib.js`)
+  return e.json(200, T.publicInfo(e.app))
 }, $apis.requireAuth("users"))
 
-// الأدمن بيغيّر الرقم
+// الأدمن: كل الطرق بأرقامها + عضو الدعم
+routerAdd("GET", "/api/kemet/pay/admin", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "topup")) lib.forbid("للأدمن بس")
+  return e.json(200, require(`${__hooks}/toplib.js`).adminInfo(e.app))
+}, $apis.requireAuth("users"))
+
+// الأدمن بيغيّر الأرقام: { methods: {vodafone, etisalat, orange, we, instapay}, support } (أو vodafone لوحده زي الأول)
 routerAdd("POST", "/api/kemet/pay", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   if (!lib.isAdmin(e.app, e.auth.id)) lib.forbid("للأدمن بس")
-  const num = String((e.requestInfo().body || {}).vodafone || "").replace(/[^0-9]/g, "")
-  if (num && !/^01[0125][0-9]{8}$/.test(num)) lib.fail("الرقم غلط")
-  let r
-  try { r = e.app.findRecordById("config", "pay") } catch (_) { r = new Record(e.app.findCollectionByNameOrId("config")); r.set("id", "pay") }
-  r.set("data", { vodafone: num })
-  e.app.save(r)
-  return e.json(200, { vodafone: num })
+  const T = require(`${__hooks}/toplib.js`)
+  const out = T.save(e.app, e.requestInfo().body || {})
+  try { require(`${__hooks}/ownerlib.js`).audit(e.app, e.auth.id, "money", "غيّر أرقام الشحن", "") } catch (_) {}
+  return e.json(200, Object.assign({ vodafone: (out.methods.find((m) => m.k === "vodafone") || {}).to || "" }, out))
+}, $apis.requireAuth("users"))
+
+// 🎁 الشحن لصاحبك: مين صاحب الرقم ده؟
+routerAdd("GET", "/api/kemet/topup/who", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const u = require(`${__hooks}/p4lib.js`).findMember(e.app, e.requestInfo().query.q)
+  if (!u || u.getBool("guest")) lib.fail("مفيش عضو بالرقم ده")
+  if (u.id === e.auth.id) lib.fail("ده رقمك انت 🙂")
+  return e.json(200, { uid: u.id, name: u.getString("name"), num: u.getInt("num") })
 }, $apis.requireAuth("users"))
 
 // العضو بيبعت طلب شحن
 routerAdd("POST", "/api/kemet/topup", (e) => {
   const lib = require(`${__hooks}/lib.js`)
-  const PACKS = [[10, 500], [25, 1375], [50, 2875], [100, 6000], [200, 12500]]
+  const PACKS = require(`${__hooks}/toplib.js`).PACKS
   const me = e.auth
   if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
   if (require(`${__hooks}/ownerlib.js`).isOn(e.app, "topupOff")) lib.fail("الشحن متوقف مؤقتاً — جرّب كمان شوية")
   const b = e.requestInfo().body || {}
   const p = PACKS[parseInt(b.pack, 10)]
   if (!p) lib.fail("باقة غلط")
-  const sender = String(b.sender || "").replace(/[^0-9]/g, "")
-  if (!/^01[0125][0-9]{8}$/.test(sender)) lib.fail("اكتب رقم فودافون كاش اللي حوّلت منه صح (11 رقم)")
+  const T = require(`${__hooks}/toplib.js`)
+  const method = T.KEYS.indexOf(String(b.method || "")) >= 0 ? String(b.method) : "vodafone" // النسخ القديمة مابتبعتش method
+  if (!T.read(e.app).methods[method]) lib.fail(T.nameOf(method) + " مش متاح دلوقتي — اختار طريقة تانية")
+  const sender = T.cleanSender(method, b.sender)
+  // 🎁 لصاحبك (اختياري): رقم العضو
+  let forU = null
+  if (b.to) {
+    forU = require(`${__hooks}/p4lib.js`).findMember(e.app, b.to)
+    if (!forU || forU.getBool("guest")) lib.fail("مفيش عضو بالرقم ده")
+    if (forU.id === me.id) forU = null
+    else if (lib.appBanned(e.app, forU.id)) lib.fail("العضو ده محظور")
+  }
   const proof = String(b.proof || "")
   if (!/^data:image\/(jpeg|png|webp);base64,/.test(proof) || proof.length > 450000) lib.fail("ارفع صورة رسالة التحويل")
   // بصمة الصورة: نفس صورة التحويل مينفعش تتبعت في طلب تاني (حتى بعد ما الطلب الأول يتوافق عليه وصورته تتمسح)
@@ -47,13 +68,14 @@ routerAdd("POST", "/api/kemet/topup", (e) => {
     if (dup.length) lib.fail("صورة التحويل دي اتبعتت قبل كده في طلب تاني — ابعت صورة التحويل الجديد")
     r = new Record(tx.findCollectionByNameOrId("topups"))
     r.set("owner", me.id); r.set("name", me.getString("name")); r.set("egp", p[0]); r.set("coins", p[1])
-    r.set("sender", sender); r.set("proof", proof); r.set("proofHash", proofHash); r.set("status", "pending")
+    r.set("sender", sender); r.set("proof", proof); r.set("proofHash", proofHash); r.set("status", "pending"); r.set("method", method)
+    if (forU) { r.set("forUid", forU.id); r.set("forName", forU.getString("name").slice(0, 30)) }
     tx.save(r)
   })
   // إشعار للأدمن
   const push = require(`${__hooks}/pushlib.js`)
   for (const a of lib.roles(e.app).admins) {
-    try { push.send(e.app, a, { title: "💳 طلب شحن جديد", body: me.getString("name") + " حوّل " + p[0] + " جنيه (" + p[1] + " كوين)", url: "#/admin", tag: "topup" }) } catch (_) {}
+    try { push.send(e.app, a, { title: "💳 طلب شحن جديد", body: me.getString("name") + " حوّل " + p[0] + " جنيه بـ" + T.nameOf(method) + " (" + require(`${__hooks}/cu.js`).c(p[1]) + " كوين)" + (forU ? " لـ " + forU.getString("name") : ""), url: "#/admin", tag: "topup" }) } catch (_) {}
   }
   return e.json(200, { id: r.id })
 }, $apis.requireAuth("users"))
@@ -63,7 +85,8 @@ routerAdd("GET", "/api/kemet/topups", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "topup")) lib.forbid("للأدمن بس")
   const row = (r, withProof) => ({ id: r.id, owner: r.getString("owner"), name: r.getString("name"), egp: r.getInt("egp"), coins: r.getInt("coins"), sender: r.getString("sender"),
-    status: r.getString("status"), note: r.getString("note"), created: r.getString("created"), decided: r.getInt("decided"), proof: withProof ? r.getString("proof") : "" })
+    status: r.getString("status"), note: r.getString("note"), created: r.getString("created"), decided: r.getInt("decided"), proof: withProof ? r.getString("proof") : "",
+    method: r.getString("method") || "vodafone", forUid: r.getString("forUid"), forName: r.getString("forName") })
   const pending = e.app.findRecordsByFilter("topups", "status = 'pending'", "created", 100, 0).map((r) => row(r, true))
   const done = e.app.findRecordsByFilter("topups", "status != 'pending'", "-decided", 30, 0).map((r) => row(r, false))
   return e.json(200, { pending, done })
@@ -83,16 +106,26 @@ routerAdd("POST", "/api/kemet/topup/decide", (e) => {
     r.set("status", ok ? "approved" : "rejected"); r.set("decided", Date.now()); r.set("note", String(b.note || "").slice(0, 120))
     r.set("proof", "") // الصورة مش محتاجينها بعد المراجعة
     tx.save(r)
-    if (ok) g.addCoins(tx, r.getString("owner"), r.getInt("coins"), "topup", "شحن " + r.getInt("egp") + " جنيه بفودافون كاش")
-    if (ok) { try { require(`${__hooks}/p4lib.js`).topupBonus(tx, r.getString("owner"), r.getInt("coins")) } catch (err) { console.log("seller bonus: " + err) } }
+    const T = require(`${__hooks}/toplib.js`)
+    const how = T.nameOf(r.getString("method") || "vodafone")
+    const forUid = r.getString("forUid")
+    // 🎁 لصاحبك: الكوينز (مدفوعة) بتنزل عنده هو. خصم وكيل الشحن للي بيشحن لنفسه بس
+    if (ok && forUid) g.addCoins(tx, forUid, r.getInt("coins"), "topup", "شحن من " + r.getString("name") + " (" + r.getInt("egp") + " جنيه بـ" + how + ")")
+    if (ok && !forUid) g.addCoins(tx, r.getString("owner"), r.getInt("coins"), "topup", "شحن " + r.getInt("egp") + " جنيه بـ" + how)
+    if (ok && !forUid) { try { require(`${__hooks}/p4lib.js`).topupBonus(tx, r.getString("owner"), r.getInt("coins")) } catch (err) { console.log("seller bonus: " + err) } }
   })
-  require(`${__hooks}/ownerlib.js`).audit(e.app, e.auth.id, "money", (ok ? "قبل شحن " : "رفض شحن ") + r.getInt("egp") + " ج (" + r.getInt("coins") + " كوين) لـ " + r.getString("name"), r.getString("owner"), { id: r.id, note: r.getString("note") })
+  require(`${__hooks}/ownerlib.js`).audit(e.app, e.auth.id, "money", (ok ? "قبل شحن " : "رفض شحن ") + r.getInt("egp") + " ج (" + require(`${__hooks}/cu.js`).c(r.getInt("coins")) + " كوين) لـ " + r.getString("name"), r.getString("owner"), { id: r.id, note: r.getString("note") })
   const push = require(`${__hooks}/pushlib.js`)
   try {
     push.send(e.app, r.getString("owner"), ok
-      ? { title: "✅ الكوينز نزلت!", body: "اتشحنلك " + r.getInt("coins") + " كوين — استمتع 👑", url: "#/games", tag: "topup" }
+      ? (r.getString("forUid")
+        ? { title: "✅ الشحن وصل لصاحبك", body: "نزل " + require(`${__hooks}/cu.js`).c(r.getInt("coins")) + " كوين لـ " + r.getString("forName"), url: "#/me", tag: "topup" }
+        : { title: "✅ الكوينز نزلت!", body: "اتشحنلك " + require(`${__hooks}/cu.js`).c(r.getInt("coins")) + " كوين — استمتع 👑", url: "#/games", tag: "topup" })
       : { title: "❌ طلب الشحن اترفض", body: r.getString("note") || "التحويل ماوصلش — كلّم الأدمن", url: "#/games", tag: "topup" })
   } catch (_) {}
+  if (ok && r.getString("forUid")) {
+    try { push.send(e.app, r.getString("forUid"), { title: "🎁 " + r.getString("name") + " شحنلك!", body: "نزلك " + require(`${__hooks}/cu.js`).c(r.getInt("coins")) + " كوين هدية", url: "#/me", tag: "topup-gift" }) } catch (_) {}
+  }
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))
 

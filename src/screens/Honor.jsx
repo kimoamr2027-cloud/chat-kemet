@@ -12,6 +12,7 @@ import stageBg from '../assets/rank/bg.webp'
 import top1Img from '../assets/rank/top1.webp'
 import card2Img from '../assets/rank/card2.webp'
 import card3Img from '../assets/rank/card3.webp'
+import { cv } from '../cu.js'
 
 const fmt = (n) => (n >= 10000 ? `${ar(Math.round(n / 100) / 10)}k` : ar(n))
 
@@ -39,7 +40,7 @@ function Podium({ top, unit }) {
             <span className="hn-spot-face" style={box(P.hole)}>{x ? <Face uid={x.uid} name={x.name} size={k === 0 ? 110 : 80} /> : <i>؟</i>}</span>
             <img className="hn-spot-art" src={P.img} alt="" aria-hidden="true" draggable="false" />
             <b className="hn-spot-name" style={box(P.plate)}><bdi>{x ? x.name : '—'}</bdi></b>
-            {x && <small className="hn-spot-n" style={{ top: k === 0 ? '100%' : `${P.amt}%` }}>{unit} {fmt(x.n)}</small>}
+            {x && <small className="hn-spot-n" style={{ top: k === 0 ? '100%' : `${P.amt}%` }}>{unit} {fmt(kind === 'rooms' ? x.n : cv(x.n))}</small>}
             {k > 0 && <span className="hn-spot-rank" style={{ top: k === 0 ? 0 : `${P.amt + 11}%` }}>{ar(k + 1)}</span>}
           </Link>
         )
@@ -82,7 +83,7 @@ export default function Honor() {
             <span className="hn-rank">{ar(i + 4)}</span>
             <Face uid={x.uid} name={x.name} size={40} />
             <b className="hn-name">{x.name}</b>
-            <span className="hn-n">{unit} {fmt(x.n)}</span>
+            <span className="hn-n">{unit} {fmt(kind === 'rooms' ? x.n : cv(x.n))}</span>
           </Link>
         ))}
         {list && kind === 'rooms' && [...list, ...(d.voice || []).map((v) => ({ ...v, voice: true }))].map((r, i) => (
@@ -90,7 +91,7 @@ export default function Honor() {
             <span className="hn-rank">{i < 3 && !r.voice ? ['🥇', '🥈', '🥉'][i] : ar(i + 1)}</span>
             <Avatar text={(r.name || '؟').replace(/^غرفة /, '').charAt(0)} c={i} size={40} src={r.photo || undefined} />
             <b className="hn-name">{r.voice ? '🎙 ' : ''}{r.name}</b>
-            <span className="hn-n">{r.voice ? `🎁 ${fmt(r.n)}` : `💬 ${fmt(r.n)}`}</span>
+            <span className="hn-n">{r.voice ? `🎁 ${fmt(cv(r.n))}` : `💬 ${fmt(r.n)}`}</span>
           </Link>
         ))}
         {list && kind !== 'rooms' && (

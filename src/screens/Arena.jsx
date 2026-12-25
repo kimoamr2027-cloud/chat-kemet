@@ -14,6 +14,7 @@ import { Countdown, RemindBtn } from '../components/EventBanners.jsx'
 import { IdShop } from '../components/Store.jsx'
 import BottomNav from '../components/BottomNav.jsx'
 import './arena.css'
+import { fmtC } from '../cu.js'
 
 const base = import.meta.env.BASE_URL
 const art = (path) => base + path
@@ -92,17 +93,17 @@ function Ranking({ couples = false, initialKind = 'givers' }) {
               <span className="arena-portrait"><RankIdentity row={row} kind={kind} size={index === 0 ? 56 : 44} />
                 {!row.partner && <img src={art(frames[index])} alt="" />}</span>
               <span className="arena-medal">{number(row.rank)}</span>
-              <b>{titleOf(row)}</b><span>{number(row.points)}</span>
+              <b>{titleOf(row)}</b><span>{fmtC(row.points)}</span>
             </Link> : <span key={index} />
           })}
         </div>
         {data.rows.slice(3).map((row) => <Link className="arena-row" key={row.id} to={rowLink(row, kind)}>
-          <span>{number(row.rank)}</span><RankIdentity row={row} kind={kind} size={34} /><b>{titleOf(row)}</b><strong>{number(row.points)}</strong>
+          <span>{number(row.rank)}</span><RankIdentity row={row} kind={kind} size={34} /><b>{titleOf(row)}</b><strong>{fmtC(row.points)}</strong>
         </Link>)}
       </>}
       {kind !== 'rooms' && <div className="arena-mine">
         <b>{data.mine ? 'مركزك ' + number(data.mine.rank) : 'معندكش ترتيب في الفترة دي'}</b>
-        {data.mine && <span>{number(data.mine.points)} كوين</span>}
+        {data.mine && <span>{fmtC(data.mine.points)} كوين</span>}
       </div>}
     </>}
   </>
@@ -117,7 +118,7 @@ function RoomEventProgress({ id }) {
     {!rooms.length && <p className="arena-rule">مفيش غرف مفتوحة باسمك مشاركة في الحدث.</p>}
     {rooms.map((room) => <div key={room.id}>
       <Link to={'/voice/' + room.id}>{room.name}</Link>
-      <span>{number(room.points)} من {number(goal)} كوين</span>
+      <span>{fmtC(room.points)} من {fmtC(goal)} كوين</span>
       <progress max={goal} value={Math.min(room.points, goal)} aria-label={'تقدّم ' + room.name} />
     </div>)}
   </div>
@@ -167,7 +168,7 @@ function Charging({ guest, openWallet }) {
   const data = state?.data
   return <>
     <Filters options={periods.slice(0, 3)} selected={period} onChange={setPeriod} label="فترة الشحن" />
-    {data ? <div className="arena-panel arena-charge"><div><b>{number(data.egp)} جنيه</b><span>إجمالي الشحن المعتمد</span></div><div><b>{number(data.coins)} كوين</b><span>{number(data.count)} طلب معتمد</span></div></div> : <Wait state={state} reload={reload} />}
+    {data ? <div className="arena-panel arena-charge"><div><b>{number(data.egp)} جنيه</b><span>إجمالي الشحن المعتمد</span></div><div><b>{fmtC(data.coins)} كوين</b><span>{number(data.count)} طلب معتمد</span></div></div> : <Wait state={state} reload={reload} />}
     {guest ? <p className="arena-notice">سجّل حسابك الأول علشان تشحن.</p> : !isPlay() && <div className="arena-actions"><button type="button" onClick={openWallet}>افتح الشحن</button></div>}
   </>
 }
@@ -185,7 +186,7 @@ function AgenciesRanking() {
     <p className="arena-rule">ترتيب الشهر الحالي حسب نقاط نشاط الوكالات.</p>
     {!state.data.top.length && <p className="arena-notice">لسه مفيش وكالة سجلت نقاط الشهر ده.</p>}
     {state.data.top.map((agency, index) => <Link className="arena-row" key={agency.id} to={'/agencies/' + agency.id}>
-      <span>{number(index + 1)}</span><b>{agency.name}</b><strong>{number(agency.points)}</strong>
+      <span>{number(index + 1)}</span><b>{agency.name}</b><strong>{fmtC(agency.points)}</strong>
     </Link>)}
     <div className="arena-actions"><Link to="/agencies">صفحة الوكالات</Link><Link to={arena('events')}>فعاليات الميدان</Link></div>
   </>
@@ -260,7 +261,7 @@ function WeeklyPrizes({ showToast }) {
     </section>)}
     {last?.length > 0 && <section className="arena-panel arena-prize-place">
       <h2>آخر فائزين</h2>
-      <ul>{last.map((winner) => <li key={winner.id}><Link to={'/u/' + winner.id}>{number(winner.rank)}. {winner.name}</Link><b>{number(winner.points)}</b></li>)}</ul>
+      <ul>{last.map((winner) => <li key={winner.id}><Link to={'/u/' + winner.id}>{number(winner.rank)}. {winner.name}</Link><b>{fmtC(winner.points)}</b></li>)}</ul>
     </section>}
     {data.catalog && <PrizeSettings data={data} reload={reload} showToast={showToast} />}
   </>

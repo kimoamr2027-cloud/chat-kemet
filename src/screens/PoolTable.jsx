@@ -14,6 +14,7 @@ import { logDiag } from '../diag.js'
 import { playStep, playWin, playTurn, soundOn } from '../sound.js'
 import { useTable, useTableChat, sendTableChat, leaveTable, claimWin, closeTable, joinTable, createTable, game, TURN_MS } from '../ludo.js'
 import { simulate, spotFree, groupOf, W, H, R, POCKETS, HEAD_X } from '../poolSim.js'
+import { fmtC } from '../cu.js'
 
 const KIND = 'pool'
 const BALL = ['#FFFDF5', '#F2C230', '#1F5FBF', '#D0342C', '#6A2E9A', '#F07A1A', '#1E8A4C', '#7A1F1F', '#121212']
@@ -240,7 +241,7 @@ export default function PoolTable() {
     <main className="screen ludo-screen cr-screen pool-screen">
       <header className="l-head">
         <button type="button" className="l-ibtn" aria-label="رجوع" onClick={() => navigate('/games')}><Back /></button>
-        <div className="l-title">بلياردو كيمت<small>ترابيزة {t.hostName}{t.fee ? ` · ${ar(t.fee)} كوين` : ''}</small></div>
+        <div className="l-title">بلياردو كيمت<small>ترابيزة {t.hostName}{t.fee ? ` · ${fmtC(t.fee)} كوين` : ''}</small></div>
         {seated && t.status !== 'done' && !iLeft ? <button type="button" className="l-ibtn l-exit" onClick={() => setConfirmLeave(true)}>خروج</button> : <span className="l-ibtn l-ghost" />}
       </header>
       <Player seat={opp} />
@@ -271,7 +272,7 @@ export default function PoolTable() {
             <div className="l-ribbon">🎉 {t.winner === me ? 'مبروك!' : 'اللعبة خلصت'} 🎉</div>
             <Pin uid={t.winner} name={t.winnerName} off={t.seats.indexOf(t.winner) * 2} className="l-winner" />
             <h2>👑 {t.winner === me ? 'انت كسبت!' : `${t.winnerName} كسب!`}</h2>
-            {t.winner === me && <ShareWinButton game="بلياردو" detail={t.fee ? `ترابيزة بـ ${t.fee} كوين` : ''} />}
+            {t.winner === me && <ShareWinButton game="بلياردو" detail={t.fee ? `ترابيزة بـ ${fmtC(t.fee)} كوين` : ''} />}
             <PotLine t={t} />
             <p>{t.last?.note === '8-win' ? 'خلّص كوره ودخّل الـ8' : t.last?.note === '8-lose' ? 'الخصم دخّل الـ8 بدري' : 'التاني خرج من اللعبة'}</p>
             <button type="button" className="lbtn lbtn-green l-again" onClick={again}>نلعب تاني؟</button>

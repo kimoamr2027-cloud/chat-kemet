@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { pb, live } from '../pb/client.js'
 import { ar } from '../utils.js'
 import './mora-chat.css'
+import { fmtC } from '../cu.js'
 
 const HANDS = { rock: '✊ حجر', paper: '✋ ورقة', scissors: '✌️ مقص' }
 const time = (value) => typeof value === 'number' ? value : Date.parse(String(value || '').replace(' ', 'T'))
@@ -95,7 +96,7 @@ export function MoraChatCard({ challenge, room, me, canAccept, onChange, showToa
     <header><strong>✊ حجر ورقة مقص</strong><span>{open ? 'مستني لاعب تاني' : done ? 'انتهى' : 'اتقفل'}</span></header>
     <span>تحدّي من <bdi>{challenge.aName}</bdi></span>
     {open && <>
-      <div className="mora-chat-terms"><span>{ar(bet)} كوين لكل لاعب</span>{refund > 0 && <span>الخاسر يسترد {ar(refund)} كوين</span>}</div>
+      <div className="mora-chat-terms"><span>{fmtC(bet)} كوين لكل لاعب</span>{refund > 0 && <span>الخاسر يسترد {fmtC(refund)} كوين</span>}</div>
       {canAccept && mine && <button type="button" className="pill-btn" disabled={busy} onClick={() => act('cancel')}>إلغاء تحدّيك</button>}
       {canAccept && !mine && !choose && <button type="button" className="pill-btn pill-gold" onClick={() => setChoose(true)}>اقبل التحدّي</button>}
       {canAccept && !mine && choose && <>
@@ -103,7 +104,7 @@ export function MoraChatCard({ challenge, room, me, canAccept, onChange, showToa
           {Object.entries(HANDS).map(([id, label]) => <button key={id} type="button" className="pill-btn" aria-pressed={hand === id} disabled={busy} onClick={() => setHand(id)}>{label}</button>)}
         </div>
         <div className="mora-chat-hands">
-          <button type="button" className="pill-btn pill-gold" disabled={!hand || busy} onClick={() => act('accept')}>{busy ? 'جاري القبول…' : 'أكد اللعب بـ ' + ar(bet) + ' كوين'}</button>
+          <button type="button" className="pill-btn pill-gold" disabled={!hand || busy} onClick={() => act('accept')}>{busy ? 'جاري القبول…' : 'أكد اللعب بـ ' + fmtC(bet) + ' كوين'}</button>
           <button type="button" className="pill-btn" disabled={busy} onClick={() => { setChoose(false); setHand('') }}>رجوع</button>
         </div>
       </>}
@@ -111,7 +112,7 @@ export function MoraChatCard({ challenge, room, me, canAccept, onChange, showToa
     {done && <div className="mora-chat-result">
       <span><bdi>{challenge.aName}</bdi> {HANDS[challenge.aShow] || '—'} · <bdi>{challenge.bName}</bdi> {HANDS[challenge.bh] || '—'}</span>
       <strong>{tie ? 'تعادل' : (winnerName || 'الفائز') + ' كسب الجولة'}</strong>
-      <span>{tie ? 'كل لاعب استرد ' + ar(bet) + ' كوين' : 'الفائز: ' + ar(bet * 2 - refund) + ' كوين · استرداد الخاسر: ' + ar(refund) + ' كوين'}</span>
+      <span>{tie ? 'كل لاعب استرد ' + fmtC(bet) + ' كوين' : 'الفائز: ' + fmtC(bet * 2 - refund) + ' كوين · استرداد الخاسر: ' + fmtC(refund) + ' كوين'}</span>
     </div>}
     {!open && !done && <small>{challenge.status === 'expired' ? 'محدش قبل التحدّي والكوينز رجعت لصاحبه.' : 'صاحب التحدّي ألغاه.'}</small>}
   </article>

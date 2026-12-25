@@ -15,6 +15,7 @@ import { useIsGuest, SignupSheet } from '../components/Signup.jsx'
 import { ar } from '../utils.js'
 import { InviteCard } from '../components/Invite.jsx'
 import { SongEditor } from '../components/ProfileSong.jsx'
+import { fmtC } from '../cu.js'
 
 export default function Settings() {
   const navigate = useNavigate()
@@ -54,7 +55,7 @@ export default function Settings() {
         {guest && (
           <div className="guest-card">
             <b>👤 انت داخل كزائر</b>
-            <small>سجّل حسابك ببلاش وخد 200 كوين كمان، وتدخل الغرفة الصوتية، ومحدش ياخد اسمك. اسمك ورسايلك هيفضلوا زي ما هم.</small>
+            <small>سجّل حسابك ببلاش وخد {fmtC(200)} كوين كمان، وتدخل الغرفة الصوتية، ومحدش ياخد اسمك. اسمك ورسايلك هيفضلوا زي ما هم.</small>
             <button type="button" className="btn-primary" onClick={() => setSignup(true)}>سجّل حسابك</button>
           </div>
         )}

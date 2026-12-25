@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useAuth, isGuest } from '../auth.jsx'
 import { pb } from '../pb/client.js'
 import { ar } from '../utils.js'
+import { fmtC } from '../cu.js'
 
 const KEY = 'kemet-ref'
 export const INVITE_COINS = 200
@@ -47,7 +48,7 @@ export function InviteCard({ showToast }) {
   }, [user?.uid, guest]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!user || guest) return null
   const link = `${window.location.origin}${import.meta.env.BASE_URL}?ref=${user.uid}`
-  const text = `تعالى دردش معايا على شات كيمت 👑 شات مصري ببلاش — سجّل من اللينك ده وخد ${ar(INVITE_COINS)} كوين هدية:\n${link}`
+  const text = `تعالى دردش معايا على شات كيمت 👑 شات مصري ببلاش — سجّل من اللينك ده وخد ${fmtC(INVITE_COINS)} كوين هدية:\n${link}`
   const copy = () => navigator.clipboard?.writeText(link).then(() => showToast?.('✓ اتنسخ اللينك')).catch(() => showToast?.(link))
   const share = () => {
     if (navigator.share) navigator.share({ title: 'شات كيمت', text }).catch(() => {})
@@ -55,8 +56,8 @@ export function InviteCard({ showToast }) {
   }
   return (
     <div className="invite-card">
-      <b>🤝 ادعي صحابك وخد {ar(INVITE_COINS)} كوين</b>
-      <small>ابعت اللينك بتاعك لصحابك، ولما حد يسجّل بيه ويكتب 10 رسايل، انت وهو تاخدوا {ar(INVITE_COINS)} كوين.{count ? ` دعيت ${ar(count)} لحد دلوقتي 🎉` : ''}</small>
+      <b>🤝 ادعي صحابك وخد {fmtC(INVITE_COINS)} كوين</b>
+      <small>ابعت اللينك بتاعك لصحابك، ولما حد يسجّل بيه ويكتب 10 رسايل، انت وهو تاخدوا {fmtC(INVITE_COINS)} كوين.{count ? ` دعيت ${ar(count)} لحد دلوقتي 🎉` : ''}</small>
       <div className="invite-link" dir="ltr">{link}</div>
       <div className="invite-btns">
         <button type="button" className="btn-primary" onClick={share}>ابعت لصحابك</button>

@@ -31,7 +31,7 @@ routerAdd("POST", "/api/kemet/invite", (e) => {
     u.set("invitedBy", ref); u.set("invitePaid", false)
     tx.saveNoValidate(u)
   })
-  try { require(`${__hooks}/pushlib.js`).send(e.app, ref, { title: "🎉 صاحبك سجّل بلينكك!", body: me.getString("name") + " دخل كيمت — أول ما يكتب 10 رسايل هتاخدوا " + REWARD + " كوين انتو الاتنين", url: "#/settings", tag: "invite" }) } catch (_) {}
+  try { require(`${__hooks}/pushlib.js`).send(e.app, ref, { title: "🎉 صاحبك سجّل بلينكك!", body: me.getString("name") + " دخل كيمت — أول ما يكتب 10 رسايل هتاخدوا " + require(`${__hooks}/cu.js`).c(REWARD) + " كوين انتو الاتنين", url: "#/settings", tag: "invite" }) } catch (_) {}
   return e.json(200, { reward: REWARD, pending: true, need: 10 })
 }, $apis.requireAuth("users"))
 
@@ -60,8 +60,8 @@ cronAdd("kemetInvitePay", "*/10 * * * *", () => {
         if (!capped) g.addCoins(tx, ref, REWARD, "invite", "صاحبك " + u.getString("name") + " دخل بلينكك واتكلم")
       })
       const push = require(`${__hooks}/pushlib.js`)
-      try { push.send($app, u.id, { title: "🎁 خدت هدية الدعوة!", body: REWARD + " كوين علشان دخلت بلينك " + inviter.getString("name"), url: "#/games", tag: "invite" }) } catch (_) {}
-      if (!capped) { try { push.send($app, ref, { title: "🎉 خدت " + REWARD + " كوين!", body: "صاحبك " + u.getString("name") + " دخل بلينكك واتكلم في الشات", url: "#/games", tag: "invite" }) } catch (_) {} }
+      try { push.send($app, u.id, { title: "🎁 خدت هدية الدعوة!", body: require(`${__hooks}/cu.js`).c(REWARD) + " كوين علشان دخلت بلينك " + inviter.getString("name"), url: "#/games", tag: "invite" }) } catch (_) {}
+      if (!capped) { try { push.send($app, ref, { title: "🎉 خدت " + require(`${__hooks}/cu.js`).c(REWARD) + " كوين!", body: "صاحبك " + u.getString("name") + " دخل بلينكك واتكلم في الشات", url: "#/games", tag: "invite" }) } catch (_) {} }
     }
   } catch (err) { console.log("invite pay failed: " + err) }
 })
