@@ -827,6 +827,16 @@
     "speed": 1
    },
    "status": "preview"
+  },
+  {
+   "id": "lg-crown",
+   "dir": "diamond-crown",
+   "name": "التاج الماسي",
+   "rarity": "imperial",
+   "days": 30,
+   "hole": 0.2786,
+   "cy": 0.5586,
+   "note": "إطار متحرك (anim-320/anim-128). cy = مكان مركز فتحة الصورة من فوق ÷ عرض الصورة (الفتحة تحت النص شوية)"
   }
  ]
 }
