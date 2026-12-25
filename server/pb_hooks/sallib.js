@@ -105,6 +105,33 @@ function salaryOf(cfg, t, days) {
   return { total, host, agent: total - host, full }
 }
 
+// 🔒 جدول الرواتب مخفي: محدش يشوفه غير اللي المالك بعتهوله (أو لو فتحه للكل)
+const SHARE = "salshare"
+function share(app) { const k = ol().kv(app, SHARE); return { all: !!k.all, uids: Array.isArray(k.uids) ? k.uids : [] } }
+function canSee(app, uid) { const k = share(app); return k.all || k.uids.indexOf(uid) >= 0 }
+function shareList(app) {
+  const k = share(app)
+  return { all: k.all, list: k.uids.map((u) => { let num = 0; try { num = app.findRecordById("users", u).getInt("num") } catch (_) {} return { uid: u, name: ol().nameOf(app, u), num } }) }
+}
+function shareSet(app, actor, b) {
+  const L = require(`${__hooks}/lib.js`)
+  const k = share(app)
+  if (b && "all" in b) {
+    k.all = !!b.all
+    ol().audit(app, actor, "earn", k.all ? "فتح جدول راتب الماس لكل الأعضاء" : "قفل جدول راتب الماس (يبان بس للي اتبعتلهم)", "", {})
+  } else {
+    const u = require(`${__hooks}/p4lib.js`).findMember(app, b && b.who)
+    if (!u) L.fail("العضو مش موجود — اكتب رقم العضو")
+    const i = k.uids.indexOf(u.id)
+    if (b.on && i < 0) k.uids.push(u.id)
+    if (!b.on && i >= 0) k.uids.splice(i, 1)
+    ol().audit(app, actor, "earn", (b.on ? "بعت جدول راتب الماس لـ " : "شال جدول راتب الماس من ") + ol().nameOf(app, u.id), u.id, {})
+    if (b.on && i < 0) { try { require(`${__hooks}/pushlib.js`).send(app, u.id, { title: "💎 جدول الرواتب", body: "الإدارة بعتتلك جدول راتب الماس — افتح «أرباحي»", url: "#/earnings", tag: "salt" }) } catch (_) {} }
+  }
+  ol().setKv(app, SHARE, { all: k.all, uids: k.uids })
+  return shareList(app)
+}
+
 // تقدّم المضيف في الأسبوع ده (لصفحة «أرباحي»)
 function progress(app, uid, P) {
   const cfg = config(app), H = week()
@@ -112,10 +139,13 @@ function progress(app, uid, P) {
   let today = 0
   try { today = app.findFirstRecordByFilter("host_days", "uid = {:u} && day = {:d}", { u: uid, d: CT().dateStr(Date.now()) }).getInt("mic") } catch (_) {}
   const t = tierOf(cfg, dia)
-  const next = cfg.tiers.find((x) => x.dia > dia) || null
+  const nx = cfg.tiers.find((x) => x.dia > dia) || null
+  const see = canSee(app, uid)
+  // مش مسموحله يشوف الجدول: يعرف ماسه وأيامه وراتبه المتوقع والمستوى الجاي بالماس بس (من غير جدول الرواتب)
+  const next = nx ? (see ? nx : { dia: nx.dia, days: nx.days }) : null
   return {
     on: on(P), week: H.key, from: H.from, to: H.to, dia, days, mic: today, validH: cfg.validH,
-    tier: t, next, pay: salaryOf(cfg, t, days), tiers: cfg.tiers, hostPct: cfg.hostPct, missPct: cfg.missPct, luckyPct: cfg.luckyPct, perEgp: PER_EGP,
+    tier: t ? { dia: t.dia, days: t.days } : null, next, pay: salaryOf(cfg, t, days), see, tiers: see ? cfg.tiers : [], hostPct: cfg.hostPct, missPct: cfg.missPct, luckyPct: cfg.luckyPct, perEgp: PER_EGP,
   }
 }
 
@@ -152,6 +182,7 @@ function review(app) {
   return {
     week: H.key, from: H.from, to: H.to, done, list, cfg: config(app),
     total: list.filter((x) => x.ok && !x.paid).reduce((s, x) => s + x.host + x.agent, 0),
+    share: shareList(app),
     history: Object.keys(kv.weeks || {}).sort().reverse().slice(0, 6).map((k) => Object.assign({ week: k }, kv.weeks[k])),
   }
 }
@@ -211,4 +242,4 @@ function pay(app, actor, key, skip, reason) {
   return { total, n }
 }
 
-module.exports = { DEFAULTS, DEFAULT_TIERS, SHOW, PER_EGP, config, saveConfig, on, week, prevWeek, addDia, diaOf, daysOf, tierOf, salaryOf, progress, compute, review, pay }
+module.exports = { DEFAULTS, DEFAULT_TIERS, SHOW, PER_EGP, config, saveConfig, on, week, prevWeek, canSee, shareList, shareSet, addDia, diaOf, daysOf, tierOf, salaryOf, progress, compute, review, pay }

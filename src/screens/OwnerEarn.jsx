@@ -49,6 +49,33 @@ function BonusReview({ call, say, on }) {
   )
 }
 
+// 🔒 مين يشوف جدول الرواتب (مخفي عن الكل لحد ما المالك يبعته)
+function SalShare({ call, say, sh, onDone }) {
+  const [who, setWho] = useState('')
+  const [busy, setBusy] = useState(false)
+  if (!sh) return null
+  const go = async (body, ok) => {
+    setBusy(true)
+    try { await call('earn/salary/share', { body }); say(ok); setWho(''); onDone() } catch (e) { say(e?.response?.message || e?.message || 'حصل خطأ') }
+    setBusy(false)
+  }
+  return (
+    <div className="oe-sal-sh">
+      <b>🔒 جدول الرواتب مخفي عن الأعضاء</b>
+      <label className="oe-sal-all"><input type="checkbox" checked={sh.all} disabled={busy} onChange={(e) => go({ all: e.target.checked }, e.target.checked ? '✅ الجدول بقى ظاهر للكل' : '✅ الجدول اتخفى')} /> اظهره لكل المضيفين</label>
+      {!sh.all && <>
+        <div className="oe-sal-add">
+          <input className="oe-in" inputMode="numeric" placeholder="رقم العضو" value={who} onChange={(e) => setWho(e.target.value)} />
+          <button type="button" className="oc-btn" disabled={busy || !who.trim()} onClick={() => go({ who: who.trim(), on: true }, '✅ الجدول اتبعت')}>ابعت الجدول</button>
+        </div>
+        {sh.list.length ? <div className="oe-sal-who">{sh.list.map((m) => (
+          <span key={m.uid}>{m.name || m.uid}{m.num ? ` · ${m.num}` : ''} <button type="button" aria-label="شيل" disabled={busy} onClick={() => go({ who: m.uid, on: false }, '✅ اتشال')}>✕</button></span>
+        ))}</div> : <small className="oc-mu">محدش اتبعتله الجدول لسه — المضيف بيشوف ماسه وأيامه وراتبه المتوقع بس.</small>}
+      </>}
+    </div>
+  )
+}
+
 // 💎 راتب الماس (أسبوعي): مراجعة وصرف رواتب الأسبوع اللي فات + تعديل الجدول
 const bigN = (x) => ar(Math.round(x || 0).toLocaleString('en-US'))
 function SalaryCard({ call, say, on }) {
@@ -101,6 +128,7 @@ function SalaryCard({ call, say, on }) {
         {skip.length > 0 && <input className="oe-in" placeholder={`سبب استبعاد ${ar(skip.length)} (بيتسجل في سجل التدقيق)`} value={why} onChange={(e) => setWhy(e.target.value)} />}
         <button type="button" className="oc-btn" disabled={busy} onClick={pay}>صرف الرواتب ({n(total)} ج)</button>
       </div>}
+      <SalShare call={call} say={say} sh={b.share} onDone={load} />
       <details className="oe-sal-ed" open={!!edit}>
         <summary>📋 جدول الرواتب ({ar(cfg.tiers.length)} مستوى) — دوس للتعديل</summary>
         <div className="oe-sal-opts">

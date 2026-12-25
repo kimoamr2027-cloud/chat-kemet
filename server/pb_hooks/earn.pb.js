@@ -139,6 +139,11 @@ routerAdd("POST", "/api/kemet/oc/earn/salary/cfg", (e) => {
   return e.json(200, require(`${__hooks}/sallib.js`).saveConfig(e.app, uid, e.requestInfo().body || {}))
 }, $apis.requireAuth("users"))
 
+routerAdd("POST", "/api/kemet/oc/earn/salary/share", (e) => {
+  const uid = require(`${__hooks}/ownerlib.js`).gate(e)
+  return e.json(200, require(`${__hooks}/sallib.js`).shareSet(e.app, uid, e.requestInfo().body || {}))
+}, $apis.requireAuth("users"))
+
 routerAdd("POST", "/api/kemet/oc/earn/salary/pay", (e) => {
   const uid = require(`${__hooks}/ownerlib.js`).gate(e)
   const b = e.requestInfo().body || {}

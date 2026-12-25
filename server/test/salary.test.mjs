@@ -56,7 +56,8 @@ await api('/api/kemet/voice/gift', { method: 'POST', token: S.token, body: { gif
 const ag = await create('agencies', { name: 'وكالة ماس ' + tag, nameKey: 'sl' + tag, owner: O.id, status: 'active', points: 0 })
 for (const u of [O, H, H2]) await create('agency_members', { agency: ag.id, member: u.id, role: u === O ? 'owner' : 'member' })
 await api('/api/collections/config/records/salary', { method: 'DELETE', token: su })
-await api('/api/collections/owner_kv/records/salpaid', { method: 'DELETE', token: su }) // علامة «اتصرف» من تشغيل قديم
+await api('/api/collections/owner_kv/records/salpaid', { method: 'DELETE', token: su })
+await api('/api/collections/owner_kv/records/salshare', { method: 'DELETE', token: su }) // علامة «اتصرف» من تشغيل قديم
 await save({ on: false })
 await save({ on: true, mode: 'salary', who: 'agency', free: 'no', lucky: false, rate: 100, holdDays: 7, tOn: false, cOn: false })
 
@@ -79,7 +80,19 @@ await t('a paid gift gives diamonds (= coins ×30), not a percent earning', asyn
   ok((await kinds(H.id, 'gift')).length === 0, 'no percent earning')
   ok((await kinds(O.id, 'agent')).length === 0, 'no agent commission per gift')
   const m = await me(H)
-  ok(m.mode === 'salary' && m.sal && m.sal.dia === d[0].base * 30 && m.sal.tiers.length === 20 && m.sal.tiers[0].dia === 100000 && m.sal.week === ds(WK), JSON.stringify(m.sal).slice(0, 300))
+  ok(m.mode === 'salary' && m.sal && m.sal.dia === d[0].base * 30 && m.sal.see === false && m.sal.tiers.length === 0 && m.sal.week === ds(WK) && (!m.sal.next || m.sal.next.egp == null), JSON.stringify(m.sal).slice(0, 300))
+})
+await t('salary table is hidden until the owner sends it; then visible to that member only', async () => {
+  const shr = (body) => api('/api/kemet/oc/earn/salary/share', { method: 'POST', token: A.token, oc: OC, body })
+  ok([403, 404].includes((await api('/api/kemet/oc/earn/salary/share', { method: 'POST', token: H.token, body: { who: H.id, on: true } })).status), 'members cannot share')
+  const r = await shr({ who: H.id, on: true })
+  ok(r.status === 200 && r.j.list.some((x) => x.uid === H.id), JSON.stringify(r.j))
+  const m = (await me(H)).sal
+  ok(m.see && m.tiers.length === 20 && m.tiers[0].dia === 100000, 'sent member sees the table')
+  ok((await me(H2)).sal.tiers.length === 0, 'others still hidden')
+  ok((await shr({ all: true })).j.all === true && (await me(H2)).sal.tiers.length === 20, 'open for all')
+  ok((await shr({ all: false })).j.all === false && (await me(H2)).sal.tiers.length === 0, 'hidden again')
+  ok((await shr({ who: H.id, on: false })).j.list.length === 0 && (await me(H)).sal.tiers.length === 0, 'removed')
 })
 await t('lucky gifts give 10% diamonds', async () => {
   const before = (await me(H)).sal.dia
@@ -140,6 +153,7 @@ await t('back to percent mode: gifts earn a percentage again', async () => {
 })
 
 await api('/api/collections/config/records/salary', { method: 'DELETE', token: su })
+await api('/api/collections/owner_kv/records/salshare', { method: 'DELETE', token: su })
 await save({ on: false })
 await save({ mode: 'pct' })
 console.log(`\n${pass} passed, ${fail} failed`)

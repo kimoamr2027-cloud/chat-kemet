@@ -121,3 +121,9 @@
 .oe-sal-rows .oc-btn.sm{padding:4px 8px;flex:none}
 .oe-sin{padding:5px 6px !important;font-size:12.5px !important;text-align:center}
 @media (max-width:520px){.oe-sal-opts{grid-template-columns:1fr}}
+.oe-sal-sh{margin-top:12px;border-top:1px solid var(--line, rgba(255,255,255,.1));padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.oe-sal-all{display:flex;gap:8px;align-items:center;font-size:13.5px}
+.oe-sal-add{display:flex;gap:8px}.oe-sal-add .oe-in{flex:1}
+.oe-sal-who{display:flex;flex-wrap:wrap;gap:6px}
+.oe-sal-who span{background:rgba(255,255,255,.06);border-radius:999px;padding:4px 10px;font-size:13px}
+.oe-sal-who button{background:none;border:0;color:inherit;cursor:pointer}
