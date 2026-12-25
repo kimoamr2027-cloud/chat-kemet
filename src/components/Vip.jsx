@@ -1,6 +1,6 @@
 // VIP كيمت: صفحة الشراء (جوه المحفظة) وشريط «منوّر» لما VIP يدخل الغرفة الصوتية
 import { useEffect, useRef, useState } from 'react'
-import { VIP_LEVELS, vipVars, buyVip, useVips, vipLevelOf, vipPieceOn, vipOwnedOf, wearVip, hideVip, VIP_ALL_HIDDEN } from '../vip.js'
+import { VIP_LEVELS, vipVars, useVipExtra, vipLevelOpen, buyVip, useVips, vipLevelOf, vipPieceOn, vipOwnedOf, wearVip, hideVip, VIP_ALL_HIDDEN } from '../vip.js'
 import { ar } from '../utils.js'
 import { SwanArt } from './SwanVip.jsx'
 import { VipBadge } from './ui.jsx'
@@ -92,6 +92,9 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
   const [upgraded, setUpgraded] = useState(0)
   const coins = wallet?.coins ?? 0
   const owned = vipOwnedOf(all, uid)
+  // 🔒 VIP7 وVIP8 بيظهروا للشراء بس لما الإدارة تفتحهم
+  const ex = useVipExtra()
+  const shop = VIP_LEVELS.filter((l) => vipLevelOpen(ex, l.level))
   const hidden = cur > 0 && (all[uid]?.hiddenPieces & VIP_ALL_HIDDEN) === VIP_ALL_HIDDEN
   const run = async (key, fn, ok) => { setBusy(key); try { await fn(); showToast?.(ok) } catch (e) { showToast?.(e?.response?.message || 'مقدرناش نكمّل، جرب تاني') } setBusy(0) }
   async function buy(lv) {
@@ -130,7 +133,7 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
           </>}
         </div>
       )}
-      {VIP_LEVELS.map((l) => {
+      {shop.map((l) => {
         // 🎒 أي باقة تتشري عادي حتى لو معاك أعلى (بتروح «الباقات اللي معاك» وتقدر تلبسها)
         const have = owned.some((o) => o.level === l.level)
         const same = cur === l.level
@@ -144,7 +147,7 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
       })}
       {royalOn() && <RoyalFxSettings />}
       {upgraded > 0 && <RoyalUpgrade level={upgraded} onDone={() => setUpgraded(0)} />}
-      <GiftPicker title="اهدي VIP لحد" items={VIP_LEVELS.map((l) => ({ id: l.level, name: `${l.icon || '👑'} ${l.name}`, price: l.price }))}
+      <GiftPicker title="اهدي VIP لحد" items={shop.map((l) => ({ id: l.level, name: `${l.icon || '👑'} ${l.name}`, price: l.price }))}
         send={(lv, to) => buyVip(lv, to)} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} />
     </div>
   )

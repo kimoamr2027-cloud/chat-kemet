@@ -14,9 +14,13 @@ import { vipArtOf } from './vipArt.js'
 // المفتاح: لو حصلت مشكلة نقفله هنا، أو على جهاز واحد: localStorage['kemet-vip-legacy'] = '1'
 const ROYAL_VIP = true
 export const royalOn = () => { try { return ROYAL_VIP && localStorage.getItem('kemet-vip-legacy') !== '1' } catch { return ROYAL_VIP } }
-export const royalKit = (level) => (royalOn() && ROYAL_KITS[level - 1]) || null
+// VIP7 وVIP8: نفس مقاسات طقم VIP6 (لحد ما الإدارة ترفع رسوماتهم من الاستوديو) بس باسمهم
+const EXTRA = { 7: { name: 'فرعون الشمس', en: 'Sun Pharaoh', accent: '#F5C542' }, 8: { name: 'حورس الأبدي', en: 'Eternal Horus', accent: '#B57BFF' } }
+const extraKit = (level) => (EXTRA[level] ? { ...ROYAL_KITS[5], ...EXTRA[level], level } : null)
+export const royalKit = (level) => (royalOn() && (ROYAL_KITS[level - 1] || extraKit(level))) || null
+const artDir = (level) => (EXTRA[level] ? 6 : level)
 // القطع الثابتة (webp من الـ PNG) والمتحركة (m/)
 // 👑 لو الأدمن نشر شارة أو فقاعة للمستوى ده من اللوحة، بتتعرض بدل الأصلية (الـ sprite بياخد صورته الثابتة)
 const OVR = { badge: 'badge', message_bubble: 'bubble' }
 const ovrUrl = (a) => (a ? (a.cfg?.kind === 'sprite' ? a.poster : a.url) : '')
-export const royalArt = (level, name, motion = false) => (OVR[name] && ovrUrl(vipArtOf(level, OVR[name]))) || `${import.meta.env.BASE_URL}vip/royal/${level}/${motion ? 'm/' : ''}${name}.webp`
+export const royalArt = (level, name, motion = false) => (OVR[name] && ovrUrl(vipArtOf(level, OVR[name]))) || `${import.meta.env.BASE_URL}vip/royal/${artDir(level)}/${motion ? 'm/' : ''}${name}.webp`

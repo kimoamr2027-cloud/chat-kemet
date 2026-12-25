@@ -1,4 +1,4 @@
-// VIP كيمت: ٦ مستويات بتتشرى بالكوينز لمدة ٣٠ يوم (الأسعار الحقيقية على السيرفر: server/pb_hooks/viplib.js)
+// VIP كيمت: ٦ مستويات (+ VIP7 وVIP8 مقفولين لحد ما الإدارة تفتحهم) بتتشرى بالكوينز لمدة ٣٠ يوم (الأسعار الحقيقية على السيرفر: server/pb_hooks/viplib.js)
 // كل التطبيق بيقرا قايمة واحدة بس (الـ VIP الشغالين) علشان يفضل خفيف
 import { useSyncExternalStore } from 'react'
 import { pb, live } from './pb/client.js'
@@ -11,6 +11,9 @@ export const VIP_KIT_INFO = [
   { name: 'التنين المائي', folder: 'dragon', icon: '🐉' },
   { name: 'العنقاء الذهبية', folder: 'phoenix', icon: '🔥' },
   { name: 'التنين الأحمر', folder: 'dragon-red', icon: '🐲' },
+  // VIP7 وVIP8: رسوماتهم بترفعها الإدارة من «استوديو VIP» — ولحد ما تترفع بيستخدموا رسومات VIP6
+  { name: 'فرعون الشمس', folder: 'dragon-red', icon: '☀️' },
+  { name: 'حورس الأبدي', folder: 'dragon-red', icon: '🦅' },
 ]
 
 export const VIP_LEVELS = [
@@ -20,9 +23,11 @@ export const VIP_LEVELS = [
   { level: 4, price: 5000, c: '#2FA88A', c2: '#9BF0D6', c3: '#147A60', d1: '#06231C', d2: '#0E3F33' },
   { level: 5, price: 8000, c: '#3D6BFF', c2: '#B9CCFF', c3: '#2447C8', d1: '#0A1440', d2: '#182A78' },
   { level: 6, price: 12000, c: '#E5392F', c2: '#FFD27A', c3: '#B0201A', d1: '#2A0606', d2: '#5A1010' },
+  { level: 7, price: 18000, c: '#F5C542', c2: '#FFF3B0', c3: '#C98A0B', d1: '#241A02', d2: '#4A3604', extra: true },
+  { level: 8, price: 25000, c: '#B57BFF', c2: '#F0E0FF', c3: '#7A3FD6', d1: '#1A0A33', d2: '#341466', extra: true },
 ].map((tier, index) => {
   const royal = royalKit(tier.level)
-  const kit = royal ? { name: royal.name, folder: VIP_KIT_INFO[index].folder, icon: ['🦁', '🐍', '🐺', '🔥', '🦅', '🐉'][index] } : VIP_KIT_INFO[index]
+  const kit = royal ? { name: royal.name, folder: VIP_KIT_INFO[index].folder, icon: ['🦁', '🐍', '🐺', '🔥', '🦅', '🐉', '☀️', '🦅'][index] } : VIP_KIT_INFO[index]
   const badge = royal ? royalArt(tier.level, 'badge') : `${import.meta.env.BASE_URL}vip/${kit.folder}/badge.webp`
   const o = { ...tier, ...kit, perk: 'شارة وإطارات للبروفايل والروم والدردشة، وكرسي مايك وشريط دخول' }
   // الشارة: لو الأدمن نشر شارة جديدة للمستوى ده من اللوحة بتتعرض هي
@@ -99,5 +104,18 @@ export async function hideVip(uid, hidden) {
   const r = await pb.send('/api/kemet/vip/hide', { method: 'POST', body: { hidden } })
   emit({ ...state, [uid]: { ...state[uid], hiddenPieces: r.hiddenPieces } })
 }
+// 🔒 VIP7 وVIP8 مفتوحين للشراء؟ (١–٦ دايماً مفتوحين)
+let extra = { on7: false, on8: false }, extraStarted = false
+const extraSubs = new Set()
+export function loadVipExtra() {
+  if (!IS_PB) return Promise.resolve(extra)
+  return pb.send('/api/kemet/vip/extra', {}).then((d) => { extra = { on7: !!d.on7, on8: !!d.on8 }; extraSubs.forEach((f) => f()); return extra }).catch(() => extra)
+}
+export function useVipExtra() {
+  if (!extraStarted) { extraStarted = true; loadVipExtra() }
+  return useSyncExternalStore((f) => { extraSubs.add(f); return () => extraSubs.delete(f) }, () => extra, () => extra)
+}
+export const saveVipExtra = (body) => pb.send('/api/kemet/vip/extra', { method: 'POST', body }).then((d) => { extra = { on7: !!d.on7, on8: !!d.on8 }; extraSubs.forEach((f) => f()); return extra })
+export const vipLevelOpen = (ex, lv) => lv <= 6 || !!ex?.['on' + lv]
 export const buyVip = (level, to) => pb.send('/api/kemet/vip/buy', { method: 'POST', body: { level, to: to || '' } })
 export const grantVip = (uid, level, days = 30) => pb.send('/api/kemet/vip/grant', { method: 'POST', body: { uid, level, days } })

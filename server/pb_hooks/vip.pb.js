@@ -7,7 +7,8 @@ routerAdd("POST", "/api/kemet/vip/buy", (e) => {
   if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
   const b = e.requestInfo().body || {}
   const lv = parseInt(b.level, 10)
-  if (!(lv >= 1 && lv <= 6)) lib.fail("مستوى غلط")
+  if (!(lv >= 1 && lv <= V.VIP_MAX)) lib.fail("مستوى غلط")
+  if (!V.openLv(e.app, lv)) lib.fail("المستوى ده لسه مش متاح")
   // 🎁 هدية لعضو تاني برقمه
   const P = require(`${__hooks}/perkslib.js`)
   const gto = P.giftTarget(e.app, lib, me, b.to)
@@ -45,7 +46,7 @@ routerAdd("POST", "/api/kemet/vip/grant", (e) => {
   const uid = String(b.uid || "")
   const lv = parseInt(b.level, 10)
   const days = parseInt(b.days || 30, 10)
-  if (!(lv >= 0 && lv <= 6) || !(days >= 1 && days <= 3650)) lib.fail("بيانات غلط")
+  if (!(lv >= 0 && lv <= V.VIP_MAX) || !(days >= 1 && days <= 3650)) lib.fail("بيانات غلط")
   let name = ""
   try { name = e.app.findRecordById("users", uid).getString("name") } catch (_) { lib.fail("العضو مش موجود") }
   let r
@@ -83,7 +84,7 @@ routerAdd("POST", "/api/kemet/vip/wear", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const V = require(`${__hooks}/viplib.js`)
   const lv = parseInt((e.requestInfo().body || {}).level, 10)
-  if (!(lv >= 1 && lv <= 6)) lib.fail("مستوى غلط")
+  if (!(lv >= 1 && lv <= V.VIP_MAX)) lib.fail("مستوى غلط")
   let out = {}
   e.app.runInTransaction((tx) => {
     let r
@@ -147,3 +148,19 @@ cronAdd("kemetVipSwitch", "*/5 * * * *", () => {
     try { $app.save(r) } catch (_) {}
   }
 })
+
+// 👑 VIP7 وVIP8: مفتوحين للشراء ولا لأ (أي عضو يقرا، والتغيير لصاحب صلاحية «المحتوى» أو الأدمن)
+routerAdd("GET", "/api/kemet/vip/extra", (e) => {
+  const V = require(`${__hooks}/viplib.js`)
+  return e.json(200, V.extraCfg(e.app))
+}, $apis.requireAuth("users"))
+routerAdd("POST", "/api/kemet/vip/extra", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const V = require(`${__hooks}/viplib.js`)
+  const O = require(`${__hooks}/ownerlib.js`)
+  if (!lib.isAdmin(e.app, e.auth.id) && !O.can(e.app, e.auth.id, "content")) lib.forbid("مش مسموحلك")
+  const { cur, next } = V.saveExtra(e.app, e.requestInfo().body || {})
+  const txt = (o) => "VIP7 " + (o.on7 ? "مفتوح" : "مقفول") + " · VIP8 " + (o.on8 ? "مفتوح" : "مقفول")
+  if (txt(cur) !== txt(next)) try { O.audit(e.app, e.auth.id, "content", "👑 " + txt(cur) + " ← " + txt(next), "vipx", { previous: cur, current: next }) } catch (_) {}
+  return e.json(200, next)
+}, $apis.requireAuth("users"))
