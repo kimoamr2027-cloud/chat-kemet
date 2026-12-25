@@ -51,7 +51,7 @@ export default function WelcomeAdmin({ showToast }) {
         </label>
         <label className="wa-row">
           <input type="checkbox" checked={!!cfg.box.auto} onChange={(e) => setBox({ auto: e.target.checked })} />
-          <span>يوصل لوحده لكل عضو جديد أول ما يدخل (من غير مشرف)</span>
+          <span>يوصل لوحده للعضو الجديد</span>
         </label>
         <label className="wa-row">
           <span>يتهادى للأعضاء اللي عمر حسابهم لحد</span>
