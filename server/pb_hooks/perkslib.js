@@ -75,6 +75,8 @@ const LEGENDS = {
   "lg-amethyst": { name: "ملكة الجمشت", rarity: "mythic", days: 30 },
   "lg-rose": { name: "أميرة الورد", rarity: "legendary", days: 30 },
   "lg-falcon": { name: "صقر الزمرد الملكي", rarity: "imperial", days: 30 },
+  // 💎 التاج الماسي: سعره ١٬٦٦٧ داخلي = ٥٠٬٠١٠ كوين قدام العضو (موافقة صاحب المشروع: ٥٠٬٠٠٠ للعضو)
+  "lg-crown": { name: "التاج الماسي", rarity: "imperial", days: 30, price: 1667 },
 }
 function frameCat(app) {
   let d = {}

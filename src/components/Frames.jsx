@@ -89,7 +89,7 @@ function LegendFrame({ id, size, aperture, children }) {
     <span ref={ref} className="framed lgf" style={{ width: size, height: size }}>
       {children}
       <img className="frame-img lgf-img" src={on ? f.anim[k] : f.still[k]} alt="" aria-hidden="true" decoding="async"
-        style={{ width: W, height: W, left: size / 2 - W / 2, top: size / 2 - W / 2 }} />
+        style={{ width: W, height: W, left: size / 2 - W / 2, top: size / 2 - W * (f.cy || 0.5) }} />
       {f.engine === 'royal' && (
         <span className="rfx-box" style={{ width: W, height: W, left: size / 2 - W / 2, top: size / 2 - W / 2 }}>
           <RoyalFX f={f} W={W} on={on} lite={motionTier === 'low'} />
