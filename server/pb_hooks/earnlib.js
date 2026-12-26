@@ -53,7 +53,7 @@ const SCHEMA = [
     { k: "topupExtra", q: "كوينز زيادة في باقات الشحن الكبيرة", opts: [[0, "مفيش"], [5, "لحد 5%"], [10, "لحد 10%"]], rec: 5, live: false, hint: "مش شغال — أي تغيير في أسعار الشحن محتاج موافقتك" },
     { k: "seller", q: "خصم وكيل الشحن", opts: pct([5, 8, 10]), rec: 8, live: true },
     { k: "convert", q: "تحويل الأرباح لكوينز", opts: [["off", "مقفول"], ["same", "نفس السعر"], ["plus10", "+10% زيادة"]], rec: "plus10", live: true },
-    { k: "roomPct", q: "نصيب صاحب الروم من الهدايا", opts: pct([0, 2, 3, 5]), rec: 3, live: true },
+    { k: "roomPct", q: "نصيب صاحب الروم من الهدايا", opts: pct([0, 2, 3, 5]), rec: 3, live: true, hint: "في نظام الراتب بيتخصم من ماس المضيف" },
     { k: "mods", q: "رواتب المشرفين", opts: [["off", "مقفولة"], [20000, "20K"], [30000, "30K"]], rec: "off", live: true },
     { k: "families", q: "الأسر", opts: [[false, "مقفولة"], [true, "مفتوحة"]], rec: true, live: false, hint: "بيشتغل في المرحلة الجاية" },
     { k: "famMax", q: "أقصى أعضاء الأسرة", opts: [[30, "30"], [50, "50"], [100, "100"]], rec: 50, live: false, hint: "بيشتغل في المرحلة الجاية" },
@@ -204,11 +204,15 @@ function accrue(tx, x) {
     if (m) { const a = tx.findRecordById("agencies", m.getString("agency")); if (a.getString("status") === "active") agency = a }
   } catch (_) {}
   if (P.who === "agency" && !agency) return null
-  // 💎 نظام الراتب: الهدية بتدي ماس بس (والراتب آخر النص)، ونصيب صاحب الروم زي ما هو
+  // 💎 نظام الراتب: الهدية بتدي ماس بس (والراتب آخر الأسبوع)
+  // نصيب صاحب الروم بيتخصم من ماس المضيف: لو صاحب الروم خد نسبته، المضيف ياخد ماس بالباقي (يعني الراتب كله — المضيف والوكيل — بيقل بنفس النسبة)
   if (SAL) {
     const SL = require(`${__hooks}/sallib.js`)
-    const out = { host: 0, agent: 0, dia: SL.addDia(tx, x, base, agency, P, SL.config(tx)) }
-    if (!x.lucky) { try { out.room = require(`${__hooks}/p4lib.js`).roomShare(tx, x, P, base, Date.now() + (P.holdDays || 7) * DAY) } catch (err) { console.log("room share: " + err) } }
+    let room = 0
+    if (!x.lucky) { try { room = require(`${__hooks}/p4lib.js`).roomShare(tx, x, P, base, Date.now() + (P.holdDays || 7) * DAY) } catch (err) { console.log("room share: " + err) } }
+    const dbase = room > 0 ? Math.floor(base * (100 - (Number(P.roomPct) || 0)) / 100) : base
+    const out = { host: 0, agent: 0, dia: SL.addDia(tx, x, dbase, agency, P, SL.config(tx)) }
+    if (room) out.room = room
     return out
   }
   const now = Date.now()
