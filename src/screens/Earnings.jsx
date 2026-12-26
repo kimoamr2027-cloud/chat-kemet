@@ -167,7 +167,7 @@ function Convert({ d, reload }) {
   // 💵 مبالغ ثابتة: بالدولار لو العملة دولار/الاتنين، وبالجنيه لو جنيه بس (بأسعارنا: الجنيه = rate أرباح)
   const usd = d.currency !== 'egp'
   const ur = d.usdRate || 50
-  const tiers = (usd ? [1, 5, 10, 30, 50, 100] : [50, 100, 250, 500, 1000, 2500])
+  const tiers = (usd ? [1, 10, 30, 50, 100, 300, 500] : [10, 100, 300, 500, 1000, 3000, 5000])
     .map((x) => ({ label: usd ? `$${ar(x)}` : `${ar(x)} ج`, amount: Math.round((usd ? x * ur : x) * c.rate) }))
     .filter((t) => t.amount >= c.min)
   const go = async () => {
@@ -179,7 +179,13 @@ function Convert({ d, reload }) {
   }
   return (
     <div className="card ern-cv">
-      <b>🪙 حوّل أرباحك لكوينز {c.mode === 'plus10' && <span className="ern-chip on">+10% زيادة</span>}</b>
+      <div className="ern-cv-bal">
+        <small>رصيدك الجاهز</small>
+        <b>{usd ? `$${(ready / c.rate / ur).toLocaleString('en-US', { maximumFractionDigits: 2 })}` : `${n(Math.floor(ready / c.rate))} ج`}</b>
+        <span>{n(ready)} أرباح{usd ? ` · ≈ ${n(Math.floor(ready / c.rate))} ج` : ''}</span>
+      </div>
+      <b>🪙 بدّل رصيدك بكوينز {c.mode === 'plus10' && <span className="ern-chip on">+10% زيادة</span>}</b>
+      <small className="oc-mu">اختار المستوى:</small>
       <small className="ern-wd-note">كل {n(c.rate)} أرباح = {n(cv(c.per))} كوين. من الأرباح الجاهزة بس ({n(ready)}).</small>
       <div className="ern-tiers">
         {tiers.map((t) => (
@@ -282,7 +288,7 @@ function Withdraw({ d, reload }) {
 
 // 🗂️ تبويبات: التارجت / تحويل لكوينز / سحب
 function Tabs({ d, reload }) {
-  const all = [d.sal && ['sal', '💎 الراتب'], !d.sal && d.tgt && ['tgt', '🏅 التارجت'], d.conv && ['conv', '🪙 تحويل لكوينز'], d.wd && ['wd', '💸 السحب']].filter(Boolean)
+  const all = [d.sal && ['sal', '💎 الراتب'], !d.sal && d.tgt && ['tgt', '🏅 التارجت'], d.conv && ['conv', '🪙 تبادل العملات'], d.wd && ['wd', '💸 السحب الرسمي']].filter(Boolean)
   const [tab, setTab] = useState(null)
   if (!all.length) return null
   const cur = all.some((x) => x[0] === tab) ? tab : all[0][0]
