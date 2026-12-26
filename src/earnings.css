@@ -129,3 +129,7 @@
 .ern-dx-quick{display:flex;gap:6px;flex-wrap:wrap}
 .ern-dx-quick button{background:var(--soft);border:1px solid var(--line);color:inherit;border-radius:999px;padding:4px 12px;font-size:12.5px;cursor:pointer}
 .ern-dx-msg{color:var(--text) !important;font-weight:700}
+.ern-cv-bal{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,#fff3c4,#f5d978);color:#3a2a00}
+.ern-cv-bal small{font-size:12px;opacity:.75}
+.ern-cv-bal b{font-size:28px;color:#2a1d00}
+.ern-cv-bal span{font-size:12px;opacity:.75}
