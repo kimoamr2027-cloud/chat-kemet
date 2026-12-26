@@ -114,7 +114,9 @@ function DiaExchange({ s, onDone }) {
 
 // 💎 راتب الماس (أسبوعي): الماس + الأيام + المستوى + جدول الرواتب
 const big = (x) => ar(Math.round(x || 0).toLocaleString('en-US'))
-function Salary({ s, onDone, roomPct }) {
+function Salary({ s, onDone, roomPct, currency, usdRate }) {
+  const usd = currency !== 'egp'
+  const ur = usdRate || 50
   const need = s.validH * 60
   const pctMic = Math.min(100, Math.round((s.mic / need) * 100))
   const myEgp = (t) => Math.floor(t.egp * s.hostPct / 100)
@@ -141,13 +143,18 @@ function Salary({ s, onDone, roomPct }) {
         علشان توصل مستوى <b>{big(nx.dia)}</b>{nx.egp ? ` (راتبك ${ar(myEgp(nx))} ج)` : ''}: فاضل <b>{big(nx.dia - s.dia)}</b> ماس{nx.days > s.days ? ` و${ar(nx.days - s.days)} يوم صالح` : ''}
         <div className="ern-bar"><i style={{ width: toNext + '%' }} /></div>
       </div>}
-      {s.see && s.tiers.length > 0 && <div className="ern-sal-tbl" role="table">
-        <div className="hd" role="row"><span>الماس</span><span>الأيام</span><span>راتبك</span><span>مكافأة</span></div>
-        {s.tiers.map((t) => (
-          <div key={t.dia} role="row" className={s.tier && s.tier.dia === t.dia ? 'on' : ''}>
-            <span>{big(t.dia)}</span><span>{t.days ? ar(t.days) : '—'}</span><span>{ar(myEgp(t))} ج</span><span>{t.vip ? `VIP${ar(t.vip)} · ${ar(t.vipDays)} يوم` : ''}</span>
-          </div>
-        ))}
+      {s.see && s.tiers.length > 0 && <div className="ern-sal-grid">
+        {s.tiers.map((t) => {
+          const egp = myEgp(t)
+          return (
+            <div key={t.dia} className={`ern-sal-cell ${s.tier && s.tier.dia === t.dia ? 'on' : ''}`}>
+              <b>{usd ? `$${(egp / ur).toLocaleString('en-US', { maximumFractionDigits: egp / ur < 100 ? 1 : 0 })}` : `${ar(egp)} ج`}</b>
+              {usd && <small>{ar(egp)} ج</small>}
+              {(t.days > 0 || t.vip > 0) && <small className="x">{t.days ? `${ar(t.days)} يوم` : ''}{t.days && t.vip ? ' · ' : ''}{t.vip ? `VIP${ar(t.vip)}` : ''}</small>}
+              <span>💎 {big(t.dia)}</span>
+            </div>
+          )
+        })}
       </div>}
       {s.ex && <DiaExchange s={s} onDone={onDone} />}
       <small className="ern-wd-note">💎 كل هدية بتديك ماس بعدد كوينزها (هدايا الحظ {ar(s.luckyPct)}%، والكوينز المجانية مابتعملش ماس){roomPct > 0 ? `، ولو الهدية في روم ليها صاحب بتاخد ${ar(100 - roomPct)}% ماس (والـ ${ar(roomPct)}% نصيب صاحب الروم)` : ''}. اليوم الصالح = {hm(need)} على المايك. {s.carry ? 'الماس مابيتمسحش: بيفضل في رصيدك لحد ما توصل مستوى. آخر كل أسبوع (الأحد) بتقبض أعلى مستوى رصيدك وصله، وماس المستوى ده بس بيتشال والباقي يفضل معاك' : 'الراتب بيتحسب كل أسبوع (من الاتنين للأحد) بأعلى مستوى وصلته'}، والإدارة بتراجعه وتصرفه في أرباحك وتقدر تسحبه.</small>
@@ -291,7 +298,7 @@ function Tabs({ d, reload }) {
       {all.length > 1 && <div className="ern-tabs" role="tablist">
         {all.map(([k, t]) => <button type="button" role="tab" key={k} aria-selected={cur === k} className={cur === k ? 'on' : ''} onClick={() => setTab(k)}>{t}</button>)}
       </div>}
-      {cur === 'sal' && <Salary s={d.sal} onDone={reload} roomPct={d.roomPct} />}
+      {cur === 'sal' && <Salary s={d.sal} onDone={reload} roomPct={d.roomPct} currency={d.currency} usdRate={d.usdRate} />}
       {cur === 'tgt' && <Target t={d.tgt} />}
       {cur === 'conv' && <Convert d={d} reload={reload} />}
       {cur === 'wd' && <Withdraw d={d} reload={reload} />}
