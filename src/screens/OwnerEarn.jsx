@@ -226,6 +226,45 @@ function Sellers({ call, say, pct }) {
   )
 }
 
+// ⚡ دوسة واحدة: طبّق سياسة آخر جدول (راتب الماس كل مليون ٦٠/١٠/٣٠ + الماس بيفضل في الرصيد + صاحب الروم ٥٪ من ماس المضيف)
+const LATEST = { on: true, mode: 'salary', who: 'all', cOn: true, roomPct: 5, wOn: true, free: 'no', lucky: false }
+function ApplyLatest({ call, say, cfg, onDone }) {
+  const [ask, setAsk] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const done = Object.keys(LATEST).every((k) => same(cfg[k], LATEST[k]))
+  const go = async () => {
+    setBusy(true)
+    try {
+      await call('earn/salary/cfg', { body: { carry: true, hostPct: 86, tiers: MILLION_TIERS.map((t) => ({ dia: t.dia, days: t.days, egp: t.egp, vip: t.vip, vipDays: t.vipDays || 0 })) } })
+      await call('earn/save', { body: { cfg: { ...cfg, ...LATEST }, reason: 'سياسة راتب الماس الجديدة' } })
+      say('✅ السياسة الجديدة اتطبقت'); setAsk(false); onDone()
+    } catch (e) { say(e?.response?.message || e?.message || 'حصل خطأ') }
+    setBusy(false)
+  }
+  return (
+    <div className="oc-card oe-latest">
+      <div><b>💎 سياسة آخر جدول (المضيف ٦٠٪ · الوكيل ١٠٪ · التطبيق ٣٠٪)</b>
+        <small className="oc-mu sm">{done ? '✅ شغالة دلوقتي' : 'دوسة واحدة وكل الإعدادات والجدول بيتظبطوا'}</small></div>
+      {!ask ? <button type="button" className="oc-btn" disabled={busy} onClick={() => setAsk(true)}>{done ? 'طبّقها تاني' : '⚡ طبّق السياسة'}</button> : (
+        <div className="oe-latest-ask">
+          <ul className="sm">
+            <li>طريقة الحساب: 💎 راتب بالماس كل أسبوع · جدول كل مليون (من ١ لـ ٢٠٠ مليون)</li>
+            <li>الراتب: المضيف ٨٦٪ والوكيل ١٤٪ منه (≈ ٦٠٪ و١٠٪ من فلوس الأعضاء)</li>
+            <li>الماس بيفضل في رصيد المضيف — <b>ومينفعش يتقفل بعد كده</b></li>
+            <li>مين بيكسب: أي عضو · صاحب الروم ٥٪ من ماس المضيف</li>
+            <li>نصيب الروم والرواتب: شغال · طلبات السحب: مفتوحة</li>
+            <li>الكوينز المجانية وهدايا الحظ: زي ما هي (الحظ ١٠٪ ماس)</li>
+          </ul>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="oc-btn" disabled={busy} onClick={go}>{busy ? '...' : 'أيوه طبّق'}</button>
+            <button type="button" className="oc-btn gh" disabled={busy} onClick={() => setAsk(false)}>لا</button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function OwnerEarn({ call, say }) {
   const [d, setD] = useState(null)
   const [err, setErr] = useState(false)
@@ -281,6 +320,8 @@ export default function OwnerEarn({ call, say }) {
         </div>
         <button type="button" className={`oe-sw ${draft.on ? 'on' : ''}`} onClick={() => setDraft({ ...draft, on: !draft.on })} aria-label="تشغيل نظام الأرباح"><i /></button>
       </div>
+
+      <ApplyLatest call={call} say={say} cfg={d.cfg} onDone={load} />
 
       {d.pending && (
         <div className="oc-alert oe-pend">
