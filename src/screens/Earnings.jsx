@@ -114,7 +114,7 @@ function DiaExchange({ s, onDone }) {
 
 // 💎 راتب الماس (أسبوعي): الماس + الأيام + المستوى + جدول الرواتب
 const big = (x) => ar(Math.round(x || 0).toLocaleString('en-US'))
-function Salary({ s, onDone }) {
+function Salary({ s, onDone, roomPct }) {
   const need = s.validH * 60
   const pctMic = Math.min(100, Math.round((s.mic / need) * 100))
   const myEgp = (t) => Math.floor(t.egp * s.hostPct / 100)
@@ -150,7 +150,7 @@ function Salary({ s, onDone }) {
         ))}
       </div>}
       {s.ex && <DiaExchange s={s} onDone={onDone} />}
-      <small className="ern-wd-note">💎 كل هدية بتديك ماس بعدد كوينزها (هدايا الحظ {ar(s.luckyPct)}%، والكوينز المجانية مابتعملش ماس). اليوم الصالح = {hm(need)} على المايك. {s.carry ? 'الماس مابيتمسحش: بيفضل في رصيدك لحد ما توصل مستوى. آخر كل أسبوع (الأحد) بتقبض أعلى مستوى رصيدك وصله، وماس المستوى ده بس بيتشال والباقي يفضل معاك' : 'الراتب بيتحسب كل أسبوع (من الاتنين للأحد) بأعلى مستوى وصلته'}، والإدارة بتراجعه وتصرفه في أرباحك وتقدر تسحبه.</small>
+      <small className="ern-wd-note">💎 كل هدية بتديك ماس بعدد كوينزها (هدايا الحظ {ar(s.luckyPct)}%، والكوينز المجانية مابتعملش ماس){roomPct > 0 ? `، ولو الهدية في روم ليها صاحب بتاخد ${ar(100 - roomPct)}% ماس (والـ ${ar(roomPct)}% نصيب صاحب الروم)` : ''}. اليوم الصالح = {hm(need)} على المايك. {s.carry ? 'الماس مابيتمسحش: بيفضل في رصيدك لحد ما توصل مستوى. آخر كل أسبوع (الأحد) بتقبض أعلى مستوى رصيدك وصله، وماس المستوى ده بس بيتشال والباقي يفضل معاك' : 'الراتب بيتحسب كل أسبوع (من الاتنين للأحد) بأعلى مستوى وصلته'}، والإدارة بتراجعه وتصرفه في أرباحك وتقدر تسحبه.</small>
     </div>
   )
 }
@@ -291,7 +291,7 @@ function Tabs({ d, reload }) {
       {all.length > 1 && <div className="ern-tabs" role="tablist">
         {all.map(([k, t]) => <button type="button" role="tab" key={k} aria-selected={cur === k} className={cur === k ? 'on' : ''} onClick={() => setTab(k)}>{t}</button>)}
       </div>}
-      {cur === 'sal' && <Salary s={d.sal} onDone={reload} />}
+      {cur === 'sal' && <Salary s={d.sal} onDone={reload} roomPct={d.roomPct} />}
       {cur === 'tgt' && <Target t={d.tgt} />}
       {cur === 'conv' && <Convert d={d} reload={reload} />}
       {cur === 'wd' && <Withdraw d={d} reload={reload} />}
