@@ -129,3 +129,8 @@
 .oe-sal-who{display:flex;flex-wrap:wrap;gap:6px}
 .oe-sal-who span{background:rgba(255,255,255,.06);border-radius:999px;padding:4px 10px;font-size:13px}
 .oe-sal-who button{background:none;border:0;color:inherit;cursor:pointer}
+
+.oe-latest{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:1px solid rgba(240,192,64,.45)}
+.oe-latest>div:first-child{display:flex;flex-direction:column;gap:3px}
+.oe-latest-ask{width:100%}
+.oe-latest-ask ul{margin:4px 0 10px;padding-inline-start:18px;line-height:1.8}
