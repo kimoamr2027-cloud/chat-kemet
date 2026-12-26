@@ -49,6 +49,8 @@ function config(app) {
     luckyPct: num(d.luckyPct, 0, 100, DEFAULTS.luckyPct),
     validH: num(d.validH, 1, 6, DEFAULTS.validH),
     exPct: num(d.exPct, 0, 60, DEFAULTS.exPct),
+    carry: !!d.carry,
+    carryFrom: num(d.carryFrom, 0, 1e7, 0), // رقم أول أسبوع بيتحسب في الرصيد (الماس اللي قبله اتقفل بالنظام القديم)
   }
 }
 function saveConfig(app, actor, b) {
@@ -61,11 +63,18 @@ function saveConfig(app, actor, b) {
   if (b && "luckyPct" in b) next.luckyPct = num(b.luckyPct, 0, 100, cur.luckyPct)
   if (b && "validH" in b) next.validH = num(b.validH, 1, 6, cur.validH)
   if (b && "exPct" in b) next.exPct = num(b.exPct, 0, 60, cur.exPct)
+  if (b && "carry" in b) {
+    // الرصيد لما يتفتح مايتقفلش: علشان ماس المضيفين مايضيعش
+    if (cur.carry && !b.carry) L.fail("«الماس بيفضل في الرصيد» اتفتح ومينفعش يتقفل — علشان ماس المضيفين مايضيعش")
+    next.carry = !!b.carry
+    // أول ما الرصيد يتفتح: الرصيد يبدأ من الأسبوع ده (أو اللي فات لو رواتبه لسه ماتصرفتش) — علشان الماس القديم اللي اتصرف مايتحسبش تاني
+    if (next.carry && !cur.carry) { const H = prevWeek(); next.carryFrom = (ol().kv(app, KV).weeks || {})[H.key] ? week().n : H.n }
+  }
   let r
   try { r = app.findRecordById("config", "salary") } catch (_) { r = new Record(app.findCollectionByNameOrId("config")); r.set("id", "salary") }
   r.set("data", JSON.stringify(next))
   app.save(r)
-  ol().audit(app, actor, "earn", "عدّل جدول راتب الماس (" + next.tiers.length + " صف · المضيف " + next.hostPct + "% · ناقص أيام " + next.missPct + "%)", "", { cfg: next })
+  ol().audit(app, actor, "earn", "عدّل جدول راتب الماس (" + next.tiers.length + " صف · المضيف " + next.hostPct + "% · ناقص أيام " + next.missPct + "%" + (next.carry ? " · الماس بيفضل في الرصيد" : "") + ")", "", { cfg: next })
   return next
 }
 const on = (P) => !!(P && P.on && P.mode === "salary")
@@ -94,10 +103,37 @@ function addDia(tx, x, base, agency, P, cfg) {
 }
 
 function diaOf(app, uid, H) {
-  return E().sumQ(app, "SELECT COALESCE(SUM(base),0) AS n FROM earnings WHERE uid = {:u} AND kind = 'dia' AND pct = {:n}", { u: uid, n: H.n }) * SHOW
+  return E().sumQ(app, "SELECT COALESCE(SUM(base),0) AS n FROM earnings WHERE uid = {:u} AND kind = 'dia' AND pct = {:n} AND gift NOT LIKE 'sal:%'", { u: uid, n: H.n }) * SHOW
 }
 function daysOf(app, uid, H) {
   return E().sumQ(app, "SELECT COUNT(*) AS n FROM host_days WHERE uid = {:u} AND valid = TRUE AND day >= {:a} AND day <= {:b}", { u: uid, a: H.from, b: H.to })
+}
+// 💰 «الماس بيفضل في الرصيد» (cfg.carry): مفيش ماس بيتمسح آخر الأسبوع
+// الرصيد = كل الماس − اللي اتبدّل بكوينز − اللي اتقبض راتب (صف dia بالسالب gift = "sal:<الأسبوع>")
+const sumB = (app, sql, p) => E().sumQ(app, "SELECT COALESCE(SUM(base),0) AS n FROM earnings WHERE uid = {:u} AND kind = 'dia' AND pct >= {:f}" + sql, Object.assign({ f: config(app).carryFrom }, p))
+function balOf(app, uid) { return sumB(app, "", { u: uid }) }
+function cumOf(app, uid, n) { return sumB(app, " AND pct <= {:n}", { u: uid, n }) }
+// ماس الراتب لأسبوع (بالأرقام المعروضة): في نظام الرصيد = الرصيد لحد آخر الأسبوع ده (ومايزيدش عن الرصيد دلوقتي)
+function diaFor(app, uid, H, cfg) {
+  if (!cfg.carry) return diaOf(app, uid, H)
+  return Math.max(0, Math.min(cumOf(app, uid, H.n), balOf(app, uid))) * SHOW
+}
+// الماس المحجوز لراتب الأسبوع اللي فات لو لسه ماتصرفش (علشان مايتبدّلش بكوينز قبل الصرف)
+function heldFor(app, uid, cfg) {
+  if (!cfg.carry) return 0
+  const H = prevWeek()
+  if ((ol().kv(app, KV).weeks || {})[H.key]) return 0
+  const t = tierOf(cfg, diaFor(app, uid, H, cfg))
+  return t ? Math.ceil(t.dia / SHOW) : 0
+}
+// إجمالي الماس اللي في أرصدة المضيفين وقيمته (اللي على التطبيق لو اتصرف رواتب)
+function heldAll(app, cfg) {
+  const r = new DynamicModel({ n: 0, c: 0 })
+  try { app.db().newQuery("SELECT COALESCE(SUM(b),0) AS n, COUNT(*) AS c FROM (SELECT SUM(base) AS b FROM earnings WHERE kind = 'dia' AND pct >= {:f} GROUP BY uid HAVING SUM(base) > 0)").bind({ f: cfg.carryFrom }).one(r) } catch (_) {}
+  const dia = r.n * SHOW
+  const top = cfg.tiers[cfg.tiers.length - 1]
+  const ratio = top ? top.egp / (top.dia / PER_EGP) : 0 // الراتب من كل جنيه دفعه الأعضاء
+  return { dia, hosts: r.c, egp: Math.round((dia / PER_EGP) * ratio), pct: Math.round(ratio * 100) }
 }
 function tierOf(cfg, dia) { let r = null; for (const t of cfg.tiers) if (dia >= t.dia) r = t; return r }
 // الراتب بالجنيه: { total, host, agent, full (كمّل الأيام؟) }
@@ -139,7 +175,11 @@ function shareSet(app, actor, b) {
 // تقدّم المضيف في الأسبوع ده (لصفحة «أرباحي»)
 function progress(app, uid, P) {
   const cfg = config(app), H = week()
-  const dia = diaOf(app, uid, H), days = daysOf(app, uid, H)
+  const days = daysOf(app, uid, H)
+  // نظام الرصيد: الماس = رصيدك كله، ناقص اللي محجوز لراتب الأسبوع اللي فات لو لسه ماتصرفش
+  const bal = cfg.carry ? Math.max(0, balOf(app, uid)) * SHOW : 0
+  const held = cfg.carry ? heldFor(app, uid, cfg) * SHOW : 0
+  const dia = cfg.carry ? Math.max(0, bal - held) : diaOf(app, uid, H)
   let today = 0
   try { today = app.findFirstRecordByFilter("host_days", "uid = {:u} && day = {:d}", { u: uid, d: CT().dateStr(Date.now()) }).getInt("mic") } catch (_) {}
   const t = tierOf(cfg, dia)
@@ -150,6 +190,7 @@ function progress(app, uid, P) {
   return {
     on: on(P), week: H.key, from: H.from, to: H.to, dia, days, mic: today, validH: cfg.validH,
     tier: t ? { dia: t.dia, days: t.days } : null, next, pay: salaryOf(cfg, t, days), see, tiers: see ? cfg.tiers : [], ex: cfg.exPct > 0 ? { pct: cfg.exPct, unit: EX_UNIT, coins: Math.floor(EX_UNIT * cfg.exPct / 100) } : null, hostPct: cfg.hostPct, missPct: cfg.missPct, luckyPct: cfg.luckyPct, perEgp: PER_EGP,
+    carry: cfg.carry, bal, held, left: t ? dia - Math.ceil(t.dia / SHOW) * SHOW : dia,
   }
 }
 
@@ -170,8 +211,10 @@ function exchange(app, me, body) {
     const H = week()
     const last = tx.findRecordsByFilter("earnings", "uid = {:u} && kind = 'dia' && base < 0", "-created", 1, 0, { u: me.id })[0]
     if (last && Date.now() - Date.parse(last.getString("created").replace(" ", "T")) < 10000) L.fail("استنى شوية بين كل تبديل والتاني")
-    const have = E().sumQ(tx, "SELECT COALESCE(SUM(base),0) AS n FROM earnings WHERE uid = {:u} AND kind = 'dia' AND pct = {:n}", { u: me.id, n: H.n })
-    if (base > have) L.fail("ماسك الأسبوع ده " + (have * SHOW) + " بس")
+    const have = cfg.carry
+      ? balOf(tx, me.id) - heldFor(tx, me.id, cfg)
+      : E().sumQ(tx, "SELECT COALESCE(SUM(base),0) AS n FROM earnings WHERE uid = {:u} AND kind = 'dia' AND pct = {:n} AND gift NOT LIKE 'sal:%'", { u: me.id, n: H.n })
+    if (base > have) L.fail((cfg.carry ? "رصيد ماسك المتاح للتبديل " : "ماسك الأسبوع ده ") + (Math.max(0, have) * SHOW) + " بس")
     const r = new Record(tx.findCollectionByNameOrId("earnings"))
     r.set("uid", me.id); r.set("amount", 0); r.set("kind", "dia"); r.set("src", ""); r.set("gift", "ex"); r.set("room", "")
     r.set("agency", ""); r.set("base", -base); r.set("pct", H.n); r.set("avail", 0); r.set("month", H.m); r.set("cfgv", E().state(tx).v)
@@ -188,10 +231,11 @@ function compute(app, H, P) {
   P = P || E().policy(app)
   const cfg = config(app)
   const rows = arrayOf(new DynamicModel({ uid: "", n: 0, agency: "" }))
-  app.db().newQuery("SELECT uid, SUM(base) AS n, MAX(agency) AS agency FROM earnings WHERE kind = 'dia' AND pct = {:n} GROUP BY uid").bind({ n: H.n }).all(rows)
+  if (cfg.carry) app.db().newQuery("SELECT uid, SUM(base) AS n, MAX(agency) AS agency FROM earnings WHERE kind = 'dia' AND pct >= {:f} AND pct <= {:n} GROUP BY uid HAVING SUM(base) > 0").bind({ n: H.n, f: cfg.carryFrom }).all(rows)
+  else app.db().newQuery("SELECT uid, SUM(base) AS n, MAX(agency) AS agency FROM earnings WHERE kind = 'dia' AND pct = {:n} AND gift NOT LIKE 'sal:%' GROUP BY uid").bind({ n: H.n }).all(rows)
   const out = []
   for (const r of rows) {
-    const dia = r.n * SHOW
+    const dia = cfg.carry ? Math.max(0, Math.min(r.n, balOf(app, r.uid))) * SHOW : r.n * SHOW
     const days = daysOf(app, r.uid, H)
     const t = tierOf(cfg, dia)
     const s = salaryOf(cfg, t, days)
@@ -202,6 +246,7 @@ function compute(app, H, P) {
       uid: r.uid, name: ol().nameOf(app, r.uid), dia, days, tier: t ? t.dia : 0, need: t ? t.days : 0, full: s.full,
       total: s.total, host: s.host, agent: agentUid ? s.agent : 0, agentUid, agentName: agentUid ? ol().nameOf(app, agentUid) : "",
       vip: t && t.vip ? { level: t.vip, days: t.vipDays } : null, ok: !!t, paid: paid > 0,
+      use: cfg.carry && t ? Math.ceil(t.dia / SHOW) : 0, // ماس داخلي بيتشال من الرصيد مع الصرف
     })
   }
   out.sort((a, b) => b.dia - a.dia)
@@ -216,6 +261,7 @@ function review(app) {
   return {
     week: H.key, from: H.from, to: H.to, done, list, cfg: config(app),
     total: list.filter((x) => x.ok && !x.paid).reduce((s, x) => s + x.host + x.agent, 0),
+    held: config(app).carry ? heldAll(app, config(app)) : null,
     share: shareList(app),
     history: Object.keys(kv.weeks || {}).sort().reverse().slice(0, 6).map((k) => Object.assign({ week: k }, kv.weeks[k])),
   }
@@ -263,6 +309,13 @@ function pay(app, actor, key, skip, reason) {
       put(x.uid, x.host, "hsal", "")
       if (x.agentUid) put(x.agentUid, x.agent, "asal", x.uid)
       if (x.vip) grantVip(tx, x.uid, x.vip.level, x.vip.days)
+      if (x.use > 0) {
+        // نظام الرصيد: ماس المستوى اللي اتقبض بيتشال، والباقي يفضل في رصيده
+        const u = new Record(tx.findCollectionByNameOrId("earnings"))
+        u.set("uid", x.uid); u.set("amount", 0); u.set("kind", "dia"); u.set("src", ""); u.set("gift", "sal:" + H.key); u.set("room", "")
+        u.set("agency", ""); u.set("base", -x.use); u.set("pct", H.n); u.set("avail", 0); u.set("month", H.m); u.set("cfgv", E().state(tx).v)
+        tx.save(u)
+      }
       total += x.host + x.agent; n++
     }
   })
@@ -276,4 +329,4 @@ function pay(app, actor, key, skip, reason) {
   return { total, n }
 }
 
-module.exports = { DEFAULTS, DEFAULT_TIERS, SHOW, PER_EGP, config, saveConfig, on, week, prevWeek, canSee, shareList, shareSet, exchange, EX_UNIT, addDia, diaOf, daysOf, tierOf, salaryOf, progress, compute, review, pay }
+module.exports = { DEFAULTS, DEFAULT_TIERS, SHOW, PER_EGP, config, saveConfig, on, week, prevWeek, canSee, shareList, shareSet, exchange, EX_UNIT, addDia, diaOf, diaFor, balOf, heldAll, daysOf, tierOf, salaryOf, progress, compute, review, pay }

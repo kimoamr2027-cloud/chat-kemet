@@ -114,6 +114,8 @@
 .oe-sal-ed{margin-top:12px;border-top:1px solid var(--line, rgba(255,255,255,.1));padding-top:10px}
 .oe-sal-ed summary{cursor:pointer;font-weight:700}
 .oe-sal-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;font-size:13px}
+.oe-held{display:flex;flex-direction:column;align-items:center;gap:4px;margin:8px 0 12px;padding:12px;border-radius:12px;background:rgba(255,120,100,.1);border:1px solid rgba(255,120,100,.35);text-align:center}
+.oe-held b{font-size:26px;color:#ff8a7a}
 .oe-sal-rows{display:flex;flex-direction:column;gap:4px;max-height:360px;overflow:auto}
 .oe-sal-rows > div{display:flex;gap:4px;align-items:center}
 .oe-sal-rows .hd{font-size:11px;color:var(--mu)}
