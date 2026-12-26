@@ -71,7 +71,8 @@ routerAdd("GET", "/api/kemet/earn/me", (e) => {
   const recent = app.findRecordsByFilter("earnings", "uid = {:u}", "-created", 30, 0, { u: me }).map((r) => {
     let from = ""
     try { from = app.findRecordById("gifts", r.getString("gift")).getString("fromName") } catch (_) {}
-    return { amount: r.getInt("amount"), kind: r.getString("kind"), pct: r.getFloat("pct"), base: r.getInt("base"), from, avail: r.getInt("avail"), created: r.getString("created") }
+    const g = r.getString("gift")
+    return { amount: r.getInt("amount"), kind: r.getString("kind"), pct: r.getFloat("pct"), base: r.getInt("base"), from, use: r.getString("kind") === "dia" && r.getInt("base") < 0 ? (g === "ex" ? "ex" : g.indexOf("sal:") === 0 ? "sal" : "") : "", avail: r.getInt("avail"), created: r.getString("created") }
   })
   // الإعلان: التغييرات اللي تهم المضيف بس (من غير اسم اللي عملها)
   const pend = st.pending ? { at: st.pending.at, reason: st.pending.reason, changes: (st.pending.changes || []).filter((c) => c.live).map((c) => ({ q: c.q, from: c.from, to: c.to })) } : null

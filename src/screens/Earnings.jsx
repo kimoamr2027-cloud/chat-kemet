@@ -103,7 +103,7 @@ function DiaExchange({ s, onDone }) {
       <b>🔄 بدّل ماسك بكوينز</b>
       <div className="ern-dx-in"><span>💎</span><input inputMode="numeric" placeholder="اكتب الكمية" value={v} onChange={(e) => setV(e.target.value.replace(/[^\d٠-٩]/g, '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)))} /></div>
       <div className="ern-dx-out">🪙 +{big(coins)}</div>
-      <small>{big(x.unit)} ماس = {big(x.coins)} كوين · التبديل بمضاعفات {big(x.unit)} بس · الماس اللي تبدّله بيتشال من عداد راتب الأسبوع</small>
+      <small>{big(x.unit)} ماس = {big(x.coins)} كوين · التبديل بمضاعفات {big(x.unit)} بس · {s.carry ? 'الماس اللي تبدّله بيتشال من رصيدك' : 'الماس اللي تبدّله بيتشال من عداد راتب الأسبوع'}</small>
       <div className="ern-dx-quick">{[1, 10, 100].map((k) => k * x.unit).filter((q) => q <= s.dia).map((q) => <button type="button" key={q} onClick={() => setV(String(q))}>{big(q)}</button>)}
         {s.dia >= x.unit && <button type="button" onClick={() => setV(String(Math.floor(s.dia / x.unit) * x.unit))}>الكل</button>}</div>
       <button type="button" className="btn btn-primary" disabled={!okAmt || busy} onClick={go}>استبدال</button>
@@ -124,7 +124,8 @@ function Salary({ s, onDone }) {
   return (
     <div className="card ern-tg ern-sal">
       <b>💎 راتب الماس <small className="oc-mu">({dd(s.from)} ← {dd(s.to)})</small></b>
-      <div className="ern-sal-dia"><small>ماسك الأسبوع ده</small><b>💎 {big(s.dia)}</b></div>
+      <div className="ern-sal-dia"><small>{s.carry ? 'رصيد ماسك' : 'ماسك الأسبوع ده'}</small><b>💎 {big(s.carry ? s.bal : s.dia)}</b></div>
+      {s.carry && s.held > 0 && <div className="ern-tg-bonus">⏳ {big(s.held)} ماس محجوزين لراتب الأسبوع اللي فات لحد ما الإدارة تصرفه</div>}
       <div className="ern-tg-today">
         <div className="ern-tg-row"><span>النهارده على المايك</span><span>{hm(s.mic)} / {hm(need)}</span></div>
         <div className="ern-bar"><i style={{ width: pctMic + '%' }} /></div>
@@ -134,6 +135,7 @@ function Salary({ s, onDone }) {
         <div><small>مستواك</small><b>{s.tier ? big(s.tier.dia) : '—'}</b></div>
         <div><small>راتبك المتوقع</small><b>{s.tier ? `${ar(s.pay.host)} ج` : '—'}</b></div>
       </div>
+      {s.carry && s.tier && <div className="ern-tg-next">بعد ما تقبض، يفضل في رصيدك <b>{big(s.left)}</b> ماس للأسبوع اللي بعده</div>}
       {s.tier && !s.pay.full && <div className="ern-tg-bonus">⚠️ محتاج {ar(s.tier.days - s.days)} يوم صالح كمان علشان تاخد الراتب كامل — لو مكمّلتش هتاخد {ar(s.missPct)}% بس</div>}
       {nx && <div className="ern-tg-next">
         علشان توصل مستوى <b>{big(nx.dia)}</b>{nx.egp ? ` (راتبك ${ar(myEgp(nx))} ج)` : ''}: فاضل <b>{big(nx.dia - s.dia)}</b> ماس{nx.days > s.days ? ` و${ar(nx.days - s.days)} يوم صالح` : ''}
@@ -148,7 +150,7 @@ function Salary({ s, onDone }) {
         ))}
       </div>}
       {s.ex && <DiaExchange s={s} onDone={onDone} />}
-      <small className="ern-wd-note">💎 كل هدية بتديك ماس بعدد كوينزها (هدايا الحظ {ar(s.luckyPct)}%، والكوينز المجانية مابتعملش ماس). اليوم الصالح = {hm(need)} على المايك. الراتب بيتحسب كل أسبوع (من الاتنين للأحد) بأعلى مستوى وصلته، والإدارة بتراجعه وتصرفه في أرباحك وتقدر تسحبه.</small>
+      <small className="ern-wd-note">💎 كل هدية بتديك ماس بعدد كوينزها (هدايا الحظ {ar(s.luckyPct)}%، والكوينز المجانية مابتعملش ماس). اليوم الصالح = {hm(need)} على المايك. {s.carry ? 'الماس مابيتمسحش: بيفضل في رصيدك لحد ما توصل مستوى. آخر كل أسبوع (الأحد) بتقبض أعلى مستوى رصيدك وصله، وماس المستوى ده بس بيتشال والباقي يفضل معاك' : 'الراتب بيتحسب كل أسبوع (من الاتنين للأحد) بأعلى مستوى وصلته'}، والإدارة بتراجعه وتصرفه في أرباحك وتقدر تسحبه.</small>
     </div>
   )
 }
@@ -345,12 +347,12 @@ export default function Earnings() {
             <b>آخر الأرباح</b>
             {d.recent.length === 0 ? <p className="empty">لسه مفيش أرباح</p> : d.recent.map((r, i) => (
               <div key={i} className="ern-row">
-                {r.kind === 'dia' ? <span>💎 ماس{r.from ? ' — هدية من ' + r.from : ''}<small>{when(r.created)}</small></span>
+                {r.kind === 'dia' ? <span>{r.base < 0 ? (r.use === 'sal' ? '💎 اتقبض راتب (اتشال من رصيدك)' : '🔄 تبديل ماس بكوينز') : `💎 ماس${r.from ? ' — هدية من ' + r.from : ''}`}<small>{when(r.created)}</small></span>
                   : ['hsal', 'asal'].includes(r.kind) ? <span>{r.kind === 'hsal' ? '💎 راتب الماس' : '🏢 راتب الوكيل (من مضيف في وكالتك)'}<small>{when(r.created)}</small></span>
                   : ['withdraw', 'wd_back', 'newbie', 'invite', 'bonus', 'convert', 'salary'].includes(r.kind)
                   ? <span>{({ withdraw: '💸 طلب سحب', wd_back: '↩️ رجوع طلب سحب', newbie: '🌱 مكافأة مضيف جديد', invite: '🤝 مكافأة جلب مضيف', bonus: '🏅 بونص التارجت', convert: `🪙 تحويل لـ ${n(r.base)} كوين`, salary: '💼 راتب الشهر' })[r.kind]}<small>{when(r.created)}{r.avail > Date.now() ? ' · في الانتظار' : ''}</small></span>
                   : <span>{r.kind === 'agent' ? '🏢 عمولة وكالة' : r.kind === 'room' ? `🏠 نصيب الروم${r.from ? ' — هدية من ' + r.from : ''}` : `🎁 هدية${r.from ? ' من ' + r.from : ''}`}<small>{when(r.created)} · {ar(r.pct)}% من {n(r.base)} كوين{r.avail > Date.now() ? ' · في الانتظار' : ''}</small></span>}
-                {r.kind === 'dia' ? <b className="dia">+{big(r.base * 30)} 💎</b> : <b className={r.amount < 0 ? 'neg' : ''}>{r.amount > 0 ? '+' : ''}{n(r.amount)}</b>}
+                {r.kind === 'dia' ? <b className={r.base < 0 ? 'neg' : 'dia'}>{r.base < 0 ? '−' : '+'}{big(Math.abs(r.base) * 30)} 💎</b> : <b className={r.amount < 0 ? 'neg' : ''}>{r.amount > 0 ? '+' : ''}{n(r.amount)}</b>}
               </div>
             ))}
           </div>

@@ -78,6 +78,9 @@ function SalShare({ call, say, sh, onDone }) {
 
 // 💎 راتب الماس (أسبوعي): مراجعة وصرف رواتب الأسبوع اللي فات + تعديل الجدول
 const bigN = (x) => ar(Math.round(x || 0).toLocaleString('en-US'))
+// 📋 جدول كل مليون: الراتب كله = ٧٠٪ من فلوس الأعضاء (١٬٥٠٠ ماس = ١ ج) — المضيف ٨٦٪ منه (≈ ٦٠٪) والوكيل الباقي (≈ ١٠٪)
+const MILLION_TIERS = [...Array.from({ length: 30 }, (_, i) => i + 1), 40, 50, 75, 100, 150, 200]
+  .map((m) => ({ dia: m * 1e6, days: 0, egp: Math.round((m * 1e6 / 1500) * 0.7), vip: 0, vipDays: 0 }))
 function SalaryCard({ call, say, on }) {
   const [b, setB] = useState(null)
   const [skip, setSkip] = useState([])
@@ -102,7 +105,7 @@ function SalaryCard({ call, say, on }) {
   const saveCfg = async () => {
     setBusy(true)
     try {
-      const body = { hostPct: +ed.hostPct, missPct: +ed.missPct, luckyPct: +ed.luckyPct, validH: +ed.validH, exPct: +ed.exPct, tiers: ed.tiers.filter((t) => +t.dia > 0 && +t.egp > 0).map((t) => ({ dia: +t.dia, days: +t.days || 0, egp: +t.egp, vip: +t.vip || 0, vipDays: +t.vipDays || 0 })) }
+      const body = { carry: !!ed.carry, hostPct: +ed.hostPct, missPct: +ed.missPct, luckyPct: +ed.luckyPct, validH: +ed.validH, exPct: +ed.exPct, tiers: ed.tiers.filter((t) => +t.dia > 0 && +t.egp > 0).map((t) => ({ dia: +t.dia, days: +t.days || 0, egp: +t.egp, vip: +t.vip || 0, vipDays: +t.vipDays || 0 })) }
       await call('earn/salary/cfg', { body }); say('✅ الجدول اتحفظ'); load()
     } catch (e) { say(e?.response?.message || e?.message || 'حصل خطأ') }
     setBusy(false)
@@ -111,6 +114,11 @@ function SalaryCard({ call, say, on }) {
   return (
     <div className="oc-card oe-bonus oe-sal">
       <h3>💎 رواتب الماس — {b.from} ← {b.to} {b.done ? <i>اتصرف {new Date(b.done.at).toLocaleDateString('ar-EG')} · {n(b.done.n)} مضيف · {n(b.done.total)} ج</i> : <i>{on ? 'مستني مراجعتك' : 'نظام الراتب مقفول'}</i>}</h3>
+      {b.held && <div className="oe-held">
+        <small>💰 الفلوس اللي عليك للمضيفين والوكلاء (لو اتصرفت رواتب)</small>
+        <b>{n(b.held.egp)} ج</b>
+        <small className="oc-mu">من {bigN(b.held.dia)} ماس متشالين في أرصدة {ar(b.held.hosts)} مضيف · الراتب {ar(b.held.pct)}% من فلوس الأعضاء — لازم الفلوس دي تفضل موجودة</small>
+      </div>}
       {b.list.length === 0 ? <p className="oc-mu sm">مفيش ماس في الأسبوع ده.</p> : (
         <div className="oe-bl">
           {b.list.map((x) => (
@@ -137,7 +145,9 @@ function SalaryCard({ call, say, on }) {
           <label>هدايا الحظ = {inp(ed.luckyPct, (v) => setEdit({ ...ed, luckyPct: v }), 50)}% ماس</label>
           <label>اليوم الصالح = {inp(ed.validH, (v) => setEdit({ ...ed, validH: v }), 40)} ساعة مايك</label>
           <label>تبديل الماس بكوينز = {inp(ed.exPct, (v) => setEdit({ ...ed, exPct: v }), 50)}% (0 = مقفول)</label>
+          <label><input type="checkbox" checked={!!ed.carry} disabled={!!cfg.carry} onChange={(e) => setEdit({ ...ed, carry: e.target.checked })} /> الماس بيفضل في رصيد المضيف (مابيتمسحش آخر الأسبوع، وبيتشال بس ماس المستوى اللي اتقبض)</label>
         </div>
+        <button type="button" className="oc-btn gh sm" onClick={() => setEdit({ ...ed, carry: true, hostPct: 86, missPct: ed.missPct, tiers: MILLION_TIERS.map((t) => ({ ...t })) })}>📋 حط جدول كل مليون (المضيف ٦٠٪ · الوكيل ١٠٪ · التطبيق ٣٠٪) — بيتكتب بس، ومايتحفظش غير لما تدوس «حفظ الجدول»</button>
         <div className="oe-sal-rows">
           <div className="hd"><span>الماس</span><span>أيام</span><span>الراتب كله (ج)</span><span>VIP</span><span>أيام VIP</span><span /></div>
           {ed.tiers.map((t, i) => (
