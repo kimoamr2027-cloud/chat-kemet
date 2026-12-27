@@ -4988,11 +4988,7 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .emo-under { pointer-events: none; display: grid; place-items: center; }
 
 /* 🗂 مجموعات تبويبات لوحة الأدمن + البحث */
-.admin-groups { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
 .admin-find { width: 100%; }
-.admin-group-pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-.admin-group-pills::-webkit-scrollbar { display: none; }
-.admin-group-pills .pill-btn { white-space: nowrap; flex: none; }
 .dice-admin fieldset label:not(.check) { display: grid; gap: 6px; }
 .dice-admin fieldset label:not(.check) .input { width: 100%; box-sizing: border-box; }
 
@@ -5095,3 +5091,14 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .fca-cmp td:last-child { color: #7ee28a; font-weight: 800; }
 .fca-cmp small { color: var(--sub); line-height: 1.7; }
 .fca-cmp .pill-btn { align-self: flex-start; }
+/* 🗂 الصفحة الرئيسية للوحة الأدمن: مربعات متقسمة على مجموعات */
+.adm-home { gap: 14px; }
+.adm-sec { display: flex; flex-direction: column; gap: 8px; }
+.adm-sec-h { margin: 0; font-size: 15px; color: var(--sub); }
+.adm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.adm-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; text-align: start; border-radius: 14px; border: 1px solid rgba(212, 162, 60, .28); background: var(--card); color: var(--text); font: inherit; cursor: pointer; box-shadow: 0 3px 0 rgba(0, 0, 0, .12); }
+.adm-tile b { font-size: 14.5px; }
+.adm-tile small { font-size: 11.5px; color: var(--sub); line-height: 1.4; }
+.adm-tile:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, .12); }
+.adm-home .admin-find { flex: none; min-height: 44px; }
+.adm-home > * { flex-shrink: 0; }
