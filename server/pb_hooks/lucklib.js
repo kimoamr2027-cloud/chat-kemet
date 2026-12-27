@@ -1,5 +1,5 @@
 // 🍀 مركز النشاط: ألعاب الحظ الجديدة (الحسبة كلها هنا على السيرفر)
-// الكوينز اللي بتكسبها هنا «كوينز حظ» مقفولة: بتتصرف في الألعاب والهدايا بس،
+// الكوينز اللي بتكسبها هنا «كوينز حظ» مقفولة: بتتصرف في الهدايا بس (رهان الألعاب من الكوينز العادية بس)،
 // ومابتدّيش اللي بيستلم الهدية نسبة (يعني مش بتتحسب في أرباح المضيف).
 const SR = require(`${__hooks}/securerand.js`) // عشوائية آمنة (crypto) بدل Math.random
 const DAY_PLAYS = 300
@@ -133,6 +133,11 @@ function spend(tx, uid, amount, kind, note) {
   if (rest > 0) g.addCoins(tx, uid, -rest, kind, note)
   return { lucky: fromLucky, coins: rest }
 }
+// 🎮 رهان الألعاب: من الكوينز العادية بس (كوينز الحظ بتتصرف في الهدايا بس) — قرار المالك
+function spendGame(tx, uid, amount, kind, note) {
+  require(`${__hooks}/gamelib.js`).addCoins(tx, uid, -amount, kind, note)
+  return { lucky: 0, coins: amount }
+}
 function win(tx, uid, amount) {
   const g = require(`${__hooks}/gamelib.js`)
   const w = g.wallet(tx, uid)
@@ -156,4 +161,14 @@ function lgiftRoll() {
   return LGIFT[i][0]
 }
 
-module.exports = { GAMES, AR, GEMS_W, GEMS_3, GEMS_4, GEMS_5, GEMS_LINES, gemsLines, DAY_PLAYS, LION_X, SLOT_3, SLOT_2, FISH, REDS, CHARIOT_X, LGIFT, LGIFT_DAY, play, spend, win, lucky, playsToday, lgiftToday, lgiftRoll }
+module.exports = { GAMES, AR, GEMS_W, GEMS_3, GEMS_4, GEMS_5, GEMS_LINES, gemsLines, DAY_PLAYS, LION_X, SLOT_3, SLOT_2, FISH, REDS, CHARIOT_X, LGIFT, LGIFT_DAY, play, spend, spendGame, win, lucky, playsToday, lgiftToday, lgiftRoll, winGame }
+
+// 🪙 مكسب الألعاب (ألعاب الحظ وفروت وجيمز والجاكبوت وهدية الحظ): كوينز عادية أو كوينز حظ حسب «المكسب بيرجع إيه» (winTo)
+// الكوينز العادية اللي بتتكسب مابتتحسبش «مدفوعة»، فالهدية بيها مابتدّيش المضيف أرباح غير لو «الكوينز المجانية تعمل أرباح» شغالة
+function winGame(tx, uid, amount, note) {
+  if (!(amount > 0)) return
+  let to = "coins"
+  try { to = require(`${__hooks}/luckeconomylib.js`).read(tx).data.winTo } catch (_) {}
+  if (to === "coins") { require(`${__hooks}/gamelib.js`).addCoins(tx, uid, amount, "luck-win", note || "مكسب ألعاب الحظ"); return }
+  win(tx, uid, amount)
+}

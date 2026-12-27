@@ -74,14 +74,14 @@ routerAdd("POST", "/api/kemet/luck/play", (e) => {
     if (free) {
       // العدّ تاني جوه الـ transaction (الكتابة بالدور) علشان مفيش لفة مجانية زيادة
       if (!G.freeSpinAllowed(tx, me.id, gc)) lib.fail("خلّصت لفاتك المجانية النهارده 🎁 تعالى بكرة")
-      if (won > 0) L.win(tx, me.id, won)
+      if (won > 0) L.winGame(tx, me.id, won, "مكسب " + game)
       const w = g.wallet(tx, me.id)
       M.log(tx, me.id, me.getString("name"), String(b.room || "").slice(0, 40), "gemsfree", 0, won, Object.assign({ k: "spin", bet, r: res.r, x, cfg: gc.rev }, nonce ? { n: nonce } : {}))
       out = { r: res.r, x, win: won, coins: w.getInt("coins"), lucky: w.getInt("lucky"), free: true }
       return
     }
-    L.spend(tx, me.id, bet, "luck", L.AR[game])
-    if (won > 0) L.win(tx, me.id, won)
+    L.spendGame(tx, me.id, bet, "luck", L.AR[game])
+    if (won > 0) L.winGame(tx, me.id, won, "مكسب " + game)
     const w = g.wallet(tx, me.id)
     M.log(tx, me.id, me.getString("name"), String(b.room || "").slice(0, 40), game, bet, won, Object.assign({ r: res.r, pick: lionBets || b.pick, x, h: eco.happy ? 1 : 0 }, G ? Object.assign({ cfg: gc.rev }, nonce ? { n: nonce } : {}) : {}))
     out = { r: res.r, x, win: won, coins: w.getInt("coins"), lucky: w.getInt("lucky") }

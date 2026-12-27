@@ -29,7 +29,10 @@ const maxPay = (k, app) => Math.floor((98 / baseOf(k, app)) * 100)
 // days: أيام الأسبوع (0=الحد … 6=السبت)، فاضية = كل يوم. from/to بالدقايق من ١٢ بالليل، ولو to أصغر من from يبقى بتعدّي نص الليل
 // maxWin: أقصى مكسب في اللفة الواحدة (0 = من غير حد). alerts: تنبيه للمالك لو لعبة صرفت النهارده أكتر من المتوقع بكتير
 const HAPPY_DEF = () => ({ enabled: false, days: [], from: 21 * 60, to: 23 * 60, pay: 110, games: [] })
-const DEF = () => { const g = {}; KEYS.forEach((k) => { g[k] = { enabled: true, pay: 100 } }); return { revision: 0, games: g, happy: HAPPY_DEF(), maxWin: 0 } }
+const DEF = () => { const g = {}; KEYS.forEach((k) => { g[k] = { enabled: true, pay: 100 } }); return { revision: 0, games: g, happy: HAPPY_DEF(), maxWin: 0, winTo: "coins", rake: 10 } }
+// 🪙 winTo: مكسب ألعاب الحظ وهدية الحظ بيرجع «coins» (كوينز عادية زي باقي التطبيقات) أو «lucky» (كوينز حظ للهدايا بس، ومابتدّيش المضيف أرباح)
+// 🎲 rake: نسبة التطبيق من حصالة ألعاب الترابيزة (لودو/دومينو/...) — الفايز بياخد الباقي
+const RAKE_MAX = 20
 const MAXWIN_MAX = 1000000
 // تنبيه: لو اللعبة رجّعت النهارده أكتر من المتوقع بـ ٢٠ نقطة (بعد ٥٠٠٠ كوين رهان على الأقل)، أو التطبيق خسر فيها أكتر من ٢٠ ألف
 const ALERT_MIN_BET = 5000, ALERT_POINTS = 20, ALERT_LOSS = 20000
@@ -42,6 +45,8 @@ function read(app) {
   if (data && data.games) KEYS.forEach((k) => { if (data.games[k]) d.games[k] = Object.assign({}, d.games[k], data.games[k]) })
   if (data && data.happy) d.happy = Object.assign(HAPPY_DEF(), data.happy)
   if (data && Number.isInteger(data.maxWin)) d.maxWin = data.maxWin
+  if (data && (data.winTo === "coins" || data.winTo === "lucky")) d.winTo = data.winTo
+  if (data && Number.isInteger(data.rake) && data.rake >= 0 && data.rake <= RAKE_MAX) d.rake = data.rake
   d.revision = data && Number.isInteger(data.revision) ? data.revision : 0
   return { record, data: d }
 }
@@ -109,12 +114,16 @@ function save(app, input, actor) {
   const happy = { enabled: h.enabled, days: h.days.filter((x, i, a) => a.indexOf(x) === i).sort(), from: h.from, to: h.to, pay: h.pay, games: h.games.filter((x, i, a) => a.indexOf(x) === i) }
   const maxWin = b.maxWin
   if (!Number.isInteger(maxWin) || maxWin < 0 || maxWin > MAXWIN_MAX || (maxWin > 0 && maxWin < 100)) lib().fail("أقصى مكسب في اللفة: ٠ (من غير حد) أو من ١٠٠ لـ مليون")
+  const winTo = b.winTo === "lucky" ? "lucky" : b.winTo === "coins" ? "coins" : null
+  if (!winTo) lib().fail("اختار المكسب بيرجع إيه")
+  const rake = b.rake
+  if (!Number.isInteger(rake) || rake < 0 || rake > RAKE_MAX) lib().fail("نسبة التطبيق من الترابيزات من ٠ لـ " + RAKE_MAX + "٪")
   let data
   app.runInTransaction((tx) => {
     const cur = read(tx)
     if (b.revision !== cur.data.revision) lib().fail("الإعدادات اتغيّرت. حمّلها تاني")
-    const next = { games: out, happy, maxWin }
-    if (JSON.stringify({ games: cur.data.games, happy: cur.data.happy, maxWin: cur.data.maxWin }) === JSON.stringify(next)) { data = cur.data; return }
+    const next = { games: out, happy, maxWin, winTo, rake }
+    if (JSON.stringify({ games: cur.data.games, happy: cur.data.happy, maxWin: cur.data.maxWin, winTo: cur.data.winTo, rake: cur.data.rake }) === JSON.stringify(next)) { data = cur.data; return }
     data = Object.assign({ revision: cur.data.revision + 1 }, next)
     const rec = cur.record || new Record(tx.findCollectionByNameOrId("config"))
     if (!cur.record) rec.set("id", CONFIG)

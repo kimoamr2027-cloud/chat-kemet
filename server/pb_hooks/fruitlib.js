@@ -1,6 +1,6 @@
 // 🍇 فروت رويال (GAME 006) — جولة واحدة مشتركة لكل الأعضاء كل ٣٠ ثانية: ٢٠ ثانية رهان ← العجلة بتلف ← النتيجة
-// - الرهان بالكوينز (كوينز الحظ الأول وبعدين العادية) زي باقي ألعاب الحظ بالظبط، والمكسب «كوينز حظ»
-//   (بتتصرف في الألعاب والهدايا بس، ومابتدّيش اللي بيستلم الهدية نسبة) — lucklib.spend / lucklib.win
+// - الرهان بالكوينز العادية بس زي باقي ألعاب الحظ بالظبط، والمكسب «كوينز حظ»
+//   (بتتصرف في الهدايا بس، ومابتدّيش اللي بيستلم الهدية نسبة) — lucklib.spend / lucklib.win
 // - النتيجة بتتحدد على السيرفر بعشوائية آمنة لحظة ما الرهان يقفل، ومش متخزنة قبلها في أي مكان
 // - الرهانات الشغالة: owner_kv/fruit (مقفولة على السيرفر). آخر النتايج والفايزين: config/fruit (للكل)
 // - نسبة المكسب والإيقاف وأقصى مكسب: من «مكسب وخسارة الألعاب» (luckeconomylib، اسم اللعبة fruit)
@@ -80,7 +80,7 @@ function settle(tx, now) {
       const b = rd.bets[uid], bet = FRUITS.reduce((a, f) => a + (b[f] || 0), 0)
       if (!(bet > 0)) continue
       const won = b[res.f] ? LE().final(Math.floor(b[res.f] * X[res.f]), eco) : 0
-      if (won > 0) { L().win(tx, uid, won); winners.push({ u: uid, name: rd.names[uid] || "", n: won }) }
+      if (won > 0) { L().winGame(tx, uid, won, "مكسب فروت رويال"); winners.push({ u: uid, name: rd.names[uid] || "", n: won }) }
       M().log(tx, uid, rd.names[uid] || "", rd.rooms[uid] || "", "fruit", bet, won, { k, f: res.f, bets: b, x: won / bet, h: eco.happy ? 1 : 0 })
       if (won > 0) {
         try {
@@ -171,7 +171,7 @@ function bet(app, me, body, now) {
     // أقصى خسارة في اليوم (اللي اتلعب قبل كده + رهانات الجولة دي)
     const d = M().today(tx, uid)
     if (-d.net + total + amt > M().DAY_LOSS) lib().fail("وصلت لأقصى خسارة النهارده (3,000,000 كوين) — ارتاح وتعالى بكرة 🌙")
-    L().spend(tx, uid, amt, "luck", "🍇 فروت رويال")
+    L().spendGame(tx, uid, amt, "luck", "🍇 فروت رويال")
     mine[f] = (mine[f] || 0) + amt
     rd.bets[uid] = mine; rd.names[uid] = me.getString("name").slice(0, 30); if (room) rd.rooms[uid] = room
     st.rounds[cur.k] = rd

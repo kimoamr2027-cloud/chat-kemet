@@ -141,18 +141,23 @@ function gameBonus(tx, uid, amount, kind, note) {
 function finish(tx, rec, t, uid) {
   t.status = "done"; t.winner = uid; t.winnerName = t.names[uid] || ""; t.finishedAt = Date.now()
   const week = weekKey()
-  let sc
-  try { sc = tx.findRecordById("scores", t.kind + "_" + uid) } catch (_) {
-    sc = new Record(tx.findCollectionByNameOrId("scores")); sc.set("id", t.kind + "_" + uid); sc.set("board", t.kind); sc.set("uid", uid)
+  let score
+  try { score = tx.findRecordById("scores", t.kind + "_" + uid) } catch (_) {
+    score = new Record(tx.findCollectionByNameOrId("scores")); score.set("id", t.kind + "_" + uid); score.set("board", t.kind); score.set("uid", uid)
   }
-  sc.set("n", sc.getString("week") === week ? sc.getInt("n") + 1 : 1); sc.set("week", week); sc.set("name", t.names[uid] || "")
-  tx.save(sc)
+  score.set("n", score.getString("week") === week ? score.getInt("n") + 1 : 1); score.set("week", week); score.set("name", t.names[uid] || "")
+  tx.save(score)
   if (lib.isAdmin(tx, uid)) {
     for (const u of t.seats) refund(tx, t, u)
   } else {
     // الفايز: الحصالة (فلوس اللاعبين) + مكافأة الفوز
-    const pot = potOf(t)
-    if (pot) addCoins(tx, uid, pot, "win", "حصالة " + GAME_AR[t.kind] + " (ترابيزة " + t.fee + ")")
+    // 🎲 التطبيق بياخد نسبته من الحصالة (rake من «مكسب وخسارة الألعاب»)، والفايز بياخد الباقي
+    const full = potOf(t)
+    let rake = 0
+    try { rake = require(`${__hooks}/luckeconomylib.js`).read(tx).data.rake || 0 } catch (_) {}
+    const pot = full - Math.floor(full * rake / 100)
+    if (pot) addCoins(tx, uid, pot, "win", "حصالة " + GAME_AR[t.kind] + " (ترابيزة " + t.fee + (rake ? " − " + rake + "٪ للتطبيق" : "") + ")")
+    t.pot = full; t.rake = full - pot
     const bonus = gameBonus(tx, uid, sc(tx, FREE_WIN), "win", "كسبت " + GAME_AR[t.kind])
     t.won = pot + bonus
   }

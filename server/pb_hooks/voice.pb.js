@@ -439,7 +439,7 @@ routerAdd("POST", "/api/kemet/voice/gift", (e) => {
       if (luckyOn) {
         lx = LK.lgiftRoll()
         lwin = Math.floor(price * lx)
-        if (lwin > 0) LK.win(tx, me.id, lwin)
+        if (lwin > 0) LK.winGame(tx, me.id, lwin, "مكسب هدية الحظ")
         require(`${__hooks}/minilib.js`).log(tx, me.id, me.getString("name"), room, "lgift", 0, lwin, { gift, n: count, x: lx })
         // ⚡ الجاكبوت: نسبة من تمن هدية الحظ + مساهمة العضو في الجولة
         require(`${__hooks}/jackpotlib.js`).accrue(tx, me.id, anon ? require(`${__hooks}/jackpotlib.js`).ANON : me.getString("name"), price)
