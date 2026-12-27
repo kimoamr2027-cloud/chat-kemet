@@ -8,7 +8,7 @@ import { hasVipKit, SwanArt } from '../SwanVip.jsx'
 // فالنسب والمسافات هي هي على أي موبايل. الطبقات الجرافيكية في public/assets/profile-premium
 import { royalKit, royalArt, RoyalFrame, RoyalBanner } from '../VipRoyal.jsx'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Avatar, Sheet } from '../ui.jsx'
 import { useAndroidRelease } from '../../androidRelease.js'
 import UpdateCard from '../UpdateCard.jsx'
@@ -154,6 +154,13 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
   const showToast = outerToast || ((t) => { setLocalToast(t); setTimeout(() => setLocalToast((x) => (x === t ? null : x)), 2600) })
   const [sheet, setSheet] = useState(null) // followers | following | level | gifts | sups | more | signup
   const [walletTab, setWalletTab] = useState(null)
+  // 💎 لينك «أرباحي» القديم (/earnings) بيفتح «محفظتي» على تبويب الماس
+  const loc = useLocation()
+  const nav = useNavigate()
+  useEffect(() => {
+    if (!mine || !new URLSearchParams(loc.search).get('wallet')) return
+    setWalletTab('earn'); nav(loc.pathname, { replace: true })
+  }, [mine, loc.search])
   const guest = useIsGuest()
   const levelTracks = useLevelTracks(!guest, own ? undefined : uid)
   const box = useRef(null)

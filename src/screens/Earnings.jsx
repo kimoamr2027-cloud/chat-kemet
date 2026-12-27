@@ -1,7 +1,6 @@
 // 💎 أرباحي (للمضيف والوكيل): الرصيد + القواعد + السحب (المحافظ / إنستاباي / بنك — التحويل يدوي من الإدارة)
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Back } from '../components/Icons.jsx'
 import { pb } from '../pb/client.js'
 import { ar } from '../utils.js'
 import '../earnings.css'
@@ -288,9 +287,8 @@ function Withdraw({ d, reload }) {
 }
 
 // 🗂️ تبويبات: التارجت / تحويل لكوينز / سحب
-function Tabs({ d, reload }) {
+function Tabs({ d, reload, tab, setTab }) {
   const all = [d.sal && ['sal', '💎 الراتب'], !d.sal && d.tgt && ['tgt', '🏅 التارجت'], d.conv && ['conv', '🪙 تحويل لكوينز'], d.wd && ['wd', '💸 السحب']].filter(Boolean)
-  const [tab, setTab] = useState(null)
   if (!all.length) return null
   const cur = all.some((x) => x[0] === tab) ? tab : all[0][0]
   return (
@@ -306,15 +304,14 @@ function Tabs({ d, reload }) {
   )
 }
 
-export default function Earnings() {
+// 💎 أرباحي: بقت تبويب جوه «محفظتي» (جنب الشحن) بدل صفحة لوحدها
+export function EarningsPanel() {
   const [d, reload] = useEarnings()
+  const [tab, setTab] = useState(null)
+  const tabsRef = useRef(null)
+  const exchange = () => { setTab('conv'); setTimeout(() => tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }
   return (
-    <main className="screen">
-      <header className="head head-row">
-        <Link to="/me" aria-label="رجوع" className="icon-btn"><Back /></Link>
-        <h1 className="h-mid">💎 أرباحي</h1>
-      </header>
-      <div className="kemet-bg list list-tight ern">
+      <div className="list list-tight ern ern-in-wallet">
         {!d && <p className="empty">بيحمّل...</p>}
         {d && !d.show && <p className="empty">نظام الأرباح لسه مش شغال.</p>}
         {d?.show && <>
@@ -335,8 +332,10 @@ export default function Earnings() {
               <div><small>جاهزة</small><b>{n(d.available)}</b></div>
               <div><small>في الانتظار ({ar(d.holdDays)} أيام)</small><b>{n(d.held)}</b></div>
             </div>
+            {d.conv && <button type="button" className="btn btn-primary ern-xbtn" onClick={exchange}>🔄 تبادل لكوينز</button>}
           </div>
-          <Tabs d={d} reload={reload} />
+          <div ref={tabsRef} />
+          <Tabs d={d} reload={reload} tab={tab} setTab={setTab} />
           <div className="ern-kpis">
             <div className="card"><small>النهارده</small><b>{n(d.today)}</b></div>
             <div className="card"><small>الأسبوع ده</small><b>{n(d.week)}</b></div>
@@ -365,6 +364,5 @@ export default function Earnings() {
           </div>
         </>}
       </div>
-    </main>
   )
 }

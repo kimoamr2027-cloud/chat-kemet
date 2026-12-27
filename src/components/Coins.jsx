@@ -1,11 +1,11 @@
 // واجهة الكوينز: الرصيد، مكافأة اليوم، المحفظة، الحصالة، وهدايا الأدمن
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Sheet } from './ui.jsx'
 import { useAuth, isGuest } from '../auth.jsx'
 import { GuestWall } from './Signup.jsx'
 import { ar } from '../utils.js'
 import { cv, fromCv, fmtC } from '../cu.js'
-import { DAILY, dailyState, claimDaily, potOf, giftCoins, useWallet, useAutoRefunds } from '../coins.js'
+import { DAILY, dailyState, claimDaily, potOf, giftCoins, useWallet, useAutoRefunds, useCoinLog } from '../coins.js'
 import { isAdminUid } from '../roles.js'
 import { VipShop } from './Vip.jsx'
 import { TopupPanel } from './Topup.jsx'
@@ -16,6 +16,8 @@ import { EntryShop } from './Entries.jsx'
 import { WaveShop, ThemeShop } from './Shop2.jsx'
 import { CoupleShop } from './CoupleGifts.jsx'
 import { FeaturedShop } from './FeaturedShop.jsx'
+import { AGENCIES_ON } from '../agencies.js'
+const EarningsPanel = lazy(() => import('../screens/Earnings.jsx').then((m) => ({ default: m.EarningsPanel })))
 
 // كل أرقام الكوينز اللي بتظهر للعضو بتعدي من هنا (مضروبة في وحدة العرض — شوف cu.js)
 export const fmtCoins = fmtC
@@ -83,8 +85,9 @@ export function WalletSheet({ uid, wallet, admin, onClose, showToast, start = 'f
   const play = isPlay()
   // «السجل» و«أغنى الأعضاء» اتشالوا من المتجر
   // «محفظتي» (start='wallet'): الرصيد والشحن بس — والمتجر لوحده بتبويباته (من غير الشحن)
-  const walletOnly = start === 'wallet' || start === 'top'
-  const [tab, setTab] = useState(walletOnly ? 'top' : ['log', 'rich', 'top'].includes(start) ? 'frame' : start)
+  // 💎 «أرباحي» بقت تبويب جوه «محفظتي» جنب الشحن (start='earn' بيفتحها على طول)
+  const walletOnly = start === 'wallet' || start === 'top' || start === 'earn'
+  const [tab, setTab] = useState(walletOnly ? (start === 'earn' && AGENCIES_ON ? 'dia' : 'coins') : ['log', 'rich', 'top'].includes(start) ? 'frame' : start)
   const { user, profile } = useAuth()
   const guest = isGuest(user, profile)
   // الشحن وVIP والفقاعات للمسجّلين بس
@@ -92,12 +95,12 @@ export function WalletSheet({ uid, wallet, admin, onClose, showToast, start = 'f
   return (
     <Sheet onClose={onClose}>
       <span className="grabber" aria-hidden="true" />
+      {walletOnly ? <MyWallet uid={uid} wallet={wallet} admin={admin} guest={guest} play={play} tab={tab} setTab={setTab} showToast={showToast || ((m) => alert(m))} /> : <>
       <div className="coin-wallet">
         <small>رصيدك</small>
         <div className="coin-big"><Coin size="lg" />{admin ? '∞' : fmtCoins(wallet?.coins)}</div>
         <small>{admin ? 'انت الأدمن: رصيدك غير محدود، وبتقدر تهادي الأعضاء من بروفايلهم' : 'الكوينز بتتكسب من الألعاب، والغرفة الصوتية، والهدايا اللي بتجيلك'}</small>
       </div>
-      {walletOnly ? (locked ? <GuestWall icon="🔒" title="الشحن للأعضاء المسجّلين" why={`سجّل حسابك ببلاش وخد ${fmtC(200)} كوين كمان، وهدايا كل يوم لمدة أسبوع`} /> : !play && <TopupPanel uid={uid} Coin={Coin} showToast={showToast || ((m) => alert(m))} />) : <>
       <div className="coin-tabs">
         <button type="button" className={`coin-tab-vip ${tab === 'vip' ? 'on' : ''}`} onClick={() => setTab('vip')}>👑 VIP</button>
         <button type="button" className={`coin-tab-vip ${tab === 'feat' ? 'on' : ''}`} onClick={() => setTab('feat')}>⭐ مميز</button>
@@ -168,3 +171,44 @@ export function useMyCoins() {
   const wallet = useWallet(user?.uid)
   return { wallet, admin: isAdminUid(roles, user?.uid) }
 }
+
+// 👛 «محفظتي»: ٣ تبويبات — العملات (الرصيد + الشحن) · الماس (أرباحي: الراتب والتبادل والسحب) · الفاتورة (حركة الكوينز)
+function MyWallet({ uid, wallet, admin, guest, play, tab, setTab, showToast }) {
+  const [top, setTop] = useState(false)
+  const earn = AGENCIES_ON && !guest
+  const log = useCoinLog(uid, tab === 'bill' && !guest)
+  const tabs = [['coins', '🪙 العملات'], earn && ['dia', '💎 الماس'], !guest && ['bill', '🧾 الفاتورة']].filter(Boolean)
+  const cur = tabs.some((t) => t[0] === tab) ? tab : 'coins'
+  const when = (d) => { try { const x = d?.toDate ? d.toDate() : d instanceof Date ? d : new Date(d); return x.toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) } catch (_) { return '' } }
+  return (
+    <div className="mw">
+      {tabs.length > 1 && <div className="mw-tabs" role="tablist">
+        {tabs.map(([k, t]) => <button type="button" role="tab" key={k} aria-selected={cur === k} className={cur === k ? 'on' : ''} onClick={() => setTab(k)}>{t}</button>)}
+      </div>}
+      {cur === 'coins' && <>
+        <div className="coin-wallet mw-hero">
+          <small>رصيدي من الكوينز</small>
+          <div className="coin-big"><Coin size="lg" />{admin ? '∞' : fmtCoins(wallet?.coins)}</div>
+          <small>{admin ? 'انت الأدمن: رصيدك غير محدود' : 'الكوينز بتتصرف في الهدايا والمتجر والألعاب'}</small>
+          {!play && !admin && !guest && !top && <button type="button" className="btn btn-primary mw-btn" onClick={() => setTop(true)}>💳 اشحن كوينز</button>}
+        </div>
+        {guest ? <GuestWall icon="🔒" title="الشحن للأعضاء المسجّلين" why={`سجّل حسابك ببلاش وخد ${fmtC(200)} كوين كمان، وهدايا كل يوم لمدة أسبوع`} />
+          : !play && (top || admin) && <TopupPanel uid={uid} Coin={Coin} showToast={showToast} />}
+      </>}
+      {cur === 'dia' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><EarningsPanel /></Suspense>}
+      {cur === 'bill' && (log === null ? <p className="game-hint">بيحمّل...</p> : log.length === 0 ? <p className="game-hint">لسه مفيش حركة.</p> : (
+        <div className="coin-log mw-log">
+          {log.map((x) => (
+            <div key={x.id} className="coin-h">
+              <i><Coin size="sm" /></i>
+              <span>{x.note || x.kind}<small>{when(x.at)}</small></span>
+              <b className={x.amount >= 0 ? 'plus' : 'minus'}>{x.amount >= 0 ? '+' : '−'}{fmtCoins(Math.abs(x.amount))}</b>
+            </div>
+          ))}
+          {earn && <small className="game-hint">حركة الماس والسحب في تبويب «💎 الماس».</small>}
+        </div>
+      ))}
+    </div>
+  )
+}
+
