@@ -115,3 +115,19 @@
 .kb-bubble.member-msg { --kb-h: 3.1em; }
 .vc-msg-tests { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .vc-msg-tests .es-chip { font-size: 11px; padding: 2px 8px; }
+/* الفقاعة في الشات: أقصى عرض مقفول على التابلت والشاشات الكبيرة */
+.royal-msg-kb, .kb-bubble.member-msg { max-width: min(100%, 520px); }
+/* 🩺 صحة الأصول */
+.ah { display: grid; gap: 10px; }
+.ah-ok { color: #5BE38A; font-weight: 700; } .ah-bad { color: #FFB04A; font-weight: 700; }
+.ah-note { background: rgba(255, 200, 80, .1); border: 1px solid rgba(255, 200, 80, .3); border-radius: 10px; padding: 8px; }
+.ah-levels { display: flex; flex-wrap: wrap; gap: 4px; }
+.ah-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.ah-item { margin: 0; padding: 6px; border-radius: 10px; background: rgba(0, 0, 0, .25); border: 1px solid rgba(255, 255, 255, .08); display: grid; gap: 4px; }
+.ah-item.bad { border-color: #FF7A4A; }
+.ah-thumb { display: grid; place-items: center; aspect-ratio: 1; background: repeating-conic-gradient(#ffffff10 0 25%, transparent 0 50%) 0 0 / 14px 14px; border-radius: 8px; }
+.ah-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.ah-item figcaption { display: grid; gap: 2px; font-size: 12px; } .ah-item small { opacity: .75; } .ah-err { color: #FF9A7A; opacity: 1 !important; }
+.ah-chat { padding: 10px; border-radius: 12px; background: rgba(0, 0, 0, .3); display: grid; justify-items: start; gap: 4px; }
+.ah-narrow { width: 300px; max-width: 100%; }
+.ah-box .kb-text { outline: 1px dashed #5BE38A; } .ah-box .kb-skin { outline: 1px dashed #FFB04A; }

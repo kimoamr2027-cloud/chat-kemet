@@ -19,7 +19,8 @@ const VipArtStudio = lazy(() => import('./VipArtStudio.jsx'))
 const CustomEntryAdmin = lazy(() => import('./CustomEntryAdmin.jsx'))
 const FrameCatAdmin = lazy(() => import('./FrameCatAdmin.jsx'))
 
-const VIEWS = [['levels', '👑 المستويات'], ['pieces', '🧩 الأقسام'], ['entries', '🎬 الدخلات'], ['frames', '🖼️ إطارات المتجر'], ['members', '👥 الأعضاء']]
+const AssetHealth = lazy(() => import('./AssetHealth.jsx'))
+const VIEWS = [['levels', '👑 المستويات'], ['pieces', '🧩 الأقسام'], ['entries', '🎬 الدخلات'], ['frames', '🖼️ إطارات المتجر'], ['members', '👥 الأعضاء'], ['health', '🩺 صحة الأصول']]
 const PIECES = [['frame', '🖼️', 'الإطار'], ['wave', '🌊', 'موجة المايك'], ['bubble', '💬', 'فقاعة الرسالة'], ['badge', '🏅', 'الشارة']]
 const ORIG = { frame: 'round_avatar', wave: 'mic_wave', bubble: 'message_bubble' }
 const DAY = 86400000
@@ -262,6 +263,7 @@ export default function VipCenter({ showToast, full = false }) {
         {view === 'entries' && <CustomEntryAdmin showToast={showToast} />}
         {view === 'frames' && full && <FrameCatAdmin showToast={showToast} />}
         {view === 'members' && <Members />}
+        {view === 'health' && <AssetHealth />}
       </Suspense>
     </section>
   )

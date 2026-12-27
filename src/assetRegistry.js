@@ -50,3 +50,44 @@ export const BUBBLE_TESTS = [
   ['five', 'منورين يا جماعة والله الغرفة حلوة النهارده، وكل سنة وانتو طيبين وعقبال مية سنة يا رب ومستنيين الكل ينضم معانا في التحدي'],
   ['twenty', Array.from({ length: 20 }, (_, i) => `سطر ${i + 1}`).join('\n')],
 ]
+
+// ✅ فحص الأصل قبل النشر (Validator) — بيرجع قايمة مشاكل بالعربي، فاضية = سليم
+export const ALLOWED_TYPES = ['avatar_frame', 'mic_frame', 'mic_ring', 'chat_bubble', 'vip_badge', 'level_badge', 'nameplate', 'profile_card',
+  'room_background', 'seat_skin', 'emoji', 'gift_small', 'gift_medium', 'gift_fullscreen', 'gift_combo', 'entrance_banner', 'entrance_effect', 'UI_icon']
+const FORMATS = ['png', 'webp', 'jpg', 'jpeg', 'apng', 'webm', 'mp4', 'svga']
+const MAX_BYTES = { default: 3 * 1024 * 1024, gift_fullscreen: 8 * 1024 * 1024, entrance_effect: 8 * 1024 * 1024, room_background: 4 * 1024 * 1024 }
+export function validateAsset(a = {}) {
+  const e = []
+  if (!ALLOWED_TYPES.includes(a.type)) e.push('نوع الأصل مش معروف')
+  const fmt = String(a.format || '').toLowerCase()
+  if (!FORMATS.includes(fmt)) e.push(`الصيغة «${fmt || '؟'}» مش مدعومة`)
+  const [w, h] = a.px || []
+  if (!(w > 0 && h > 0)) e.push('المقاس مش معروف')
+  else if (w > 4096 || h > 4096) e.push('المقاس أكبر من ٤٠٩٦ بكسل')
+  if (a.bytes > (MAX_BYTES[a.type] || MAX_BYTES.default)) e.push('الملف تقيل أوي')
+  if (a.type === 'chat_bubble') {
+    const s = a.slice
+    if (!Array.isArray(s) || s.length !== 4 || s.some((v) => !(v >= 0 && v < 1))) e.push('قص الفقاعة (slice) ناقص أو برا الصورة')
+    else if (s[0] + s[2] >= 1 || s[1] + s[3] >= 1) e.push('قص الفقاعة مابيسيبش جزء يتمد')
+    const t = a.text
+    if (t && !(t.cy > 0 && t.cy < 1 && t.l >= 0 && t.r >= 0 && t.l + t.r < 1)) e.push('مكان الكلام برا الفقاعة')
+  }
+  if (a.anchor && (a.anchor.some?.((v) => v < -0.5 || v > 1.5))) e.push('نقطة التثبيت برا المدى')
+  return e
+}
+
+// 🧓 الأصول القديمة: تصنيف من غير ما نلمس الملف
+export function classifyLegacy(a = {}) {
+  if (!a.path) return 'missing'
+  if (!a.px && !['webm', 'mp4', 'ogg'].includes(a.format)) return 'unsupported'
+  if (!ALLOWED_TYPES.includes(a.type)) return 'needs_metadata'
+  if (a.type === 'chat_bubble' && !a.slice) return 'needs_layer_split'
+  return 'compatible'
+}
+
+// 📏 حجم عرض إطار الصورة (contain): الصورة بتملى الفتحة، والإطار بيكبر حواليها من غير ما يتمط
+export function frameBox(opening, photo = 1) {
+  const [ox, oy, ow, oh] = opening
+  const w = photo / ow, h = photo / oh
+  return { w, h, left: 0.5 - (ox + ow / 2) * w, top: 0.5 - (oy + oh / 2) * h }
+}
