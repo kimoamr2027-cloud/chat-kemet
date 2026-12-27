@@ -103,7 +103,40 @@ export function RoyalBubble({ level, children }) {
 // 🎬 الدخلة: فيديو شفاف ٦ ثواني فوق الغرفة، الاسم بيتكتب برمجياً من ٢٫٥٥ لـ ٥ ثواني، ومن غير ما يقفل أي زرار
 const NO_POSTER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 
+// 🎬 الدخلة الجديدة (حزمة VIP الكاملة): مؤثر شفاف ٥ ثواني + شريط الاسم بيدخل من الجنب + صوت الدخلة
+// لو الفيديو الشفاف مش مدعوم أو اتأخر → الدخلة القديمة الخفيفة زي ما هي. والقديمة كلها بترجع بـ localStorage['kemet-entry-classic']='1'
+export const ENTRY_V2 = [1, 2, 3, 4, 5, 6, 7, 8]
+const entryV2On = (level) => ENTRY_V2.includes(level) && (() => { try { return localStorage.getItem('kemet-entry-classic') !== '1' } catch { return true } })()
+function EntryV2({ level, name, kit, onFail, onDone }) {
+  const [on, setOn] = useState(false)
+  const done = useRef(onDone); done.current = onDone
+  const base = `${import.meta.env.BASE_URL}vip/royal/${level}/`
+  useEffect(() => {
+    const t = setTimeout(() => done.current?.(), 6000)
+    let a = null
+    if (vipFx.sound()) { try { a = new Audio(base + (new Audio().canPlayType('audio/ogg') ? 'entry_fx.ogg' : 'entry_fx.mp3')); a.volume = 0.6; a.play().catch(() => {}) } catch { /* مفيش صوت */ } }
+    return () => { clearTimeout(t); try { a?.pause() } catch { /* ignore */ } }
+  }, [])
+  useEffect(() => { if (on) return; const t = setTimeout(onFail, 1500); return () => clearTimeout(t) }, [on])
+  return <div className="royal-entrance royal-entry2" role="status" aria-label={`دخول ${name}`} dir="rtl" style={{ '--royal-accent': kit.accent }}>
+    <div className="royal-entry2-col"><div className={`royal-entry2-stage${on ? ' on' : ''}`}>
+      <video src={base + 'entry_fx.webm'} poster={NO_POSTER} preload="auto" autoPlay muted playsInline disablePictureInPicture onPlaying={() => setOn(true)} onError={onFail} />
+    </div>
+    <div className={`royal-entry2-bar${on ? ' on' : ''}`} style={{ backgroundImage: `url("${base}entry_bar.webp")` }}>
+      <FitName text={name} className="royal-entry2-name on" />
+      <small>دخل الغرفة</small>
+    </div></div>
+  </div>
+}
+
 export function RoyalEntrance({ level, name, onDone }) {
+  const kit = royalKit(level)
+  const [v2, setV2] = useState(() => !!kit && alphaVideoOk() && !reduced() && entryV2On(level))
+  if (v2) return <EntryV2 level={level} name={name} kit={kit} onDone={onDone} onFail={() => setV2(false)} />
+  return <RoyalEntranceClassic level={level} name={name} onDone={onDone} />
+}
+
+function RoyalEntranceClassic({ level, name, onDone }) {
   const kit = royalKit(level)
   // لو الفيديو ماشتغلش في ثانية ونص (نت بطيء أو الموبايل مش قادر) بنقلب على الأنيميشن الخفيف بدل ما الشاشة تعلق
   const [video, setVideo] = useState(() => alphaVideoOk() && !reduced())

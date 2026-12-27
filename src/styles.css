@@ -5102,3 +5102,13 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .adm-tile:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, .12); }
 .adm-home .admin-find { flex: none; min-height: 44px; }
 .adm-home > * { flex-shrink: 0; }
+/* 🔥 درجات الكومبو */
+.gx-combo.gx-ct1 { color: #FFE27A; font-size: 31px; }
+.gx-combo.gx-ct2 { color: #FFB347; font-size: 34px; text-shadow: 0 2px 0 #8A3A0C, 0 0 14px rgba(255, 140, 40, .9); }
+.gx-combo.gx-ct3 { color: #FF6E9A; font-size: 37px; text-shadow: 0 2px 0 #7A0C3A, 0 0 18px rgba(255, 80, 150, .95); animation: gxCombo .4s cubic-bezier(.2, 1.6, .4, 1) both, gxCt 1s ease-in-out .4s infinite; }
+.gx-combo.gx-ct4 { font-size: 40px; background: linear-gradient(90deg, #FFE27A, #FF6E9A, #8AD8FF, #FFE27A); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none;
+  filter: drop-shadow(0 2px 0 #4A0C5A) drop-shadow(0 0 12px rgba(255, 255, 255, .7)); animation: gxCombo .4s cubic-bezier(.2, 1.6, .4, 1) both, gxRainbow 1.6s linear infinite; }
+.gx-banner:has(.gx-ct3), .gx-banner:has(.gx-ct4) { box-shadow: 0 0 0 2px rgba(255, 110, 154, .6), 0 0 22px rgba(255, 110, 154, .45); }
+@keyframes gxCt { 50% { transform: scale(1.12) } }
+@keyframes gxRainbow { to { background-position: 300% 0 } }
+@media (prefers-reduced-motion: reduce) { .gx-combo.gx-ct3, .gx-combo.gx-ct4 { animation: none; } }

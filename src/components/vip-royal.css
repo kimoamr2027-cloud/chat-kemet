@@ -131,3 +131,16 @@
 .ah-chat { padding: 10px; border-radius: 12px; background: rgba(0, 0, 0, .3); display: grid; justify-items: start; gap: 4px; }
 .ah-narrow { width: 300px; max-width: 100%; }
 .ah-box .kb-text { outline: 1px dashed #5BE38A; } .ah-box .kb-skin { outline: 1px dashed #FFB04A; }
+/* 🎬 الدخلة الجديدة: المؤثر في التلت الفوقاني، والشريط تحته بيدخل من اليمين — مش بيقفل أي زرار */
+.royal-entry2 { place-items: start center; }
+.royal-entry2-col { position: absolute; left: 50%; top: calc(9% + var(--safe-top, 0px)); transform: translateX(-50%); width: min(86vw, 360px); display: grid; justify-items: center; }
+.royal-entry2-stage { position: relative; width: 78%; aspect-ratio: 404 / 484; }
+.royal-entry2-stage video { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .2s; }
+.royal-entry2-stage.on video { opacity: 1; }
+.royal-entry2-bar { margin-top: -5%; width: 100%; aspect-ratio: 480 / 115; background: center / 100% 100% no-repeat;
+  display: grid; align-content: center; padding: 0 22% 0 18%; color: #fff; text-align: center; transform: translateX(110vw); opacity: 0; }
+.royal-entry2-bar.on { animation: royal-bar 5.6s cubic-bezier(.2, .9, .3, 1) .35s forwards; }
+.royal-entry2-name { position: relative; display: block; height: 1.4em; font-weight: 900; font-size: clamp(14px, 4.2vw, 19px); text-shadow: 0 1px 2px #000, 0 0 8px var(--royal-accent); opacity: 1; }
+.royal-entry2-bar small { font-size: 11px; opacity: .85; text-shadow: 0 1px 2px #000; }
+@keyframes royal-bar { 0% { transform: translateX(110vw); opacity: 0 } 9% { transform: translateX(0); opacity: 1 } 86% { transform: translateX(0); opacity: 1 } 100% { transform: translateX(-110vw); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .royal-entry2-bar.on { animation: none; transform: none; opacity: 1; } }

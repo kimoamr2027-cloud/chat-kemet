@@ -171,6 +171,9 @@ function LuckyDrop({ g, cur }) {
   )
 }
 
+// 🔥 درجات الكومبو (عرض بس): ١٠ ← ٥٠ ← ٩٩ ← ٣٠٠ كل درجة لونها ونبضها أقوى
+export const comboTier = (n = 1) => (n >= 300 ? 'gx-ct4' : n >= 99 ? 'gx-ct3' : n >= 50 ? 'gx-ct2' : n >= 10 ? 'gx-ct1' : '')
+
 export default function GiftFX({ cur, onStart, backdrop, showRibbon = true }) {
   useVGifts()
   const g = cur ? giftOf(cur.gift) : null
@@ -198,7 +201,7 @@ export default function GiftFX({ cur, onStart, backdrop, showRibbon = true }) {
         <Face uid={cur.from} name={cur.fromName} size={38} />
         <span className="gx-who"><b>{cur.fromName}</b><small>أهدى {g.name} لـ {cur.tos?.length > 1 ? `${ar(cur.tos.length)} أعضاء` : cur.toName}</small></span>
         <span className="gx-mini">{g.img ? <img src={g.img} alt="" /> : g.e}</span>
-        <span className="gx-combo" key={cur.bump}>x{ar(cur.combo)}</span>
+        <span className={`gx-combo ${comboTier(cur.combo)}`} key={cur.bump}>x{ar(cur.combo)}</span>
       </div>)}
     </div>
   )
