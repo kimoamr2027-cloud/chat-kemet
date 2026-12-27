@@ -362,6 +362,12 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
             if (status) await pb.send('/api/kemet/vipart/update', { method: 'POST', body: { id: tr.id, status } })
           } catch (e) { showToast(`⚠️ النسخة الثابتة ماتحفظتش: ${err(e)}`) }
         }
+      } else if (blobs?.blob && item.level >= 1 && lv >= 1) {
+        // 📜 صورة جديدة لقطعة VIP = نسخة جديدة، والقديمة بتفضل في «سجل النسخ» علشان ترجعلها بضغطة
+        fd.append('piece', item.piece)
+        r = await pb.send('/api/kemet/vipart/upload', { method: 'POST', body: fd })
+        const st = status || (item.status === 'published' ? 'published' : '')
+        if (st) r = await pb.send('/api/kemet/vipart/update', { method: 'POST', body: { id: r.id, status: st } })
       } else {
         fd.append('id', item.id); if (status) fd.append('status', status)
         r = await pb.send('/api/kemet/vipart/update', { method: 'POST', body: fd })
@@ -568,6 +574,7 @@ export default function VipArtStudio({ showToast, initialPiece, initialLevel }) 
         </div>
       </div>
       )}
+      {level >= 1 && mine.length > 0 && <Versions items={mine} pub={pub} origSrc={piece === 'badge' ? royalArt(level, 'badge') : origSrc} onRestoreOrig={restore} showToast={showToast} reload={reload} />}
       <input ref={inp} type="file" accept={ART_ACCEPT} hidden onChange={(e) => { choose(e.target.files?.[0]); e.target.value = '' }} />
       <button type="button" className="btn-primary" onClick={() => inp.current?.click()}>⬆️ رفع {PIECES.find((x) => x[0] === piece)[2]} {level === -2 ? 'لـ 🎖 الفريق' : level === -1 ? 'لـ ⭐ مميز' : level === 0 ? 'للأعضاء' : `لـ VIP ${ar(level)}`}</button>
       {list === null ? <p className="empty">بيحمّل...</p> : !mine.length ? <p className="empty">{level === -2 ? 'لسه مفيش إطارات فريق — ارفع أول واحد' : level === -1 ? 'لسه مفيش قطع مميزة — ارفع أول واحدة وحط سعرها' : level === 0 ? 'لسه مفيش قطع للأعضاء — ارفع أول واحدة' : 'لسه مفيش قطع مرفوعة للمستوى ده'}</p> : (
@@ -585,5 +592,38 @@ export default function VipArtStudio({ showToast, initialPiece, initialLevel }) 
       {open && <Editor key={open.item?.id || 'new'} piece={piece} level={level} item={open.item} file={open.file} showToast={showToast} onClose={() => setOpen(null)} onSaved={() => { reload(); setOpen(null) }} />}
       </>}
     </section>
+  )
+}
+
+// 📜 سجل النسخ: كل نسخة اترفعت لنفس المستوى والقطعة (آخر تغيير فوق). رجوع لأي نسخة = نشرها، والمنشورة بتتخفي (مش بتتمسح)
+const when = (d) => { try { return new Date(String(d).replace(' ', 'T')).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) } catch { return '' } }
+function Versions({ items, pub, origSrc, onRestoreOrig, showToast, reload }) {
+  const [busy, setBusy] = useState('')
+  const list = [...items].sort((a, b) => String(b.updated).localeCompare(String(a.updated)))
+  const back = async (x) => {
+    if (!window.confirm(`ترجع للنسخة «${x.name || 'من غير اسم'}»؟ (اللي منشورة دلوقتي هتتخفي ومش هتتمسح)`)) return
+    setBusy(x.id)
+    try { await pb.send('/api/kemet/vipart/update', { method: 'POST', body: { id: x.id, status: 'published' } }); await loadVipArt(); showToast('↩️ رجعت للنسخة دي'); reload() } catch (e) { showToast(err(e)) }
+    setBusy('')
+  }
+  return (
+    <details className="vas-ver" open>
+      <summary>📜 سجل النسخ ({ar(list.length + 1)})</summary>
+      <ol>
+        {list.map((x) => (
+          <li key={x.id} className={x.status === 'published' ? 'on' : ''}>
+            <span className="vas-ver-th">{x.poster || x.art ? <img src={fileUrl(x, x.poster || x.art)} alt="" /> : '🖼️'}</span>
+            <span className="vas-ver-tx"><b>{x.name || 'من غير اسم'}</b><small>آخر تغيير {when(x.updated)} · {ST[x.status][0]}</small></span>
+            {x.status === 'published' ? <i className="vas-ver-now">شغالة دلوقتي</i>
+              : <button type="button" className="es-chip" disabled={!!busy} onClick={() => back(x)}>{busy === x.id ? '…' : '↩️ رجّعها'}</button>}
+          </li>
+        ))}
+        <li className={!pub ? 'on' : ''}>
+          <span className="vas-ver-th"><img src={origSrc} alt="" /></span>
+          <span className="vas-ver-tx"><b>الأصلية</b><small>من حزمة VIP</small></span>
+          {!pub ? <i className="vas-ver-now">شغالة دلوقتي</i> : <button type="button" className="es-chip" onClick={onRestoreOrig}>↩️ رجّعها</button>}
+        </li>
+      </ol>
+    </details>
   )
 }

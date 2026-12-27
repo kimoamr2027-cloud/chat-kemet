@@ -135,7 +135,14 @@ export function useGiftQueue() {
   function next() { show(q.current.shift() || null) }
   const started = (id) => { if (curRef.current?.id === id) arm(giftMs(curRef.current.gift)) }
   useEffect(() => () => clearTimeout(timer.current), [])
+  // 🔁 نفس الحدث مايتعرضش مرتين (إعادة اتصال أو تكرار من السيرفر) — عرض بس، مالوش دعوة بالفلوس
+  const seen = useRef(new Set())
   const push = (r) => {
+    if (r?.id) {
+      if (seen.current.has(r.id)) return
+      seen.current.add(r.id)
+      if (seen.current.size > 400) seen.current = new Set([...seen.current].slice(-200))
+    }
     // 🍀 هدايا الحظ 3D: نفس الهدية من نفس الشخص لأكتر من حد (الكل/الكراسي) = عرض واحد، والنسخ بتتوزع على المايكات
     const lk3 = giftOf(r.gift)?.fx === 'lucky3d'
     const key = lk3 ? `${r.from}|${r.gift}|*` : `${r.from}|${r.gift}|${r.to}`
@@ -154,8 +161,10 @@ export function useGiftQueue() {
     const last = q.current[q.current.length - 1]
     if (last && last.key === key) { last.combo += r.n || 1; last.last = last.combo; if (lk3 && !last.tos.includes(r.to)) last.tos.push(r.to) }
     else q.current.push(item)
+    // الزحمة: بنسيب آخر ٤٠ عرض بس (العرض بس، الهدية نفسها متسجلة عادي)
+    if (q.current.length > 40) q.current.splice(0, q.current.length - 40)
   }
   // الغرفة اتقفلت/اتغيرت: نفضّي الطابور ونشيل الهدية اللي شغالة
-  const clear = () => { clearTimeout(timer.current); q.current = []; curRef.current = null; setCur(null) }
+  const clear = () => { clearTimeout(timer.current); q.current = []; seen.current = new Set(); curRef.current = null; setCur(null) }
   return { cur, push, started, clear }
 }

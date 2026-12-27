@@ -32,7 +32,7 @@
 .royal-msg > span { display: inline-block; text-align: start; }
 
 /* 🎬 الدخلة والترقية: فوق الغرفة ومش بتقفل أي زرار */
-.royal-entrance { position: fixed; inset: 0; z-index: 62; pointer-events: none; overflow: hidden; display: grid; place-items: center; }
+.royal-entrance { position: fixed; inset: 0; z-index: var(--z-entrance); pointer-events: none; overflow: hidden; display: grid; place-items: center; }
 .royal-entrance-stage { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(160vw, 690px); aspect-ratio: 720 / 1280; }
 .royal-entrance-stage video { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* الفيديو مستخبي لحد ما يشتغل فعلاً: مايبانش مربع التشغيل الرمادي بتاع أندرويد */
@@ -115,3 +115,42 @@
 .kb-bubble.member-msg { --kb-h: 3.1em; }
 .vc-msg-tests { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .vc-msg-tests .es-chip { font-size: 11px; padding: 2px 8px; }
+/* الفقاعة في الشات: أقصى عرض مقفول على التابلت والشاشات الكبيرة */
+.royal-msg-kb, .kb-bubble.member-msg { max-width: min(100%, 520px); }
+/* 🩺 صحة الأصول */
+.ah { display: grid; gap: 10px; }
+.ah-ok { color: #5BE38A; font-weight: 700; } .ah-bad { color: #FFB04A; font-weight: 700; }
+.ah-note { background: rgba(255, 200, 80, .1); border: 1px solid rgba(255, 200, 80, .3); border-radius: 10px; padding: 8px; }
+.ah-levels { display: flex; flex-wrap: wrap; gap: 4px; }
+.ah-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.ah-item { margin: 0; padding: 6px; border-radius: 10px; background: rgba(0, 0, 0, .25); border: 1px solid rgba(255, 255, 255, .08); display: grid; gap: 4px; }
+.ah-item.bad { border-color: #FF7A4A; }
+.ah-thumb { display: grid; place-items: center; aspect-ratio: 1; background: repeating-conic-gradient(#ffffff10 0 25%, transparent 0 50%) 0 0 / 14px 14px; border-radius: 8px; }
+.ah-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.ah-item figcaption { display: grid; gap: 2px; font-size: 12px; } .ah-item small { opacity: .75; } .ah-err { color: #FF9A7A; opacity: 1 !important; }
+.ah-chat { padding: 10px; border-radius: 12px; background: rgba(0, 0, 0, .3); display: grid; justify-items: start; gap: 4px; }
+.ah-narrow { width: 300px; max-width: 100%; }
+.ah-box .kb-text { outline: 1px dashed #5BE38A; } .ah-box .kb-skin { outline: 1px dashed #FFB04A; }
+/* 🎬 الدخلة الجديدة: المؤثر في التلت الفوقاني، والشريط تحته بيدخل من اليمين — مش بيقفل أي زرار */
+.royal-entry2 { place-items: start center; }
+.royal-entry2-col { position: absolute; left: 50%; top: calc(9% + var(--safe-top, 0px)); transform: translateX(-50%); width: min(86vw, 360px); display: grid; justify-items: center; }
+.royal-entry2-stage { position: relative; width: 78%; aspect-ratio: 404 / 484; }
+.royal-entry2-stage video { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .2s; }
+.royal-entry2-stage.on video { opacity: 1; }
+.royal-entry2-bar { margin-top: -5%; width: 100%; aspect-ratio: 480 / 115; background: center / 100% 100% no-repeat;
+  display: grid; align-content: center; padding: 0 22% 0 18%; color: #fff; text-align: center; transform: translateX(110vw); opacity: 0; }
+.royal-entry2-bar.on { animation: royal-bar 5.6s cubic-bezier(.2, .9, .3, 1) .35s forwards; }
+.royal-entry2-name { position: relative; display: block; height: 1.4em; font-weight: 900; font-size: clamp(14px, 4.2vw, 19px); text-shadow: 0 1px 2px #000, 0 0 8px var(--royal-accent); opacity: 1; }
+.royal-entry2-bar small { font-size: 11px; opacity: .85; text-shadow: 0 1px 2px #000; }
+@keyframes royal-bar { 0% { transform: translateX(110vw); opacity: 0 } 9% { transform: translateX(0); opacity: 1 } 86% { transform: translateX(0); opacity: 1 } 100% { transform: translateX(-110vw); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .royal-entry2-bar.on { animation: none; transform: none; opacity: 1; } }
+/* 📜 سجل النسخ */
+.vas-ver { background: rgba(0, 0, 0, .22); border: 1px solid rgba(255, 255, 255, .08); border-radius: 12px; padding: 6px 10px; }
+.vas-ver summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.vas-ver ol { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+.vas-ver li { display: flex; align-items: center; gap: 8px; padding: 4px; border-radius: 10px; }
+.vas-ver li.on { background: rgba(46, 204, 113, .12); outline: 1px solid rgba(46, 204, 113, .4); }
+.vas-ver-th { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px; background: repeating-conic-gradient(#ffffff10 0 25%, transparent 0 50%) 0 0 / 10px 10px; }
+.vas-ver-th img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.vas-ver-tx { flex: 1; min-width: 0; display: grid; } .vas-ver-tx b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .vas-ver-tx small { opacity: .7; font-size: 11px; }
+.vas-ver-now { font-style: normal; font-size: 11px; color: #5BE38A; font-weight: 700; }

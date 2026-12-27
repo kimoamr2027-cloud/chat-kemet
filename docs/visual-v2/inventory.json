@@ -1,0 +1,5078 @@
+[
+ {
+  "id": "vip:vip1L.webp",
+  "path": "vip/vip1L.webp",
+  "format": "webp",
+  "bytes": 35080,
+  "sha1": "7955fc4d83ff",
+  "type": "unknown",
+  "animated": false,
+  "px": [
+   396,
+   200
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   396,
+   200
+  ],
+  "paddingRatio": 0.0,
+  "status": "needs_metadata"
+ },
+ {
+  "id": "vip:vip1S.webp",
+  "path": "vip/vip1S.webp",
+  "format": "webp",
+  "bytes": 6184,
+  "sha1": "e55340bde94e",
+  "type": "unknown",
+  "animated": false,
+  "px": [
+   127,
+   64
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   127,
+   64
+  ],
+  "paddingRatio": 0.0,
+  "status": "needs_metadata"
+ },
+ {
+  "id": "vip:vip2L.webp",
+  "path": "vip/vip2L.webp",
+  "format": "webp",
+  "bytes": 36066,
+  "sha1": "2f1025510e66",
+  "type": "unknown",
+  "animated": false,
+  "px": [
+   407,
+   200
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   407,
+   200
+  ],
+  "paddingRatio": 0.0,
+  "status": "needs_metadata"
+ },
+ {
+  "id": "vip:vip2S.webp",
+  "path": "vip/vip2S.webp",
+  "format": "webp",
+  "bytes": 6400,
+  "sha1": "9a09917ad21f",
+  "type": "unknown",
+  "animated": false,
+  "px": [
+   130,
+   64
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   130,
+   64
+  ],
+  "paddingRatio": 0.0,
+  "status": "needs_metadata"
+ },
+ {
+  "id": "vip:vip3L.webp",
+  "path": "vip/vip3L.webp",
+  "format": "webp",
+  "bytes": 33424,
+  "sha1": "0f42aed4ebcf",
+  "type": "unknown",
+  "animated": false,
+  "px": [
+   377,
+   200
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   377,
+   200
+  ],
+  "paddingRatio": 0.0,
+  "status": "needs_metadata"
+ },
+ {
+  "id": "vip:vip3S.webp",
+  "path": "vip/vip3S.webp",
+  "format": "webp",
+  "bytes": 5678,
+  "sha1": "5ee45f83c1a4",
+  "type": "unknown",
+  "animated": false,
+  "px": [
+   121,
+   64
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   121,
+   64
+  ],
+  "paddingRatio": 0.0,
+  "status": "needs_metadata"
+ },
+ {
+  "id": "vip:vip4L.webp",
+  "path": "vip/vip4L.webp",
+  "format": "webp",
+  "bytes": 36592,
+  "sha1": "ec0ae641d3e8",
+  "type": "unknown",
+  "animated": false,
+  "px": [
+   410,
+   200
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   410,
+   200
+  ],
+  "paddingRatio": 0.0,
+  "status": "needs_metadata"
+ },
+ {
+  "id": "vip:vip4S.webp",
+  "path": "vip/vip4S.webp",
+  "format": "webp",
+  "bytes": 6154,
+  "sha1": "a38f9ac80a54",
+  "type": "unknown",
+  "animated": false,
+  "px": [
+   131,
+   64
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   131,
+   64
+  ],
+  "paddingRatio": 0.0,
+  "status": "needs_metadata"
+ },
+ {
+  "id": "vip:vip5L.webp",
+  "path": "vip/vip5L.webp",
+  "format": "webp",
+  "bytes": 36568,
+  "sha1": "a1899aea42d6",
+  "type": "unknown",
+  "animated": false,
+  "px": [
+   407,
+   200
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   407,
+   200
+  ],
+  "paddingRatio": 0.0,
+  "status": "needs_metadata"
+ },
+ {
+  "id": "vip:vip5S.webp",
+  "path": "vip/vip5S.webp",
+  "format": "webp",
+  "bytes": 6098,
+  "sha1": "0945e87d39ef",
+  "type": "unknown",
+  "animated": false,
+  "px": [
+   130,
+   64
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   130,
+   64
+  ],
+  "paddingRatio": 0.0,
+  "status": "needs_metadata"
+ },
+ {
+  "id": "vip:vip6L.webp",
+  "path": "vip/vip6L.webp",
+  "format": "webp",
+  "bytes": 37822,
+  "sha1": "b073141df315",
+  "type": "unknown",
+  "animated": false,
+  "px": [
+   416,
+   200
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   416,
+   200
+  ],
+  "paddingRatio": 0.0,
+  "status": "needs_metadata"
+ },
+ {
+  "id": "vip:vip6S.webp",
+  "path": "vip/vip6S.webp",
+  "format": "webp",
+  "bytes": 6542,
+  "sha1": "1e4024cf3e2f",
+  "type": "unknown",
+  "animated": false,
+  "px": [
+   133,
+   64
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   133,
+   64
+  ],
+  "paddingRatio": 0.0,
+  "status": "needs_metadata"
+ },
+ {
+  "id": "vip:phoenix:badge.webp",
+  "path": "vip/phoenix/badge.webp",
+  "format": "webp",
+  "bytes": 26638,
+  "sha1": "1f72638a88b2",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   320,
+   154
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   2,
+   2,
+   318,
+   152
+  ],
+  "paddingRatio": 0.038,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:phoenix:emblem.webp",
+  "path": "vip/phoenix/emblem.webp",
+  "format": "webp",
+  "bytes": 35936,
+  "sha1": "efe3a4e973d2",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   256,
+   234
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   2,
+   2,
+   255,
+   232
+  ],
+  "paddingRatio": 0.029,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:phoenix:entry.webp",
+  "path": "vip/phoenix/entry.webp",
+  "format": "webp",
+  "bytes": 28256,
+  "sha1": "5d9e5b087ccc",
+  "type": "entrance_banner",
+  "animated": false,
+  "px": [
+   500,
+   126
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   2,
+   3,
+   498,
+   124
+  ],
+  "paddingRatio": 0.047,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:phoenix:round.webp",
+  "path": "vip/phoenix/round.webp",
+  "format": "webp",
+  "bytes": 27204,
+  "sha1": "5b60388f3fd0",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   251,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   3,
+   2,
+   249,
+   254
+  ],
+  "paddingRatio": 0.035,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:phoenix:seat.webp",
+  "path": "vip/phoenix/seat.webp",
+  "format": "webp",
+  "bytes": 33704,
+  "sha1": "ed576d55cfaf",
+  "type": "seat_skin",
+  "animated": false,
+  "px": [
+   198,
+   288
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   1,
+   1,
+   197,
+   286
+  ],
+  "paddingRatio": 0.02,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:phoenix:square.webp",
+  "path": "vip/phoenix/square.webp",
+  "format": "webp",
+  "bytes": 25526,
+  "sha1": "21ee34a761e5",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   256,
+   218
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   2,
+   2,
+   254,
+   216
+  ],
+  "paddingRatio": 0.034,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:peacock:badge.webp",
+  "path": "vip/peacock/badge.webp",
+  "format": "webp",
+  "bytes": 27008,
+  "sha1": "92d9471993a9",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   320,
+   151
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   2,
+   2,
+   318,
+   149
+  ],
+  "paddingRatio": 0.039,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:peacock:emblem.webp",
+  "path": "vip/peacock/emblem.webp",
+  "format": "webp",
+  "bytes": 35564,
+  "sha1": "357e3dd39331",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   256,
+   244
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   2,
+   2,
+   254,
+   242
+  ],
+  "paddingRatio": 0.032,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:peacock:entry.webp",
+  "path": "vip/peacock/entry.webp",
+  "format": "webp",
+  "bytes": 24694,
+  "sha1": "05b5a889bf73",
+  "type": "entrance_banner",
+  "animated": false,
+  "px": [
+   500,
+   131
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   3,
+   2,
+   497,
+   128
+  ],
+  "paddingRatio": 0.05,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:peacock:round.webp",
+  "path": "vip/peacock/round.webp",
+  "format": "webp",
+  "bytes": 32000,
+  "sha1": "b42f8d9a7f52",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   256,
+   247
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   2,
+   2,
+   254,
+   245
+  ],
+  "paddingRatio": 0.032,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:peacock:seat.webp",
+  "path": "vip/peacock/seat.webp",
+  "format": "webp",
+  "bytes": 37918,
+  "sha1": "010b5c55a3cd",
+  "type": "seat_skin",
+  "animated": false,
+  "px": [
+   248,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   2,
+   1,
+   247,
+   255
+  ],
+  "paddingRatio": 0.02,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:peacock:square.webp",
+  "path": "vip/peacock/square.webp",
+  "format": "webp",
+  "bytes": 25830,
+  "sha1": "5f97486f9bb5",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   231,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   3,
+   3,
+   229,
+   254
+  ],
+  "paddingRatio": 0.041,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:dragon-red:badge.webp",
+  "path": "vip/dragon-red/badge.webp",
+  "format": "webp",
+  "bytes": 343906,
+  "sha1": "c1c5c359660f",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   136,
+   88
+  ],
+  "frames": 48,
+  "alpha": true,
+  "contentBounds": [
+   6,
+   7,
+   136,
+   79
+  ],
+  "paddingRatio": 0.218,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:dragon-red:emblem.webp",
+  "path": "vip/dragon-red/emblem.webp",
+  "format": "webp",
+  "bytes": 463924,
+  "sha1": "c5f6bf94293f",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   176,
+   119
+  ],
+  "frames": 48,
+  "alpha": true,
+  "contentBounds": [
+   23,
+   12,
+   154,
+   119
+  ],
+  "paddingRatio": 0.331,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:dragon-red:entry-clear.webp",
+  "path": "vip/dragon-red/entry-clear.webp",
+  "format": "webp",
+  "bytes": 38868,
+  "sha1": "ef5cd8ff0a45",
+  "type": "unknown",
+  "animated": false,
+  "px": [
+   560,
+   116
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   3,
+   4,
+   560,
+   116
+  ],
+  "paddingRatio": 0.04,
+  "status": "needs_metadata"
+ },
+ {
+  "id": "vip:dragon-red:entry.webp",
+  "path": "vip/dragon-red/entry.webp",
+  "format": "webp",
+  "bytes": 267500,
+  "sha1": "bf010496cc6d",
+  "type": "entrance_banner",
+  "animated": false,
+  "px": [
+   192,
+   52
+  ],
+  "frames": 48,
+  "alpha": true,
+  "contentBounds": [
+   1,
+   3,
+   192,
+   43
+  ],
+  "paddingRatio": 0.235,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:dragon-red:message.webp",
+  "path": "vip/dragon-red/message.webp",
+  "format": "webp",
+  "bytes": 386232,
+  "sha1": "c98369123f58",
+  "type": "chat_bubble",
+  "animated": false,
+  "px": [
+   130,
+   109
+  ],
+  "frames": 48,
+  "alpha": true,
+  "contentBounds": [
+   8,
+   7,
+   119,
+   99
+  ],
+  "paddingRatio": 0.279,
+  "status": "needs_layer_split"
+ },
+ {
+  "id": "vip:dragon-red:round.webp",
+  "path": "vip/dragon-red/round.webp",
+  "format": "webp",
+  "bytes": 340828,
+  "sha1": "556c6b2c435c",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   116,
+   97
+  ],
+  "frames": 48,
+  "alpha": true,
+  "contentBounds": [
+   10,
+   1,
+   108,
+   93
+  ],
+  "paddingRatio": 0.199,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:dragon-red:seat-clear.webp",
+  "path": "vip/dragon-red/seat-clear.webp",
+  "format": "webp",
+  "bytes": 90358,
+  "sha1": "156a82007aa1",
+  "type": "seat_skin",
+  "animated": false,
+  "px": [
+   340,
+   316
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   340,
+   316
+  ],
+  "paddingRatio": 0.0,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:dragon-red:seat.mp4",
+  "path": "vip/dragon-red/seat.mp4",
+  "format": "mp4",
+  "bytes": 74652,
+  "sha1": "17460d6b108e",
+  "type": "seat_skin",
+  "animated": false,
+  "status": "unsupported"
+ },
+ {
+  "id": "vip:dragon-red:showcase-7d.mp4",
+  "path": "vip/dragon-red/showcase-7d.mp4",
+  "format": "mp4",
+  "bytes": 1018410,
+  "sha1": "523358c453ec",
+  "type": "unknown",
+  "animated": false,
+  "status": "unsupported"
+ },
+ {
+  "id": "vip:dragon-red:square.webp",
+  "path": "vip/dragon-red/square.webp",
+  "format": "webp",
+  "bytes": 334270,
+  "sha1": "8fc7bc43c4f3",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   112,
+   96
+  ],
+  "frames": 48,
+  "alpha": true,
+  "contentBounds": [
+   8,
+   0,
+   100,
+   93
+  ],
+  "paddingRatio": 0.204,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:badge.webp",
+  "path": "vip/royal/3/badge.webp",
+  "format": "webp",
+  "bytes": 22660,
+  "sha1": "f373d152bec9",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   24,
+   26,
+   232,
+   229
+  ],
+  "paddingRatio": 0.356,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:emblem.webp",
+  "path": "vip/royal/3/emblem.webp",
+  "format": "webp",
+  "bytes": 72408,
+  "sha1": "2c5a57d3eb24",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   407,
+   368
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   17,
+   14,
+   388,
+   356
+  ],
+  "paddingRatio": 0.153,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:entrance.ogg",
+  "path": "vip/royal/3/entrance.ogg",
+  "format": "ogg",
+  "bytes": 44773,
+  "sha1": "77ee1e61bea6",
+  "type": "entrance_effect",
+  "animated": false,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:entrance.webm",
+  "path": "vip/royal/3/entrance.webm",
+  "format": "webm",
+  "bytes": 1489774,
+  "sha1": "7e3640714845",
+  "type": "entrance_effect",
+  "animated": true,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:entrance.webp",
+  "path": "vip/royal/3/entrance.webp",
+  "format": "webp",
+  "bytes": 77342,
+  "sha1": "11a9b9ed4b16",
+  "type": "entrance_effect",
+  "animated": false,
+  "px": [
+   381,
+   345
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   18,
+   19,
+   366,
+   324
+  ],
+  "paddingRatio": 0.193,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:info_frame.webp",
+  "path": "vip/royal/3/info_frame.webp",
+  "format": "webp",
+  "bytes": 39238,
+  "sha1": "4115ce2b59b2",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   381,
+   221
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   14,
+   14,
+   367,
+   209
+  ],
+  "paddingRatio": 0.182,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:membership_card.webp",
+  "path": "vip/royal/3/membership_card.webp",
+  "format": "webp",
+  "bytes": 24270,
+  "sha1": "ae75bf416396",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   480,
+   282
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   27,
+   454,
+   255
+  ],
+  "paddingRatio": 0.235,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:message_bubble.webp",
+  "path": "vip/royal/3/message_bubble.webp",
+  "format": "webp",
+  "bytes": 6666,
+  "sha1": "2e5f56ec4d66",
+  "type": "chat_bubble",
+  "animated": false,
+  "px": [
+   480,
+   180
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   15,
+   21,
+   465,
+   171
+  ],
+  "paddingRatio": 0.219,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:mic_seat.webp",
+  "path": "vip/royal/3/mic_seat.webp",
+  "format": "webp",
+  "bytes": 23114,
+  "sha1": "3fbb82e18611",
+  "type": "seat_skin",
+  "animated": false,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   35,
+   27,
+   221,
+   229
+  ],
+  "paddingRatio": 0.427,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:mic_wave.webp",
+  "path": "vip/royal/3/mic_wave.webp",
+  "format": "webp",
+  "bytes": 22492,
+  "sha1": "fbf8fd6ca45d",
+  "type": "mic_ring",
+  "animated": false,
+  "px": [
+   320,
+   320
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   28,
+   44,
+   292,
+   285
+  ],
+  "paddingRatio": 0.379,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:name_banner.webp",
+  "path": "vip/royal/3/name_banner.webp",
+  "format": "webp",
+  "bytes": 8476,
+  "sha1": "0dae6083c2ff",
+  "type": "nameplate",
+  "animated": false,
+  "px": [
+   480,
+   128
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   7,
+   480,
+   121
+  ],
+  "paddingRatio": 0.13,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:profile_cover.webp",
+  "path": "vip/royal/3/profile_cover.webp",
+  "format": "webp",
+  "bytes": 74086,
+  "sha1": "598026278053",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   640,
+   267
+  ],
+  "frames": 1,
+  "alpha": false,
+  "contentBounds": [
+   0,
+   0,
+   640,
+   267
+  ],
+  "paddingRatio": 0.0,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:round_avatar.webp",
+  "path": "vip/royal/3/round_avatar.webp",
+  "format": "webp",
+  "bytes": 38762,
+  "sha1": "6f0fce1fd416",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   23,
+   18,
+   332,
+   341
+  ],
+  "paddingRatio": 0.23,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:square_avatar.webp",
+  "path": "vip/royal/3/square_avatar.webp",
+  "format": "webp",
+  "bytes": 38762,
+  "sha1": "6f0fce1fd416",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   23,
+   18,
+   332,
+   341
+  ],
+  "paddingRatio": 0.23,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:upgrade.webm",
+  "path": "vip/royal/3/upgrade.webm",
+  "format": "webm",
+  "bytes": 1478737,
+  "sha1": "d0d8bc87d0dd",
+  "type": "entrance_effect",
+  "animated": true,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:upgrade.webp",
+  "path": "vip/royal/3/upgrade.webp",
+  "format": "webp",
+  "bytes": 55866,
+  "sha1": "dc907490c7e1",
+  "type": "entrance_effect",
+  "animated": false,
+  "px": [
+   332,
+   341
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   15,
+   18,
+   318,
+   314
+  ],
+  "paddingRatio": 0.208,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:m:badge.webp",
+  "path": "vip/royal/3/m/badge.webp",
+  "format": "webp",
+  "bytes": 490796,
+  "sha1": "ad7eb3c4081e",
+  "type": "vip_badge",
+  "animated": true,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 30,
+  "alpha": true,
+  "contentBounds": [
+   24,
+   26,
+   232,
+   229
+  ],
+  "paddingRatio": 0.356,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:m:emblem.webp",
+  "path": "vip/royal/3/m/emblem.webp",
+  "format": "webp",
+  "bytes": 969530,
+  "sha1": "820837bc6d53",
+  "type": "vip_badge",
+  "animated": true,
+  "px": [
+   380,
+   344
+  ],
+  "frames": 53,
+  "alpha": true,
+  "contentBounds": [
+   15,
+   13,
+   362,
+   333
+  ],
+  "paddingRatio": 0.151,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:m:membership_card.webp",
+  "path": "vip/royal/3/m/membership_card.webp",
+  "format": "webp",
+  "bytes": 250840,
+  "sha1": "35bc7646c0cd",
+  "type": "profile_card",
+  "animated": true,
+  "px": [
+   480,
+   282
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   27,
+   454,
+   255
+  ],
+  "paddingRatio": 0.235,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:m:mic_wave.webp",
+  "path": "vip/royal/3/m/mic_wave.webp",
+  "format": "webp",
+  "bytes": 302106,
+  "sha1": "2467a70c427e",
+  "type": "mic_ring",
+  "animated": true,
+  "px": [
+   320,
+   320
+  ],
+  "frames": 20,
+  "alpha": true,
+  "contentBounds": [
+   28,
+   38,
+   292,
+   284
+  ],
+  "paddingRatio": 0.366,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:m:name_banner.webp",
+  "path": "vip/royal/3/m/name_banner.webp",
+  "format": "webp",
+  "bytes": 54508,
+  "sha1": "1a7f746a2d3e",
+  "type": "nameplate",
+  "animated": true,
+  "px": [
+   480,
+   128
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   7,
+   480,
+   121
+  ],
+  "paddingRatio": 0.13,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:m:profile_cover.webp",
+  "path": "vip/royal/3/m/profile_cover.webp",
+  "format": "webp",
+  "bytes": 288012,
+  "sha1": "cacca6cb77da",
+  "type": "profile_card",
+  "animated": true,
+  "px": [
+   640,
+   267
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   640,
+   267
+  ],
+  "paddingRatio": 0.0,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:m:round_avatar.webp",
+  "path": "vip/royal/3/m/round_avatar.webp",
+  "format": "webp",
+  "bytes": 994862,
+  "sha1": "f31e713abbca",
+  "type": "avatar_frame",
+  "animated": true,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 36,
+  "alpha": true,
+  "contentBounds": [
+   19,
+   18,
+   341,
+   341
+  ],
+  "paddingRatio": 0.197,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:3:m:square_avatar.webp",
+  "path": "vip/royal/3/m/square_avatar.webp",
+  "format": "webp",
+  "bytes": 994862,
+  "sha1": "f31e713abbca",
+  "type": "avatar_frame",
+  "animated": true,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 36,
+  "alpha": true,
+  "contentBounds": [
+   19,
+   18,
+   341,
+   341
+  ],
+  "paddingRatio": 0.197,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:8:badge.webp",
+  "path": "vip/royal/8/badge.webp",
+  "format": "webp",
+  "bytes": 22820,
+  "sha1": "849281f3643b",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   27,
+   25,
+   230,
+   231
+  ],
+  "paddingRatio": 0.362,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:8:membership_card.webp",
+  "path": "vip/royal/8/membership_card.webp",
+  "format": "webp",
+  "bytes": 24718,
+  "sha1": "7170286e8ad4",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   480,
+   282
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   24,
+   454,
+   257
+  ],
+  "paddingRatio": 0.219,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:8:message_bubble.webp",
+  "path": "vip/royal/8/message_bubble.webp",
+  "format": "webp",
+  "bytes": 6704,
+  "sha1": "4dc6b1d8636d",
+  "type": "chat_bubble",
+  "animated": false,
+  "px": [
+   480,
+   180
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   15,
+   21,
+   465,
+   171
+  ],
+  "paddingRatio": 0.219,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:8:mic_seat.webp",
+  "path": "vip/royal/8/mic_seat.webp",
+  "format": "webp",
+  "bytes": 22812,
+  "sha1": "0151d7fa168a",
+  "type": "seat_skin",
+  "animated": false,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   30,
+   26,
+   226,
+   230
+  ],
+  "paddingRatio": 0.39,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:8:mic_wave.webp",
+  "path": "vip/royal/8/mic_wave.webp",
+  "format": "webp",
+  "bytes": 23622,
+  "sha1": "b9d3a28d5b1b",
+  "type": "mic_ring",
+  "animated": false,
+  "px": [
+   320,
+   320
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   28,
+   44,
+   292,
+   285
+  ],
+  "paddingRatio": 0.379,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:8:name_banner.webp",
+  "path": "vip/royal/8/name_banner.webp",
+  "format": "webp",
+  "bytes": 8462,
+  "sha1": "e8f2d5688205",
+  "type": "nameplate",
+  "animated": false,
+  "px": [
+   480,
+   128
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   6,
+   480,
+   122
+  ],
+  "paddingRatio": 0.115,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:8:profile_cover.webp",
+  "path": "vip/royal/8/profile_cover.webp",
+  "format": "webp",
+  "bytes": 58644,
+  "sha1": "d545b7dc4d9f",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   640,
+   267
+  ],
+  "frames": 1,
+  "alpha": false,
+  "contentBounds": [
+   0,
+   0,
+   640,
+   267
+  ],
+  "paddingRatio": 0.0,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:8:round_avatar.webp",
+  "path": "vip/royal/8/round_avatar.webp",
+  "format": "webp",
+  "bytes": 37048,
+  "sha1": "a8e4c29e6b07",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   30,
+   311,
+   343
+  ],
+  "paddingRatio": 0.275,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:8:square_avatar.webp",
+  "path": "vip/royal/8/square_avatar.webp",
+  "format": "webp",
+  "bytes": 37048,
+  "sha1": "a8e4c29e6b07",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   30,
+   311,
+   343
+  ],
+  "paddingRatio": 0.275,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:8:m:badge.webp",
+  "path": "vip/royal/8/m/badge.webp",
+  "format": "webp",
+  "bytes": 532224,
+  "sha1": "ea269c33c35b",
+  "type": "vip_badge",
+  "animated": true,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 30,
+  "alpha": true,
+  "contentBounds": [
+   27,
+   25,
+   230,
+   231
+  ],
+  "paddingRatio": 0.362,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:8:m:membership_card.webp",
+  "path": "vip/royal/8/m/membership_card.webp",
+  "format": "webp",
+  "bytes": 278912,
+  "sha1": "ef02a7c7e8b6",
+  "type": "profile_card",
+  "animated": true,
+  "px": [
+   480,
+   282
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   24,
+   454,
+   257
+  ],
+  "paddingRatio": 0.219,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:8:m:mic_wave.webp",
+  "path": "vip/royal/8/m/mic_wave.webp",
+  "format": "webp",
+  "bytes": 320394,
+  "sha1": "d16d07017c2a",
+  "type": "mic_ring",
+  "animated": true,
+  "px": [
+   320,
+   320
+  ],
+  "frames": 20,
+  "alpha": true,
+  "contentBounds": [
+   28,
+   38,
+   292,
+   284
+  ],
+  "paddingRatio": 0.366,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:8:m:name_banner.webp",
+  "path": "vip/royal/8/m/name_banner.webp",
+  "format": "webp",
+  "bytes": 59420,
+  "sha1": "2e362801c87c",
+  "type": "nameplate",
+  "animated": true,
+  "px": [
+   480,
+   128
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   6,
+   480,
+   122
+  ],
+  "paddingRatio": 0.115,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:8:m:profile_cover.webp",
+  "path": "vip/royal/8/m/profile_cover.webp",
+  "format": "webp",
+  "bytes": 233328,
+  "sha1": "834a76f20603",
+  "type": "profile_card",
+  "animated": true,
+  "px": [
+   640,
+   267
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   640,
+   267
+  ],
+  "paddingRatio": 0.0,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:8:m:round_avatar.webp",
+  "path": "vip/royal/8/m/round_avatar.webp",
+  "format": "webp",
+  "bytes": 1178090,
+  "sha1": "5077c595ddfd",
+  "type": "avatar_frame",
+  "animated": true,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 36,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   19,
+   341,
+   343
+  ],
+  "paddingRatio": 0.175,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:8:m:square_avatar.webp",
+  "path": "vip/royal/8/m/square_avatar.webp",
+  "format": "webp",
+  "bytes": 1178090,
+  "sha1": "5077c595ddfd",
+  "type": "avatar_frame",
+  "animated": true,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 36,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   19,
+   341,
+   343
+  ],
+  "paddingRatio": 0.175,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:badge.webp",
+  "path": "vip/royal/5/badge.webp",
+  "format": "webp",
+  "bytes": 22336,
+  "sha1": "875598b351de",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   25,
+   26,
+   231,
+   231
+  ],
+  "paddingRatio": 0.356,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:emblem.webp",
+  "path": "vip/royal/5/emblem.webp",
+  "format": "webp",
+  "bytes": 67238,
+  "sha1": "0de58dd28403",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   374,
+   366
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   15,
+   14,
+   360,
+   354
+  ],
+  "paddingRatio": 0.143,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:entrance.ogg",
+  "path": "vip/royal/5/entrance.ogg",
+  "format": "ogg",
+  "bytes": 45017,
+  "sha1": "07c7611ae165",
+  "type": "entrance_effect",
+  "animated": false,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:entrance.webm",
+  "path": "vip/royal/5/entrance.webm",
+  "format": "webm",
+  "bytes": 1378627,
+  "sha1": "a8df1a40d5f3",
+  "type": "entrance_effect",
+  "animated": true,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:entrance.webp",
+  "path": "vip/royal/5/entrance.webp",
+  "format": "webp",
+  "bytes": 61792,
+  "sha1": "101663692b0b",
+  "type": "entrance_effect",
+  "animated": false,
+  "px": [
+   384,
+   345
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   16,
+   17,
+   370,
+   326
+  ],
+  "paddingRatio": 0.174,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:info_frame.webp",
+  "path": "vip/royal/5/info_frame.webp",
+  "format": "webp",
+  "bytes": 41430,
+  "sha1": "f6905e451a44",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   376,
+   244
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   14,
+   13,
+   363,
+   229
+  ],
+  "paddingRatio": 0.178,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:membership_card.webp",
+  "path": "vip/royal/5/membership_card.webp",
+  "format": "webp",
+  "bytes": 23714,
+  "sha1": "4e437dd8e625",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   480,
+   282
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   25,
+   454,
+   257
+  ],
+  "paddingRatio": 0.222,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:message_bubble.webp",
+  "path": "vip/royal/5/message_bubble.webp",
+  "format": "webp",
+  "bytes": 6468,
+  "sha1": "e4e089c4079c",
+  "type": "chat_bubble",
+  "animated": false,
+  "px": [
+   480,
+   180
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   15,
+   21,
+   465,
+   171
+  ],
+  "paddingRatio": 0.219,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:mic_seat.webp",
+  "path": "vip/royal/5/mic_seat.webp",
+  "format": "webp",
+  "bytes": 20166,
+  "sha1": "9b624aab89f4",
+  "type": "seat_skin",
+  "animated": false,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   46,
+   29,
+   209,
+   227
+  ],
+  "paddingRatio": 0.508,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:mic_wave.webp",
+  "path": "vip/royal/5/mic_wave.webp",
+  "format": "webp",
+  "bytes": 24364,
+  "sha1": "a447d8388cf0",
+  "type": "mic_ring",
+  "animated": false,
+  "px": [
+   320,
+   320
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   28,
+   44,
+   292,
+   285
+  ],
+  "paddingRatio": 0.379,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:name_banner.webp",
+  "path": "vip/royal/5/name_banner.webp",
+  "format": "webp",
+  "bytes": 8186,
+  "sha1": "ea577743b675",
+  "type": "nameplate",
+  "animated": false,
+  "px": [
+   480,
+   128
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   6,
+   480,
+   122
+  ],
+  "paddingRatio": 0.115,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:profile_cover.webp",
+  "path": "vip/royal/5/profile_cover.webp",
+  "format": "webp",
+  "bytes": 57648,
+  "sha1": "20ae378a0eda",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   640,
+   267
+  ],
+  "frames": 1,
+  "alpha": false,
+  "contentBounds": [
+   0,
+   0,
+   640,
+   267
+  ],
+  "paddingRatio": 0.0,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:round_avatar.webp",
+  "path": "vip/royal/5/round_avatar.webp",
+  "format": "webp",
+  "bytes": 41530,
+  "sha1": "bd741aae81dc",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   53,
+   31,
+   349,
+   322
+  ],
+  "paddingRatio": 0.335,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:square_avatar.webp",
+  "path": "vip/royal/5/square_avatar.webp",
+  "format": "webp",
+  "bytes": 41530,
+  "sha1": "bd741aae81dc",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   53,
+   31,
+   349,
+   322
+  ],
+  "paddingRatio": 0.335,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:upgrade.webm",
+  "path": "vip/royal/5/upgrade.webm",
+  "format": "webm",
+  "bytes": 1702929,
+  "sha1": "49992778b3c3",
+  "type": "entrance_effect",
+  "animated": true,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:upgrade.webp",
+  "path": "vip/royal/5/upgrade.webp",
+  "format": "webp",
+  "bytes": 54378,
+  "sha1": "ec11ac9c8a34",
+  "type": "entrance_effect",
+  "animated": false,
+  "px": [
+   335,
+   337
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   13,
+   15,
+   323,
+   321
+  ],
+  "paddingRatio": 0.16,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:m:badge.webp",
+  "path": "vip/royal/5/m/badge.webp",
+  "format": "webp",
+  "bytes": 492698,
+  "sha1": "53f8eb4f50e4",
+  "type": "vip_badge",
+  "animated": true,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 30,
+  "alpha": true,
+  "contentBounds": [
+   23,
+   25,
+   231,
+   231
+  ],
+  "paddingRatio": 0.346,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:m:emblem.webp",
+  "path": "vip/royal/5/m/emblem.webp",
+  "format": "webp",
+  "bytes": 903826,
+  "sha1": "c3ed09b70d1e",
+  "type": "vip_badge",
+  "animated": true,
+  "px": [
+   374,
+   366
+  ],
+  "frames": 54,
+  "alpha": true,
+  "contentBounds": [
+   15,
+   14,
+   360,
+   354
+  ],
+  "paddingRatio": 0.143,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:m:membership_card.webp",
+  "path": "vip/royal/5/m/membership_card.webp",
+  "format": "webp",
+  "bytes": 255672,
+  "sha1": "1fde57312edb",
+  "type": "profile_card",
+  "animated": true,
+  "px": [
+   480,
+   282
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   25,
+   454,
+   257
+  ],
+  "paddingRatio": 0.222,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:m:mic_wave.webp",
+  "path": "vip/royal/5/m/mic_wave.webp",
+  "format": "webp",
+  "bytes": 330728,
+  "sha1": "9f1f672e7ec3",
+  "type": "mic_ring",
+  "animated": true,
+  "px": [
+   320,
+   320
+  ],
+  "frames": 20,
+  "alpha": true,
+  "contentBounds": [
+   28,
+   42,
+   292,
+   284
+  ],
+  "paddingRatio": 0.376,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:m:name_banner.webp",
+  "path": "vip/royal/5/m/name_banner.webp",
+  "format": "webp",
+  "bytes": 55724,
+  "sha1": "e3643880d279",
+  "type": "nameplate",
+  "animated": true,
+  "px": [
+   480,
+   128
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   6,
+   480,
+   122
+  ],
+  "paddingRatio": 0.115,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:m:profile_cover.webp",
+  "path": "vip/royal/5/m/profile_cover.webp",
+  "format": "webp",
+  "bytes": 219842,
+  "sha1": "1e0ac9abf8c7",
+  "type": "profile_card",
+  "animated": true,
+  "px": [
+   640,
+   267
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   640,
+   267
+  ],
+  "paddingRatio": 0.0,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:m:round_avatar.webp",
+  "path": "vip/royal/5/m/round_avatar.webp",
+  "format": "webp",
+  "bytes": 1247432,
+  "sha1": "e52a2a755311",
+  "type": "avatar_frame",
+  "animated": true,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 36,
+  "alpha": true,
+  "contentBounds": [
+   23,
+   18,
+   349,
+   322
+  ],
+  "paddingRatio": 0.235,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:5:m:square_avatar.webp",
+  "path": "vip/royal/5/m/square_avatar.webp",
+  "format": "webp",
+  "bytes": 1247432,
+  "sha1": "e52a2a755311",
+  "type": "avatar_frame",
+  "animated": true,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 36,
+  "alpha": true,
+  "contentBounds": [
+   23,
+   18,
+   349,
+   322
+  ],
+  "paddingRatio": 0.235,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:badge.webp",
+  "path": "vip/royal/2/badge.webp",
+  "format": "webp",
+  "bytes": 22960,
+  "sha1": "0a0762f7875c",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   24,
+   21,
+   232,
+   234
+  ],
+  "paddingRatio": 0.324,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:emblem.webp",
+  "path": "vip/royal/2/emblem.webp",
+  "format": "webp",
+  "bytes": 67694,
+  "sha1": "512fd6640dd6",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   371,
+   350
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   16,
+   14,
+   357,
+   336
+  ],
+  "paddingRatio": 0.154,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:entrance.ogg",
+  "path": "vip/royal/2/entrance.ogg",
+  "format": "ogg",
+  "bytes": 44199,
+  "sha1": "47524faaf00b",
+  "type": "entrance_effect",
+  "animated": false,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:entrance.webm",
+  "path": "vip/royal/2/entrance.webm",
+  "format": "webm",
+  "bytes": 1366692,
+  "sha1": "a2dfb6e56a52",
+  "type": "entrance_effect",
+  "animated": true,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:entrance.webp",
+  "path": "vip/royal/2/entrance.webp",
+  "format": "webp",
+  "bytes": 69578,
+  "sha1": "2aa822a32d11",
+  "type": "entrance_effect",
+  "animated": false,
+  "px": [
+   375,
+   316
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   15,
+   24,
+   358,
+   303
+  ],
+  "paddingRatio": 0.192,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:info_frame.webp",
+  "path": "vip/royal/2/info_frame.webp",
+  "format": "webp",
+  "bytes": 39994,
+  "sha1": "3b226cbdabbb",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   368,
+   242
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   15,
+   14,
+   351,
+   225
+  ],
+  "paddingRatio": 0.204,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:membership_card.webp",
+  "path": "vip/royal/2/membership_card.webp",
+  "format": "webp",
+  "bytes": 23960,
+  "sha1": "327651491b3e",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   480,
+   282
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   24,
+   454,
+   258
+  ],
+  "paddingRatio": 0.215,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:message_bubble.webp",
+  "path": "vip/royal/2/message_bubble.webp",
+  "format": "webp",
+  "bytes": 6480,
+  "sha1": "1ccae75c5af9",
+  "type": "chat_bubble",
+  "animated": false,
+  "px": [
+   480,
+   180
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   15,
+   21,
+   465,
+   171
+  ],
+  "paddingRatio": 0.219,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:mic_seat.webp",
+  "path": "vip/royal/2/mic_seat.webp",
+  "format": "webp",
+  "bytes": 20648,
+  "sha1": "b21943e6bcf7",
+  "type": "seat_skin",
+  "animated": false,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   39,
+   24,
+   217,
+   233
+  ],
+  "paddingRatio": 0.432,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:mic_wave.webp",
+  "path": "vip/royal/2/mic_wave.webp",
+  "format": "webp",
+  "bytes": 22828,
+  "sha1": "a50613365178",
+  "type": "mic_ring",
+  "animated": false,
+  "px": [
+   320,
+   320
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   28,
+   44,
+   292,
+   285
+  ],
+  "paddingRatio": 0.379,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:name_banner.webp",
+  "path": "vip/royal/2/name_banner.webp",
+  "format": "webp",
+  "bytes": 8126,
+  "sha1": "298a6ebc05f2",
+  "type": "nameplate",
+  "animated": false,
+  "px": [
+   480,
+   128
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   6,
+   480,
+   122
+  ],
+  "paddingRatio": 0.115,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:profile_cover.webp",
+  "path": "vip/royal/2/profile_cover.webp",
+  "format": "webp",
+  "bytes": 59006,
+  "sha1": "4222ce9d69ec",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   640,
+   267
+  ],
+  "frames": 1,
+  "alpha": false,
+  "contentBounds": [
+   0,
+   0,
+   640,
+   267
+  ],
+  "paddingRatio": 0.0,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:round_avatar.webp",
+  "path": "vip/royal/2/round_avatar.webp",
+  "format": "webp",
+  "bytes": 34360,
+  "sha1": "ebadd684e813",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   33,
+   19,
+   336,
+   324
+  ],
+  "paddingRatio": 0.287,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:square_avatar.webp",
+  "path": "vip/royal/2/square_avatar.webp",
+  "format": "webp",
+  "bytes": 34360,
+  "sha1": "ebadd684e813",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   33,
+   19,
+   336,
+   324
+  ],
+  "paddingRatio": 0.287,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:upgrade.webm",
+  "path": "vip/royal/2/upgrade.webm",
+  "format": "webm",
+  "bytes": 1449323,
+  "sha1": "bf7a54072f02",
+  "type": "entrance_effect",
+  "animated": true,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:upgrade.webp",
+  "path": "vip/royal/2/upgrade.webp",
+  "format": "webp",
+  "bytes": 51302,
+  "sha1": "7d85c46c71e2",
+  "type": "entrance_effect",
+  "animated": false,
+  "px": [
+   325,
+   303
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   17,
+   14,
+   311,
+   291
+  ],
+  "paddingRatio": 0.173,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:m:badge.webp",
+  "path": "vip/royal/2/m/badge.webp",
+  "format": "webp",
+  "bytes": 470016,
+  "sha1": "4597a10d1d13",
+  "type": "vip_badge",
+  "animated": true,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 30,
+  "alpha": true,
+  "contentBounds": [
+   24,
+   21,
+   232,
+   234
+  ],
+  "paddingRatio": 0.324,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:m:emblem.webp",
+  "path": "vip/royal/2/m/emblem.webp",
+  "format": "webp",
+  "bytes": 873208,
+  "sha1": "f5ce42feebf2",
+  "type": "vip_badge",
+  "animated": true,
+  "px": [
+   371,
+   350
+  ],
+  "frames": 53,
+  "alpha": true,
+  "contentBounds": [
+   16,
+   14,
+   357,
+   336
+  ],
+  "paddingRatio": 0.154,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:m:membership_card.webp",
+  "path": "vip/royal/2/m/membership_card.webp",
+  "format": "webp",
+  "bytes": 203478,
+  "sha1": "a2070e69b247",
+  "type": "profile_card",
+  "animated": true,
+  "px": [
+   480,
+   282
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   24,
+   454,
+   258
+  ],
+  "paddingRatio": 0.215,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:m:mic_wave.webp",
+  "path": "vip/royal/2/m/mic_wave.webp",
+  "format": "webp",
+  "bytes": 302126,
+  "sha1": "dd68a72fafcb",
+  "type": "mic_ring",
+  "animated": true,
+  "px": [
+   320,
+   320
+  ],
+  "frames": 20,
+  "alpha": true,
+  "contentBounds": [
+   28,
+   34,
+   292,
+   284
+  ],
+  "paddingRatio": 0.355,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:m:name_banner.webp",
+  "path": "vip/royal/2/m/name_banner.webp",
+  "format": "webp",
+  "bytes": 48414,
+  "sha1": "da6e1d0d539c",
+  "type": "nameplate",
+  "animated": true,
+  "px": [
+   480,
+   128
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   6,
+   480,
+   122
+  ],
+  "paddingRatio": 0.115,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:m:profile_cover.webp",
+  "path": "vip/royal/2/m/profile_cover.webp",
+  "format": "webp",
+  "bytes": 225062,
+  "sha1": "4b5b028e332f",
+  "type": "profile_card",
+  "animated": true,
+  "px": [
+   640,
+   267
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   640,
+   267
+  ],
+  "paddingRatio": 0.0,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:m:round_avatar.webp",
+  "path": "vip/royal/2/m/round_avatar.webp",
+  "format": "webp",
+  "bytes": 921042,
+  "sha1": "461811f74aff",
+  "type": "avatar_frame",
+  "animated": true,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 36,
+  "alpha": true,
+  "contentBounds": [
+   19,
+   19,
+   341,
+   325
+  ],
+  "paddingRatio": 0.24,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:2:m:square_avatar.webp",
+  "path": "vip/royal/2/m/square_avatar.webp",
+  "format": "webp",
+  "bytes": 921042,
+  "sha1": "461811f74aff",
+  "type": "avatar_frame",
+  "animated": true,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 36,
+  "alpha": true,
+  "contentBounds": [
+   19,
+   19,
+   341,
+   325
+  ],
+  "paddingRatio": 0.24,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:badge.webp",
+  "path": "vip/royal/6/badge.webp",
+  "format": "webp",
+  "bytes": 25052,
+  "sha1": "9a1e5fc2f9dd",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   27,
+   27,
+   229,
+   229
+  ],
+  "paddingRatio": 0.377,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:emblem.webp",
+  "path": "vip/royal/6/emblem.webp",
+  "format": "webp",
+  "bytes": 62490,
+  "sha1": "a32a6737933e",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   396,
+   348
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   13,
+   12,
+   381,
+   336
+  ],
+  "paddingRatio": 0.135,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:entrance.ogg",
+  "path": "vip/royal/6/entrance.ogg",
+  "format": "ogg",
+  "bytes": 43947,
+  "sha1": "340df04ff26f",
+  "type": "entrance_effect",
+  "animated": false,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:entrance.webm",
+  "path": "vip/royal/6/entrance.webm",
+  "format": "webm",
+  "bytes": 1321682,
+  "sha1": "e69c2f94a5ff",
+  "type": "entrance_effect",
+  "animated": true,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:entrance.webp",
+  "path": "vip/royal/6/entrance.webp",
+  "format": "webp",
+  "bytes": 69956,
+  "sha1": "8303b168f605",
+  "type": "entrance_effect",
+  "animated": false,
+  "px": [
+   370,
+   341
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   15,
+   14,
+   353,
+   327
+  ],
+  "paddingRatio": 0.161,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:info_frame.webp",
+  "path": "vip/royal/6/info_frame.webp",
+  "format": "webp",
+  "bytes": 36112,
+  "sha1": "e223ba13c2d2",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   379,
+   229
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   14,
+   13,
+   365,
+   217
+  ],
+  "paddingRatio": 0.175,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:membership_card.webp",
+  "path": "vip/royal/6/membership_card.webp",
+  "format": "webp",
+  "bytes": 26014,
+  "sha1": "9f5ca92cb35d",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   480,
+   282
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   28,
+   454,
+   255
+  ],
+  "paddingRatio": 0.239,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:message_bubble.webp",
+  "path": "vip/royal/6/message_bubble.webp",
+  "format": "webp",
+  "bytes": 6450,
+  "sha1": "6fc125d4d91a",
+  "type": "chat_bubble",
+  "animated": false,
+  "px": [
+   480,
+   180
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   15,
+   21,
+   465,
+   171
+  ],
+  "paddingRatio": 0.219,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:mic_seat.webp",
+  "path": "vip/royal/6/mic_seat.webp",
+  "format": "webp",
+  "bytes": 22752,
+  "sha1": "3ce9726533e8",
+  "type": "seat_skin",
+  "animated": false,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   46,
+   25,
+   210,
+   231
+  ],
+  "paddingRatio": 0.484,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:mic_wave.webp",
+  "path": "vip/royal/6/mic_wave.webp",
+  "format": "webp",
+  "bytes": 23998,
+  "sha1": "c75dfdef3acf",
+  "type": "mic_ring",
+  "animated": false,
+  "px": [
+   320,
+   320
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   28,
+   44,
+   292,
+   285
+  ],
+  "paddingRatio": 0.379,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:name_banner.webp",
+  "path": "vip/royal/6/name_banner.webp",
+  "format": "webp",
+  "bytes": 9148,
+  "sha1": "5fc371274443",
+  "type": "nameplate",
+  "animated": false,
+  "px": [
+   480,
+   128
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   6,
+   480,
+   122
+  ],
+  "paddingRatio": 0.115,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:profile_cover.webp",
+  "path": "vip/royal/6/profile_cover.webp",
+  "format": "webp",
+  "bytes": 48558,
+  "sha1": "55fe0c59bd50",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   640,
+   267
+  ],
+  "frames": 1,
+  "alpha": false,
+  "contentBounds": [
+   0,
+   0,
+   640,
+   267
+  ],
+  "paddingRatio": 0.0,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:round_avatar.webp",
+  "path": "vip/royal/6/round_avatar.webp",
+  "format": "webp",
+  "bytes": 43820,
+  "sha1": "8b4618bfd899",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   48,
+   322,
+   345
+  ],
+  "paddingRatio": 0.287,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:square_avatar.webp",
+  "path": "vip/royal/6/square_avatar.webp",
+  "format": "webp",
+  "bytes": 43820,
+  "sha1": "8b4618bfd899",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   48,
+   322,
+   345
+  ],
+  "paddingRatio": 0.287,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:upgrade.webm",
+  "path": "vip/royal/6/upgrade.webm",
+  "format": "webm",
+  "bytes": 1299867,
+  "sha1": "3c3afc47851c",
+  "type": "entrance_effect",
+  "animated": true,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:upgrade.webp",
+  "path": "vip/royal/6/upgrade.webp",
+  "format": "webp",
+  "bytes": 52564,
+  "sha1": "427bb6fba324",
+  "type": "entrance_effect",
+  "animated": false,
+  "px": [
+   331,
+   316
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   15,
+   13,
+   316,
+   302
+  ],
+  "paddingRatio": 0.168,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:m:badge.webp",
+  "path": "vip/royal/6/m/badge.webp",
+  "format": "webp",
+  "bytes": 553516,
+  "sha1": "0deed25210af",
+  "type": "vip_badge",
+  "animated": true,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 30,
+  "alpha": true,
+  "contentBounds": [
+   23,
+   27,
+   229,
+   229
+  ],
+  "paddingRatio": 0.365,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:m:emblem.webp",
+  "path": "vip/royal/6/m/emblem.webp",
+  "format": "webp",
+  "bytes": 965246,
+  "sha1": "453d6e15b01c",
+  "type": "vip_badge",
+  "animated": true,
+  "px": [
+   380,
+   334
+  ],
+  "frames": 54,
+  "alpha": true,
+  "contentBounds": [
+   12,
+   12,
+   366,
+   322
+  ],
+  "paddingRatio": 0.135,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:m:membership_card.webp",
+  "path": "vip/royal/6/m/membership_card.webp",
+  "format": "webp",
+  "bytes": 263870,
+  "sha1": "076b8e97e444",
+  "type": "profile_card",
+  "animated": true,
+  "px": [
+   480,
+   282
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   28,
+   454,
+   255
+  ],
+  "paddingRatio": 0.239,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:m:mic_wave.webp",
+  "path": "vip/royal/6/m/mic_wave.webp",
+  "format": "webp",
+  "bytes": 323516,
+  "sha1": "1de2691aadac",
+  "type": "mic_ring",
+  "animated": true,
+  "px": [
+   320,
+   320
+  ],
+  "frames": 20,
+  "alpha": true,
+  "contentBounds": [
+   28,
+   42,
+   292,
+   284
+  ],
+  "paddingRatio": 0.376,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:m:name_banner.webp",
+  "path": "vip/royal/6/m/name_banner.webp",
+  "format": "webp",
+  "bytes": 58440,
+  "sha1": "5de774039485",
+  "type": "nameplate",
+  "animated": true,
+  "px": [
+   480,
+   128
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   6,
+   480,
+   122
+  ],
+  "paddingRatio": 0.115,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:m:profile_cover.webp",
+  "path": "vip/royal/6/m/profile_cover.webp",
+  "format": "webp",
+  "bytes": 186880,
+  "sha1": "5150a4fcef23",
+  "type": "profile_card",
+  "animated": true,
+  "px": [
+   640,
+   267
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   640,
+   267
+  ],
+  "paddingRatio": 0.0,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:m:round_avatar.webp",
+  "path": "vip/royal/6/m/round_avatar.webp",
+  "format": "webp",
+  "bytes": 1270110,
+  "sha1": "85ead1945b51",
+  "type": "avatar_frame",
+  "animated": true,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 36,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   18,
+   341,
+   345
+  ],
+  "paddingRatio": 0.167,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:6:m:square_avatar.webp",
+  "path": "vip/royal/6/m/square_avatar.webp",
+  "format": "webp",
+  "bytes": 1270110,
+  "sha1": "85ead1945b51",
+  "type": "avatar_frame",
+  "animated": true,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 36,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   18,
+   341,
+   345
+  ],
+  "paddingRatio": 0.167,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:7:badge.webp",
+  "path": "vip/royal/7/badge.webp",
+  "format": "webp",
+  "bytes": 25338,
+  "sha1": "4ae4e7ba9ad1",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   23,
+   28,
+   233,
+   228
+  ],
+  "paddingRatio": 0.359,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:7:membership_card.webp",
+  "path": "vip/royal/7/membership_card.webp",
+  "format": "webp",
+  "bytes": 25810,
+  "sha1": "566555afd229",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   480,
+   282
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   30,
+   454,
+   252
+  ],
+  "paddingRatio": 0.255,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:7:message_bubble.webp",
+  "path": "vip/royal/7/message_bubble.webp",
+  "format": "webp",
+  "bytes": 6776,
+  "sha1": "26f9c276855a",
+  "type": "chat_bubble",
+  "animated": false,
+  "px": [
+   480,
+   180
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   15,
+   21,
+   465,
+   171
+  ],
+  "paddingRatio": 0.219,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:7:mic_seat.webp",
+  "path": "vip/royal/7/mic_seat.webp",
+  "format": "webp",
+  "bytes": 25758,
+  "sha1": "b70d0f1cf5ea",
+  "type": "seat_skin",
+  "animated": false,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   38,
+   30,
+   217,
+   226
+  ],
+  "paddingRatio": 0.465,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:7:mic_wave.webp",
+  "path": "vip/royal/7/mic_wave.webp",
+  "format": "webp",
+  "bytes": 24004,
+  "sha1": "20b2679051fd",
+  "type": "mic_ring",
+  "animated": false,
+  "px": [
+   320,
+   320
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   28,
+   44,
+   292,
+   285
+  ],
+  "paddingRatio": 0.379,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:7:name_banner.webp",
+  "path": "vip/royal/7/name_banner.webp",
+  "format": "webp",
+  "bytes": 8576,
+  "sha1": "7356e1bdaa05",
+  "type": "nameplate",
+  "animated": false,
+  "px": [
+   480,
+   128
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   10,
+   480,
+   119
+  ],
+  "paddingRatio": 0.168,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:7:profile_cover.webp",
+  "path": "vip/royal/7/profile_cover.webp",
+  "format": "webp",
+  "bytes": 59186,
+  "sha1": "787d92a3f45d",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   640,
+   267
+  ],
+  "frames": 1,
+  "alpha": false,
+  "contentBounds": [
+   0,
+   0,
+   640,
+   267
+  ],
+  "paddingRatio": 0.0,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:7:round_avatar.webp",
+  "path": "vip/royal/7/round_avatar.webp",
+  "format": "webp",
+  "bytes": 47850,
+  "sha1": "90918cb341cc",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   39,
+   19,
+   349,
+   341
+  ],
+  "paddingRatio": 0.23,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:7:square_avatar.webp",
+  "path": "vip/royal/7/square_avatar.webp",
+  "format": "webp",
+  "bytes": 47850,
+  "sha1": "90918cb341cc",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   39,
+   19,
+   349,
+   341
+  ],
+  "paddingRatio": 0.23,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:7:m:badge.webp",
+  "path": "vip/royal/7/m/badge.webp",
+  "format": "webp",
+  "bytes": 600926,
+  "sha1": "f8a30ec0d866",
+  "type": "vip_badge",
+  "animated": true,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 30,
+  "alpha": true,
+  "contentBounds": [
+   23,
+   28,
+   233,
+   228
+  ],
+  "paddingRatio": 0.359,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:7:m:membership_card.webp",
+  "path": "vip/royal/7/m/membership_card.webp",
+  "format": "webp",
+  "bytes": 285730,
+  "sha1": "bdb0e15ea068",
+  "type": "profile_card",
+  "animated": true,
+  "px": [
+   480,
+   282
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   30,
+   454,
+   252
+  ],
+  "paddingRatio": 0.255,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:7:m:mic_wave.webp",
+  "path": "vip/royal/7/m/mic_wave.webp",
+  "format": "webp",
+  "bytes": 334534,
+  "sha1": "6a4de8da7f1b",
+  "type": "mic_ring",
+  "animated": true,
+  "px": [
+   320,
+   320
+  ],
+  "frames": 20,
+  "alpha": true,
+  "contentBounds": [
+   28,
+   38,
+   292,
+   284
+  ],
+  "paddingRatio": 0.366,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:7:m:name_banner.webp",
+  "path": "vip/royal/7/m/name_banner.webp",
+  "format": "webp",
+  "bytes": 64134,
+  "sha1": "004499b39fa9",
+  "type": "nameplate",
+  "animated": true,
+  "px": [
+   480,
+   128
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   10,
+   480,
+   119
+  ],
+  "paddingRatio": 0.168,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:7:m:profile_cover.webp",
+  "path": "vip/royal/7/m/profile_cover.webp",
+  "format": "webp",
+  "bytes": 233078,
+  "sha1": "14c67a221e71",
+  "type": "profile_card",
+  "animated": true,
+  "px": [
+   640,
+   267
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   640,
+   267
+  ],
+  "paddingRatio": 0.0,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:7:m:round_avatar.webp",
+  "path": "vip/royal/7/m/round_avatar.webp",
+  "format": "webp",
+  "bytes": 1437774,
+  "sha1": "1547880d43bc",
+  "type": "avatar_frame",
+  "animated": true,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 36,
+  "alpha": true,
+  "contentBounds": [
+   19,
+   19,
+   349,
+   341
+  ],
+  "paddingRatio": 0.18,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:7:m:square_avatar.webp",
+  "path": "vip/royal/7/m/square_avatar.webp",
+  "format": "webp",
+  "bytes": 1437774,
+  "sha1": "1547880d43bc",
+  "type": "avatar_frame",
+  "animated": true,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 36,
+  "alpha": true,
+  "contentBounds": [
+   19,
+   19,
+   349,
+   341
+  ],
+  "paddingRatio": 0.18,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:badge.webp",
+  "path": "vip/royal/4/badge.webp",
+  "format": "webp",
+  "bytes": 23442,
+  "sha1": "40f153b825b9",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   21,
+   23,
+   234,
+   233
+  ],
+  "paddingRatio": 0.317,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:emblem.webp",
+  "path": "vip/royal/4/emblem.webp",
+  "format": "webp",
+  "bytes": 78284,
+  "sha1": "e2dd791173d8",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   408,
+   372
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   13,
+   15,
+   394,
+   358
+  ],
+  "paddingRatio": 0.139,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:entrance.ogg",
+  "path": "vip/royal/4/entrance.ogg",
+  "format": "ogg",
+  "bytes": 44415,
+  "sha1": "6699de8d6a48",
+  "type": "entrance_effect",
+  "animated": false,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:entrance.webm",
+  "path": "vip/royal/4/entrance.webm",
+  "format": "webm",
+  "bytes": 1259548,
+  "sha1": "89da91644413",
+  "type": "entrance_effect",
+  "animated": true,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:entrance.webp",
+  "path": "vip/royal/4/entrance.webp",
+  "format": "webp",
+  "bytes": 79046,
+  "sha1": "bca7d7d708e5",
+  "type": "entrance_effect",
+  "animated": false,
+  "px": [
+   390,
+   349
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   14,
+   17,
+   376,
+   332
+  ],
+  "paddingRatio": 0.162,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:info_frame.webp",
+  "path": "vip/royal/4/info_frame.webp",
+  "format": "webp",
+  "bytes": 43600,
+  "sha1": "e14d95f59e55",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   382,
+   229
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   15,
+   14,
+   366,
+   215
+  ],
+  "paddingRatio": 0.194,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:membership_card.webp",
+  "path": "vip/royal/4/membership_card.webp",
+  "format": "webp",
+  "bytes": 23742,
+  "sha1": "9336d4bb3667",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   480,
+   282
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   25,
+   454,
+   256
+  ],
+  "paddingRatio": 0.225,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:message_bubble.webp",
+  "path": "vip/royal/4/message_bubble.webp",
+  "format": "webp",
+  "bytes": 6470,
+  "sha1": "f6213d79a012",
+  "type": "chat_bubble",
+  "animated": false,
+  "px": [
+   480,
+   180
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   15,
+   21,
+   465,
+   171
+  ],
+  "paddingRatio": 0.219,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:mic_seat.webp",
+  "path": "vip/royal/4/mic_seat.webp",
+  "format": "webp",
+  "bytes": 24622,
+  "sha1": "ac5b0f95708d",
+  "type": "seat_skin",
+  "animated": false,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   35,
+   22,
+   220,
+   233
+  ],
+  "paddingRatio": 0.404,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:mic_wave.webp",
+  "path": "vip/royal/4/mic_wave.webp",
+  "format": "webp",
+  "bytes": 22362,
+  "sha1": "50f1facc930a",
+  "type": "mic_ring",
+  "animated": false,
+  "px": [
+   320,
+   320
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   28,
+   44,
+   292,
+   285
+  ],
+  "paddingRatio": 0.379,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:name_banner.webp",
+  "path": "vip/royal/4/name_banner.webp",
+  "format": "webp",
+  "bytes": 8436,
+  "sha1": "ffbc70781567",
+  "type": "nameplate",
+  "animated": false,
+  "px": [
+   480,
+   128
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   7,
+   480,
+   122
+  ],
+  "paddingRatio": 0.122,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:profile_cover.webp",
+  "path": "vip/royal/4/profile_cover.webp",
+  "format": "webp",
+  "bytes": 51962,
+  "sha1": "302d33c6bde7",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   640,
+   267
+  ],
+  "frames": 1,
+  "alpha": false,
+  "contentBounds": [
+   0,
+   0,
+   640,
+   267
+  ],
+  "paddingRatio": 0.0,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:round_avatar.webp",
+  "path": "vip/royal/4/round_avatar.webp",
+  "format": "webp",
+  "bytes": 39448,
+  "sha1": "b27853372a5e",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   23,
+   17,
+   335,
+   341
+  ],
+  "paddingRatio": 0.22,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:square_avatar.webp",
+  "path": "vip/royal/4/square_avatar.webp",
+  "format": "webp",
+  "bytes": 39448,
+  "sha1": "b27853372a5e",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   23,
+   17,
+   335,
+   341
+  ],
+  "paddingRatio": 0.22,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:upgrade.webm",
+  "path": "vip/royal/4/upgrade.webm",
+  "format": "webm",
+  "bytes": 1411064,
+  "sha1": "b971c101d6b2",
+  "type": "entrance_effect",
+  "animated": true,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:upgrade.webp",
+  "path": "vip/royal/4/upgrade.webp",
+  "format": "webp",
+  "bytes": 60460,
+  "sha1": "14902045fc88",
+  "type": "entrance_effect",
+  "animated": false,
+  "px": [
+   331,
+   329
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   14,
+   17,
+   318,
+   315
+  ],
+  "paddingRatio": 0.168,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:m:badge.webp",
+  "path": "vip/royal/4/m/badge.webp",
+  "format": "webp",
+  "bytes": 501308,
+  "sha1": "0c62ef383be9",
+  "type": "vip_badge",
+  "animated": true,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 30,
+  "alpha": true,
+  "contentBounds": [
+   21,
+   23,
+   234,
+   233
+  ],
+  "paddingRatio": 0.317,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:m:emblem.webp",
+  "path": "vip/royal/4/m/emblem.webp",
+  "format": "webp",
+  "bytes": 1055790,
+  "sha1": "25699706f0e6",
+  "type": "vip_badge",
+  "animated": true,
+  "px": [
+   380,
+   346
+  ],
+  "frames": 54,
+  "alpha": true,
+  "contentBounds": [
+   12,
+   14,
+   367,
+   333
+  ],
+  "paddingRatio": 0.139,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:m:membership_card.webp",
+  "path": "vip/royal/4/m/membership_card.webp",
+  "format": "webp",
+  "bytes": 238152,
+  "sha1": "d3a89561ad75",
+  "type": "profile_card",
+  "animated": true,
+  "px": [
+   480,
+   282
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   25,
+   454,
+   256
+  ],
+  "paddingRatio": 0.225,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:m:mic_wave.webp",
+  "path": "vip/royal/4/m/mic_wave.webp",
+  "format": "webp",
+  "bytes": 300822,
+  "sha1": "517663424dfa",
+  "type": "mic_ring",
+  "animated": true,
+  "px": [
+   320,
+   320
+  ],
+  "frames": 20,
+  "alpha": true,
+  "contentBounds": [
+   28,
+   38,
+   292,
+   284
+  ],
+  "paddingRatio": 0.366,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:m:name_banner.webp",
+  "path": "vip/royal/4/m/name_banner.webp",
+  "format": "webp",
+  "bytes": 51818,
+  "sha1": "609d80b68b6c",
+  "type": "nameplate",
+  "animated": true,
+  "px": [
+   480,
+   128
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   7,
+   480,
+   122
+  ],
+  "paddingRatio": 0.122,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:m:profile_cover.webp",
+  "path": "vip/royal/4/m/profile_cover.webp",
+  "format": "webp",
+  "bytes": 199596,
+  "sha1": "1a801579d8c9",
+  "type": "profile_card",
+  "animated": true,
+  "px": [
+   640,
+   267
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   640,
+   267
+  ],
+  "paddingRatio": 0.0,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:m:round_avatar.webp",
+  "path": "vip/royal/4/m/round_avatar.webp",
+  "format": "webp",
+  "bytes": 1139270,
+  "sha1": "f6d21ab62581",
+  "type": "avatar_frame",
+  "animated": true,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 36,
+  "alpha": true,
+  "contentBounds": [
+   22,
+   17,
+   341,
+   341
+  ],
+  "paddingRatio": 0.203,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:4:m:square_avatar.webp",
+  "path": "vip/royal/4/m/square_avatar.webp",
+  "format": "webp",
+  "bytes": 1139270,
+  "sha1": "f6d21ab62581",
+  "type": "avatar_frame",
+  "animated": true,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 36,
+  "alpha": true,
+  "contentBounds": [
+   22,
+   17,
+   341,
+   341
+  ],
+  "paddingRatio": 0.203,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:badge.webp",
+  "path": "vip/royal/1/badge.webp",
+  "format": "webp",
+  "bytes": 21180,
+  "sha1": "95e0bc012973",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   24,
+   25,
+   232,
+   231
+  ],
+  "paddingRatio": 0.346,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:emblem.webp",
+  "path": "vip/royal/1/emblem.webp",
+  "format": "webp",
+  "bytes": 59424,
+  "sha1": "23aad9d7b8cf",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   378,
+   342
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   14,
+   12,
+   365,
+   328
+  ],
+  "paddingRatio": 0.142,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:entrance.ogg",
+  "path": "vip/royal/1/entrance.ogg",
+  "format": "ogg",
+  "bytes": 44918,
+  "sha1": "4d32231db146",
+  "type": "entrance_effect",
+  "animated": false,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:entrance.webm",
+  "path": "vip/royal/1/entrance.webm",
+  "format": "webm",
+  "bytes": 1169547,
+  "sha1": "cba3b96f313d",
+  "type": "entrance_effect",
+  "animated": true,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:entrance.webp",
+  "path": "vip/royal/1/entrance.webp",
+  "format": "webp",
+  "bytes": 69784,
+  "sha1": "30c0dfd72f54",
+  "type": "entrance_effect",
+  "animated": false,
+  "px": [
+   393,
+   299
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   16,
+   15,
+   378,
+   285
+  ],
+  "paddingRatio": 0.168,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:info_frame.webp",
+  "path": "vip/royal/1/info_frame.webp",
+  "format": "webp",
+  "bytes": 33134,
+  "sha1": "b90a020cdcba",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   380,
+   212
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   14,
+   12,
+   366,
+   200
+  ],
+  "paddingRatio": 0.179,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:membership_card.webp",
+  "path": "vip/royal/1/membership_card.webp",
+  "format": "webp",
+  "bytes": 22430,
+  "sha1": "469eeb1fb321",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   480,
+   282
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   25,
+   454,
+   257
+  ],
+  "paddingRatio": 0.222,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:message_bubble.webp",
+  "path": "vip/royal/1/message_bubble.webp",
+  "format": "webp",
+  "bytes": 6502,
+  "sha1": "e9db2bd32313",
+  "type": "chat_bubble",
+  "animated": false,
+  "px": [
+   480,
+   180
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   15,
+   21,
+   465,
+   171
+  ],
+  "paddingRatio": 0.219,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:mic_seat.webp",
+  "path": "vip/royal/1/mic_seat.webp",
+  "format": "webp",
+  "bytes": 19754,
+  "sha1": "4452e23c39c4",
+  "type": "seat_skin",
+  "animated": false,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   38,
+   27,
+   218,
+   229
+  ],
+  "paddingRatio": 0.445,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:mic_wave.webp",
+  "path": "vip/royal/1/mic_wave.webp",
+  "format": "webp",
+  "bytes": 22168,
+  "sha1": "98b20ffde233",
+  "type": "mic_ring",
+  "animated": false,
+  "px": [
+   320,
+   320
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   28,
+   44,
+   292,
+   285
+  ],
+  "paddingRatio": 0.379,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:name_banner.webp",
+  "path": "vip/royal/1/name_banner.webp",
+  "format": "webp",
+  "bytes": 7984,
+  "sha1": "caf9ddfe6f91",
+  "type": "nameplate",
+  "animated": false,
+  "px": [
+   480,
+   128
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   7,
+   480,
+   122
+  ],
+  "paddingRatio": 0.122,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:profile_cover.webp",
+  "path": "vip/royal/1/profile_cover.webp",
+  "format": "webp",
+  "bytes": 57358,
+  "sha1": "7243695cae8c",
+  "type": "profile_card",
+  "animated": false,
+  "px": [
+   640,
+   267
+  ],
+  "frames": 1,
+  "alpha": false,
+  "contentBounds": [
+   0,
+   0,
+   640,
+   267
+  ],
+  "paddingRatio": 0.0,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:round_avatar.webp",
+  "path": "vip/royal/1/round_avatar.webp",
+  "format": "webp",
+  "bytes": 34142,
+  "sha1": "52e7536c903f",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   40,
+   11,
+   345,
+   347
+  ],
+  "paddingRatio": 0.209,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:square_avatar.webp",
+  "path": "vip/royal/1/square_avatar.webp",
+  "format": "webp",
+  "bytes": 34142,
+  "sha1": "52e7536c903f",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   40,
+   11,
+   345,
+   347
+  ],
+  "paddingRatio": 0.209,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:upgrade.webm",
+  "path": "vip/royal/1/upgrade.webm",
+  "format": "webm",
+  "bytes": 1138198,
+  "sha1": "642d636f2118",
+  "type": "entrance_effect",
+  "animated": true,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:upgrade.webp",
+  "path": "vip/royal/1/upgrade.webp",
+  "format": "webp",
+  "bytes": 47870,
+  "sha1": "a8f66ea71775",
+  "type": "entrance_effect",
+  "animated": false,
+  "px": [
+   324,
+   303
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   15,
+   14,
+   310,
+   290
+  ],
+  "paddingRatio": 0.171,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:m:badge.webp",
+  "path": "vip/royal/1/m/badge.webp",
+  "format": "webp",
+  "bytes": 436026,
+  "sha1": "6576a7a1e7a8",
+  "type": "vip_badge",
+  "animated": true,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 30,
+  "alpha": true,
+  "contentBounds": [
+   24,
+   25,
+   232,
+   231
+  ],
+  "paddingRatio": 0.346,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:m:emblem.webp",
+  "path": "vip/royal/1/m/emblem.webp",
+  "format": "webp",
+  "bytes": 674954,
+  "sha1": "2ee1ec9e82b0",
+  "type": "vip_badge",
+  "animated": true,
+  "px": [
+   378,
+   342
+  ],
+  "frames": 51,
+  "alpha": true,
+  "contentBounds": [
+   14,
+   12,
+   365,
+   328
+  ],
+  "paddingRatio": 0.142,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:m:membership_card.webp",
+  "path": "vip/royal/1/m/membership_card.webp",
+  "format": "webp",
+  "bytes": 186872,
+  "sha1": "de41fc69eafa",
+  "type": "profile_card",
+  "animated": true,
+  "px": [
+   480,
+   282
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   25,
+   454,
+   257
+  ],
+  "paddingRatio": 0.222,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:m:mic_wave.webp",
+  "path": "vip/royal/1/m/mic_wave.webp",
+  "format": "webp",
+  "bytes": 294698,
+  "sha1": "200d21911d09",
+  "type": "mic_ring",
+  "animated": true,
+  "px": [
+   320,
+   320
+  ],
+  "frames": 20,
+  "alpha": true,
+  "contentBounds": [
+   28,
+   34,
+   292,
+   284
+  ],
+  "paddingRatio": 0.355,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:m:name_banner.webp",
+  "path": "vip/royal/1/m/name_banner.webp",
+  "format": "webp",
+  "bytes": 47214,
+  "sha1": "15023b7df3fa",
+  "type": "nameplate",
+  "animated": true,
+  "px": [
+   480,
+   128
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   7,
+   480,
+   122
+  ],
+  "paddingRatio": 0.122,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:m:profile_cover.webp",
+  "path": "vip/royal/1/m/profile_cover.webp",
+  "format": "webp",
+  "bytes": 223414,
+  "sha1": "cbf609f08404",
+  "type": "profile_card",
+  "animated": true,
+  "px": [
+   640,
+   267
+  ],
+  "frames": 24,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   640,
+   267
+  ],
+  "paddingRatio": 0.0,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:m:round_avatar.webp",
+  "path": "vip/royal/1/m/round_avatar.webp",
+  "format": "webp",
+  "bytes": 867172,
+  "sha1": "cddbdf369b83",
+  "type": "avatar_frame",
+  "animated": true,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 36,
+  "alpha": true,
+  "contentBounds": [
+   19,
+   11,
+   345,
+   347
+  ],
+  "paddingRatio": 0.155,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:royal:1:m:square_avatar.webp",
+  "path": "vip/royal/1/m/square_avatar.webp",
+  "format": "webp",
+  "bytes": 867172,
+  "sha1": "cddbdf369b83",
+  "type": "avatar_frame",
+  "animated": true,
+  "px": [
+   360,
+   360
+  ],
+  "frames": 36,
+  "alpha": true,
+  "contentBounds": [
+   19,
+   11,
+   345,
+   347
+  ],
+  "paddingRatio": 0.155,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:wolf:badge.webp",
+  "path": "vip/wolf/badge.webp",
+  "format": "webp",
+  "bytes": 22912,
+  "sha1": "8592fd90fe3c",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   320,
+   139
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   2,
+   2,
+   318,
+   137
+  ],
+  "paddingRatio": 0.041,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:wolf:emblem.webp",
+  "path": "vip/wolf/emblem.webp",
+  "format": "webp",
+  "bytes": 27144,
+  "sha1": "ebd2c5242f8f",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   256,
+   202
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   2,
+   2,
+   254,
+   200
+  ],
+  "paddingRatio": 0.035,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:wolf:entry.webp",
+  "path": "vip/wolf/entry.webp",
+  "format": "webp",
+  "bytes": 26778,
+  "sha1": "02b2470a78f0",
+  "type": "entrance_banner",
+  "animated": false,
+  "px": [
+   500,
+   150
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   2,
+   2,
+   498,
+   148
+  ],
+  "paddingRatio": 0.034,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:wolf:round.webp",
+  "path": "vip/wolf/round.webp",
+  "format": "webp",
+  "bytes": 24734,
+  "sha1": "4e120773638b",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   233,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   3,
+   2,
+   231,
+   254
+  ],
+  "paddingRatio": 0.037,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:wolf:seat.webp",
+  "path": "vip/wolf/seat.webp",
+  "format": "webp",
+  "bytes": 32958,
+  "sha1": "36fbdf662946",
+  "type": "seat_skin",
+  "animated": false,
+  "px": [
+   218,
+   288
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   0,
+   0,
+   218,
+   288
+  ],
+  "paddingRatio": 0.0,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:wolf:square.webp",
+  "path": "vip/wolf/square.webp",
+  "format": "webp",
+  "bytes": 26944,
+  "sha1": "839b55347fab",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   230,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   2,
+   2,
+   228,
+   253
+  ],
+  "paddingRatio": 0.037,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:chat-ranks:charm.webp",
+  "path": "vip/chat-ranks/charm.webp",
+  "format": "webp",
+  "bytes": 15338,
+  "sha1": "e3336048c518",
+  "type": "unknown",
+  "animated": false,
+  "px": [
+   260,
+   127
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   14,
+   251,
+   116
+  ],
+  "paddingRatio": 0.259,
+  "status": "needs_metadata"
+ },
+ {
+  "id": "vip:chat-ranks:vip.webp",
+  "path": "vip/chat-ranks/vip.webp",
+  "format": "webp",
+  "bytes": 14502,
+  "sha1": "c9a86b23022b",
+  "type": "unknown",
+  "animated": false,
+  "px": [
+   260,
+   125
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   14,
+   10,
+   256,
+   113
+  ],
+  "paddingRatio": 0.233,
+  "status": "needs_metadata"
+ },
+ {
+  "id": "vip:chat-ranks:wealth.webp",
+  "path": "vip/chat-ranks/wealth.webp",
+  "format": "webp",
+  "bytes": 13970,
+  "sha1": "127ac3b1395d",
+  "type": "unknown",
+  "animated": false,
+  "px": [
+   260,
+   127
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   11,
+   14,
+   252,
+   115
+  ],
+  "paddingRatio": 0.263,
+  "status": "needs_metadata"
+ },
+ {
+  "id": "vip:dragon:badge.webp",
+  "path": "vip/dragon/badge.webp",
+  "format": "webp",
+  "bytes": 31012,
+  "sha1": "6728cf76801e",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   320,
+   152
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   2,
+   2,
+   318,
+   150
+  ],
+  "paddingRatio": 0.038,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:dragon:emblem.webp",
+  "path": "vip/dragon/emblem.webp",
+  "format": "webp",
+  "bytes": 32438,
+  "sha1": "5e7966e3d6b2",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   256,
+   195
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   2,
+   2,
+   254,
+   193
+  ],
+  "paddingRatio": 0.036,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:dragon:entry.webp",
+  "path": "vip/dragon/entry.webp",
+  "format": "webp",
+  "bytes": 23362,
+  "sha1": "62b1a23d6e95",
+  "type": "entrance_banner",
+  "animated": false,
+  "px": [
+   500,
+   123
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   2,
+   2,
+   498,
+   121
+  ],
+  "paddingRatio": 0.04,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:dragon:round.webp",
+  "path": "vip/dragon/round.webp",
+  "format": "webp",
+  "bytes": 30700,
+  "sha1": "d2c0fc9737e8",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   256,
+   240
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   2,
+   3,
+   253,
+   237
+  ],
+  "paddingRatio": 0.044,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:dragon:seat.webp",
+  "path": "vip/dragon/seat.webp",
+  "format": "webp",
+  "bytes": 47426,
+  "sha1": "9c8f79ee5ff6",
+  "type": "seat_skin",
+  "animated": false,
+  "px": [
+   288,
+   250
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   2,
+   2,
+   286,
+   248
+  ],
+  "paddingRatio": 0.03,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:dragon:square.webp",
+  "path": "vip/dragon/square.webp",
+  "format": "webp",
+  "bytes": 33556,
+  "sha1": "495cb193c846",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   256,
+   221
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   3,
+   3,
+   254,
+   219
+  ],
+  "paddingRatio": 0.042,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:swan:badge.webp",
+  "path": "vip/swan/badge.webp",
+  "format": "webp",
+  "bytes": 13800,
+  "sha1": "2f1ccd5b2910",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   240,
+   107
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   6,
+   4,
+   234,
+   104
+  ],
+  "paddingRatio": 0.112,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:swan:emblem.webp",
+  "path": "vip/swan/emblem.webp",
+  "format": "webp",
+  "bytes": 55676,
+  "sha1": "9cd64a493e42",
+  "type": "vip_badge",
+  "animated": false,
+  "px": [
+   330,
+   340
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   4,
+   4,
+   327,
+   337
+  ],
+  "paddingRatio": 0.041,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:swan:entry.webp",
+  "path": "vip/swan/entry.webp",
+  "format": "webp",
+  "bytes": 25770,
+  "sha1": "6c77114a6c50",
+  "type": "entrance_banner",
+  "animated": false,
+  "px": [
+   500,
+   145
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   2,
+   7,
+   495,
+   140
+  ],
+  "paddingRatio": 0.096,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:swan:message.webp",
+  "path": "vip/swan/message.webp",
+  "format": "webp",
+  "bytes": 35536,
+  "sha1": "cebf631aba27",
+  "type": "chat_bubble",
+  "animated": false,
+  "px": [
+   400,
+   214
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   8,
+   3,
+   391,
+   206
+  ],
+  "paddingRatio": 0.092,
+  "status": "needs_layer_split"
+ },
+ {
+  "id": "vip:swan:round.webp",
+  "path": "vip/swan/round.webp",
+  "format": "webp",
+  "bytes": 26110,
+  "sha1": "90f88e620b0e",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   238,
+   240
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   4,
+   4,
+   232,
+   238
+  ],
+  "paddingRatio": 0.066,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:swan:seat.webp",
+  "path": "vip/swan/seat.webp",
+  "format": "webp",
+  "bytes": 34918,
+  "sha1": "ee05f6c45427",
+  "type": "seat_skin",
+  "animated": false,
+  "px": [
+   256,
+   256
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   9,
+   1,
+   247,
+   253
+  ],
+  "paddingRatio": 0.085,
+  "status": "compatible"
+ },
+ {
+  "id": "vip:swan:square.webp",
+  "path": "vip/swan/square.webp",
+  "format": "webp",
+  "bytes": 23310,
+  "sha1": "46644d0feae7",
+  "type": "avatar_frame",
+  "animated": false,
+  "px": [
+   216,
+   224
+  ],
+  "frames": 1,
+  "alpha": true,
+  "contentBounds": [
+   7,
+   6,
+   209,
+   223
+  ],
+  "paddingRatio": 0.094,
+  "status": "compatible"
+ }
+]
