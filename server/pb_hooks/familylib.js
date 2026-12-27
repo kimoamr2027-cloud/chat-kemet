@@ -1,13 +1,13 @@
-// 👨‍👩‍👧 الأسر (المرحلة الأولى): من غير أي كوينز
-// - فتح الأسرة ببلاش لأي عضو مسجّل وصل للمستوى المطلوب (من اللوحة)
-// - العضو في أسرة واحدة بس (family_members.id = id العضو)، وبعد الخروج يستنى يوم
-// - نقط الأسرة = نقط المستوى اللي أعضاؤها بيكسبوها من نشاطهم (مايك، رسايل، هدايا اتبعتت فعلاً). مفيش شحن ولا أرصدة
-// - ترتيب أسبوعي (توقيت مصر)، والأسرة الأولى في الأسبوع اللي فات بتاخد شارة «أسرة الأسبوع» (شكلية)
+// 👨‍👩‍👧 العائلات (المرحلة الأولى): من غير أي كوينز
+// - فتح العائلة ببلاش لأي عضو مسجّل وصل للمستوى المطلوب (من اللوحة)
+// - العضو في عائلة واحدة بس (family_members.id = id العضو)، وبعد الخروج يستنى يوم
+// - نقط العائلة = نقط المستوى اللي أعضاؤها بيكسبوها من نشاطهم (مايك، رسايل، هدايا اتبعتت فعلاً). مفيش شحن ولا أرصدة
+// - ترتيب أسبوعي (توقيت مصر)، والعائلة الأولى في الأسبوع اللي فات بتاخد شارة «عائلة الأسبوع» (شكلية)
 const CONFIG = "familycfg"
 const WEEK = "familyweek"
 const DEF = () => ({ rev: 0, on: true, minLv: 10, maxMembers: 30, perLevel: 2, cap: 100 })
 const HARD = { minLv: [1, 99], maxMembers: [5, 200], perLevel: [0, 20], cap: [5, 500] }
-const NAMES = { on: "الأسر شغالة", minLv: "المستوى المطلوب لفتح أسرة", maxMembers: "أقصى عدد أعضاء في البداية", perLevel: "زيادة الأعضاء مع كل مستوى", cap: "أقصى عدد أعضاء خالص" }
+const NAMES = { on: "العائلات شغالة", minLv: "المستوى المطلوب لفتح عائلة", maxMembers: "أقصى عدد أعضاء في البداية", perLevel: "زيادة الأعضاء مع كل مستوى", cap: "أقصى عدد أعضاء خالص" }
 const VICES = 3
 const COOLDOWN = 24 * 3600000
 const lvOf = (pts) => Math.min(50, Math.floor(Math.sqrt(Math.max(0, pts) / 500)) + 1)
@@ -37,7 +37,7 @@ function view(app, f, c) {
   }
 }
 
-// ➕ نقط للأسرة من نشاط عضو (بيتنادي من levellib بعد ما العضو ياخد نقط مستوى)
+// ➕ نقط للعائلة من نشاط عضو (بيتنادي من levellib بعد ما العضو ياخد نقط مستوى)
 function addPts(app, uid, n) {
   if (!(n > 0)) return
   const m = membership(app, uid)
@@ -54,7 +54,7 @@ function addPts(app, uid, n) {
   try { app.save(f) } catch (err) { console.log("family pts: " + err) }
 }
 
-// 🏆 أسرة الأسبوع اللي فات (بتتحسب مرة وتتخزن)
+// 🏆 عائلة الأسبوع اللي فات (بتتحسب مرة وتتخزن)
 function weekWinner(app) {
   const last = weekKey(Date.now() - 7 * 86400000)
   const cached = app.store().get("familyWeek")
@@ -131,7 +131,7 @@ function save(app, actor, b) {
     rec.set("data", { cfg: next }); tx.save(rec)
     const a = new Record(tx.findCollectionByNameOrId("audit"))
     a.set("actor", actor.id); a.set("actorName", actor.getString("name").slice(0, 40)); a.set("kind", "family")
-    a.set("action", b.restore === true ? "رجوع إعدادات الأسر للأصلية" : "تعديل إعدادات الأسر")
+    a.set("action", b.restore === true ? "رجوع إعدادات العائلات للأصلية" : "تعديل إعدادات العائلات")
     a.set("target", String(next.rev))
     a.set("detail", { previous: c, current: next, changed: Object.keys(next).filter((k) => k !== "rev" && JSON.stringify(next[k]) !== JSON.stringify(c[k])) })
     tx.save(a)
@@ -139,12 +139,12 @@ function save(app, actor, b) {
   return next
 }
 
-// تنضيف بيانات الأسرة (الاسم والشعار والنبذة)
+// تنضيف بيانات العائلة (الاسم والشعار والنبذة)
 function clean(lib, app, me, b, needAll) {
   const out = {}
   if (b.name != null || needAll) {
     const name = String(b.name || "").replace(/\s+/g, " ").trim()
-    if (!lib.str(name, 2, 16)) lib.fail("اسم الأسرة من ٢ لـ ١٦ حرف")
+    if (!lib.str(name, 2, 16)) lib.fail("اسم العائلة من ٢ لـ ١٦ حرف")
     lib.guard(app, me.id, "name", name, me.getString("name"))
     const flat = name.toLowerCase().replace(/[أإآ]/g, "ا").replace(/[\sـ._-]+/g, "")
     if (["ادمن", "admin", "مشرف", "الادارة", "شاتكيمت", "kemet"].some((w) => flat.indexOf(w) >= 0)) lib.fail("الاسم ده محجوز، اختار اسم تاني")

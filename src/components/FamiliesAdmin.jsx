@@ -1,4 +1,4 @@
-// 👨‍👩‍👧 إدارة الأسر: البحث، تغيير اسم أو شعار مش مناسب، مسح النبذة، قفل أسرة بسبب، والإعدادات
+// 👨‍👩‍👧 إدارة العائلات: البحث، تغيير اسم أو شعار مش مناسب، مسح النبذة، قفل عائلة بسبب، والإعدادات
 // كل التحقق والصلاحيات على السيرفر (families.pb.js) وكل حركة بتتسجل
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -24,7 +24,7 @@ export default function FamiliesAdmin({ showToast, onOpenMember }) {
     try { await pb.send('/api/kemet/admin/families/act', { method: 'POST', body: { id: fam.id, action, reason } }); showToast?.('اتعمل ✓'); await load() } catch (e) { showToast?.(err(e)) } finally { setBusy(false) }
   }
   async function saveCfg(restore) {
-    if (restore && !window.confirm('ترجّع إعدادات الأسر الأصلية؟')) return
+    if (restore && !window.confirm('ترجّع إعدادات العائلات الأصلية؟')) return
     setBusy(true)
     try {
       await pb.send('/api/kemet/admin/familycfg', { method: 'POST', body: restore ? { rev: d.cfg.rev, restore: true } : { rev: d.cfg.rev, on: !!f.on, minLv: Number(f.minLv), maxMembers: Number(f.maxMembers), perLevel: Number(f.perLevel), cap: Number(f.cap) } })
@@ -39,16 +39,16 @@ export default function FamiliesAdmin({ showToast, onOpenMember }) {
     </label>
   )
   return (
-    <section className="card game-economy-form gems-admin dice-admin" aria-label="الأسر">
-      <h2>👨‍👩‍👧 الأسر</h2>
+    <section className="card game-economy-form gems-admin dice-admin" aria-label="العائلات">
+      <h2>👨‍👩‍👧 العائلات</h2>
       <dl className="gems-kpi">
-        <div><dt>كل الأسر</dt><dd>{num(d.total)}</dd></div>
-        <div><dt>الأسر شغالة</dt><dd>{d.cfg.on ? 'أيوه' : 'لأ'}</dd></div>
+        <div><dt>كل العائلات</dt><dd>{num(d.total)}</dd></div>
+        <div><dt>العائلات شغالة</dt><dd>{d.cfg.on ? 'أيوه' : 'لأ'}</dd></div>
       </dl>
       <form onSubmit={(e) => { e.preventDefault(); load(q) }}>
-        <input className="input" style={{ width: '100%', boxSizing: 'border-box' }} placeholder="🔎 اسم الأسرة أو رقمها" aria-label="دوّر على أسرة" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="input" style={{ width: '100%', boxSizing: 'border-box' }} placeholder="🔎 اسم العائلة أو رقمها" aria-label="دوّر على عائلة" value={q} onChange={(e) => setQ(e.target.value)} />
       </form>
-      {!d.list.length && <p className="muted">مفيش أسر</p>}
+      {!d.list.length && <p className="muted">مفيش عائلات</p>}
       {d.list.map((x) => (
         <div key={x.id} className="card admin-card" style={{ marginTop: 8 }}>
           <div className="row-line">
@@ -61,10 +61,10 @@ export default function FamiliesAdmin({ showToast, onOpenMember }) {
           {x.bio && <p style={{ margin: '2px 0', fontSize: 13 }}>«{x.bio}»</p>}
           {d.edit && (
             <div className="mod-tools">
-              <button type="button" className="pill-btn" disabled={busy} onClick={() => act(x, 'name', `تغيّر اسم «${x.name}» لـ «أسرة ${x.num}»؟`)}>✏️ اسم مش مناسب</button>
+              <button type="button" className="pill-btn" disabled={busy} onClick={() => act(x, 'name', `تغيّر اسم «${x.name}» لـ «عائلة ${x.num}»؟`)}>✏️ اسم مش مناسب</button>
               <button type="button" className="pill-btn" disabled={busy} onClick={() => act(x, 'emoji', 'ترجّع الشعار للشعار العادي 👪؟')}>شعار مش مناسب</button>
               {x.bio && <button type="button" className="pill-btn" disabled={busy} onClick={() => act(x, 'bio', 'تمسح النبذة؟')}>امسح النبذة</button>}
-              <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={() => act(x, 'close', `قفل «${x.name}»؟ كل الأعضاء هيخرجوا والكبير هيوصله إشعار. اكتب السبب:`, true)}>⛔ اقفل الأسرة</button>
+              <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={() => act(x, 'close', `قفل «${x.name}»؟ كل الأعضاء هيخرجوا والكبير هيوصله إشعار. اكتب السبب:`, true)}>⛔ اقفل العائلة</button>
             </div>
           )}
         </div>
@@ -72,10 +72,10 @@ export default function FamiliesAdmin({ showToast, onOpenMember }) {
       <h3>⚙️ الإعدادات</h3>
       {!d.full && <p className="muted">التعديل للأدمن أو المالك.</p>}
       <fieldset disabled={!d.full || busy}>
-        <label className="check"><input type="checkbox" checked={!!f.on} onChange={(e) => setF({ ...f, on: e.target.checked })} /> الأسر شغالة للأعضاء</label>
-        {field('minLv', 'المستوى المطلوب لفتح أسرة')}
+        <label className="check"><input type="checkbox" checked={!!f.on} onChange={(e) => setF({ ...f, on: e.target.checked })} /> العائلات شغالة للأعضاء</label>
+        {field('minLv', 'المستوى المطلوب لفتح عائلة')}
         {field('maxMembers', 'أقصى عدد أعضاء في البداية')}
-        {field('perLevel', 'زيادة الأعضاء مع كل مستوى للأسرة')}
+        {field('perLevel', 'زيادة الأعضاء مع كل مستوى للعائلة')}
         {field('cap', 'أقصى عدد أعضاء خالص')}
         <div className="mod-tools">
           <button type="button" className="pill-btn pill-gold" onClick={() => saveCfg(false)}>💾 احفظ</button>

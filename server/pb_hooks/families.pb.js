@@ -1,5 +1,5 @@
 /// <reference path="../pb_data/types.d.ts" />
-// 👨‍👩‍👧 الأسر: فتح أسرة، طلبات الانضمام، الأدوار، الترتيب الأسبوعي، وإدارة الأسر من اللوحة (الحسابات في familylib.js)
+// 👨‍👩‍👧 العائلات: فتح عائلة، طلبات الانضمام، الأدوار، الترتيب الأسبوعي، وإدارة العائلات من اللوحة (الحسابات في familylib.js)
 
 // الإعدادات اللي الأعضاء محتاجينها
 routerAdd("GET", "/api/kemet/family/cfg", (e) => {
@@ -7,7 +7,7 @@ routerAdd("GET", "/api/kemet/family/cfg", (e) => {
   return e.json(200, { on: c.on, minLv: c.minLv })
 }, $apis.requireAuth("users"))
 
-// القايمة: الأعلى في النقط أو البحث + ترتيب الأسبوع + أسرتي
+// القايمة: الأعلى في النقط أو البحث + ترتيب الأسبوع + عائلتي
 routerAdd("GET", "/api/kemet/families", (e) => {
   const F = require(`${__hooks}/familylib.js`)
   const app = e.app
@@ -32,13 +32,13 @@ routerAdd("GET", "/api/kemet/families", (e) => {
   })
 }, $apis.requireAuth("users"))
 
-// صفحة الأسرة: البيانات والأعضاء، والطلبات للكبير والنواب
+// صفحة العائلة: البيانات والأعضاء، والطلبات للكبير والنواب
 routerAdd("GET", "/api/kemet/family/one", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const F = require(`${__hooks}/familylib.js`)
   const app = e.app
   let f
-  try { f = app.findRecordById("families", String(e.request.url.query().get("id") || "")) } catch (_) { lib.fail("الأسرة مش موجودة") }
+  try { f = app.findRecordById("families", String(e.request.url.query().get("id") || "")) } catch (_) { lib.fail("العائلة مش موجودة") }
   const rows = app.findRecordsByFilter("family_members", "family = {:f}", "joinedAt", 600, 0, { f: f.id })
   const mine = F.membership(app, e.auth.id)
   const myRole = mine && mine.getString("family") === f.id ? mine.getString("role") : ""
@@ -56,7 +56,7 @@ routerAdd("GET", "/api/kemet/family/one", (e) => {
   return e.json(200, { family: F.view(app, f), members: people, pending, myRole })
 }, $apis.requireAuth("users"))
 
-// شارات الأسر جنب الأسامي (لحد ١٠٠ عضو مرة واحدة)
+// شارات العائلات جنب الأسامي (لحد ١٠٠ عضو مرة واحدة)
 routerAdd("GET", "/api/kemet/family/of", (e) => {
   const F = require(`${__hooks}/familylib.js`)
   const app = e.app
@@ -73,27 +73,27 @@ routerAdd("GET", "/api/kemet/family/of", (e) => {
   return e.json(200, out)
 }, $apis.requireAuth("users"))
 
-// ➕ فتح أسرة (ببلاش)
+// ➕ فتح عائلة (ببلاش)
 routerAdd("POST", "/api/kemet/family/create", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const F = require(`${__hooks}/familylib.js`)
   const app = e.app
   const me = e.auth
   const c = F.cfg(app)
-  if (!c.on) lib.fail("الأسر متوقفة دلوقتي")
-  if (me.getBool("guest")) lib.forbid("سجّل حسابك الأول علشان تفتح أسرة")
+  if (!c.on) lib.fail("العائلات متوقفة دلوقتي")
+  if (me.getBool("guest")) lib.forbid("سجّل حسابك الأول علشان تفتح عائلة")
   if (lib.appBanned(app, me.id)) lib.forbid("حسابك محظور")
   let xp = 0
   try { xp = app.findRecordById("levels", me.id).getInt("xp") } catch (_) {}
   const lv = require(`${__hooks}/levellib.js`).levelOf(xp)
-  if (lv < c.minLv) lib.fail("لازم توصل لمستوى " + c.minLv + " علشان تفتح أسرة (انت دلوقتي " + lv + ")")
+  if (lv < c.minLv) lib.fail("لازم توصل لمستوى " + c.minLv + " علشان تفتح عائلة (انت دلوقتي " + lv + ")")
   const b = e.requestInfo().body || {}
   const v = F.clean(lib, app, me, b, true)
   let id
   app.runInTransaction((tx) => {
     const m = F.membership(tx, me.id)
-    if (m && m.getString("family") && m.getString("role") !== "pending") lib.fail("انت في أسرة بالفعل. اخرج منها الأول")
-    if (m && m.getInt("leftAt") && Date.now() - m.getInt("leftAt") < F.COOLDOWN) lib.fail("لسه خارج من أسرة. استنى يوم من وقت ما خرجت")
+    if (m && m.getString("family") && m.getString("role") !== "pending") lib.fail("انت في عائلة بالفعل. اخرج منها الأول")
+    if (m && m.getInt("leftAt") && Date.now() - m.getInt("leftAt") < F.COOLDOWN) lib.fail("لسه خارج من عائلة. استنى يوم من وقت ما خرجت")
     if (tx.findRecordsByFilter("families", "name = {:n}", "", 1, 0, { n: v.name }).length) lib.fail("الاسم ده موجود، اختار اسم تاني")
     const f = new Record(tx.findCollectionByNameOrId("families"))
     f.set("num", F.nextNum(tx)); f.set("name", v.name); f.set("emoji", v.emoji); f.set("bio", v.bio || "")
@@ -105,7 +105,7 @@ routerAdd("POST", "/api/kemet/family/create", (e) => {
   return e.json(200, { id })
 }, $apis.requireAuth("users"))
 
-// حركات الأعضاء جوه الأسرة
+// حركات الأعضاء جوه العائلة
 routerAdd("POST", "/api/kemet/family/act", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const F = require(`${__hooks}/familylib.js`)
@@ -120,30 +120,30 @@ routerAdd("POST", "/api/kemet/family/act", (e) => {
     const m = F.membership(tx, me.id)
     const myFam = m && m.getString("role") !== "pending" ? m.getString("family") : ""
     const myRole = myFam ? m.getString("role") : ""
-    const getFam = (id) => { try { return tx.findRecordById("families", id) } catch (_) { lib.fail("الأسرة مش موجودة") } }
+    const getFam = (id) => { try { return tx.findRecordById("families", id) } catch (_) { lib.fail("العائلة مش موجودة") } }
     const tMember = (fid) => {
       const t = F.membership(tx, target)
-      if (!t || t.getString("family") !== fid) lib.fail("العضو ده مش في أسرتك")
+      if (!t || t.getString("family") !== fid) lib.fail("العضو ده مش في عائلتك")
       return t
     }
     if (action === "request") {
-      if (!c.on) lib.fail("الأسر متوقفة دلوقتي")
+      if (!c.on) lib.fail("العائلات متوقفة دلوقتي")
       if (me.getBool("guest")) lib.forbid("سجّل حسابك الأول")
-      if (myFam) lib.fail("انت في أسرة بالفعل")
-      if (m && m.getInt("leftAt") && Date.now() - m.getInt("leftAt") < F.COOLDOWN) lib.fail("لسه خارج من أسرة. استنى يوم من وقت ما خرجت")
+      if (myFam) lib.fail("انت في عائلة بالفعل")
+      if (m && m.getInt("leftAt") && Date.now() - m.getInt("leftAt") < F.COOLDOWN) lib.fail("لسه خارج من عائلة. استنى يوم من وقت ما خرجت")
       const f = getFam(String(b.id || ""))
-      if (f.getInt("members") >= F.maxOf(c, F.lvOf(f.getInt("pts")))) lib.fail("الأسرة دي كاملة")
+      if (f.getInt("members") >= F.maxOf(c, F.lvOf(f.getInt("pts")))) lib.fail("العائلة دي كاملة")
       F.setMember(tx, me.id, f.id, "pending")
       F.push(tx, f.getString("owner"), "👨‍👩‍👧 طلب انضمام", me.getString("name") + " عايز يدخل «" + f.getString("name") + "»", "/family/" + f.id)
     } else if (action === "cancel") {
       if (!m || m.getString("role") !== "pending") lib.fail("مفيش طلب")
       m.set("family", ""); m.set("role", ""); tx.save(m)
     } else if (action === "leave") {
-      if (!myFam) lib.fail("انت مش في أسرة")
-      if (myRole === "owner") lib.fail("انت كبير الأسرة. سلّم الكبارة لحد تاني الأول، أو اقفل الأسرة")
+      if (!myFam) lib.fail("انت مش في عائلة")
+      if (myRole === "owner") lib.fail("انت قائد العائلة. سلّم الكبارة لحد تاني الأول، أو اقفل العائلة")
       F.leave(tx, me.id); F.recount(tx, myFam)
     } else if (action === "disband") {
-      if (myRole !== "owner") lib.forbid("كبير الأسرة بس")
+      if (myRole !== "owner") lib.forbid("قائد العائلة بس")
       const f = getFam(myFam)
       for (const r of tx.findRecordsByFilter("family_members", "family = {:f}", "", 1000, 0, { f: f.id })) {
         if (r.getString("role") === "pending") { r.set("family", ""); r.set("role", ""); tx.save(r) } else F.leave(tx, r.id)
@@ -158,16 +158,16 @@ routerAdd("POST", "/api/kemet/family/act", (e) => {
       if (action === "accept" || action === "reject") {
         if (tRole !== "pending") lib.fail("مفيش طلب من العضو ده")
         if (action === "accept") {
-          if (f.getInt("members") >= F.maxOf(c, F.lvOf(f.getInt("pts")))) lib.fail("الأسرة كاملة")
+          if (f.getInt("members") >= F.maxOf(c, F.lvOf(f.getInt("pts")))) lib.fail("العائلة كاملة")
           F.setMember(tx, target, f.id, "member"); F.recount(tx, f.id)
-          F.push(tx, target, "👨‍👩‍👧 اتقبلت في الأسرة", "أهلاً بيك في «" + f.getString("name") + "»", "/family/" + f.id)
+          F.push(tx, target, "👨‍👩‍👧 اتقبلت في العائلة", "أهلاً بيك في «" + f.getString("name") + "»", "/family/" + f.id)
         } else { t.set("family", ""); t.set("role", ""); tx.save(t) }
       } else if (action === "kick") {
         if (tRole === "pending") lib.fail("ده طلب، ارفضه")
         if (tRole === "owner" || (tRole === "vice" && myRole !== "owner")) lib.forbid("مينفعش تطرد " + (tRole === "owner" ? "الكبير" : "نايب"))
         F.leave(tx, target); F.recount(tx, f.id)
       } else {
-        if (myRole !== "owner") lib.forbid("كبير الأسرة بس")
+        if (myRole !== "owner") lib.forbid("قائد العائلة بس")
         if (action === "vice") {
           if (tRole !== "member") lib.fail("العضو ده مش عضو عادي")
           if (tx.countRecords("family_members", $dbx.exp("family = {:f} AND role = 'vice'", { f: f.id })) >= F.VICES) lib.fail("أقصى حاجة " + F.VICES + " نواب")
@@ -180,11 +180,11 @@ routerAdd("POST", "/api/kemet/family/act", (e) => {
           t.set("role", "owner"); tx.save(t)
           m.set("role", "vice"); tx.save(m)
           f.set("owner", target); tx.save(f)
-          F.push(tx, target, "👑 بقيت كبير الأسرة", "«" + f.getString("name") + "» بقت مسؤوليتك", "/family/" + f.id)
+          F.push(tx, target, "👑 بقيت قائد العائلة", "«" + f.getString("name") + "» بقت مسؤوليتك", "/family/" + f.id)
         }
       }
     } else if (action === "edit") {
-      if (myRole !== "owner") lib.forbid("كبير الأسرة بس")
+      if (myRole !== "owner") lib.forbid("قائد العائلة بس")
       const f = getFam(myFam)
       const v = F.clean(lib, tx, me, b, false)
       if (v.name && v.name !== f.getString("name") && tx.findRecordsByFilter("families", "name = {:n} && id != {:i}", "", 1, 0, { n: v.name, i: f.id }).length) lib.fail("الاسم ده موجود، اختار اسم تاني")
@@ -225,25 +225,25 @@ routerAdd("POST", "/api/kemet/admin/families/act", (e) => {
   const action = String(b.action || "")
   const reason = String(b.reason || "").trim().slice(0, 200)
   let f
-  try { f = app.findRecordById("families", String(b.id || "")) } catch (_) { lib.fail("الأسرة مش موجودة") }
-  const name = f.getString("name"), tag = "أسرة " + f.getInt("num")
+  try { f = app.findRecordById("families", String(b.id || "")) } catch (_) { lib.fail("العائلة مش موجودة") }
+  const name = f.getString("name"), tag = "عائلة " + f.getInt("num")
   let text = ""
   app.runInTransaction((tx) => {
     const r = tx.findRecordById("families", f.id)
-    if (action === "name") { r.set("name", "أسرة " + r.getInt("num")); tx.save(r); text = "تغيير اسم أسرة «" + name + "» (مش مناسب)" }
-    else if (action === "emoji") { r.set("emoji", "👪"); tx.save(r); text = "تغيير شعار أسرة «" + name + "»" }
-    else if (action === "bio") { r.set("bio", ""); tx.save(r); text = "مسح نبذة أسرة «" + name + "»" }
+    if (action === "name") { r.set("name", "عائلة " + r.getInt("num")); tx.save(r); text = "تغيير اسم عائلة «" + name + "» (مش مناسب)" }
+    else if (action === "emoji") { r.set("emoji", "👪"); tx.save(r); text = "تغيير شعار عائلة «" + name + "»" }
+    else if (action === "bio") { r.set("bio", ""); tx.save(r); text = "مسح نبذة عائلة «" + name + "»" }
     else if (action === "close") {
       if (!reason) lib.fail("اكتب سبب القفل")
       for (const m of tx.findRecordsByFilter("family_members", "family = {:f}", "", 1000, 0, { f: r.id })) {
         m.set("family", ""); m.set("role", ""); tx.save(m) // من غير مهلة اليوم، لأن الإدارة هي اللي قفلت
       }
       tx.delete(r)
-      text = "قفل أسرة «" + name + "»"
+      text = "قفل عائلة «" + name + "»"
     } else lib.fail("حركة غلط")
     O.audit(tx, e.auth.id, "family", text + (reason ? " · " + reason : ""), tag, { action, reason })
   })
-  if (action === "close") F.push(app, f.getString("owner"), "👨‍👩‍👧 أسرتك اتقفلت", "الإدارة قفلت «" + name + "»: " + reason, "/families")
+  if (action === "close") F.push(app, f.getString("owner"), "👨‍👩‍👧 عائلتك اتقفلت", "الإدارة قفلت «" + name + "»: " + reason, "/families")
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))
 
