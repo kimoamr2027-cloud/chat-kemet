@@ -144,3 +144,13 @@
 .royal-entry2-bar small { font-size: 11px; opacity: .85; text-shadow: 0 1px 2px #000; }
 @keyframes royal-bar { 0% { transform: translateX(110vw); opacity: 0 } 9% { transform: translateX(0); opacity: 1 } 86% { transform: translateX(0); opacity: 1 } 100% { transform: translateX(-110vw); opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { .royal-entry2-bar.on { animation: none; transform: none; opacity: 1; } }
+/* 📜 سجل النسخ */
+.vas-ver { background: rgba(0, 0, 0, .22); border: 1px solid rgba(255, 255, 255, .08); border-radius: 12px; padding: 6px 10px; }
+.vas-ver summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.vas-ver ol { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+.vas-ver li { display: flex; align-items: center; gap: 8px; padding: 4px; border-radius: 10px; }
+.vas-ver li.on { background: rgba(46, 204, 113, .12); outline: 1px solid rgba(46, 204, 113, .4); }
+.vas-ver-th { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px; background: repeating-conic-gradient(#ffffff10 0 25%, transparent 0 50%) 0 0 / 10px 10px; }
+.vas-ver-th img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.vas-ver-tx { flex: 1; min-width: 0; display: grid; } .vas-ver-tx b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .vas-ver-tx small { opacity: .7; font-size: 11px; }
+.vas-ver-now { font-style: normal; font-size: 11px; color: #5BE38A; font-weight: 700; }
