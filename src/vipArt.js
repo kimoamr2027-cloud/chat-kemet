@@ -253,7 +253,7 @@ function pngParts(buf) {
   }
   return { ihdr, idat }
 }
-async function encodeApng(canvases, fps) {
+export async function encodeApng(canvases, fps) {
   const parts = []
   for (const c of canvases) parts.push(pngParts(await (await new Promise((r) => c.toBlob(r, 'image/png'))).arrayBuffer()))
   const { ihdr } = parts[0], w = new DataView(ihdr.buffer).getUint32(0), h = new DataView(ihdr.buffer).getUint32(4)
