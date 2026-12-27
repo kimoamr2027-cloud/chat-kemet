@@ -146,7 +146,7 @@ function payout(app, round) {
     cands.forEach((x, i) => {
       const amount = Math.floor(pool * SPLIT[i])
       if (amount <= 0) return
-      LK.win(tx, x.uid, amount)
+      LK.winGame(tx, x.uid, amount, "مكسب الجاكبوت")
       paid += amount
       const w = new Record(col)
       w.set("jp", r.id); w.set("kind", kind); w.set("uid", pub(x).uid); w.set("name", x.name); w.set("rank", i + 1); w.set("amount", amount)

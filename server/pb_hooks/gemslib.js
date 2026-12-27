@@ -263,7 +263,7 @@ function claim(app, me, kind) {
     if (!(amount > 0)) lib().fail("المكافأة دي مش متاحة دلوقتي")
     if (f[kind] > 0) lib().fail("استلمتها النهارده خلاص ✓ تعالى بكرة")
     if (kind === "task" && today(tx, me.id).plays < c.taskPlays) lib().fail(`العب ${c.taskPlays} لفات الأول`)
-    require(`${__hooks}/lucklib.js`).win(tx, me.id, amount)
+    require(`${__hooks}/lucklib.js`).winGame(tx, me.id, amount, "مكسب لاكي جيمز")
     require(`${__hooks}/minilib.js`).log(tx, me.id, me.getString("name"), "", "gemsfree", 0, amount, { k: kind, cfg: c.rev })
     const w = require(`${__hooks}/gamelib.js`).wallet(tx, me.id)
     out = { amount, coins: w.getInt("coins"), lucky: w.getInt("lucky") }

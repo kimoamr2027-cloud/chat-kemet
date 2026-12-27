@@ -80,7 +80,7 @@ function settle(tx, now) {
       const b = rd.bets[uid], bet = FRUITS.reduce((a, f) => a + (b[f] || 0), 0)
       if (!(bet > 0)) continue
       const won = b[res.f] ? LE().final(Math.floor(b[res.f] * X[res.f]), eco) : 0
-      if (won > 0) { L().win(tx, uid, won); winners.push({ u: uid, name: rd.names[uid] || "", n: won }) }
+      if (won > 0) { L().winGame(tx, uid, won, "مكسب فروت رويال"); winners.push({ u: uid, name: rd.names[uid] || "", n: won }) }
       M().log(tx, uid, rd.names[uid] || "", rd.rooms[uid] || "", "fruit", bet, won, { k, f: res.f, bets: b, x: won / bet, h: eco.happy ? 1 : 0 })
       if (won > 0) {
         try {

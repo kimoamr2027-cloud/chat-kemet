@@ -13,7 +13,7 @@ const hm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m %
 const toMin = (s) => { const [h, m] = String(s || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0) }
 const when = (ms) => ms ? new Date(ms).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', hour: 'numeric', minute: '2-digit' }) : '—'
 const left = (ms) => { const m = Math.max(0, Math.round((ms - Date.now()) / 60000)); return m >= 60 ? `${num(Math.floor(m / 60))} ساعة و${num(m % 60)} دقيقة` : `${num(m)} دقيقة` }
-const pick = (s) => ({ games: s.games, happy: s.happy, maxWin: s.maxWin })
+const pick = (s) => ({ games: s.games, happy: s.happy, maxWin: s.maxWin, winTo: s.winTo || 'coins', rake: s.rake ?? 10 })
 
 export default function LuckEconomyAdmin({ showToast }) {
   const [d, setD] = useState(null)
@@ -34,7 +34,9 @@ export default function LuckEconomyAdmin({ showToast }) {
   const changedGames = keys.filter((k) => JSON.stringify(saved[k]) !== JSON.stringify(games[k]))
   const happyChanged = JSON.stringify(d.settings.happy) !== JSON.stringify(edit.happy)
   const capChanged = d.settings.maxWin !== edit.maxWin
-  const changed = [...changedGames, ...(happyChanged ? ['happy'] : []), ...(capChanged ? ['cap'] : [])]
+  const winChanged = (d.settings.winTo || 'coins') !== edit.winTo
+  const rakeChanged = (d.settings.rake ?? 10) !== edit.rake
+  const changed = [...changedGames, ...(happyChanged ? ['happy'] : []), ...(capChanged ? ['cap'] : []), ...(winChanged ? ['win'] : []), ...(rakeChanged ? ['rake'] : [])]
   const stat = (k) => d.report.find((r) => r.game === k)
   const set = (k, patch) => { setReview(false); setEdit((x) => ({ ...x, games: { ...x.games, [k]: { ...x.games[k], ...patch } } })) }
   const setH = (patch) => { setReview(false); setEdit((x) => ({ ...x, happy: { ...x.happy, ...patch } })) }
@@ -100,6 +102,25 @@ export default function LuckEconomyAdmin({ showToast }) {
         <input type="number" className="input" min="0" max="1000000" step="100" value={edit.maxWin} disabled={busy} onChange={(e) => { setReview(false); setEdit((x) => ({ ...x, maxWin: Math.max(0, Math.floor(Number(e.target.value) || 0)) })) }} aria-label="أقصى مكسب في اللفة" />
         {edit.maxWin > 0 && edit.maxWin < 100 && <small role="alert">أقل رقم ١٠٠</small>}
       </article>
+      <article className="game-economy-game" aria-label="المكسب بيرجع إيه">
+        <div><h3>🪙 المكسب بيرجع إيه</h3><small>{(d.settings.winTo || 'coins') === 'coins' ? 'كوينز عادية' : 'كوينز حظ'}</small></div>
+        <p>الرهان دايماً من الكوينز العادية. المكسب (ألعاب الحظ وهدية الحظ) بيرجع:</p>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {[['coins', 'كوينز عادية (زي باقي التطبيقات)'], ['lucky', 'كوينز حظ (للهدايا بس)']].map(([k, t]) => (
+            <button type="button" key={k} className={`pill-btn ${edit.winTo === k ? 'on' : ''}`} aria-pressed={edit.winTo === k} disabled={busy} onClick={() => { setReview(false); setEdit((x) => ({ ...x, winTo: k })) }}>{edit.winTo === k ? '✓ ' : ''}{t}</button>
+          ))}
+        </div>
+        <small>الكوينز اللي بتتكسب بتتحسب «مجانية» زي هدية الترحيب: الهدية اللي بتتبعت بيها مابتدّيش المضيف أرباح غير لو «الكوينز المجانية تعمل أرباح» شغالة في سياسة الأرباح.</small>
+      </article>
+      <article className="game-economy-game" aria-label="نسبة التطبيق من الترابيزات">
+        <div><h3>🎲 نسبة التطبيق من الترابيزات</h3><small>{num(d.settings.rake ?? 10)}٪</small></div>
+        <p>لودو ودومينو وأونو وكيرم وبلياردو: كل لاعب بيدفع الدخولية، والفايز بياخد الحصالة ناقص النسبة دي.</p>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {[0, 5, 10, 15, 20].map((v) => (
+            <button type="button" key={v} className={`pill-btn ${edit.rake === v ? 'on' : ''}`} aria-pressed={edit.rake === v} disabled={busy} onClick={() => { setReview(false); setEdit((x) => ({ ...x, rake: v })) }}>{edit.rake === v ? '✓ ' : ''}{num(v)}٪</button>
+          ))}
+        </div>
+      </article>
       <p>الإحصائيات الفعلية لآخر ٧ أيام</p>
       <div className="game-economy-list">
         {keys.map((k) => {
@@ -133,6 +154,8 @@ export default function LuckEconomyAdmin({ showToast }) {
               <li key={k}>{d.meta[k].name}: {saved[k].enabled === games[k].enabled ? '' : (games[k].enabled ? 'هتتشغّل · ' : 'هتتوقف · ')}{saved[k].pay === games[k].pay ? '' : `نسبة المكسب ${pct(saved[k].pay)} ← ${pct(games[k].pay)}`}</li>
             ))}
             {happyChanged && <li>⏰ ساعة الحظ: {h.enabled ? `${DAYS.filter((_, i) => !h.days.length || h.days.includes(i)).join('، ')} من ${hm(h.from)} لـ ${hm(h.to)} بنسبة ${pct(h.pay)} · ${h.games.length ? h.games.map((k) => d.meta[k].name).join('، ') : 'كل الألعاب'}` : 'هتتوقف'}</li>}
+            {winChanged && <li>🪙 المكسب: {edit.winTo === 'coins' ? 'كوينز عادية' : 'كوينز حظ'}</li>}
+            {rakeChanged && <li>🎲 نسبة التطبيق من الترابيزات: {num(d.settings.rake ?? 10)}٪ ← {num(edit.rake)}٪</li>}
             {capChanged && <li>🛡️ أقصى مكسب في اللفة: {d.settings.maxWin ? num(d.settings.maxWin) : 'من غير حد'} ← {edit.maxWin ? num(edit.maxWin) : 'من غير حد'}</li>}
           </ul>
         </div>

@@ -161,4 +161,14 @@ function lgiftRoll() {
   return LGIFT[i][0]
 }
 
-module.exports = { GAMES, AR, GEMS_W, GEMS_3, GEMS_4, GEMS_5, GEMS_LINES, gemsLines, DAY_PLAYS, LION_X, SLOT_3, SLOT_2, FISH, REDS, CHARIOT_X, LGIFT, LGIFT_DAY, play, spend, spendGame, win, lucky, playsToday, lgiftToday, lgiftRoll }
+module.exports = { GAMES, AR, GEMS_W, GEMS_3, GEMS_4, GEMS_5, GEMS_LINES, gemsLines, DAY_PLAYS, LION_X, SLOT_3, SLOT_2, FISH, REDS, CHARIOT_X, LGIFT, LGIFT_DAY, play, spend, spendGame, win, lucky, playsToday, lgiftToday, lgiftRoll, winGame }
+
+// 🪙 مكسب الألعاب (ألعاب الحظ وفروت وجيمز والجاكبوت وهدية الحظ): كوينز عادية أو كوينز حظ حسب «المكسب بيرجع إيه» (winTo)
+// الكوينز العادية اللي بتتكسب مابتتحسبش «مدفوعة»، فالهدية بيها مابتدّيش المضيف أرباح غير لو «الكوينز المجانية تعمل أرباح» شغالة
+function winGame(tx, uid, amount, note) {
+  if (!(amount > 0)) return
+  let to = "coins"
+  try { to = require(`${__hooks}/luckeconomylib.js`).read(tx).data.winTo } catch (_) {}
+  if (to === "coins") { require(`${__hooks}/gamelib.js`).addCoins(tx, uid, amount, "luck-win", note || "مكسب ألعاب الحظ"); return }
+  win(tx, uid, amount)
+}
