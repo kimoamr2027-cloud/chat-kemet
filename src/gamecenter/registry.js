@@ -129,6 +129,19 @@ export const GC_GAMES = [
     admin: () => import('./games/forestFestival/ForestAdmin.jsx'),
   },
   {
+    id: 'party-stage',
+    cat: 'luck',
+    order: 8.55,
+    name: { ar: 'حفلة المسرح', en: 'Party Stage' },
+    icon: 'games/party-stage/game_icon.webp',
+    luck: true,
+    latest: '1.0.0',
+    versions: {
+      '1.0.0': () => import('./games/partyStage/PartyStage.jsx'),
+    },
+    admin: () => import('./games/partyStage/StageAdmin.jsx'),
+  },
+  {
     id: 'fruit-77',
     cat: 'luck',
     order: 8.6,
