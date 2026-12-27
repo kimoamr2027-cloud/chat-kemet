@@ -30,9 +30,11 @@ function catalog(app) {
   for (const id in P.THEMES) out.theme.push({ id, name: P.THEMES[id].name })
   for (const id in P.BUBBLES) out.bubble.push({ id, name: P.BUBBLE_NAMES[id] })
   // 🎁 قطع الأعضاء من استوديو «قطع VIP» (مستوى 0): هدايا بس، مش للبيع — id = ca-<رقم القطعة>
+  const lib0 = require(`${__hooks}/lib.js`)
   try {
     for (const r of app.findRecordsByFilter("vip_art", "level = 0 && status = 'published' && piece != 'badge'", "-created", 200, 0)) {
       const k = r.getString("piece")
+      if ((lib0.readJSON(r, "cfg") || {}).staff) continue // 🎖 إطارات الفريق: من الأدمن بس
       if (out[k]) out[k].unshift({ id: "ca-" + r.id, name: "✨ " + (r.getString("name") || "قطعة خاصة") })
     }
   } catch (_) {}

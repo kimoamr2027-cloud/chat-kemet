@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { pb } from '../pb/client.js'
+import StaffFrameGive from './StaffFrameGive.jsx'
 import './game-economy-admin.css'
 
 const API = '/api/kemet/admin/members'
@@ -94,6 +95,8 @@ export default function MembersAdmin({ showToast, initialUid }) {
           </fieldset>
         )}
         {protectedMember && <p className="muted">ده حساب أدمن أو المالك، مينفعش تعمل عليه حركات من هنا.</p>}
+
+        {!m.guest && <StaffFrameGive uid={m.uid} showToast={showToast} />}
 
         <fieldset>
           <legend>📝 اللي اتعمل على الحساب ده</legend>
