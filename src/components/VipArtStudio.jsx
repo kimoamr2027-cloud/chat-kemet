@@ -1,6 +1,8 @@
 // 👑 قطع VIP (لوحة الأدمن): إطار / موجة مايك / فقاعة رسالة / شارة لكل مستوى من ١ لـ ٦
 // ارفع فيديو بخلفية خضرا (أو صورة PNG/WebP/GIF) → اللوحة بتشيل الخلفية وبتحوّله لصورة متحركة خفيفة
 // المنشورة بتحل مكان القطعة الأصلية لنفس المستوى، و«رجّع الأصلية» بيخفيها
+import BubbleSkin from './BubbleSkin.jsx'
+import { bubbleSpec, BUBBLE_TESTS } from '../assetRegistry.js'
 import PublicEntryStudio from './PublicEntryStudio.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { pb } from '../pb/client.js'
@@ -125,9 +127,9 @@ function Preview({ piece, art, level, onDrag, onZoom }) {
   }
   if (piece === 'bubble') {
     const src = art.cfg.kind === 'sprite' ? art.poster : art.url
-    const [x, y, w, h] = art.cfg.t || [0.3, 0.3, 0.57, 0.4], r = (art.cfg.fw || 3) / (art.cfg.fh || 1)
-    return <div className="vas-pv vas-pv-col">{['أهلاً 👋', 'منورين يا جماعة والله الغرفة حلوة النهارده'].map((t) => (
-      <span key={t} className="royal-msg" dir="rtl" style={{ borderImageSource: `url(${src})`, borderImageSlice: `0 ${((1 - x - w) * 100).toFixed(1)}% 0 ${(x * 100).toFixed(1)}% fill`, '--bl': (x * r).toFixed(3), '--br': ((1 - x - w) * r).toFixed(3), '--bt': y, '--bb': (1 - y - h).toFixed(3), '--bh': '44px' }}><span dir="auto">{t}</span></span>
+    const spec = bubbleSpec({ w: art.cfg.fw || 3, h: art.cfg.fh || 1, t: art.cfg.t })
+    return <div className="vas-pv vas-pv-col">{BUBBLE_TESTS.map(([k, t]) => (
+      <BubbleSkin key={k} src={src} spec={spec}>{t}</BubbleSkin>
     ))}<small>فقاعة الرسالة في الشات</small></div>
   }
   return <div className="vas-pv vas-pv-col"><span className="vas-name"><b>أحمد</b><img src={art.cfg.kind === 'sprite' ? art.poster : art.url} alt="" /></span><span className="vas-name vas-big"><img src={art.cfg.kind === 'sprite' ? art.poster : art.url} alt="" /></span><small>الشارة جنب الاسم وفي البروفايل (المستوى {ar(level)})</small></div>

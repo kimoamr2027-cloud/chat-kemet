@@ -10,7 +10,7 @@ import { royalKit, royalArt, RoyalFrame } from './VipRoyal.jsx'
 const MESSAGE_FRAMES = [messageFrame, peacockMessageFrame, wolfMessageFrame, dragonMessageFrame, phoenixMessageFrame]
 
 export const hasVipKit = (level) => Boolean(vipInfo(level))
-const ROYAL_NAMES = { round: 'round_avatar', square: 'square_avatar', seat: 'round_avatar', message: 'message_bubble', entry: 'entrance', theme: 'emblem' }
+const ROYAL_NAMES = { round: 'round_avatar', square: 'square_avatar', seat: 'mic_seat', message: 'message_bubble', entry: 'entrance', theme: 'emblem' }
 export const vipKitArt = (name, level = 1, motion = false) => {
   if (royalKit(level)) return royalArt(level, ROYAL_NAMES[name] || name, motion && name !== 'message' && name !== 'entry')
   const kit = vipInfo(level) ?? vipInfo(1)

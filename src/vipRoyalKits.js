@@ -32,7 +32,7 @@ export const royalKit = (level) => {
   return (KITS[level] ||= { ...base, ...geo(SAFE[level]) })
 }
 // VIP7 وVIP8: قطع الحزمة الجديدة في فولدرهم، والباقي (الشعار، كارت المعلومات) لسه من فولدر VIP6
-const PACK = new Set(['round_avatar', 'square_avatar', 'mic_wave', 'message_bubble', 'badge', 'name_banner', 'membership_card', 'profile_cover'])
+const PACK = new Set(['round_avatar', 'square_avatar', 'mic_wave', 'message_bubble', 'badge', 'name_banner', 'membership_card', 'profile_cover', 'mic_seat'])
 const artDir = (level, name) => (EXTRA[level] && !PACK.has(name) ? 6 : level)
 // القطع الثابتة (webp من الـ PNG) والمتحركة (m/)
 // 👑 لو الأدمن نشر شارة أو فقاعة للمستوى ده من اللوحة، بتتعرض بدل الأصلية (الـ sprite بياخد صورته الثابتة)
