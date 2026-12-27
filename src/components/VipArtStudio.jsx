@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { pb } from '../pb/client.js'
 import { Sheet } from './ui.jsx'
 import AnimArt from './AnimArt.jsx'
+import { buildSvgAnimation } from '../vipSvgAnimation.js'
 import { DEF_CFG, detectCrop, detectKey, seek, trimOf } from '../chroma.js'
 import { buildApng, buildFrameSet, buildSprite, findOpening, loadVipArt, KEY_BLACK, KEY_NONE, HIGH_MAX, LITE_MAX } from '../vipArt.js'
 import { useAuth } from '../auth.jsx'
@@ -214,14 +215,32 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
     let active = true
     setOut(null)
     setBlobs(null)
-    setInfo('بيحوّل SVG لصورة شفافة…')
-    svgToPng(file).then((png) => {
-      if (active) setReplacement(new File([png], 'art.png', { type: 'image/png' }))
-    }).catch(() => {
-      if (active) setInfo('تعذّر قراءة ملف SVG. اختار ملف SVG صالح.')
+    setInfo('بيجهّز معاينة SVG…')
+    buildSvgAnimation(file, () => active).then(async (result) => {
+      if (!active) return
+      if (!result) {
+        const png = await svgToPng(file)
+        if (active) setReplacement(new File([png], 'art.png', { type: 'image/png' }))
+        return
+      }
+      const { blob, poster, mid, n, fps } = result
+      const o = piece === 'frame' ? findOpening(mid) : null
+      setFmode('anim')
+      setBlobs({ blob, poster })
+      setOut({
+        url: obj(blob), poster: obj(poster),
+        cfg: {
+          kind: 'img', n, fps, fw: mid.width, fh: mid.height,
+          o: o || [0.25, 0.25, 0.5, 0.5], t: [0.3, 0.3, 0.57, 0.4],
+          mode: 'anim', scale: 235, dx: 0, dy: 0, loop: 'cut', fx: {},
+        },
+      })
+      setInfo(`✅ SVG متحرك جاهز: ${ar(n)} لقطة ومعاها نسخة ثابتة`)
+    }).catch((error) => {
+      if (active) setInfo(error?.message || 'تعذّر تجهيز SVG')
     })
     return () => { active = false }
-  }, [file, svg])
+  }, [file, svg, piece]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // صورة جاهزة (PNG/WebP/GIF): مقاسها، ولو إطار نلاقي الفتحة
   useEffect(() => {
