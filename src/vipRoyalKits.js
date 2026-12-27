@@ -17,10 +17,25 @@ export const royalOn = () => { try { return ROYAL_VIP && localStorage.getItem('k
 // VIP7 وVIP8: نفس مقاسات طقم VIP6 (لحد ما الإدارة ترفع رسوماتهم من الاستوديو) بس باسمهم
 const EXTRA = { 7: { name: 'فرعون الشمس', en: 'Sun Pharaoh', accent: '#F5C542' }, 8: { name: 'حورس الأبدي', en: 'Eternal Horus', accent: '#B57BFF' } }
 const extraKit = (level) => (EXTRA[level] ? { ...ROYAL_KITS[5], ...EXTRA[level], level } : null)
-export const royalKit = (level) => (royalOn() && (ROYAL_KITS[level - 1] || extraKit(level))) || null
-const artDir = (level) => (EXTRA[level] ? 6 : level)
+// 🆕 حزمة VIP الكاملة (VIP1–8): إطار ٧٠٠×٧٠٠ فتحته دايرة في النص بقطر SAFE[level]، وفقاعة وشريط اسم بمقاسات ثابتة
+const SAFE = { 1: 388, 2: 315, 3: 334, 4: 334, 5: 221, 6: 266, 7: 237, 8: 254 }
+// الفتحة الصغيرة (VIP5/VIP7) كانت بتكبّر الإطار ٣ أضعاف الصورة وبيغطي الاسم: بنثبتها على ٣٢٠ على الأقل والصورة بتدخل تحت حلقة الإطار
+const geo = (d0) => {
+  const d = Math.max(d0, 320), s = d / 700, x = (350 - d / 2) / 700, f = { w: 360, h: 360, o: [x, x, s, s] }
+  return { round: f, square: f, banner: { w: 640, h: 170, t: [0.09, 0.27, 0.66, 0.46] }, bubble: { w: 640, h: 240, t: [0.16, 0.22, 0.68, 0.5] }, wave: 255 }
+}
+const KITS = {}
+export const royalKit = (level) => {
+  if (!royalOn()) return null
+  const base = ROYAL_KITS[level - 1] || extraKit(level)
+  if (!base) return null
+  return (KITS[level] ||= { ...base, ...geo(SAFE[level]) })
+}
+// VIP7 وVIP8: قطع الحزمة الجديدة في فولدرهم، والباقي (الشعار، كارت المعلومات) لسه من فولدر VIP6
+const PACK = new Set(['round_avatar', 'square_avatar', 'mic_wave', 'message_bubble', 'badge', 'name_banner', 'membership_card', 'profile_cover'])
+const artDir = (level, name) => (EXTRA[level] && !PACK.has(name) ? 6 : level)
 // القطع الثابتة (webp من الـ PNG) والمتحركة (m/)
 // 👑 لو الأدمن نشر شارة أو فقاعة للمستوى ده من اللوحة، بتتعرض بدل الأصلية (الـ sprite بياخد صورته الثابتة)
 const OVR = { badge: 'badge', message_bubble: 'bubble' }
 const ovrUrl = (a) => (a ? (a.cfg?.kind === 'sprite' ? a.poster : a.url) : '')
-export const royalArt = (level, name, motion = false) => (OVR[name] && ovrUrl(vipArtOf(level, OVR[name]))) || `${import.meta.env.BASE_URL}vip/royal/${artDir(level)}/${motion ? 'm/' : ''}${name}.webp`
+export const royalArt = (level, name, motion = false) => (OVR[name] && ovrUrl(vipArtOf(level, OVR[name]))) || `${import.meta.env.BASE_URL}vip/royal/${artDir(level, name)}/${motion ? 'm/' : ''}${name}.webp`
