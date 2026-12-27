@@ -1139,6 +1139,13 @@ button:disabled { opacity: .65; cursor: default; }
 .coin-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
 .coin-tabs button { flex: 1; height: 38px; border-radius: 19px; border: 1.5px solid var(--line); background: var(--card); font: inherit; font-weight: 800; font-size: 13px; color: var(--sub); }
 .coin-tabs .on { background: #FBF4E8; border-color: var(--accent); color: var(--accent-text); }
+/* 👛 محفظتي: تبويبات العملات / الماس / الفاتورة */
+.mw-tabs { display: flex; gap: 6px; background: var(--soft); border-radius: 999px; padding: 4px; margin: 4px 0 12px; }
+.mw-tabs button { flex: 1; border: 0; background: transparent; border-radius: 999px; padding: 9px 6px; font: inherit; font-weight: 800; font-size: 14px; color: var(--sub); cursor: pointer; }
+.mw-tabs button.on { background: var(--accent); color: #fff; }
+.mw-hero { padding-bottom: 14px; }
+.mw-btn, .ern-xbtn { width: 100%; margin-top: 12px; border-radius: 999px; }
+.mw-log { max-height: 60vh; }
 .coin-log { display: flex; flex-direction: column; gap: 6px; max-height: 45vh; overflow-y: auto; }
 .coin-h { display: flex; align-items: center; gap: 10px; background: var(--soft); border-radius: 14px; padding: 8px 12px; font-size: 13.5px; font-weight: 700; }
 .coin-h i { font-style: normal; font-size: 20px; }
