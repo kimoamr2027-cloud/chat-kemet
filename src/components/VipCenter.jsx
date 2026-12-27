@@ -10,6 +10,10 @@ import { useVipArt } from '../vipArt.js'
 import { useUser, useAvatar } from '../dm.js'
 import { ar } from '../utils.js'
 import './vip-royal.css'
+import { BUBBLE_TESTS } from '../assetRegistry.js'
+
+// 🧪 جرّب الفقاعة بطول رسايل مختلفة (الزخارف لازم تفضل ثابتة)
+const MSG_TESTS = [['one', 'سطر'], ['en', 'English'], ['long', 'كلمة طويلة'], ['five', '٥ سطور'], ['twenty', '٢٠ سطر']]
 
 const VipArtStudio = lazy(() => import('./VipArtStudio.jsx'))
 const CustomEntryAdmin = lazy(() => import('./CustomEntryAdmin.jsx'))
@@ -115,6 +119,7 @@ function LevelPreview({ level }) {
   const v = VIP_LEVELS[level - 1]
   const [talk, setTalk] = useState(true)
   const [entry, setEntry] = useState(false)
+  const [msg, setMsg] = useState('five')
   const name = 'عضو تجريبي'
   return (
     <div className="vc-prev" style={{ '--vc': v.c, '--vc2': v.c2 }}>
@@ -132,7 +137,8 @@ function LevelPreview({ level }) {
         <div className="vc-cell vc-chat">
           <small>💬 في الشات</small>
           <span className="vc-msgname" style={{ color: v.c2 }}><img src={v.badge} alt="" />{name}</span>
-          <RoyalBubble level={level}>أهلاً بالجميع 👋 نورتوا الغرفة</RoyalBubble>
+          <RoyalBubble level={level}>{BUBBLE_TESTS.find(([k]) => k === msg)[1]}</RoyalBubble>
+          <span className="vc-msg-tests">{MSG_TESTS.map(([k, label]) => <button key={k} type="button" className={`es-chip ${msg === k ? 'on' : ''}`} onClick={() => setMsg(k)}>{label}</button>)}</span>
         </div>
       </div>
       <div className="vc-cell vc-prof">

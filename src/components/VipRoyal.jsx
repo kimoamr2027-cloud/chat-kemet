@@ -1,5 +1,7 @@
 // 👑 أطقم VIP الملكية: إطارات وشارات متحركة، ودخلة وترقية بفيديو شفاف فوق الغرفة
 // المفتاح: ROYAL_VIP. علشان نرجع للأطقم القديمة من غير نشر: localStorage['kemet-vip-legacy'] = '1'
+import BubbleSkin from './BubbleSkin.jsx'
+import { bubbleSpec, PACK_BUBBLE } from '../assetRegistry.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { royalKit, royalArt } from '../vipRoyalKits.js'
 import { isIOS } from '../browser.js'
@@ -88,32 +90,14 @@ export function RoyalMicWave({ level }) {
   return <img className="royal-mic-wave" src={royalArt(level, 'mic_wave', !reduced())} style={kit.wave ? { width: `${kit.wave}%` } : undefined} alt="" aria-hidden="true" draggable={false} />
 }
 
-// فقاعة الرسالة: صورة واحدة متصلة زي التصميم. الحيوان (الطرف الشمال) والسهم (الطرف اليمين) بيكبروا مع طول الفقاعة
-// بنفس النسبة، والجزء اللي في النص بس هو اللي بيتمد مع الكلام
+// فقاعة الرسالة: 9-slice (BubbleSkin) — الألماس والزوايا ثابتين والنص بس هو اللي بيكبر ويلف
 export function RoyalBubble({ level, children }) {
-  const kit0 = royalKit(level)
+  const kit = royalKit(level)
   // 👑 فقاعة منشورة من اللوحة: صورتها ومكان الكلام فيها
   const ovr = useVipArt(level, 'bubble')
-  const kit = kit0 && ovr ? { ...kit0, bubble: { w: ovr.cfg.fw || kit0.bubble.w, h: ovr.cfg.fh || kit0.bubble.h, t: ovr.cfg.t || kit0.bubble.t } } : kit0
-  const ref = useRef(null)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    // الطول بيحدد عرض الأطراف والمسافة فوق وتحت الكلام (٣٠٪ زي التصميم)، فبنكرر لحد ما يثبت
-    for (let i = 0, h = 0; i < 8; i++) {
-      const now = el.offsetHeight
-      if (Math.abs(now - h) < 1) break
-      h = now; el.style.setProperty('--bh', `${h}px`)
-    }
-  }, [children])
   if (!kit) return <span dir="auto">{children}</span>
-  const r = kit.bubble.w / kit.bubble.h
-  const [x, y, w, h] = kit.bubble.t
-  return <span ref={ref} className="royal-msg" dir="rtl" style={{
-    borderImageSource: `url(${royalArt(level, 'message_bubble')})`,
-    borderImageSlice: `0 ${((1 - x - w) * 100).toFixed(1)}% 0 ${(x * 100).toFixed(1)}% fill`,
-    '--bl': (x * r).toFixed(3), '--br': ((1 - x - w) * r).toFixed(3), '--bt': y, '--bb': (1 - y - h).toFixed(3),
-  }}><span dir="auto">{children}</span></span>
+  const spec = ovr ? bubbleSpec({ w: ovr.cfg.fw || 3, h: ovr.cfg.fh || 1, t: ovr.cfg.t }) : bubbleSpec(PACK_BUBBLE)
+  return <BubbleSkin src={royalArt(level, 'message_bubble')} spec={spec} className="royal-msg-kb">{children}</BubbleSkin>
 }
 
 // 🎬 الدخلة: فيديو شفاف ٦ ثواني فوق الغرفة، الاسم بيتكتب برمجياً من ٢٫٥٥ لـ ٥ ثواني، ومن غير ما يقفل أي زرار

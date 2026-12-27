@@ -93,3 +93,25 @@
 .vc-extra-row b { color: var(--vc2); }
 .vc-extra-row small { color: #d9cfee; font-size: 12px; }
 .vc-extra-row .es-chip { flex: none; }
+
+/* 💬 فقاعة 9-slice (BubbleSkin): ارتفاع سطر واحد = --kb-h، والأطراف ثابتة بالنسبة له مش بالنسبة لطول الرسالة */
+.kb-bubble {
+  --kb-h: 3.3em;
+  position: relative; isolation: isolate; display: inline-block; box-sizing: border-box; vertical-align: top;
+  max-width: 100%; min-height: var(--kb-h); margin-top: 3px;
+  min-width: calc(var(--kb-h) * (var(--kb-pl) + var(--kb-pr)) + 1.6em);
+  padding: max(4px, calc(var(--kb-h) * var(--kb-cy) - .7em)) calc(var(--kb-h) * var(--kb-pr)) max(6px, calc(var(--kb-h) * (1 - var(--kb-cy)) - .7em)) calc(var(--kb-h) * var(--kb-pl));
+  color: #fff; font-size: 14px; font-weight: 700; line-height: 1.4; text-align: start;
+  text-shadow: 0 1px 2px #000, 0 0 5px #000a;
+  white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+}
+.kb-bubble > .kb-skin {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none; box-sizing: border-box;
+  border-style: solid; border-color: transparent;
+  border-width: calc(var(--kb-h) * var(--kb-t)) calc(var(--kb-h) * var(--kb-r)) calc(var(--kb-h) * var(--kb-b)) calc(var(--kb-h) * var(--kb-l));
+  border-image-source: var(--kb-src); border-image-slice: var(--kb-slice) fill; border-image-repeat: stretch;
+}
+.kb-bubble > .kb-text { display: block; min-width: 0; }
+.kb-bubble.member-msg { --kb-h: 3.1em; }
+.vc-msg-tests { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.vc-msg-tests .es-chip { font-size: 11px; padding: 2px 8px; }
