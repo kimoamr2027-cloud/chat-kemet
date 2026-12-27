@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { pb } from '../pb/client.js'
 import { Sheet } from './ui.jsx'
 import AnimArt from './AnimArt.jsx'
+import { buildSvgAnimation } from '../vipSvgAnimation.js'
 import { DEF_CFG, detectCrop, detectKey, seek, trimOf } from '../chroma.js'
 import { buildApng, buildFrameSet, buildSprite, findOpening, loadVipArt, KEY_BLACK, KEY_NONE, HIGH_MAX, LITE_MAX } from '../vipArt.js'
 import { useAuth } from '../auth.jsx'
@@ -25,6 +26,33 @@ const PARTS = [['', 'من غير'], ['stars', '✦ نجوم'], ['sparks', '🔥 
 const TIERS = [['high', 'عالية'], ['mid', 'متوسطة'], ['still', 'ثابتة']]
 const sameKey = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const MAX_MB = 30
+const ART_ACCEPT = 'video/mp4,video/webm,video/quicktime,image/png,image/webp,image/gif,image/svg+xml,.svg'
+const isSvg = (file) => file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)
+const acceptsArt = (file) => isSvg(file) || /^(video\/(mp4|webm|quicktime)|image\/(png|webp|gif))$/.test(file.type)
+
+// Decode SVG in image mode and upload only the resulting PNG.
+function svgToPng(file) {
+  const src = URL.createObjectURL(new Blob([file], { type: 'image/svg+xml' }))
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => {
+      try {
+        const longestSide = Math.max(img.naturalWidth, img.naturalHeight)
+        if (!longestSide) throw new Error('SVG has no drawable dimensions')
+        const scale = 1024 / longestSide
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale))
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale))
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+        canvas.toBlob((png) => png ? resolve(png) : reject(new Error('PNG encoding failed')), 'image/png')
+      } catch (error) {
+        reject(error)
+      }
+    }
+    img.onerror = () => reject(new Error('SVG decoding failed'))
+    img.src = src
+  }).finally(() => URL.revokeObjectURL(src))
+}
 const err = (e) => e?.response?.message || e?.message || 'حصلت مشكلة'
 const fileUrl = (r, f) => (f ? pb.files.getURL({ id: r.id, collectionId: r.collectionId, collectionName: 'vip_art' }, f) : '')
 const kb = (b) => (b ? `${ar(Math.round(b.size / 1024))} ك.ب` : '')
@@ -136,8 +164,9 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
   const [replacement, setReplacement] = useState(null)
   file = replacement || file
   const isNew = !item
-  const isVideo = !!file && /^video\//.test(file.type)
-  const src = useMemo(() => (file ? URL.createObjectURL(file) : ''), [file])
+  const svg = !!file && isSvg(file)
+  const isVideo = !!file && !svg && /^video\//.test(file.type)
+  const src = useMemo(() => (file && !svg ? URL.createObjectURL(file) : ''), [file, svg])
   useEffect(() => () => { if (src) URL.revokeObjectURL(src) }, [src])
   const aRef = useRef(null)
   const [key, setKey] = useState({ ...DEF_CFG, edge: 0.1 })
@@ -181,9 +210,41 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
   const dragO = ([x, y]) => setOut((o) => { const r = [...(o.cfg.o || [0.25, 0.25, 0.5, 0.5])]; r[0] = Math.round(clamp(x, -0.2, 0.9) * 10000) / 10000; r[1] = Math.round(clamp(y, -0.2, 0.9) * 10000) / 10000; return { ...o, cfg: { ...o.cfg, o: r } } })
   const zoomO = (d) => resizeO((out?.cfg?.o?.[2] || 0.5) + d)
 
+  useEffect(() => {
+    if (!svg) return
+    let active = true
+    setOut(null)
+    setBlobs(null)
+    setInfo('بيجهّز معاينة SVG…')
+    buildSvgAnimation(file, () => active).then(async (result) => {
+      if (!active) return
+      if (!result) {
+        const png = await svgToPng(file)
+        if (active) setReplacement(new File([png], 'art.png', { type: 'image/png' }))
+        return
+      }
+      const { blob, poster, mid, n, fps } = result
+      const o = piece === 'frame' ? findOpening(mid) : null
+      setFmode('anim')
+      setBlobs({ blob, poster })
+      setOut({
+        url: obj(blob), poster: obj(poster),
+        cfg: {
+          kind: 'img', n, fps, fw: mid.width, fh: mid.height,
+          o: o || [0.25, 0.25, 0.5, 0.5], t: [0.3, 0.3, 0.57, 0.4],
+          mode: 'anim', scale: 235, dx: 0, dy: 0, loop: 'cut', fx: {},
+        },
+      })
+      setInfo(`✅ SVG متحرك جاهز: ${ar(n)} لقطة ومعاها نسخة ثابتة`)
+    }).catch((error) => {
+      if (active) setInfo(error?.message || 'تعذّر تجهيز SVG')
+    })
+    return () => { active = false }
+  }, [file, svg, piece]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // صورة جاهزة (PNG/WebP/GIF): مقاسها، ولو إطار نلاقي الفتحة
   useEffect(() => {
-    if (!file || isVideo) return
+    if (!src || isVideo) return
     const img = new Image()
     img.onload = () => {
       const cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight
@@ -398,11 +459,11 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
             {item?.status === 'published' && <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={() => save('hidden')}>{lv === 0 ? '🙈 إخفاء' : '🙈 إخفاء (رجّع الأصلية)'}</button>}
             {item && <button type="button" className="pill-btn pill-danger" disabled={busy} onClick={del}>🗑️ حذف</button>}
           </div>
-          {item && <label>استبدال ملف القطعة<input type="file" accept="video/mp4,video/webm,video/quicktime,image/png,image/webp,image/gif" disabled={busy} onChange={(event) => {
+          {item && <label>استبدال ملف القطعة<input type="file" accept={ART_ACCEPT} disabled={busy} onChange={(event) => {
             const next = event.target.files[0]
             event.target.value = ''
             if (!next) return
-            if (!/^(video\/(mp4|webm|quicktime)|image\/(png|webp|gif))$/.test(next.type) || next.size > MAX_MB * 1024 * 1024) return showToast('راجع نوع الملف وحجمه')
+            if (!acceptsArt(next) || next.size > MAX_MB * 1024 * 1024) return showToast('راجع نوع الملف وحجمه')
             setBlobs(null)
             setReplacement(next)
           }} /></label>}
@@ -427,7 +488,7 @@ export default function VipArtStudio({ showToast, initialPiece, initialLevel }) 
   const pub = mine.find((x) => x.status === 'published')
   const choose = (f) => {
     if (!f) return
-    if (!/^(video\/(mp4|webm|quicktime)|image\/(png|webp|gif))$/.test(f.type)) return showToast('ارفع فيديو MP4 أو صورة PNG/WebP/GIF')
+    if (!acceptsArt(f)) return showToast('ارفع فيديو أو صورة PNG أو WebP أو GIF أو SVG')
     if (f.size > MAX_MB * 1024 * 1024) return showToast(`الملف أكبر من ${MAX_MB} ميجا`)
     setOpen({ file: f })
   }
@@ -487,7 +548,7 @@ export default function VipArtStudio({ showToast, initialPiece, initialLevel }) 
         </div>
       </div>
       )}
-      <input ref={inp} type="file" accept="video/mp4,video/webm,video/quicktime,image/png,image/webp,image/gif" hidden onChange={(e) => { choose(e.target.files?.[0]); e.target.value = '' }} />
+      <input ref={inp} type="file" accept={ART_ACCEPT} hidden onChange={(e) => { choose(e.target.files?.[0]); e.target.value = '' }} />
       <button type="button" className="btn-primary" onClick={() => inp.current?.click()}>⬆️ رفع {PIECES.find((x) => x[0] === piece)[2]} {level === -1 ? 'لـ ⭐ مميز' : level === 0 ? 'للأعضاء' : `لـ VIP ${ar(level)}`}</button>
       {list === null ? <p className="empty">بيحمّل...</p> : !mine.length ? <p className="empty">{level === -1 ? 'لسه مفيش قطع مميزة — ارفع أول واحدة وحط سعرها' : level === 0 ? 'لسه مفيش قطع للأعضاء — ارفع أول واحدة' : 'لسه مفيش قطع مرفوعة للمستوى ده'}</p> : (
         <div className="vgs-list">
