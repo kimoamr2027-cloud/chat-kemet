@@ -45,6 +45,8 @@ function vaCfgWithShop(app, uid, raw, old, level) {
   let c = raw
   if (typeof c === "string") { try { c = JSON.parse(c) } catch (_) { c = {} } }
   const out = vaCfg(c)
+  // 🎖 إطار فريق: هدية من الأدمن بس (مش للبيع ومش في صناديق الهدايا)
+  if (level === 0 && c && c.staff === true) { out.staff = true; return out }
   const shop = level === 0 ? vaShop(c && c.shop) : null
   if (shop) out.shop = shop
   return out

@@ -79,10 +79,11 @@ export async function buildSvgaAnimation(file, active) {
     player = new Player(source)
     await withTimeout(player.mount(entity))
     const duration = frames / fps
-    const count = Math.min(frames, MAX_SAMPLES, Math.max(2, Math.round(duration * 12)))
-    const rate = count / duration
     // SVGA 2.1.1 draws frames synchronously. Sample by index so slow tabs never skip motion.
-    for (const edge of [320, 256, 192]) {
+    // لو الحجم كبير: بنصغّر المقاس وبعدين بنقلل عدد اللقطات لحد ما يبقى خفيف على الموبايل
+    for (const [edge, perSec] of [[320, 12], [256, 12], [256, 9], [220, 8], [200, 6]]) {
+      const count = Math.min(frames, MAX_SAMPLES, Math.max(2, Math.round(duration * perSec)))
+      const rate = count / duration
       const samples = []
       for (let i = 0; i < count; i += 1) {
         if (!active()) return null

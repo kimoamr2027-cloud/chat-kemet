@@ -186,10 +186,11 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
   const [qc, setQc] = useState(null)
   // ⭐ مميز = قطعة أعضاء (مستوى 0) ليها سعر بالكوينز في المتجر
   // القسم: -1 = ⭐ مميز، 0 = 🎁 للأعضاء، ١–٦ = VIP — وتقدر تنقل القطعة من قسم لقسم من هنا
-  const [sec, setSec] = useState(item ? (item.level === 0 && item.cfg?.shop?.price > 0 ? -1 : item.level) : level)
+  const [sec, setSec] = useState(item ? (item.level === 0 && item.cfg?.staff ? -2 : item.level === 0 && item.cfg?.shop?.price > 0 ? -1 : item.level) : level)
   const shopMode = sec === -1
-  const lv = shopMode ? 0 : sec
-  const moved = !!item && sec !== (item.level === 0 && item.cfg?.shop?.price > 0 ? -1 : item.level)
+  const staffMode = sec === -2 // 🎖 إطار فريق: الأدمن بيدّيه بإيده بس
+  const lv = sec < 0 ? 0 : sec
+  const moved = !!item && sec !== (item.level === 0 && item.cfg?.staff ? -2 : item.level === 0 && item.cfg?.shop?.price > 0 ? -1 : item.level)
   const [shop, setShop] = useState({ price: item?.cfg?.shop?.price ? cvS(item.cfg.shop.price) : '', days: item?.cfg?.shop?.days || 30 }) // السعر بوحدة العرض (cu.js)
   const [name, setName] = useState(item?.name || '')
   const [out, setOut] = useState(() => (item ? { url: fileUrl(item, item.art), poster: fileUrl(item, item.poster), lite: fileUrl(item, item.lite), cfg: item.cfg } : null))
@@ -335,8 +336,8 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
       const wantTwin = isNew && isFrame && twin && fmode === 'anim' && !!blobs?.poster
       if (wantTwin && twinSec > 0 && twinSec === sec) { setBusy(false); return showToast('النسخة الثابتة لازم تبقى في قسم غير القسم المتحرك') }
       if (wantTwin && twinSec === -1 && !(inC(twinShop.price) > 0)) { setBusy(false); return showToast('اكتب سعر النسخة الثابتة') }
-      fd.append('name', name.trim()); const { shop: _old, ...base } = out.cfg || {}
-      fd.append('cfg', JSON.stringify(shopMode ? { ...base, shop: { price: inC(shop.price), days: Number(shop.days) || 30 } } : base)); fd.append('level', String(lv))
+      fd.append('name', name.trim()); const { shop: _old, staff: _st, ...base } = out.cfg || {}
+      fd.append('cfg', JSON.stringify(staffMode ? { ...base, staff: true } : shopMode ? { ...base, shop: { price: inC(shop.price), days: Number(shop.days) || 30 } } : base)); fd.append('level', String(lv))
       if (isNew) {
         fd.append('piece', piece)
         r = await pb.send('/api/kemet/vipart/upload', { method: 'POST', body: fd })
@@ -365,7 +366,7 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
         if (shopMode && !(r?.cfg?.shop?.price > 0)) { await loadVipArt(); onSaved(r); setBusy(false); return showToast('⚠️ السعر ماتحفظش — جرّب تاني') }
       }
       await loadVipArt()
-      showToast(moved && !status ? `↔️ اتنقلت لـ ${shopMode ? '«⭐ مميز»' : lv === 0 ? '«🎁 للأعضاء»' : `VIP ${ar(lv)}`}` : status === 'published' ? (shopMode ? '✅ اتنشرت في «⭐ مميز» في المتجر' : lv === 0 ? '✅ اتنشرت للأعضاء — اختارها من «الترحيب والمكافآت»' : `✅ اتنشرت لـ VIP ${ar(lv)} وحلّت مكان الأصلية`) : status === 'hidden' ? (lv === 0 ? '🙈 اتخفت' : '🙈 اتخفت ورجعت الأصلية') : '💾 اتحفظت مسودة')
+      showToast(staffMode && status === 'published' ? '✅ اتنشر في «🎖 الفريق» — إدّيه لأي حد من ملفه في «👥 الأعضاء»' : moved && !status ? `↔️ اتنقلت لـ ${staffMode ? '«🎖 الفريق»' : shopMode ? '«⭐ مميز»' : lv === 0 ? '«🎁 للأعضاء»' : `VIP ${ar(lv)}`}` : status === 'published' ? (shopMode ? '✅ اتنشرت في «⭐ مميز» في المتجر' : lv === 0 ? '✅ اتنشرت للأعضاء — اختارها من «الترحيب والمكافآت»' : `✅ اتنشرت لـ VIP ${ar(lv)} وحلّت مكان الأصلية`) : status === 'hidden' ? (lv === 0 ? '🙈 اتخفت' : '🙈 اتخفت ورجعت الأصلية') : '💾 اتحفظت مسودة')
       onSaved(r)
     } catch (e) { showToast(err(e)) }
     setBusy(false)
@@ -443,7 +444,7 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
           </>}
           <div className="vgs-fields">
             <label>{lv === 0 ? 'الاسم (الأعضاء بيشوفوه)' : 'الاسم (للوحة بس)'}<input value={name} maxLength={40} placeholder="مثلاً: تنين النار" onChange={(e) => setName(e.target.value)} /></label>
-            <label>القسم (تقدر تنقلها من هنا)<select value={sec} onChange={(e) => setSec(Number(e.target.value))}>{piece !== 'badge' && <><option value={-1}>⭐ مميز (بالكوينز)</option><option value={0}>🎁 للأعضاء (هدايا)</option></>}{VIP_LEVELS.map((v) => <option key={v.level} value={v.level}>VIP {v.level} — {v.name}</option>)}</select></label>
+            <label>القسم (تقدر تنقلها من هنا)<select value={sec} onChange={(e) => setSec(Number(e.target.value))}>{piece === 'frame' && <option value={-2}>🎖 الفريق (الأدمن بيدّيه بإيده)</option>}{piece !== 'badge' && <><option value={-1}>⭐ مميز (بالكوينز)</option><option value={0}>🎁 للأعضاء (هدايا)</option></>}{VIP_LEVELS.map((v) => <option key={v.level} value={v.level}>VIP {v.level} — {v.name}</option>)}</select></label>
             {shopMode && <>
               <label>السعر (كوينز)<input type="number" inputMode="numeric" min={1} max={300000000} value={shop.price} placeholder="مثلاً: 150000" onChange={(e) => setShop((x) => ({ ...x, price: e.target.value }))} /></label>
               <label>المدة (أيام)<input type="number" inputMode="numeric" min={1} max={365} value={shop.days} onChange={(e) => setShop((x) => ({ ...x, days: e.target.value }))} /></label>
@@ -489,7 +490,8 @@ export default function VipArtStudio({ showToast, initialPiece, initialLevel }) 
   const reload = () => pb.send('/api/kemet/vipart/all', { method: 'GET', requestKey: null }).then(setList).catch((e) => { setList([]); showToast(err(e)) })
   useEffect(() => { reload() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const isShop = (x) => x.level === 0 && x.cfg?.shop?.price > 0
-  const inLevel = (x, l) => (l === -1 ? isShop(x) : l === 0 ? x.level === 0 && !isShop(x) : x.level === l)
+  const isStaff = (x) => x.level === 0 && !!x.cfg?.staff
+  const inLevel = (x, l) => (l === -2 ? isStaff(x) : l === -1 ? isShop(x) : l === 0 ? x.level === 0 && !isShop(x) && !isStaff(x) : x.level === l)
   const mine = (list || []).filter((x) => x.piece === piece && inLevel(x, level))
   const pub = mine.find((x) => x.status === 'published')
   const choose = (f) => {
@@ -507,7 +509,7 @@ export default function VipArtStudio({ showToast, initialPiece, initialLevel }) 
   return (
     <section className="vgs vas">
       <p className="sheet-sub">ارفع فيديو بخلفية خضرا أو صورة شفافة، واللوحة بتحوّلها لقطعة خفيفة بتشتغل على كل الموبايلات (من غير فيديو). القطعة المنشورة بتحل مكان الأصلية للمستوى ده بس، ومفيش أي تغيير في أسعار VIP.</p>
-      <div className="vgs-row">{PIECES.filter(([k]) => !(level <= 0 && k === 'badge')).map(([k, l]) => <button key={k} type="button" className={`es-chip ${!storeEntries && piece === k ? 'on' : ''}`} onClick={() => { setStoreEntries(false); setPiece(k) }}>{l}</button>)}<button type="button" className={`es-chip ${storeEntries ? 'on' : ''}`} onClick={() => setStoreEntries(true)}>🎬 الدخلات</button></div>
+      <div className="vgs-row">{PIECES.filter(([k]) => !(level <= 0 && k === 'badge') && !(level === -2 && k !== 'frame')).map(([k, l]) => <button key={k} type="button" className={`es-chip ${!storeEntries && piece === k ? 'on' : ''}`} onClick={() => { setStoreEntries(false); setPiece(k) }}>{l}</button>)}<button type="button" className={`es-chip ${storeEntries ? 'on' : ''}`} onClick={() => setStoreEntries(true)}>🎬 الدخلات</button></div>
       {storeEntries ? <PublicEntryStudio showToast={showToast} /> : <>
       {/* 🔍 مقارنة: نفس القطعة في المستويات الستة جنب بعض (علشان الشكل يتدرّج مع المستوى) */}
       {(
@@ -524,8 +526,18 @@ export default function VipArtStudio({ showToast, initialPiece, initialLevel }) 
           })}
         </div>
       )}
-      <div className="vgs-row vas-lv"><button type="button" className={`es-chip vas-members ${level === 0 ? 'on' : ''}`} onClick={() => { setLevel(0); if (piece === 'badge') setPiece('frame') }}>🎁 للأعضاء{count(piece, 0) ? ' ✨' : ''}</button><button type="button" className={`es-chip vas-members ${level === -1 ? 'on' : ''}`} onClick={() => { setLevel(-1); if (piece === 'badge') setPiece('frame') }}>⭐ مميز{count(piece, -1) ? ' ✨' : ''}</button>{VIP_LEVELS.map((v) => <button key={v.level} type="button" className={`es-chip ${level === v.level ? 'on' : ''}`} onClick={() => setLevel(v.level)}>VIP {ar(v.level)}{count(piece, v.level) ? ' ✨' : ''}</button>)}</div>
-      {level === -1 ? (
+      <div className="vgs-row vas-lv"><button type="button" className={`es-chip vas-members ${level === 0 ? 'on' : ''}`} onClick={() => { setLevel(0); if (piece === 'badge') setPiece('frame') }}>🎁 للأعضاء{count(piece, 0) ? ' ✨' : ''}</button><button type="button" className={`es-chip vas-members ${level === -1 ? 'on' : ''}`} onClick={() => { setLevel(-1); if (piece === 'badge') setPiece('frame') }}>⭐ مميز{count(piece, -1) ? ' ✨' : ''}</button><button type="button" className={`es-chip vas-members ${level === -2 ? 'on' : ''}`} onClick={() => { setLevel(-2); setPiece('frame') }}>🎖 الفريق{count('frame', -2) ? ' ✨' : ''}</button>{VIP_LEVELS.map((v) => <button key={v.level} type="button" className={`es-chip ${level === v.level ? 'on' : ''}`} onClick={() => setLevel(v.level)}>VIP {ar(v.level)}{count(piece, v.level) ? ' ✨' : ''}</button>)}</div>
+      {level === -2 ? (
+        <div className="vas-cur vas-cur-members">
+          <span className="vas-thumb">🎖</span>
+          <div>
+            <b>إطارات الفريق — الأدمن بيدّيها بإيده بس</b>
+            <small>ارفع هنا إطارات زي «أدمن» و«مشرف» و«وكالة». مش بتتباع، ومش بتظهر في صناديق الهدايا ولا عجلة الحظ. علشان تدّي إطار لحد: افتح ملفه من «👥 الأعضاء» واختار الإطار والمدة.</small>
+            <small>الإطار شكل بس، مابيدّيش أي صلاحية.</small>
+            <small>منشور دلوقتي: {ar(mine.filter((x) => x.status === 'published').length)} إطار</small>
+          </div>
+        </div>
+      ) : level === -1 ? (
         <div className="vas-cur vas-cur-members">
           <span className="vas-thumb">⭐</span>
           <div>
@@ -555,8 +567,8 @@ export default function VipArtStudio({ showToast, initialPiece, initialLevel }) 
       </div>
       )}
       <input ref={inp} type="file" accept={ART_ACCEPT} hidden onChange={(e) => { choose(e.target.files?.[0]); e.target.value = '' }} />
-      <button type="button" className="btn-primary" onClick={() => inp.current?.click()}>⬆️ رفع {PIECES.find((x) => x[0] === piece)[2]} {level === -1 ? 'لـ ⭐ مميز' : level === 0 ? 'للأعضاء' : `لـ VIP ${ar(level)}`}</button>
-      {list === null ? <p className="empty">بيحمّل...</p> : !mine.length ? <p className="empty">{level === -1 ? 'لسه مفيش قطع مميزة — ارفع أول واحدة وحط سعرها' : level === 0 ? 'لسه مفيش قطع للأعضاء — ارفع أول واحدة' : 'لسه مفيش قطع مرفوعة للمستوى ده'}</p> : (
+      <button type="button" className="btn-primary" onClick={() => inp.current?.click()}>⬆️ رفع {PIECES.find((x) => x[0] === piece)[2]} {level === -2 ? 'لـ 🎖 الفريق' : level === -1 ? 'لـ ⭐ مميز' : level === 0 ? 'للأعضاء' : `لـ VIP ${ar(level)}`}</button>
+      {list === null ? <p className="empty">بيحمّل...</p> : !mine.length ? <p className="empty">{level === -2 ? 'لسه مفيش إطارات فريق — ارفع أول واحد' : level === -1 ? 'لسه مفيش قطع مميزة — ارفع أول واحدة وحط سعرها' : level === 0 ? 'لسه مفيش قطع للأعضاء — ارفع أول واحدة' : 'لسه مفيش قطع مرفوعة للمستوى ده'}</p> : (
         <div className="vgs-list">
           {mine.map((x) => (
             <button key={x.id} type="button" className="vgs-item" onClick={() => setOpen({ item: x })}>

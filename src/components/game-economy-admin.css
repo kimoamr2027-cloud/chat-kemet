@@ -28,3 +28,10 @@
 .gems-admin .game-economy-table .input{width:3.6rem;padding:4px;font-size:.85rem}
 .gems-admin fieldset{overflow-x:auto}
 .gems-admin .game-economy-table th,.gems-admin .game-economy-table td{padding:5px 2px}
+/* 🎖 إطار الفريق في ملف العضو */
+.sfg { display: grid; gap: 10px; }
+.sfg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.sfg-item { display: grid; justify-items: center; gap: 4px; padding: 6px; border-radius: 12px; border: 1px solid rgba(212, 162, 60, .25); background: var(--soft); color: var(--text); font: inherit; cursor: pointer; }
+.sfg-item img { width: 64px; height: 64px; object-fit: contain; }
+.sfg-item small { font-size: 11px; text-align: center; }
+.sfg-item.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
