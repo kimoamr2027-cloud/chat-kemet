@@ -80,7 +80,7 @@ routerAdd("POST", "/api/kemet/luck/play", (e) => {
       out = { r: res.r, x, win: won, coins: w.getInt("coins"), lucky: w.getInt("lucky"), free: true }
       return
     }
-    L.spend(tx, me.id, bet, "luck", L.AR[game])
+    L.spendGame(tx, me.id, bet, "luck", L.AR[game])
     if (won > 0) L.win(tx, me.id, won)
     const w = g.wallet(tx, me.id)
     M.log(tx, me.id, me.getString("name"), String(b.room || "").slice(0, 40), game, bet, won, Object.assign({ r: res.r, pick: lionBets || b.pick, x, h: eco.happy ? 1 : 0 }, G ? Object.assign({ cfg: gc.rev }, nonce ? { n: nonce } : {}) : {}))

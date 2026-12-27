@@ -279,7 +279,7 @@ export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '', 
               </button>
             ))}
           </div>
-          {!play && <small className="mg-note"><E3 t="🍀" /> اللي بتكسبه من ألعاب الحظ «كوينز حظ»: بتتصرف في الألعاب والهدايا بس، وبتتصرف قبل الكوينز العادية.</small>}
+          {!play && <small className="mg-note"><E3 t="🍀" /> اللي بتكسبه من ألعاب الحظ «كوينز حظ»: بتتصرف في الهدايا بس، والرهان من الكوينز العادية، وبتتصرف قبل الكوينز العادية.</small>}
         </>
       ) : (
         <>

@@ -15,7 +15,7 @@ export default function FruitAdmin({ showToast }) {
   const rtp = d.today.bet ? Math.round((d.today.win / d.today.bet) * 1000) / 10 : 0
   return (
     <div className="gca-arch">
-      <p className="muted">جولة مشتركة لكل الأعضاء كل ٣٠ ثانية. الرهان بالكوينز (كوينز الحظ الأول) والمكسب كوينز حظ. الفيش: {d.limits.chips.join(' / ')} · أقصى رهان في الجولة {fmt(d.limits.max)} · {fmt(d.limits.day)} جولة في اليوم · أقصى خسارة في اليوم ١٠٠ ألف.</p>
+      <p className="muted">جولة مشتركة لكل الأعضاء كل ٣٠ ثانية. الرهان بالكوينز العادية بس والمكسب كوينز حظ. الفيش: {d.limits.chips.join(' / ')} · أقصى رهان في الجولة {fmt(d.limits.max)} · {fmt(d.limits.day)} جولة في اليوم · أقصى خسارة في اليوم ١٠٠ ألف.</p>
       <p className="muted">نسبة المكسب والإيقاف وأقصى مكسب من «مكسب وخسارة الألعاب» (اسمها 🍇 فروت رويال). دلوقتي: {d.eco.enabled ? 'شغالة' : 'متوقفة'} · النسبة {d.eco.pay}٪{d.eco.happy ? ' (ساعة الحظ)' : ''} · المتوقع يرجع للاعب {d.base}٪ × النسبة.</p>
       <h4>النهارده</h4>
       <ul className="gca-log">

@@ -1,5 +1,5 @@
 // 🍇 فروت رويال (GAME 006) — جولة مشتركة كل ٣٠ ثانية: ٢٠ ثانية رهان على الفواكه ← العجلة بتلف ← النتيجة
-// النتيجة بتتحدد على السيرفر لحظة ما الرهان يقفل. الرهان بالكوينز (كوينز الحظ الأول)، والمكسب «كوينز حظ»
+// النتيجة بتتحدد على السيرفر لحظة ما الرهان يقفل. الرهان بالكوينز العادية، والمكسب «كوينز حظ»
 // الأصوات متولّدة بالـ Web Audio ومش متوصلة بالمايك (مابتروحش للروم)
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { pb } from '../../../pb/client.js'
@@ -12,7 +12,7 @@ const T = {
     left: 'فاضل', mine: 'رهانك', total: 'على الفاكهة', players: 'لاعب', last: 'آخر النتايج', win: 'كسبت', lose: 'حظ أوفر المرة الجاية', noBet: 'ماراهنتش الجولة دي',
     winners: 'الفايزين في الجولة', none: 'محدش كسب الجولة دي', how: 'إزاي بتلعب', close: 'تمام', sound: 'الصوت', mute: 'كتم', vol: 'مستوى الصوت', guest: 'سجّل حسابك الأول علشان تلعب',
     err: 'حصلت مشكلة، جرب تاني', max: (n) => `أقصى رهان في الجولة ${n}`, repeat: 'كرر رهاني', back: 'رجوع لمركز الألعاب',
-    note: 'المكسب «كوينز حظ»: بتتصرف في الألعاب والهدايا بس. أقصى رهان ١٥٬٠٠٠ في الجولة، وأقصى خسارة في اليوم ٣ مليون',
+    note: 'الرهان من الكوينز العادية، والمكسب «كوينز حظ» بتتصرف في الهدايا بس. أقصى رهان ١٥٬٠٠٠ في الجولة، وأقصى خسارة في اليوم ٣ مليون',
     howText: ['كل جولة ٣٠ ثانية، وكل اللي في التطبيق بيلعبوا نفس الجولة.', 'أول ٢٠ ثانية: اختار قيمة الفيشة (٣٠٠ أو ١٬٥٠٠ أو ٣٬٠٠٠) ودوس على الفاكهة اللي متوقع العجلة تقف عليها. تقدر تراهن على أكتر من فاكهة.', 'لما الرهان يقفل، السيرفر بيختار النتيجة والعجلة بتلف.', 'لو العجلة وقفت على فاكهة راهنت عليها، بتكسب رهانك عليها × المضاعف المكتوب عليها.', 'الفواكه اللي مضاعفها أكبر فرصتها أقل.'],
   },
   en: {
@@ -20,7 +20,7 @@ const T = {
     left: 'Left', mine: 'Your bet', total: 'On fruit', players: 'players', last: 'Last results', win: 'You won', lose: 'Better luck next time', noBet: 'No bet this round',
     winners: 'Round winners', none: 'No winners this round', how: 'How to play', close: 'OK', sound: 'Sound', mute: 'Mute', vol: 'Volume', guest: 'Sign up first to play',
     err: 'Something went wrong, try again', max: (n) => `Max ${n} per round`, repeat: 'Repeat my bet', back: 'Back to Game Center',
-    note: 'Winnings are lucky coins: usable in games and gifts only. Max 15,000 per round, max daily loss 3M',
+    note: 'Bets use regular coins; winnings are lucky coins, usable on gifts only. Max 15,000 per round, max daily loss 3M',
     howText: ['Each round is 30 seconds and everyone in the app plays the same round.', 'First 20 seconds: pick a chip (300, 1,500 or 3,000) and tap the fruit you think the wheel will stop on. You can bet on several fruits.', 'When betting closes, the server picks the result and the wheel spins.', 'If it stops on a fruit you bet on, you win that bet × the fruit’s multiplier.', 'Higher multipliers come up less often.'],
   },
 }
