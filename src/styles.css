@@ -1353,7 +1353,7 @@ button:disabled { opacity: .65; cursor: default; }
 @keyframes veq { from { height: 3px } to { height: 14px } }
 
 /* ===== الهدايا (زي التطبيقات) ===== */
-.gx { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.gx { position: fixed; inset: 0; z-index: var(--z-gift); pointer-events: none; overflow: hidden; }
 .gx-dim { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, transparent 35%, rgba(5, 3, 14, .28) 85%); animation: gxFade .35s both, gxOut .6s 3.9s forwards; }
 /* 🧊 كارت قزاز شفاف وواضح (من غير تغبيش) ورا الهدية */
 .gx-glass { position: absolute; left: 50%; top: 40%; width: 250px; height: 280px; margin: -150px 0 0 -125px; border-radius: 34px;
@@ -1547,7 +1547,7 @@ html:has(.voice-screen), html:has(.voice-screen) body { background: #0F0B22; }
 .vip-frame { display: inline-block; line-height: 0; padding: 2px; flex: none; background: linear-gradient(160deg, var(--vc2), var(--vc) 55%, var(--vc3)); box-shadow: 0 0 8px 1px var(--vc); }
 .vip-frame > * { display: block; }
 /* شريط «منوّر» (فوق زي شريط الإشعارات) */
-.vip-entry { position: fixed; z-index: 62; top: calc(var(--safe-top) + 10px); left: 50%; width: min(500px, calc(100% - 24px)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+.vip-entry { position: fixed; z-index: var(--z-entrance); top: calc(var(--safe-top) + 10px); left: 50%; width: min(500px, calc(100% - 24px)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
   padding: 9px 14px 9px 10px; border-radius: 18px; overflow: hidden; pointer-events: none;
   background: linear-gradient(135deg, var(--vd1), var(--vd2) 45%, var(--vd1)); border: 1.5px solid var(--vc);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, .4), 0 0 18px var(--vc), 0 10px 26px rgba(0, 0, 0, .45); animation: vipDrop .45s cubic-bezier(.2, 1.3, .4, 1) both, vipUp .4s 3.6s ease-in forwards; }
@@ -1558,7 +1558,7 @@ html:has(.voice-screen), html:has(.voice-screen) body { background: #0F0B22; }
 .vip-entry-tx b { display: block; font-size: 19px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: linear-gradient(180deg, #FFF6C8, var(--vc2) 50%, var(--vc)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .6)); }
 .vip-entry-tx small { display: block; font-size: 13px; font-weight: 800; color: var(--vc2); }
 .vip-entry-crown { font-size: 26px; flex: none; animation: vipBob 1s ease-in-out infinite alternate; }
-.vip-chariot { position: fixed; z-index: 61; left: 50%; top: 90px; width: min(460px, 120vw); transform: translateX(-56%); mix-blend-mode: screen; pointer-events: none;
+.vip-chariot { position: fixed; z-index: var(--z-chariot); left: 50%; top: 90px; width: min(460px, 120vw); transform: translateX(-56%); mix-blend-mode: screen; pointer-events: none;
   -webkit-mask: radial-gradient(ellipse 50% 50% at 50% 50%, #000 65%, transparent 100%); mask: radial-gradient(ellipse 50% 50% at 50% 50%, #000 65%, transparent 100%); animation: gxFade .3s both, vipFadeOut .6s 4s forwards; }
 @keyframes vipDrop { from { transform: translate(-50%, -120%); opacity: 0; } }
 @keyframes vipUp { to { transform: translate(-50%, -130%); opacity: 0; } }
@@ -1657,7 +1657,7 @@ html:has(.voice-screen), html:has(.voice-screen) body { background: #0F0B22; }
 .tpa-acts { display: flex; gap: 6px; margin-top: 4px; }
 .tpa-ok, .tpa-no { flex: 1; border: 0; border-radius: 10px; padding: 7px; font-family: inherit; font-weight: 900; color: #fff; font-size: 13px; }
 .tpa-ok { background: #2E9E5B; } .tpa-no { background: #C2413A; }
-.tpa-big { position: fixed; inset: 0; z-index: 80; background: rgba(0, 0, 0, .85); display: grid; place-items: center; padding: 16px; }
+.tpa-big { position: fixed; inset: 0; z-index: var(--z-modal); background: rgba(0, 0, 0, .85); display: grid; place-items: center; padding: 16px; }
 .tpa-big img { max-width: 100%; max-height: 100%; border-radius: 12px; }
 /* هدية كوينز من الأدمن: أي رقم */
 .gift-amount { display: flex; gap: 8px; margin-bottom: 12px; }
@@ -1678,7 +1678,7 @@ html:has(.voice-screen), html:has(.voice-screen) body { background: #0F0B22; }
 .earn-sub { margin-top: 4px; }
 .earn-note { margin: 0; font-size: 12px; color: var(--sub); }
 /* تغميق ورا عربة الفرعون (علشان تبان على الغرف الفاتحة) */
-.vip-dim { position: fixed; inset: 0; z-index: 60; pointer-events: none; background: radial-gradient(ellipse at 50% 30%, rgba(0, 0, 0, .9), rgba(10, 6, 2, .75) 65%); animation: gxFade .35s both, vipFadeOut .6s 4s forwards; }
+.vip-dim { position: fixed; inset: 0; z-index: var(--z-gift); pointer-events: none; background: radial-gradient(ellipse at 50% 30%, rgba(0, 0, 0, .9), rgba(10, 6, 2, .75) 65%); animation: gxFade .35s both, vipFadeOut .6s 4s forwards; }
 /* اسم المرسل: زرار بيكتب @الاسم */
 .who-mention { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: inherit; }
 /* الغرفة الصوتية: قايمة الموجودين */
@@ -1691,7 +1691,7 @@ html:has(.voice-screen), html:has(.voice-screen) body { background: #0F0B22; }
 .vp-st { font-size: 13px; color: var(--sub); white-space: nowrap; }
 
 /* شريط الغرفة الصوتية وانت بتتنقّل (المايك يفضل شغال) */
-.vmini { position: fixed; z-index: 55; left: 50%; transform: translateX(-50%); bottom: calc(76px + var(--safe-bottom)); width: min(500px, calc(100% - 20px));
+.vmini { position: fixed; z-index: var(--z-mini); left: 50%; transform: translateX(-50%); bottom: calc(76px + var(--safe-bottom)); width: min(500px, calc(100% - 20px));
   display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 10px; border-radius: 18px; color: #fff;
   background: linear-gradient(135deg, #2A1D4A, #1E1636 60%, #3B2A10); border: 1.5px solid rgba(247, 220, 140, .6); box-shadow: 0 8px 22px rgba(0, 0, 0, .35); animation: vipDrop .3s ease-out both; }
 .vmini-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; color: inherit; font-family: inherit; text-align: start; padding: 0; }
@@ -1765,19 +1765,19 @@ html:has(.voice-screen), html:has(.voice-screen) body { background: #0F0B22; }
 .prop-acts { display: flex; gap: 8px; }
 .prop-acts button { flex: 1; border: 0; border-radius: 12px; padding: 10px; font: inherit; font-weight: 900; font-size: 15px; color: #fff; }
 .prop-ok { background: #2E9E5B; } .prop-no { background: #9A8C76; }
-.prop-shade { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, .45); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.prop-shade { position: fixed; inset: 0; z-index: var(--z-shade); background: rgba(0, 0, 0, .45); display: flex; align-items: center; justify-content: center; padding: 20px; }
 .prop-shade > div { width: min(360px, 100%); display: flex; flex-direction: column; gap: 10px; animation: vipDrop0 .35s ease-out; }
 @keyframes vipDrop0 { from { transform: scale(.85); opacity: 0; } }
 .prop-later { border: 0; background: transparent; color: #fff; font: inherit; font-weight: 700; font-size: 14px; }
-.prop-toast { position: fixed; z-index: 71; top: calc(var(--safe-top) + 14px); left: 50%; transform: translateX(-50%); background: #2E9E5B; color: #fff; font-weight: 800; border-radius: 14px; padding: 8px 14px; white-space: nowrap; }
-.couple-ann { position: fixed; z-index: 63; top: calc(var(--safe-top) + 12px); left: 50%; transform: translateX(-50%); width: min(460px, calc(100% - 24px)); pointer-events: none;
+.prop-toast { position: fixed; z-index: var(--z-shade-top); top: calc(var(--safe-top) + 14px); left: 50%; transform: translateX(-50%); background: #2E9E5B; color: #fff; font-weight: 800; border-radius: 14px; padding: 8px 14px; white-space: nowrap; }
+.couple-ann { position: fixed; z-index: var(--z-announce); top: calc(var(--safe-top) + 12px); left: 50%; transform: translateX(-50%); width: min(460px, calc(100% - 24px)); pointer-events: none;
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 14px; border-radius: 20px; text-align: center; color: #FFE08A;
   background: linear-gradient(135deg, #5A1030, #9A1F4A 50%, #5A1030); border: 1.5px solid #E9B23A; box-shadow: 0 0 18px rgba(233, 90, 140, .55), 0 10px 24px rgba(0, 0, 0, .35);
   animation: vipDrop .6s cubic-bezier(.2, 1.25, .35, 1) both, vipFadeOut .5s 4s forwards; }
 .couple-ann.ring-3 { animation: vipDrop .6s cubic-bezier(.2, 1.25, .35, 1) both, vipFadeOut .5s 5.5s forwards; background: linear-gradient(135deg, #12306A, #9A1F4A 50%, #12306A); }
 .couple-rings { font-size: 26px; }
 .couple-ann b { font-size: 15px; } .couple-ann small { color: #FFD6E2; font-weight: 700; }
-.hearts { position: fixed; inset: 0; z-index: 62; pointer-events: none; overflow: hidden; }
+.hearts { position: fixed; inset: 0; z-index: var(--z-entrance); pointer-events: none; overflow: hidden; }
 .hearts i { position: absolute; bottom: -40px; font-style: normal; animation: heartUp 3.2s ease-in forwards; opacity: 0; }
 @keyframes heartUp { 0% { transform: translateY(0) scale(.6); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-110vh) scale(1.2) rotate(20deg); opacity: 0; } }
 
@@ -2231,7 +2231,7 @@ html:has(.voice-screen), html:has(.voice-screen) body { background: #0F0B22; }
 .sq-new { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); font: inherit; color: var(--sub); text-align: start; }
 .sq-new span { flex: 1; font-size: 14px; }
 .sq-new b { font-size: 22px; }
-.sq-fab { position: fixed; z-index: 20; left: 18px; bottom: calc(var(--safe-bottom) + 86px); width: 58px; height: 58px; border-radius: 50%; border: none; font-size: 32px; line-height: 1; color: #fff; background: linear-gradient(135deg, #D4A23C, #8A5A1C); box-shadow: 0 8px 22px rgba(138, 90, 28, .45); }
+.sq-fab { position: fixed; z-index: var(--z-fab); left: 18px; bottom: calc(var(--safe-bottom) + 86px); width: 58px; height: 58px; border-radius: 50%; border: none; font-size: 32px; line-height: 1; color: #fff; background: linear-gradient(135deg, #D4A23C, #8A5A1C); box-shadow: 0 8px 22px rgba(138, 90, 28, .45); }
 .sq-more { align-self: center; }
 .sq-text { width: 100%; border: 1.5px solid var(--input-line); border-radius: 14px; padding: 10px 12px; font: inherit; font-size: 15px; background: var(--soft); color: var(--text); resize: none; }
 .sq-pick { height: 92px; border: 2px dashed var(--input-line); border-radius: 16px; background: var(--soft); color: var(--sub); font: inherit; font-size: 15px; font-weight: 700; }
@@ -3334,7 +3334,7 @@ html { touch-action: manipulation; }
 .v-t small { font-size: 11px !important; }
 
 /* 🫧 فقاعة الغرفة الصوتية العايمة */
-.vbub { position: fixed; z-index: 55; width: 66px; height: 66px; transition: top .25s, left .25s, right .25s; touch-action: none; }
+.vbub { position: fixed; z-index: var(--z-mini); width: 66px; height: 66px; transition: top .25s, left .25s, right .25s; touch-action: none; }
 .vbub-face { width: 66px; height: 66px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 30px; cursor: pointer; touch-action: none;
   background: linear-gradient(135deg, #3A2A44, #0E0A12); box-shadow: 0 0 0 3px #E9B23A, 0 0 0 6px var(--vb-ring, rgba(154, 166, 184, .45)), 0 10px 24px rgba(0, 0, 0, .35); }
 .vbub-face img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
@@ -3880,7 +3880,7 @@ html { touch-action: manipulation; }
 @keyframes vsEmo { 0% { transform: translate(-50%, -50%) scale(.2); opacity: 0 } 12% { transform: translate(-50%, -50%) scale(1.15); opacity: 1 } 22% { transform: translate(-50%, -50%) scale(1) } 85% { opacity: 1 } 100% { transform: translate(-50%, -60%) scale(.9); opacity: 0 } }
 
 /* 🎬 الدخلات */
-.ent-fx { position: fixed; inset: 0; z-index: 63; display: grid; place-items: center; background: rgba(0,0,0,.8); pointer-events: none; animation: entIn .3s ease-out; }
+.ent-fx { position: fixed; inset: 0; z-index: var(--z-announce); display: grid; place-items: center; background: rgba(0,0,0,.8); pointer-events: none; animation: entIn .3s ease-out; }
 @keyframes entIn { from { opacity: 0 } }
 .ent-box { position: relative; height: min(100vh, 178vw); height: min(100dvh, 178vw); aspect-ratio: 478 / 850; container-type: inline-size; }
 .ent-box video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 14px; }
@@ -3974,7 +3974,7 @@ html { touch-action: manipulation; }
 .env-fly small { font-size: 10px; opacity: .9; }
 @keyframes envBob { 50% { transform: translateY(-8px) } }
 @keyframes envShake { 0%, 60%, 100% { transform: rotate(0) } 70% { transform: rotate(-12deg) } 80% { transform: rotate(12deg) } 90% { transform: rotate(-6deg) } }
-.env-res { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgba(8, 4, 16, .7); }
+.env-res { position: fixed; inset: 0; z-index: var(--z-result); display: grid; place-items: center; padding: 16px; background: rgba(8, 4, 16, .7); }
 .env-card { width: min(320px, 100%); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 16px 14px; border-radius: 22px; border: 2px solid #F7DC8C; background: linear-gradient(170deg, #c8202a, #6d0a14 70%); color: #fff; text-align: center; animation: envPop .35s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes envPop { from { transform: scale(.6); opacity: 0 } }
 .env-big { line-height: 0; filter: drop-shadow(0 4px 10px rgba(0,0,0,.4)); }
@@ -3996,7 +3996,7 @@ html { touch-action: manipulation; }
 .ent-name.ink-ice { color: #e6f6ff; text-shadow: 0 0 6px rgba(120, 190, 255, .95), 0 0 2px #3a7bd5; }
 /* 💞 هدايا الكابلز */
 /* 💞 هدايا العلاقة الجديدة: صورة 3D في كارت قزاز شفاف، وصورة واسم الاتنين على الجنبين، وقلوب طايرة */
-.cg2 { position: fixed; inset: 0; z-index: 63; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; cursor: pointer; overflow: hidden;
+.cg2 { position: fixed; inset: 0; z-index: var(--z-announce); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; cursor: pointer; overflow: hidden;
   background: radial-gradient(circle at 50% 45%, rgba(255, 92, 150, .22), rgba(20, 6, 20, .35) 70%); animation: gxFade .35s both, gxOut .5s calc(var(--cg-ms) - 500ms) forwards; }
 .cg2-hearts i { position: absolute; bottom: -40px; font-style: normal; animation: cg2Up 2.6s ease-in infinite both; }
 @keyframes cg2Up { 0% { transform: translateY(0) scale(.6); opacity: 0 } 15% { opacity: 1 } 100% { transform: translateY(-105vh) translateX(18px) scale(1.1) rotate(15deg); opacity: 0 } }
@@ -4452,7 +4452,7 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .me-cp2 { grid-template-columns: 1fr 118px 1fr; }
 
 /* 🔔 رسايل الخاص جوه الغرفة: كارت فوق شريط الكتابة، بعيد عن الكراسي وعمود الهدية/المايك */
-.rdm { position: fixed; z-index: 55; right: 10px; left: 74px; bottom: calc(78px + var(--safe-bottom, 0px)); max-width: 420px; margin-inline-start: auto;
+.rdm { position: fixed; z-index: var(--z-mini); right: 10px; left: 74px; bottom: calc(78px + var(--safe-bottom, 0px)); max-width: 420px; margin-inline-start: auto;
   display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px 9px 12px; border-radius: 18px; color: #fff; direction: rtl;
   border: 1.5px solid transparent;
   background: linear-gradient(160deg, rgba(74, 18, 56, .97), rgba(36, 16, 46, .97) 60%, rgba(26, 15, 36, .97)) padding-box, linear-gradient(135deg, #F7DC8C, #B07A12) border-box;
@@ -4771,7 +4771,7 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .live-vote button small { color: #ffd76a; font-weight: 800; }
 
 /* 🚀 كارت تحميل/تحديث التطبيق */
-.uc-back { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 24px 16px; background: rgba(10, 4, 22, .72); backdrop-filter: blur(4px); animation: ucFade .2s ease; }
+.uc-back { position: fixed; inset: 0; z-index: var(--z-app-modal); display: grid; place-items: center; padding: 24px 16px; background: rgba(10, 4, 22, .72); backdrop-filter: blur(4px); animation: ucFade .2s ease; }
 .uc { position: relative; width: min(100%, 340px); margin-top: 50px; padding: 0 20px 18px; border-radius: 26px; color: #f7eefb; text-align: center;
   background: linear-gradient(170deg, #3a1670 0%, #22104a 55%, #1a0b30 100%); box-shadow: 0 0 0 1.5px rgba(224, 64, 156, .55), 0 0 40px rgba(180, 76, 240, .45); animation: ucUp .35s cubic-bezier(.2, .9, .3, 1.2); }
 .uc-x { position: absolute; top: 12px; left: 12px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .1); color: #fff; font-size: 15px; z-index: 1; }
@@ -4784,7 +4784,7 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .uc-btn { display: block; width: 100%; padding: 13px; border: 0; border-radius: 99px; color: #fff; font-weight: 800; font-size: 16px; text-decoration: none; background: linear-gradient(135deg, #b44cf0, #e0409c 55%, #ff7a59); box-shadow: 0 6px 20px rgba(224, 64, 156, .45); }
 .uc-later { display: block; margin: 8px auto 0; border: 0; background: none; color: #c9b2e6; font-size: 14px; padding: 6px 12px; }
 .uc-s { margin: 6px 0 0; font-size: 12px; color: #c9b2e6; }
-.uc-back.uc-force { z-index: 2100; background: rgba(10, 4, 22, .9); }
+.uc-back.uc-force { z-index: var(--z-app-force); background: rgba(10, 4, 22, .9); }
 .uc-why { margin: 0 0 12px; font-size: 13.5px; line-height: 1.6; color: #ffd27a; }
 .uc-dl { margin: 12px 0 2px; font-size: 12.5px; color: #e6d6ff; }
 .uc-bar { height: 12px; border-radius: 99px; background: rgba(255, 255, 255, .12); overflow: hidden; margin-bottom: 6px; }
@@ -4839,7 +4839,7 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .es-bulk-sel { width: auto; min-height: 34px; padding: 4px 8px; font-size: 12.5px; }
 .pill-btn.es-danger { border-color: #E2475B !important; color: #fff !important; background: linear-gradient(135deg, #F06A7B, #C8243A) !important; }
 .es-kind { background: #6B4BC9; }
-.es-confirm { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: rgba(8, 4, 20, .6); padding: 18px; }
+.es-confirm { position: fixed; inset: 0; z-index: var(--z-confirm); display: grid; place-items: center; background: rgba(8, 4, 20, .6); padding: 18px; }
 .es-confirm-box { max-width: 380px; width: 100%; padding: 18px; border-radius: 20px; background: var(--card, #1d1433); border: 1.4px solid #E2475B; box-shadow: 0 20px 50px rgba(0, 0, 0, .5); }
 .es-confirm-box p { margin: 0 0 14px; font-weight: 800; line-height: 1.7; }
 .es-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
@@ -4952,7 +4952,7 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .vc-name img, .vc-msgname img { height: 18px; }
 .vc-chat { align-items: flex-start; }
 .vc-prof { align-items: stretch; }
-.vc-entry { position: fixed; inset: 0; z-index: 80; pointer-events: none; }
+.vc-entry { position: fixed; inset: 0; z-index: var(--z-modal); pointer-events: none; }
 .vc-mems { display: flex; flex-direction: column; gap: 6px; }
 .vc-mem { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, .05); color: inherit; text-decoration: none; }
 .vc-mav { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #3b3358; flex: none; }

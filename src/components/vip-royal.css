@@ -32,7 +32,7 @@
 .royal-msg > span { display: inline-block; text-align: start; }
 
 /* 🎬 الدخلة والترقية: فوق الغرفة ومش بتقفل أي زرار */
-.royal-entrance { position: fixed; inset: 0; z-index: 62; pointer-events: none; overflow: hidden; display: grid; place-items: center; }
+.royal-entrance { position: fixed; inset: 0; z-index: var(--z-entrance); pointer-events: none; overflow: hidden; display: grid; place-items: center; }
 .royal-entrance-stage { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(160vw, 690px); aspect-ratio: 720 / 1280; }
 .royal-entrance-stage video { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* الفيديو مستخبي لحد ما يشتغل فعلاً: مايبانش مربع التشغيل الرمادي بتاع أندرويد */
