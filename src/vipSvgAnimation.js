@@ -89,9 +89,13 @@ export async function buildSvgAnimation(file, active) {
     throw new Error('ملف SVG غير صالح')
   }
   const nodes = [...root.querySelectorAll('*')]
-  if (nodes.some((node) => ['style', 'animateMotion', 'set', 'discard', 'script', 'foreignObject'].includes(node.localName) ||
-    /animation|transition|\\/i.test(node.getAttribute('style') || ''))) throw unsupported()
   const animations = nodes.filter((node) => ['animate', 'animateTransform'].includes(node.localName))
+  const hasUnsupportedMotion = nodes.some((node) => {
+    if (['animateMotion', 'set', 'discard', 'script', 'foreignObject'].includes(node.localName)) return true
+    const css = node.localName === 'style' ? node.textContent : node.getAttribute('style') || ''
+    return /animation|transition|@keyframes|\\/i.test(css) || (node.localName === 'style' && animations.length > 0)
+  })
+  if (hasUnsupportedMotion) throw unsupported()
   if (!animations.length) return null
   if (animations.length > 24) throw unsupported()
   const tracks = animations.map((node) => readAnimation(node, root))
