@@ -17,7 +17,7 @@ import FamiliesAdmin from '../components/FamiliesAdmin.jsx'
 import ServerAdmin from '../components/ServerAdmin.jsx'
 import { Link, Navigate } from 'react-router-dom'
 import { Back } from '../components/Icons.jsx'
-import { Avatar, Crown, Tabs, useToast } from '../components/ui.jsx'
+import { Avatar, Crown, useToast } from '../components/ui.jsx'
 import { useAuth } from '../auth.jsx'
 import { useUser } from '../dm.js'
 import { colorIndex, useRooms } from '../rooms.js'
@@ -370,24 +370,25 @@ function DiagLog({ showToast }) {
 
 // التابات اللي ينفع تتدي لفريق الإدارة من مركز القيادة (الباقي للأدمن الكامل بس)
 const ALL_TABS = [['stats', 'الإحصائيات'], ['gameeconomy', 'مكسب وخسارة الألعاب'], ['topups', '💳 الشحن'], ['payouts', '💸 السحب'], ['reports', 'البلاغات'], ['members', '👥 الأعضاء'], ['vrooms', '🎙 الغرف'], ['families', '👨‍👩‍👧 العائلات'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['bcast', '📣 إشعار للكل'], ['jackpot', '⚡ الجاكبوت'], ['gamecenter', '🎮 مركز الألعاب'], ['gems', '💎 لاكي جيمز'], ['dice', '🎲 ملك النرد'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 إدارة الهدايا'], ['vipart', '👑 مركز VIP'], ['levels', '⭐ المستويات'], ['pk', '⚔️ التحدي PK'], ['shopcat', '🎙 الموجات والخلفيات'], ['welcome', '🎁 الترحيب والمكافآت'], ['mods', 'المشرفين'], ['words', '🛡 كيمت جارد'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
-// 🗂 مجموعات التبويبات علشان توصل لأي حاجة أسرع
+// 🗂 الصفحة الرئيسية للوحة: كل قسم في مربع، متقسمين على مجموعات واضحة
 const TAB_GROUPS = [
-  ['people', '👥 الأعضاء والغرف', ['stats', 'members', 'reports', 'vrooms', 'families', 'bans', 'mods', 'live', 'stars']],
-  ['money', '💰 الفلوس', ['topups', 'payouts', 'gameeconomy', 'jackpot', 'welcome']],
-  ['games', '🎮 الألعاب', ['gamecenter', 'gems', 'dice', 'pk', 'levels']],
-  ['content', '🎨 المحتوى', ['emoji', 'vgift', 'vipart', 'shopcat', 'banners', 'bcast']],
+  ['main', '📌 أهم حاجة', ['stats', 'topups', 'payouts', 'reports']],
+  ['people', '👥 الأعضاء', ['members', 'bans', 'mods', 'families', 'stars']],
+  ['rooms', '🎙 الغرف واللايف', ['vrooms', 'live', 'pk']],
+  ['money', '💰 الفلوس والمكافآت', ['gameeconomy', 'jackpot', 'welcome', 'levels']],
+  ['games', '🎮 الألعاب', ['gamecenter', 'gems', 'dice']],
+  ['content', '🎨 المحتوى والمتجر', ['vgift', 'emoji', 'vipart', 'shopcat', 'banners', 'bcast']],
   ['safety', '🛡 الأمان', ['words', 'diag']],
 ]
-const groupOf = (k) => (TAB_GROUPS.find((g) => g[2].includes(k)) || TAB_GROUPS[0])[0]
+const TAB_HINT = { stats: 'أرقام التطبيق النهارده', topups: 'طلبات الشحن المستنية', payouts: 'طلبات سحب الأرباح', reports: 'بلاغات الأعضاء', members: 'دوّر على عضو وعدّل حسابه', bans: 'اللي محظورين من التطبيق', mods: 'المشرفين وصلاحياتهم', families: 'كل العائلات', stars: 'المشاهير والمضيفين', vrooms: 'الغرف الصوتية', live: 'البث المباشر', pk: 'إعدادات التحدي', gameeconomy: 'المكسب والخسارة ونسبة التطبيق', jackpot: 'الجاكبوت ونسبته', welcome: 'هدايا الأعضاء الجداد', levels: 'مستويات الأعضاء', gamecenter: 'افتح واقفل الألعاب', gems: 'إعدادات لاكي جيمز', dice: 'إعدادات ملك النرد', vgift: 'الهدايا وأسعارها', emoji: 'الإيموشنات والملصقات', vipart: 'مستويات VIP', shopcat: 'الموجات والخلفيات في المتجر', banners: 'البانرات اللي فوق', bcast: 'ابعت إشعار لكل الأعضاء', words: 'الكلام الممنوع', diag: 'الأخطاء اللي بتحصل عند الأعضاء' }
 const TAB_PERM = { stats: 'stats', topups: 'topup', payouts: 'payouts', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', centry: 'content', vipart: 'content', shopcat: 'content', diag: 'diag', live: 'live', stars: 'stars', banners: 'banners', words: 'words', gems: 'gamesView', levels: 'stats', pk: 'stats', members: 'ban', vrooms: 'ban', dice: 'gamesView', families: 'ban' }
 
 export default function Admin() {
   const { user, profile, roles } = useAuth()
   const staff = useMyStaff(user?.uid)
   const [memberUid, setMemberUid] = useState('')
-  const [group, setGroup] = useState('')
   const [find, setFind] = useState('')
-  const [tab, setTab] = useState(() => { const q = new URLSearchParams(window.location.hash.split('?')[1] || '').get('tab'); return q === 'banners' || q === 'payouts' ? q : 'stats' })
+  const [tab, setTab] = useState(() => { const q = new URLSearchParams(window.location.hash.split('?')[1] || '').get('tab'); return q === 'banners' || q === 'payouts' ? q : '' })
   const [toast, showToast] = useToast()
   // على الكمبيوتر: اللوحة بتتفرد على عرض الشاشة (الكلاس بيتشال لما تخرج منها)
   useEffect(() => { document.body.classList.add('admin-wide'); return () => document.body.classList.remove('admin-wide') }, [])
@@ -396,58 +397,74 @@ export default function Admin() {
   // تاب السحب: بالصلاحية بس حتى للأدمن الكامل (السيرفر بيقرر)
   const tabs = (full ? ALL_TABS : ALL_TABS.filter(([k]) => staff.perms.includes(TAB_PERM[k]))).filter(([k]) => k !== 'payouts' || staff.perms.includes('payouts'))
   if (!tabs.length) return <Navigate to="/settings" replace />
-  if (!tabs.some(([k]) => k === tab)) { setTimeout(() => setTab(tabs[0][0])); return <main className="screen" /> }
+  if (tab && !tabs.some(([k]) => k === tab)) { setTimeout(() => setTab('')); return <main className="screen" /> }
+  // لو الشخص عنده قسم واحد بس، يفتح عليه على طول
+  const cur = tab || (tabs.length === 1 ? tabs[0][0] : '')
+  const label = (k) => (tabs.find(([x]) => x === k) || [, ''])[1]
+  const q = find.trim()
 
   return (
     <main className="screen admin-screen">
       <header className="head head-col head-tight">
         <div className="head-row">
-          <Link to="/settings" aria-label="رجوع" className="icon-btn"><Back /></Link>
-          <h1 className="h-mid admin-title"><Crown size={22} />لوحة الأدمن</h1>
-        </div>
-        <div className="tabs-pad">
-          {tabs.length > 6 && (
-            <div className="admin-groups">
-              <input className="input admin-find" type="search" aria-label="دوّر على تبويب" placeholder="🔎 دوّر على تبويب…" value={find} onChange={(e) => setFind(e.target.value)} />
-              <div className="admin-group-pills" role="group" aria-label="مجموعات اللوحة">
-                {TAB_GROUPS.filter((g) => tabs.some(([k]) => groupOf(k) === g[0])).map((g) => (
-                  <button key={g[0]} type="button" className={`pill-btn ${!find && (group || groupOf(tab)) === g[0] ? 'pill-gold' : ''}`} aria-pressed={!find && (group || groupOf(tab)) === g[0]} onClick={() => { setFind(''); setGroup(g[0]); const first = tabs.find(([k]) => groupOf(k) === g[0]); if (first && groupOf(tab) !== g[0]) setTab(first[0]) }}>{g[1]}</button>
-                ))}
-              </div>
-            </div>
-          )}
-          <Tabs tabs={tabs.length <= 6 ? tabs : find.trim() ? tabs.filter(([, l]) => l.includes(find.trim())) : tabs.filter(([k]) => groupOf(k) === (group || groupOf(tab)))} value={tab} onChange={(k) => { setTab(k); setGroup(groupOf(k)); setFind('') }} />
+          {cur && tabs.length > 1
+            ? <button type="button" aria-label="رجوع للرئيسية" className="icon-btn" onClick={() => setTab('')}><Back /></button>
+            : <Link to="/settings" aria-label="رجوع" className="icon-btn"><Back /></Link>}
+          <h1 className="h-mid admin-title"><Crown size={22} />{cur && tabs.length > 1 ? label(cur) : 'لوحة الأدمن'}</h1>
         </div>
       </header>
-      <div className="kemet-bg list list-tight admin-main">
-        {tab === 'stats' && <Stats roles={roles} full={full} perms={staff.perms} />}
-        {tab === 'topups' && <TopupAdmin showToast={showToast} />}
-        {tab === 'payouts' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><WithdrawAdmin showToast={showToast} /></Suspense>}
-        {tab === 'reports' && <Reports me={user.uid} showToast={showToast} onOpenMember={tabs.some(([k]) => k === 'members') ? (uid) => { setMemberUid(uid); setTab('members') } : undefined} />}
-        {tab === 'emoji' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><EmojiStudio showToast={showToast} /></Suspense>}
-        {tab === 'vgift' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><VGiftStudio showToast={showToast} /></Suspense>}
-        {tab === 'vipart' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><VipCenter showToast={showToast} full={full} /></Suspense>}
-        {tab === 'welcome' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><WelcomeAdmin showToast={showToast} /></Suspense>}
-        {tab === 'mods' && <Mods roles={roles} me={user.uid} myName={profile.name} showToast={showToast} />}
-        {tab === 'live' && <LiveAdmin showToast={showToast} />}
-        {tab === 'stars' && <StarsAdmin showToast={showToast} />}
-        {tab === 'gameeconomy' && <><GameEconomyAdmin showToast={showToast} /><LuckEconomyAdmin showToast={showToast} /></>}
-        {tab === 'banners' && <BannersAdmin showToast={showToast} />}
-        {tab === 'shopcat' && <ShopCatAdmin showToast={showToast} />}
-        {tab === 'bcast' && <BroadcastAdmin showToast={showToast} />}
-        {tab === 'jackpot' && <JackpotAdmin showToast={showToast} />}
-        {tab === 'gamecenter' && <GameCenterAdmin showToast={showToast} />}
-        {tab === 'gems' && <GemsAdmin showToast={showToast} />}
-        {tab === 'levels' && <LevelsAdmin showToast={showToast} />}
-        {tab === 'pk' && <PkAdmin showToast={showToast} />}
-        {tab === 'dice' && <DiceAdmin showToast={showToast} />}
-        {tab === 'families' && <FamiliesAdmin showToast={showToast} onOpenMember={(uid) => { setMemberUid(uid); setTab('members') }} />}
-        {tab === 'vrooms' && <RoomsAdmin showToast={showToast} onOpenMember={(uid) => { setMemberUid(uid); setTab('members') }} />}
-        {tab === 'members' && <MembersAdmin showToast={showToast} initialUid={memberUid} />}
-        {tab === 'words' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><GuardAdmin showToast={showToast} /></Suspense>}
-        {tab === 'bans' && <Bans showToast={showToast} />}
-        {tab === 'diag' && <DiagLog showToast={showToast} />}
-      </div>
+      {!cur && (
+        <div className="kemet-bg list list-tight admin-main adm-home">
+          <input className="input admin-find" type="search" aria-label="دوّر على قسم" placeholder="🔎 دوّر على قسم…" value={find} onChange={(e) => setFind(e.target.value)} />
+          {TAB_GROUPS.map(([g, title, keys]) => {
+            const items = tabs.filter(([k, l]) => keys.includes(k) && (!q || l.includes(q) || (TAB_HINT[k] || '').includes(q)))
+            if (!items.length) return null
+            return (
+              <section key={g} className="adm-sec">
+                <h2 className="adm-sec-h">{title}</h2>
+                <div className="adm-grid">
+                  {items.map(([k, l]) => (
+                    <button key={k} type="button" className="adm-tile" onClick={() => { setTab(k); setFind('') }}>
+                      <b>{l}</b>
+                      {TAB_HINT[k] && <small>{TAB_HINT[k]}</small>}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )
+          })}
+          {q && !tabs.some(([k, l]) => l.includes(q) || (TAB_HINT[k] || '').includes(q)) && <p className="empty">مفيش قسم بالاسم ده</p>}
+        </div>
+      )}
+      {cur && <div className="kemet-bg list list-tight admin-main">
+        {cur === 'stats' && <Stats roles={roles} full={full} perms={staff.perms} />}
+        {cur === 'topups' && <TopupAdmin showToast={showToast} />}
+        {cur === 'payouts' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><WithdrawAdmin showToast={showToast} /></Suspense>}
+        {cur === 'reports' && <Reports me={user.uid} showToast={showToast} onOpenMember={tabs.some(([k]) => k === 'members') ? (uid) => { setMemberUid(uid); setTab('members') } : undefined} />}
+        {cur === 'emoji' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><EmojiStudio showToast={showToast} /></Suspense>}
+        {cur === 'vgift' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><VGiftStudio showToast={showToast} /></Suspense>}
+        {cur === 'vipart' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><VipCenter showToast={showToast} full={full} /></Suspense>}
+        {cur === 'welcome' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><WelcomeAdmin showToast={showToast} /></Suspense>}
+        {cur === 'mods' && <Mods roles={roles} me={user.uid} myName={profile.name} showToast={showToast} />}
+        {cur === 'live' && <LiveAdmin showToast={showToast} />}
+        {cur === 'stars' && <StarsAdmin showToast={showToast} />}
+        {cur === 'gameeconomy' && <><GameEconomyAdmin showToast={showToast} /><LuckEconomyAdmin showToast={showToast} /></>}
+        {cur === 'banners' && <BannersAdmin showToast={showToast} />}
+        {cur === 'shopcat' && <ShopCatAdmin showToast={showToast} />}
+        {cur === 'bcast' && <BroadcastAdmin showToast={showToast} />}
+        {cur === 'jackpot' && <JackpotAdmin showToast={showToast} />}
+        {cur === 'gamecenter' && <GameCenterAdmin showToast={showToast} />}
+        {cur === 'gems' && <GemsAdmin showToast={showToast} />}
+        {cur === 'levels' && <LevelsAdmin showToast={showToast} />}
+        {cur === 'pk' && <PkAdmin showToast={showToast} />}
+        {cur === 'dice' && <DiceAdmin showToast={showToast} />}
+        {cur === 'families' && <FamiliesAdmin showToast={showToast} onOpenMember={(uid) => { setMemberUid(uid); setTab('members') }} />}
+        {cur === 'vrooms' && <RoomsAdmin showToast={showToast} onOpenMember={(uid) => { setMemberUid(uid); setTab('members') }} />}
+        {cur === 'members' && <MembersAdmin showToast={showToast} initialUid={memberUid} />}
+        {cur === 'words' && <Suspense fallback={<p className="empty">بيحمّل...</p>}><GuardAdmin showToast={showToast} /></Suspense>}
+        {cur === 'bans' && <Bans showToast={showToast} />}
+        {cur === 'diag' && <DiagLog showToast={showToast} />}
+      </div>}
       {toast}
     </main>
   )
