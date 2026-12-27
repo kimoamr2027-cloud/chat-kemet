@@ -54,13 +54,13 @@ function ExtraLevels({ list, showToast }) {
   return (
     <div className="vc-extra">
       <b>🆕 المستويات الجديدة</b>
-      <small>مقفولين لحد ما تفتحهم. ارفع رسوماتهم الأول من «🧩 الأقسام» (الإطار والموجة والفقاعة والشارة)، ولحد ما ترفعها بيظهر بيها رسومات VIP 6.</small>
+      <small>مقفولين لحد ما تفتحهم. رسوماتهم الأصلية جاهزة (الإطار والموجة والفقاعة والشارة)، ولو رفعت غيرها من «🧩 الأقسام» بتظهر بدلها.</small>
       {VIP_LEVELS.filter((v) => v.extra).map((v) => {
         const up = PIECES.filter(([p]) => (list || []).some((x) => x.level === v.level && x.piece === p && x.status === 'published')).length
         const on = !!ex['on' + v.level]
         return (
           <div key={v.level} className="vc-extra-row" style={{ '--vc': v.c, '--vc2': v.c2 }}>
-            <span><b>VIP {ar(v.level)} — {v.icon} {v.name}</b><small>🎨 {ar(up)} من {ar(PIECES.length)} قطع اترفعت{up < PIECES.length ? ' (الباقي رسومات VIP 6)' : ' ✓'}</small></span>
+            <span><b>VIP {ar(v.level)} — {v.icon} {v.name}</b><small>🎨 {ar(up)} من {ar(PIECES.length)} قطع اترفعت{up < PIECES.length ? ' (الباقي الأصلية)' : ' ✓'}</small></span>
             <button type="button" className={`es-chip ${on ? 'on' : ''}`} disabled={!!busy} onClick={() => flip(v.level)}>{busy === v.level ? 'لحظة...' : on ? '✅ مفتوح — اقفله' : '🔒 مقفول — افتحه'}</button>
           </div>
         )
@@ -98,12 +98,12 @@ function PieceTile({ level, piece, list, onEdit }) {
   const ovr = useVipArt(level, piece)
   const mine = (list || []).filter((x) => x.level === level && x.piece === piece)
   const drafts = mine.filter((x) => x.status === 'draft').length
-  const src = ovr ? artUrl(mine.find((x) => x.status === 'published')) : piece === 'badge' ? royalArt(level, 'badge') : `${import.meta.env.BASE_URL}vip/royal/${level > 6 ? 6 : level}/${ORIG[piece]}.webp`
+  const src = ovr ? artUrl(mine.find((x) => x.status === 'published')) : piece === 'badge' ? royalArt(level, 'badge') : `${import.meta.env.BASE_URL}vip/royal/${level}/${ORIG[piece]}.webp`
   return (
     <button type="button" className="vc-piece" onClick={() => onEdit(piece)}>
       <span className="vc-pthumb">{src ? <img src={src} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} /> : icon}</span>
       <b>{icon} {name}</b>
-      <i className={ovr ? 'vc-st on' : 'vc-st'}>{ovr ? '✨ من اللوحة' : level > 6 ? 'مؤقتاً رسومات VIP 6' : 'الأصلية'}</i>
+      <i className={ovr ? 'vc-st on' : 'vc-st'}>{ovr ? '✨ من اللوحة' : 'الأصلية'}</i>
       {drafts > 0 && <small>📝 {ar(drafts)} مسودة</small>}
       <small className="vc-edit">✏️ تعديل</small>
     </button>

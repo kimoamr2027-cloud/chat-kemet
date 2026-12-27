@@ -82,9 +82,10 @@ function FitName({ text, style, className }) {
 // موجة المايك: بتظهر بس والعضو بيتكلم فعلاً (حالة الكلام جاية من LiveKit)
 export function RoyalMicWave({ level }) {
   const ovr = useVipArt(level, 'wave')
-  if (!royalKit(level)) return null
+  const kit = royalKit(level)
+  if (!kit) return null
   if (ovr) return <AnimArt art={ovr} className="royal-mic-wave" motion={!reduced()} style={{ width: `${ovr.cfg.scale || 235}%`, transform: `translate(calc(-50% + ${ovr.cfg.dx || 0}%), calc(-50% + ${ovr.cfg.dy || 0}%))` }} />
-  return <img className="royal-mic-wave" src={royalArt(level, 'mic_wave', !reduced())} alt="" aria-hidden="true" draggable={false} />
+  return <img className="royal-mic-wave" src={royalArt(level, 'mic_wave', !reduced())} style={kit.wave ? { width: `${kit.wave}%` } : undefined} alt="" aria-hidden="true" draggable={false} />
 }
 
 // فقاعة الرسالة: صورة واحدة متصلة زي التصميم. الحيوان (الطرف الشمال) والسهم (الطرف اليمين) بيكبروا مع طول الفقاعة
