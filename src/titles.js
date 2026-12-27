@@ -11,7 +11,7 @@ export const TITLES = [
   { level: 1, min: 1, name: 'كاتب', icon: '📜' },
   { level: 2, min: 5, name: 'حكيم', icon: '🪶' },
   { level: 3, min: 15, name: 'كاهن', icon: '🦅' },
-  { level: 4, min: 30, name: 'فرعون المسابقة', icon: '☥' },
+  { level: 4, min: 30, name: 'فرعون المسابقة', icon: '👑' },
 ]
 export const titleOf = (pts) => [...TITLES].reverse().find((x) => pts >= x.min) || null
 export const nextTitle = (pts) => TITLES.find((x) => pts < x.min) || null

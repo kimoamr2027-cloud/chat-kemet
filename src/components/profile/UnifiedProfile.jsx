@@ -32,7 +32,8 @@ import { AGENCIES_ON, useProfileAgency } from '../../agencies.js'
 import { useAuth, blockUser } from '../../auth.jsx'
 import { useUser, reportUser } from '../../dm.js'
 import { useVips, vipLevelOf, vipPieceOn, VIP_LEVELS } from '../../vip.js'
-import { useCouple, relInfo } from '../../perks.js'
+import { useCouple, relInfo, useFrame } from '../../perks.js'
+import UniversalAvatarFrame from '../UniversalAvatarFrame.jsx'
 import MyVip from './MyVip.jsx'
 import { useFamilyOf } from '../../families.jsx'
 import LevelTracks, { BadgeArtwork, trackLevel, useLevelTracks } from './LevelTracks.jsx'
@@ -234,7 +235,9 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
               </button>
               <button type="button" className="profile-rank-card profile-rank-vip" onClick={() => setSheet('my-vip')}>
                 {vipPieceOn(memberships, uid, 'badge') && <SwanArt level={profileVip} name="badge" motion alt={`VIP ${profileVip}`} />}
-                <b>VIP</b>
+                <span className="profile-vip-t"><b>{profileVip > 0 ? `VIP${profileVip}` : 'VIP'}</b>
+                  {mine && profileVip > 0 && memberships[uid]?.until > Date.now() && <small dir="rtl">باقي {ar(Math.max(1, Math.ceil((memberships[uid].until - Date.now()) / 864e5)))} يوم</small>}
+                  {profileVip === 0 && mine && <small dir="rtl">اشترك دلوقتي</small>}</span>
               </button>
             </div>
           )}
@@ -365,7 +368,9 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
   const charmLevel = points ? points.charmLevel ?? trackLevel(points.charm, 150, 'charm') : null
   const wealthLevel = points ? points.wealthLevel ?? trackLevel(points.wealth) : null
   const vipBadge = vipPieceOn(memberships, uid, 'badge') && VIP_LEVELS[vip - 1]?.badge
-  const frame = hasVipKit(vip) && vipPieceOn(memberships, uid, 'round')
+  // 🖼 الإطار اللي العضو لابسه من المتجر بيكسب (زي الغرفة بالظبط)، ولو مش لابس حاجة → إطار VIP
+  const worn = useFrame(uid)
+  const frame = !worn && hasVipKit(vip) && vipPieceOn(memberships, uid, 'round')
   const agency = useProfileAgency(embedded ? null : uid)
   const copy = () => { try { navigator.clipboard?.writeText(String(person?.num)); showToast?.('📋 اتنسخ الرقم') } catch { /* مش مهم */ } }
   // بانر الاسم الملكي بياخد مساحته الكاملة حتى لو العضو حاطط غلاف خاص بيه
@@ -391,10 +396,10 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
       {/* قلب الرأس: بيكبر كله مع بعض (--k) في الشاشات الطويلة */}
       <div className="up-core">
       {!pearl && <span className="up-halo" aria-hidden="true" />}
-      <span className={`up-face${frame ? " up-face-vip" : ""}`}>
-        <span className="up-face-photo">
+      <span className={`up-face${frame || worn ? " up-face-vip" : ""}`}>
+        {worn ? <WornFrame uid={uid} name={name} frameId={worn} /> : <span className="up-face-photo">
           {person?.avatar ? <img src={person.avatar} alt="" /> : <i>{name.charAt(0)}</i>}
-        </span>
+        </span>}
         {frame && (royalKit(vip) ? <RoyalFrame level={vip} photo={0.77} className="up-royal-frame" /> : <SwanArt level={vip} name="round" className="up-swan-frame" />)}
         {presence.online && <span className="up-online" aria-label="متصل" />}
       </span>
@@ -585,4 +590,19 @@ function ReportBlock({ uid, name, me, showToast, onDone }) {
       {!blocked && <button type="button" className="btn-outline profile-btn danger-text" onClick={() => { if (!window.confirm(`تحظر ${name}؟ مش هيقدر يبعتلك رسايل`)) return; blockUser(me, uid, name).then(() => showToast(`⛔ حظرت ${name}`)).catch(() => showToast('حصلت مشكلة')); onDone?.() }}>⛔ حظر</button>}
     </>
   )
+}
+
+// 🖼 إطار المتجر في البروفايل: نفس محرك إطارات الغرفة، والصورة ٧٧٪ من المساحة زي إطار VIP
+function WornFrame({ uid, name, frameId }) {
+  const ref = useRef(null)
+  const [w, setW] = useState(0)
+  useLayoutEffect(() => {
+    const el = ref.current?.parentElement
+    if (!el) return
+    const up = () => setW(el.clientWidth)
+    up()
+    const o = new ResizeObserver(up); o.observe(el)
+    return () => o.disconnect()
+  }, [])
+  return <span ref={ref} className="up-worn-frame">{w > 0 && <UniversalAvatarFrame uid={uid} name={name} size={Math.round(w * 0.77)} frameId={frameId} limits={null} />}</span>
 }

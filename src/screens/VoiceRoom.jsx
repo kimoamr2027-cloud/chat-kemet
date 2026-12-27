@@ -1129,7 +1129,7 @@ function VoiceRoomInner({ id }) {
       {v?.chatLock && <div className="v-locked-chat">🔒 الشات مقفول — المشرفين بس اللي بيكتبوا</div>}
       <div className="v-chat v-room-chat" ref={chatRef} onScroll={trackChatScroll} hidden={!chatOpen || activityTab !== 'chat'} {...swipeTabs(activityTab, setActivityTab)}>
         {chatLines.map((line) => {
-          if (line.mora) return <MoraChatCard key={line.id} room={id} challenge={line.mora} me={me}
+          if (line.mora) return <MoraChatCard key={line.id} room={id} challenge={line.mora} count={line.count} me={me}
             canAccept={connectedToRoom && !myBan} onChange={refreshMoras} showToast={showToast} />
           const vip = vipLevelOf(vipRanks, line.uid)
           const royal = !line.sys && !!royalKit(vip)

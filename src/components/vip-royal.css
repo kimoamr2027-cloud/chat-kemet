@@ -154,3 +154,9 @@
 .vas-ver-th img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .vas-ver-tx { flex: 1; min-width: 0; display: grid; } .vas-ver-tx b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .vas-ver-tx small { opacity: .7; font-size: 11px; }
 .vas-ver-now { font-style: normal; font-size: 11px; color: #5BE38A; font-weight: 700; }
+/* 📸 الصورة أكبر ٣٥٪ في بروفايل الطقم الملكي، والبانر وتحته نازلين بنفس المسافة (+٧٠) */
+.up-head.up-head-royal { --cover-head: 1045; }
+.up-head.up-head-royal .up-face { width: calc(392 * var(--u)); height: calc(392 * var(--u)); top: calc(290 * var(--u)); }
+.up-head.up-head-royal .up-name.up-name-royal { top: calc(600 * var(--u)); }
+.up-head.up-head-royal .up-identity { top: calc(907 * var(--u)); }
+.up-head.up-head-royal .up-id { top: calc(855 * var(--u)); }
