@@ -4,7 +4,20 @@ import { Back, Gear } from '../components/Icons.jsx'
 import { useAuth } from '../auth.jsx'
 import { compressImage } from '../media.js'
 import { agencyAction, getAgencies } from '../agencies.js'
+import { useFamilyOf } from '../families.jsx'
 import './agencies.css'
+
+// 👨‍👩‍👧 العائلة: اتنقلت هنا من صفحتي (عائلتي لو أنا في عائلة، أو كل العائلات)
+function FamilyEntry({ uid }) {
+  const f = useFamilyOf(uid)
+  return (
+    <Link to={f ? `/family/${f.id}` : '/families'} className="agency-row agency-family">
+      <span aria-hidden="true">{f ? f.emoji : '👨‍👩‍👧'}</span>
+      <b>{f ? `عائلتي: ${f.name}` : 'العائلة'}</b>
+      <small>{f ? 'ادخل صفحة عائلتك' : 'ادخل عائلة أو افتح واحدة'}</small>
+    </Link>
+  )
+}
 
 const roles = { owner: 'المالك', deputy: 'نائب', member: 'عضو' }
 const pageTitles = { settings: 'إعدادات الوكالة', details: 'بيانات الوكالة', members: 'الأعضاء والدعوات', roles: 'الأدوار والصلاحيات' }
@@ -107,7 +120,7 @@ function AgencyMembers({ data, agency, page, busy, act }) {
 
 export default function Agencies() {
   const { id } = useParams()
-  const { profile } = useAuth()
+  const { user, profile } = useAuth()
   const [query, setQuery] = useSearchParams()
   const page = query.get('page') || ''
   const [result, setResult] = useState(null)
@@ -158,8 +171,10 @@ export default function Agencies() {
       {error && <p role="alert" className="agency-error">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       {!data && !error && <p role="status">بنحمّل الوكالات…</p>}
+      {data && !id && !profile?.guest && user?.uid && <FamilyEntry uid={user.uid} />}
       {data && !id && <AgencyList data={data} busy={busy} act={act} setError={setError} user={!profile?.guest} />}
       {agency && !activePage && <><div className="agency-banner"><AgencyEmblem agency={agency} /><p>{agency.description}</p></div><AgencyRank agency={agency} />
+        {!profile?.guest && user?.uid && <FamilyEntry uid={user.uid} />}
         {/* 💎 أعضاء الوكالة: أرباحهم وطلبات السحب في صفحة «أرباحي» */}
         {data.role && !owner && <button type="button" className="agency-button" disabled={busy} onClick={() => { if (window.confirm('تخرج من الوكالة؟')) act('leave', { agency: id }) }}>مغادرة الوكالة</button>}
       </>}

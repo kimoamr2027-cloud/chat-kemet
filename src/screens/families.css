@@ -1,4 +1,4 @@
-/* 👨‍👩‍👧 الأسر */
+/* 👨‍👩‍👧 العائلات */
 .fam-page { padding: 14px 16px 30px; display: flex; flex-direction: column; gap: 10px; }
 .fam-how { margin: 0; color: var(--sub); font-size: 13px; line-height: 1.8; }
 .fam-note { padding: 10px 14px; font-size: 14px; text-decoration: none; color: var(--text); }
@@ -31,3 +31,38 @@
 .fam-person { display: flex; align-items: center; gap: 8px; padding: 10px 12px; flex-wrap: wrap; }
 .fam-person-main { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 160px; text-decoration: none; color: var(--text); }
 .fam-person-act { display: flex; gap: 6px; flex-wrap: wrap; }
+/* 👨‍👩‍👧 صفحة العائلة الجديدة */
+.famx-hero { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 18px 14px 14px; border-radius: 18px; color: #fff; background: radial-gradient(120% 140% at 90% 0%, #5b3a7a 0%, #2a1b3d 55%, #17101f 100%); box-shadow: 0 6px 18px rgba(23, 16, 31, .35); }
+.famx-logo { width: 76px; height: 76px; display: grid; place-items: center; font-size: 44px; border-radius: 16px; background: linear-gradient(145deg, #F7DC8C, #B8860B); box-shadow: 0 0 0 2px rgba(255, 255, 255, .25) inset, 0 4px 10px rgba(0, 0, 0, .35); }
+.famx-id { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.famx-id b { font-size: 20px; }
+.famx-id small { opacity: .75; font-size: 12px; }
+.famx-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.famx-chips span { font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: rgba(255, 255, 255, .14); }
+.famx-chips .fam-top-tag { background: linear-gradient(135deg, #F7DC8C, #D4A23C); color: #3B2A10; }
+.famx-bio { grid-column: 1 / -1; margin: 2px 0 0; font-size: 13.5px; opacity: .9; }
+.famx-card { background: var(--card); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.famx-h { margin: 0; font-size: 16px; }
+.famx-lv { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; background: var(--soft); }
+.famx-lvbadge { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; font-weight: 900; color: #fff; background: linear-gradient(145deg, #4fc27a, #2a8a4f); box-shadow: 0 0 0 3px rgba(79, 194, 122, .25); }
+.famx-lvbar { flex: 1; display: grid; gap: 4px; }
+.famx-lvbar b { font-size: 13px; }
+.famx-lvbar small { font-size: 11.5px; color: var(--sub); }
+.famx-lvbar .lv-track i { background: linear-gradient(90deg, #F7DC8C, #D4A23C); }
+.famx-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.famx-tiles div { padding: 10px; border-radius: 14px; background: var(--soft); display: grid; gap: 2px; text-align: center; }
+.famx-tiles b { font-size: 18px; color: var(--accent); }
+.famx-tiles small { font-size: 11.5px; color: var(--sub); }
+.famx-strip { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.famx-strip::-webkit-scrollbar { display: none; }
+.famx-face { flex: 0 0 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: var(--text); }
+.famx-face small { font-size: 11.5px; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.famx-face-av { position: relative; }
+.famx-role { position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 10px; font-weight: 800; padding: 0 6px; border-radius: 999px; color: #fff; white-space: nowrap; }
+.famx-role-owner { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+.famx-role-vice { background: linear-gradient(135deg, #38bdf8, #0284c7); }
+.famx-joinpad { height: 64px; }
+.famx-join { position: sticky; bottom: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, var(--bg, #fff) 40%); }
+.famx-join .btn-primary, .famx-join .btn-outline { width: 100%; }
+.agency-family { justify-content: flex-start; }
+.agency-family small { margin-inline-start: auto; color: var(--sub); font-size: 12px; }

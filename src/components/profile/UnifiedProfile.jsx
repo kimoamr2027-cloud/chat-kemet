@@ -520,16 +520,16 @@ function StatsPanel({ uid, mine, own, onList }) {
   )
 }
 
-// 👨‍👩‍👧 أسرة العضو (أو زرار «الأسر» في صفحتي لو مش في أسرة)
-function FamilyLine({ uid, mine }) {
+// 👨‍👩‍👧 عائلة العضو (لو في عائلة). زرار «العائلات» نفسه اتنقل لصفحة الوكالة
+function FamilyLine({ uid }) {
   const f = useFamilyOf(uid)
-  if (!f && !mine) return null
+  if (!f) return null
   return (
     <Link to={f ? `/family/${f.id}` : '/families'} className={`up-family ${f?.top ? 'fam-row-top' : ''}`}>
       <span aria-hidden="true">{f ? f.emoji : '👨‍👩‍👧'}</span>
-      <b>{f ? (f.name.startsWith('أسرة') ? f.name : `أسرة ${f.name}`) : 'الأسر'}</b>
-      {f?.top && <small className="fam-top-tag">🏆 أسرة الأسبوع</small>}
-      {!f && <small>ادخل أسرة أو افتح واحدة</small>}
+      <b>{f ? (f.name.startsWith('عائلة') ? f.name : `عائلة ${f.name}`) : 'العائلات'}</b>
+      {f?.top && <small className="fam-top-tag">🏆 عائلة الأسبوع</small>}
+      {!f && <small>ادخل عائلة أو افتح واحدة</small>}
       <i aria-hidden="true">‹</i>
     </Link>
   )

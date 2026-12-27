@@ -1,4 +1,4 @@
-// 👨‍👩‍👧 الأسر: الطلبات للسيرفر + شارة الأسرة جنب الاسم (التطبيق بيجمع الأسامي اللي ظاهرة ويسأل عنهم مرة واحدة)
+// 👨‍👩‍👧 العائلات: الطلبات للسيرفر + شارة العائلة جنب الاسم (التطبيق بيجمع الأسامي اللي ظاهرة ويسأل عنهم مرة واحدة)
 import { useSyncExternalStore } from 'react'
 import { pb } from './pb/client.js'
 
@@ -32,7 +32,7 @@ function ask(uid) {
   if (!timer) timer = setTimeout(flush, 60)
 }
 const subscribe = (f) => { subs.add(f); return () => subs.delete(f) }
-// بعد ما أدخل أو أخرج من أسرة
+// بعد ما أدخل أو أخرج من عائلة
 export const refreshFamilyOf = (uid) => { cache.delete(uid); ask(uid); ver++; subs.forEach((f) => f()) }
 
 export function useFamilyOf(uid) {
@@ -41,14 +41,14 @@ export function useFamilyOf(uid) {
   return cache.get(uid)?.f || null
 }
 
-// الشارة الصغيرة جنب الاسم (بتفتح صفحة الأسرة)
+// الشارة الصغيرة جنب الاسم (بتفتح صفحة العائلة)
 export function FamChip({ uid }) {
   const f = useFamilyOf(uid)
   if (!f) return null
   // span مش لينك، علشان الاسم ساعات بيبقى جوه لينك تاني
   const go = (e) => { e.preventDefault(); e.stopPropagation(); window.location.hash = `#/family/${f.id}` }
   return (
-    <span role="link" tabIndex={0} className={`fam-chip ${f.top ? 'fam-top' : ''}`} title={`أسرة ${f.name}${f.top ? ' · أسرة الأسبوع 🏆' : ''}`} onClick={go} onKeyDown={(e) => e.key === 'Enter' && go(e)}>
+    <span role="link" tabIndex={0} className={`fam-chip ${f.top ? 'fam-top' : ''}`} title={`عائلة ${f.name}${f.top ? ' · عائلة الأسبوع 🏆' : ''}`} onClick={go} onKeyDown={(e) => e.key === 'Enter' && go(e)}>
       <span aria-hidden="true">{f.emoji}</span><b>{f.name}</b>
     </span>
   )
@@ -58,5 +58,5 @@ export const familiesList = (q) => pb.send(`/api/kemet/families${q ? `?q=${encod
 export const familyOne = (id) => pb.send(`/api/kemet/family/one?id=${encodeURIComponent(id)}`, { method: 'GET', requestKey: null })
 export const familyCreate = (body) => pb.send('/api/kemet/family/create', { method: 'POST', body })
 export const familyAct = (body) => pb.send('/api/kemet/family/act', { method: 'POST', body })
-export const ROLE_AR = { owner: '👑 الكبير', vice: '⭐ نايب', member: 'عضو' }
+export const ROLE_AR = { owner: '👑 القائد', vice: '⭐ نائب', member: 'عضو' }
 export const EMOJIS = ['🦅', '🦁', '🐪', '🌙', '⭐', '🔥', '💎', '🌹', '🏺', '☥', '🐍', '🦂', '🌴', '🐉', '⚡', '👑', '🎯', '🦋', '🐺', '🌊']
