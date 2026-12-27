@@ -632,3 +632,4 @@
   50% { transform: translateY(-2px) scale(1.08); filter: drop-shadow(0 0 7px rgba(255, 190, 70, .9)) brightness(1.18); }
 }
 @media (prefers-reduced-motion: reduce) { .up-identity-vip-art, .profile-rank-vip img { animation: none; } }
+.up-worn-frame { grid-area: 1 / 1; display: grid; place-items: center; width: 100%; height: 100%; }

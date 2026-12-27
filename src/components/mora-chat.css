@@ -6,3 +6,4 @@
 .mora-chat-hands button[aria-pressed=true]{background:#6743ac;color:white;border-color:#c3a6ff}
 .mora-chat-result{display:grid;gap:4px}
 .mora-chat-result strong{color:#a8efc0}
+.mora-chat-line{align-self:flex-start;flex:none;margin:2px 0;max-width:100%;padding:5px 12px;border-radius:14px;line-height:1.8;min-height:2.1em;box-sizing:border-box;background:rgba(33,24,58,.72);border:1px solid rgba(145,116,207,.45);color:#d8ccf2;font-size:12px;line-height:1.5;overflow-wrap:anywhere}

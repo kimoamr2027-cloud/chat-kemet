@@ -104,7 +104,7 @@ export function Crown({ size = 16 }) {
 }
 
 // الاسم حسب الدور: الأدمن مزخرف ودهبي، والمشرف بشارة
-// لقب المسابقة (📜 كاتب / 🪶 حكيم / 🦅 كاهن / ☥ فرعون المسابقة)
+// لقب المسابقة (📜 كاتب / 🪶 حكيم / 🦅 كاهن / 👑 فرعون المسابقة)
 export function TitleChip({ title }) {
   if (!title) return null
   return <span className={`title-chip title-c${title.level}`}>{title.level === 4 ? title.name : `${title.icon} ${title.name}`}</span>

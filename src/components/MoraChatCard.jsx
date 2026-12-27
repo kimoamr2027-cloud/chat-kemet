@@ -19,7 +19,16 @@ export function mergeMoraLines(lines, challenges) {
     while (next < pending.length && pending[next].at <= at) result.push(pending[next++])
     result.push(line)
   }
-  return result.concat(pending.slice(next))
+  // 🗜 التحديات المقفولة ورا بعض = سطر واحد بالعدد (آخر واحد بس بيفضل)
+  const merged = result.concat(pending.slice(next))
+  const closed = (l) => l?.mora && l.mora.status !== 'open' && l.mora.status !== 'done'
+  const out = []
+  for (const l of merged) {
+    const prev = out[out.length - 1]
+    if (closed(l) && closed(prev)) out[out.length - 1] = { ...l, count: (prev.count || 1) + 1 }
+    else out.push(l)
+  }
+  return out
 }
 
 export function useRoomMoras(room) {
@@ -64,7 +73,7 @@ export function useRoomMoras(room) {
   return { challenges: room && snapshot?.room === room ? snapshot.rows : [], reload }
 }
 
-export function MoraChatCard({ challenge, room, me, canAccept, onChange, showToast }) {
+export function MoraChatCard({ challenge, count = 1, room, me, canAccept, onChange, showToast }) {
   const [choose, setChoose] = useState(false)
   const [hand, setHand] = useState('')
   const [busy, setBusy] = useState(false)
@@ -92,6 +101,10 @@ export function MoraChatCard({ challenge, room, me, canAccept, onChange, showToa
       setBusy(false)
     }
   }
+  // 🗜 التحدّي اللي اتلغى أو انتهى وقته: سطر واحد صغير بدل الكارت الكبير
+  if (!open && !done) return <p className="mora-chat-line" aria-label="تحدّي حجر ورقة مقص اتقفل">{count > 1
+    ? <>✊ {ar(count)} تحديات حجر ورقة مقص اتقفلت · الكوينز رجعت لأصحابها</>
+    : <>✊ تحدّي <bdi>{challenge.aName}</bdi> اتقفل · {challenge.status === 'expired' ? 'محدش قبله والكوينز رجعت' : 'صاحبه ألغاه'}</>}</p>
   return <article className="mora-chat-card" aria-label="تحدّي حجر ورقة مقص">
     <header><strong>✊ حجر ورقة مقص</strong><span>{open ? 'مستني لاعب تاني' : done ? 'انتهى' : 'اتقفل'}</span></header>
     <span>تحدّي من <bdi>{challenge.aName}</bdi></span>
