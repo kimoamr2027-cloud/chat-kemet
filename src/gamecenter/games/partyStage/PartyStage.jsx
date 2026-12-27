@@ -6,7 +6,7 @@ import { pb } from '../../../pb/client.js'
 import { fmtC, fmtCs } from '../../../cu.js'
 import './stage.css'
 
-const ART = false // ← true لما ملفات big1.webp … small4.webp (و _dance) و bg.webp و stage.webp تتحط في public/games/party-stage/
+const ART = true // ← true لما ملفات big1.webp … small4.webp (و _dance) و bg.webp و stage.webp تتحط في public/games/party-stage/
 const A = `${import.meta.env.BASE_URL}games/party-stage/`
 const EMO = { big1: '🐒', big2: '🐘', big3: '🐼', big4: '🐉', small1: '🐱', small2: '🐥', small3: '🦉', small4: '🐧', big: '⭐', small: '🍀' }
 const pct = (p) => (Math.round(p * 1000) / 10) + '%'
@@ -134,7 +134,7 @@ export default function PartyStage({ ctx }) {
         <span>{s.ticker ? <>حصل <bdi>{s.ticker.name}</bdi> على <b>{fmtCs(s.ticker.n)}</b> كوينز</> : 'أول جولة… اختار شخصيتك!'}</span>
       </div>
 
-      <section className="pst-stage">
+      <section className="pst-stage" style={ART ? { '--spot': `url(${A}spotlight.webp)` } : undefined}>
         <div className="pst-row top">{cfg.groups.big.map(card)}</div>
         <div className="pst-mid">
           <span className={`pst-sign${grpWin && r.result === 'big' ? ' win' : ''}`}>{EMO.big}<small>{N.big}</small></span>
@@ -171,7 +171,7 @@ export default function PartyStage({ ctx }) {
       {(phase === 'result' || phase === 'void' || phase === 'paused') && (
         <div className="pst-over" aria-live="polite">
           {phase === 'result' && r.result && <>
-            <div className="pst-spot">{cfg.groups[r.result] ? <div className="pst-grp big">{cfg.groups[r.result].map((a) => <Char key={a} id={a} dance />)}</div> : <Char id={r.result} dance />}</div>
+            <div className="pst-spot" style={ART ? { '--spot': `url(${A}spotlight.webp)` } : undefined}>{cfg.groups[r.result] ? <div className="pst-grp big">{cfg.groups[r.result].map((a) => <Char key={a} id={a} dance />)}</div> : <Char id={r.result} dance />}</div>
             <h3>{N[r.result]}{cfg.groups[r.result] ? ' كلهم!' : ` ×${cfg.mult[r.result]}`}</h3>
             {!s.mine?.staked ? <p className="pst-res">لم تشارك في هذه الجولة</p> : s.mine.won ? <p className="pst-res w">🎉 كسبت {fmtC(s.mine.won)} كوينز</p> : <p className="pst-res l">حظ أوفر المرة الجاية</p>}
             <small className="pst-next">الجولة الجاية بعد {left} ث</small>
