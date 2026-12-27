@@ -3,6 +3,7 @@
 
 // ===== شراء فقاعة =====
 routerAdd("POST", "/api/kemet/bubble/buy", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const g = require(`${__hooks}/gamelib.js`)
   const P = require(`${__hooks}/perkslib.js`)
@@ -35,6 +36,7 @@ routerAdd("POST", "/api/kemet/bubble/buy", (e) => {
 
 // ===== طلب ارتباط =====
 routerAdd("POST", "/api/kemet/ring/propose", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const g = require(`${__hooks}/gamelib.js`)
   const P = require(`${__hooks}/perkslib.js`)
@@ -71,6 +73,7 @@ routerAdd("POST", "/api/kemet/ring/propose", (e) => {
 
 // ===== الرد على الطلب (موافقة أو رفض) =====
 routerAdd("POST", "/api/kemet/ring/answer", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const g = require(`${__hooks}/gamelib.js`)
   const P = require(`${__hooks}/perkslib.js`)
@@ -118,6 +121,7 @@ routerAdd("POST", "/api/kemet/ring/answer", (e) => {
 
 // ===== إلغاء طلبي =====
 routerAdd("POST", "/api/kemet/ring/cancel", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const g = require(`${__hooks}/gamelib.js`)
   const P = require(`${__hooks}/perkslib.js`)
@@ -135,6 +139,7 @@ routerAdd("POST", "/api/kemet/ring/cancel", (e) => {
 
 // ===== فك الارتباط =====
 routerAdd("POST", "/api/kemet/ring/break", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const P = require(`${__hooks}/perkslib.js`)
   const me = e.auth

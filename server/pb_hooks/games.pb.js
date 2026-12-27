@@ -12,6 +12,7 @@ routerAdd("POST", "/api/kemet/wallet", (e) => {
 
 // مكافأة اليوم (٧ أيام ورا بعض)
 routerAdd("POST", "/api/kemet/daily", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const g = require(`${__hooks}/gamelib.js`)
   const lib = require(`${__hooks}/lib.js`)
   let reward = 0
