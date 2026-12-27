@@ -7,6 +7,7 @@ import { pb } from '../pb/client.js'
 import { Sheet } from './ui.jsx'
 import AnimArt from './AnimArt.jsx'
 import { buildSvgAnimation } from '../vipSvgAnimation.js'
+import { buildSvgaAnimation } from '../vipSvga.js'
 import { DEF_CFG, detectCrop, detectKey, seek, trimOf } from '../chroma.js'
 import { buildApng, buildFrameSet, buildSprite, findOpening, loadVipArt, KEY_BLACK, KEY_NONE, HIGH_MAX, LITE_MAX } from '../vipArt.js'
 import { useAuth } from '../auth.jsx'
@@ -26,9 +27,10 @@ const PARTS = [['', 'من غير'], ['stars', '✦ نجوم'], ['sparks', '🔥 
 const TIERS = [['high', 'عالية'], ['mid', 'متوسطة'], ['still', 'ثابتة']]
 const sameKey = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const MAX_MB = 30
-const ART_ACCEPT = 'video/mp4,video/webm,video/quicktime,image/png,image/webp,image/gif,image/svg+xml,.svg'
+const ART_ACCEPT = 'video/mp4,video/webm,video/quicktime,image/png,image/webp,image/gif,image/svg+xml,.svg,.svga'
 const isSvg = (file) => file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)
-const acceptsArt = (file) => isSvg(file) || /^(video\/(mp4|webm|quicktime)|image\/(png|webp|gif))$/.test(file.type)
+const isSvga = (file) => /\.svga$/i.test(file.name)
+const acceptsArt = (file) => isSvg(file) || isSvga(file) || /^(video\/(mp4|webm|quicktime)|image\/(png|webp|gif))$/.test(file.type)
 
 // Decode SVG in image mode and upload only the resulting PNG.
 function svgToPng(file) {
@@ -164,7 +166,8 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
   const [replacement, setReplacement] = useState(null)
   file = replacement || file
   const isNew = !item
-  const svg = !!file && isSvg(file)
+  const svga = !!file && isSvga(file)
+  const svg = !!file && (isSvg(file) || svga)
   const isVideo = !!file && !svg && /^video\//.test(file.type)
   const src = useMemo(() => (file && !svg ? URL.createObjectURL(file) : ''), [file, svg])
   useEffect(() => () => { if (src) URL.revokeObjectURL(src) }, [src])
@@ -215,10 +218,11 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
     let active = true
     setOut(null)
     setBlobs(null)
-    setInfo('بيجهّز معاينة SVG…')
-    buildSvgAnimation(file, () => active).then(async (result) => {
+    setInfo(svga ? 'بيفك ملف SVGA…' : 'بيجهّز معاينة SVG…')
+    ;(svga ? buildSvgaAnimation : buildSvgAnimation)(file, () => active).then(async (result) => {
       if (!active) return
       if (!result) {
+        if (svga) return
         const png = await svgToPng(file)
         if (active) setReplacement(new File([png], 'art.png', { type: 'image/png' }))
         return
@@ -235,7 +239,7 @@ function Editor({ piece, level, item, file, onClose, onSaved, showToast }) {
           mode: 'anim', scale: 235, dx: 0, dy: 0, loop: 'cut', fx: {},
         },
       })
-      setInfo(`✅ SVG متحرك جاهز: ${ar(n)} لقطة ومعاها نسخة ثابتة`)
+      setInfo(`✅ ${svga ? 'SVGA' : 'SVG'} متحرك جاهز: ${ar(n)} لقطة ومعاها نسخة ثابتة`)
     }).catch((error) => {
       if (active) setInfo(error?.message || 'تعذّر تجهيز SVG')
     })
@@ -488,7 +492,7 @@ export default function VipArtStudio({ showToast, initialPiece, initialLevel }) 
   const pub = mine.find((x) => x.status === 'published')
   const choose = (f) => {
     if (!f) return
-    if (!acceptsArt(f)) return showToast('ارفع فيديو أو صورة PNG أو WebP أو GIF أو SVG')
+    if (!acceptsArt(f)) return showToast('ارفع فيديو أو صورة PNG أو WebP أو GIF أو SVG أو SVGA')
     if (f.size > MAX_MB * 1024 * 1024) return showToast(`الملف أكبر من ${MAX_MB} ميجا`)
     setOpen({ file: f })
   }
