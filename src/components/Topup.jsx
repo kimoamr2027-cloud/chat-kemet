@@ -79,7 +79,11 @@ export function TopupPanel({ uid, Coin, showToast }) {
   const [cur, setCur] = useState('egp') // جنيه أو دولار
   const fileRef = useRef(null)
   const mine = useMyTopups(uid)
-  useEffect(() => { getPay().then((p) => { setPay(p); setMethod((m) => m || p.methods?.[0]?.k || '') }).catch(() => setPay({ methods: [] })) }, [])
+  // 💵 لو الدولار شغال: الشحن بيفتح على الدولار الأول (وبعده الجنيه)
+  useEffect(() => { getPay().then((p) => {
+    setPay(p); setMethod((m) => m || p.methods?.[0]?.k || '')
+    if (p.usd > 0) { setCur('usd'); setPick((i) => (usdOf(PACKS[i][0], p.usd) ? i : Math.max(0, PACKS.findIndex((x) => usdOf(x[0], p.usd))))) }
+  }).catch(() => setPay({ methods: [] })) }, [])
   const [egp, coins] = PACKS[pick]
   const usd = (e) => usdOf(e, pay?.usd)
   const VIP6 = vipInfo(6)?.price || 12000 // أول باقة تكفي VIP6
@@ -133,7 +137,7 @@ export function TopupPanel({ uid, Coin, showToast }) {
         <>
           {pay.usd > 0 && (
             <div className="tp-cur" role="radiogroup" aria-label="العملة">
-              {[['egp', 'جنيه مصري'], ['usd', 'دولار']].map(([k, t]) => (
+              {[['usd', 'دولار'], ['egp', 'جنيه مصري']].map(([k, t]) => (
                 <button key={k} type="button" role="radio" aria-checked={cur === k} className={cur === k ? 'on' : ''} onClick={() => { setCur(k); if (k === 'usd' && !usd(PACKS[pick][0])) setPick(PACKS.findIndex((x) => usd(x[0]))) }}>{t}</button>
               ))}
             </div>
