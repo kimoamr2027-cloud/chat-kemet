@@ -494,6 +494,8 @@
 .up-identity-wealth { --identity-edge: #e8a16a; --identity-glass: #873328; }
 .up-identity-charm { --identity-edge: #cca1fa; --identity-glass: #5a3279; }
 .up-identity-vip-art { display: block; width: auto; height: clamp(35px, 9.6vw, 42px); max-width: 26vw; object-fit: contain; }
+/* 👑 شارة الـVIP أكبر علشان تبقى متناسقة مع Lv وS (الصورة فيها فراغ حواليها) — من غير ما الصف يطول */
+.up-identity > .up-identity-vip-art { height: clamp(54px, 14.5vw, 62px); max-width: 30vw; margin-block: calc(clamp(54px, 14.5vw, 62px) * -0.2); }
 
 .up.up-swan-pearl {
   --bg: #fff8f5;
