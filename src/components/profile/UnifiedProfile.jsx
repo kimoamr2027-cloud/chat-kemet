@@ -373,8 +373,9 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
   const frame = !worn && hasVipKit(vip) && vipPieceOn(memberships, uid, 'round')
   const agency = useProfileAgency(embedded ? null : uid)
   const copy = () => { try { navigator.clipboard?.writeText(String(person?.num)); showToast?.('📋 اتنسخ الرقم') } catch { /* مش مهم */ } }
-  // بانر الاسم الملكي بياخد مساحته الكاملة حتى لو العضو حاطط غلاف خاص بيه
-  const royalName = !!royalKit(vip) && vipPieceOn(memberships, uid, 'theme')
+  // 🚫 شريط الاسم الملكي (name_banner) اتشال من البروفايل بطلب صاحب المشروع:
+  // الاسم رجع مكانه العادي، وشارة الـVIP في صف الـID زي الأول
+  const royalName = false
   return (
     <header className={`up-head ${cover || royalCover ? 'up-head-cover' : ''}${royalCover || royalName ? ' up-head-royal' : ''}`}>
       {royalCover && <img className="up-royal-cover" src={royalCover} alt="" aria-hidden="true" />}
