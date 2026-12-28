@@ -91,7 +91,9 @@ jobs:
           KEYSTORE_PATH: release.jks
           # النسخ التجريبية بتفتح لينك التجربة (test.chatkemet.pages.dev) مش الموقع الرسمي
           SITE: ${{ github.ref == 'refs/heads/main' && 'chatkemet.pages.dev' || 'test.chatkemet.pages.dev' }}
-        run: STORE=apk gradle assembleRelease --no-daemon --stacktrace
+        run: |
+          STORE=apk gradle assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk ../chat-kemet.apk
 
       # نسخة جوجل بلاي (AAB): نفس التطبيق بس بيفتح بـ ?source=play (الشحن بيستخبى)
       - name: بناء الـ AAB لجوجل بلاي
@@ -102,10 +104,20 @@ jobs:
           KEYSTORE_PATH: release.jks
         run: STORE=play gradle bundleRelease --no-daemon --stacktrace
 
+      # 🏪 نسخة المتاجر التانية (هواوي AppGallery / سامسونج Galaxy Store / شاومي GetApps): APK بنفس قواعد بلاي
+      # (بيفتح بـ ?source=market: الشحن وألعاب الحظ مستخبيين، ومن غير إذن «تثبيت تحديث» — المتجر هو اللي بيحدّث)
+      - name: بناء APK المتاجر التانية
+        if: env.SKIP != '1'
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ env.VCODE }}
+          KEYSTORE_PATH: release.jks
+        run: STORE=market gradle assembleRelease --no-daemon --stacktrace
+
       - name: تجهيز الملفات
         if: env.SKIP != '1'
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk chat-kemet.apk
+          cp android/app/build/outputs/apk/release/app-release.apk chat-kemet-stores.apk
           cp android/app/build/outputs/bundle/release/app-release.aab chat-kemet-play.aab
 
       # الملفين بيتحفظوا في صفحة التشغيل (Artifacts) في كل الأحوال
@@ -116,6 +128,7 @@ jobs:
           path: |
             chat-kemet.apk
             chat-kemet-play.aab
+            chat-kemet-stores.apk
 
       - name: التحقق من توقيع الـ APK
         run: |
@@ -147,9 +160,9 @@ jobs:
           else
             gh release create "$tag" --draft --target "$GITHUB_SHA" \
               --title "شات كيمت للأندرويد — نسخة $RELEASE_NUMBER" \
-              --notes "ملف chat-kemet.apk هو الإصدار الرسمي الموقّع. ملف chat-kemet-play.aab مخصص لجوجل بلاي."
+              --notes "ملف chat-kemet.apk هو الإصدار الرسمي الموقّع. ملف chat-kemet-play.aab مخصص لجوجل بلاي. ملف chat-kemet-stores.apk مخصص لهواوي وسامسونج وشاومي."
           fi
-          gh release upload "$tag" chat-kemet.apk chat-kemet-play.aab --clobber
+          gh release upload "$tag" chat-kemet.apk chat-kemet-play.aab chat-kemet-stores.apk --clobber
           gh release view "$tag" --json assets --jq '.assets[] | select(.size > 0) | .name' > release-assets
           grep -Fxq chat-kemet.apk release-assets
           grep -Fxq chat-kemet-play.aab release-assets

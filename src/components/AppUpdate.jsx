@@ -11,12 +11,12 @@ const KEY = 'kemet-update-seen'
 export function needsUpdate(latest) {
   if (!isAndroid()) return false
   if (nativeApp()) {
-    // التطبيق الجديد: "android:<رقم النسخة>:<apk|play>" — نسخة جوجل بلاي بتتحدّث من المتجر
+    // التطبيق الجديد: "android:<رقم النسخة>:<apk|play|market>" — نسخة جوجل بلاي والمتاجر التانية بتتحدّث من المتجر
     const [, code, store] = String(window.KemetAndroid.platform?.() || '').split(':')
     return store === 'apk' && Number(code) > 0 && Number(code) < latest
   }
   // التطبيق القديم (بيفتح الشات جوه Chrome بـ ?source=apk)
-  try { if (localStorage.getItem('kemet-store') === 'play') return false } catch { /* مش مهم */ }
+  try { if (['play', 'market'].includes(localStorage.getItem('kemet-store'))) return false } catch { /* مش مهم */ }
   return isApk()
 }
 
