@@ -60,7 +60,7 @@ await t('betting: valid chips only, coins debited at once, 500 cap per round', a
   let r = await bet(P1, 'apple', 100); ok(r.status === 200 && r.j.mine.apple === 100, JSON.stringify(r.j))
   await sleep(150); r = await bet(P1, 'watermelon', 100); ok(r.status === 200)
   for (let i = 0; i < 3; i++) { await sleep(150); ok((await bet(P1, 'banana', 100)).status === 200) }
-  await sleep(150); r = await bet(P1, 'grapes', 10); ok(r.status === 400 && /500/.test(r.j.message), 'cap ' + JSON.stringify(r.j))
+  await sleep(150); r = await bet(P1, 'grapes', 10); ok(r.status === 400 && /15,000/.test(r.j.message), 'cap ' + JSON.stringify(r.j))
   const w = await wallet(P1); ok(W0.coins - w.coins === 500, `debit ${W0.coins - w.coins}`)
   await sleep(150); ok((await bet(P2, 'apple', 50)).status === 200)
 })

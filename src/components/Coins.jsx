@@ -17,6 +17,7 @@ import { WaveShop, ThemeShop } from './Shop2.jsx'
 import { CoupleShop } from './CoupleGifts.jsx'
 import { FeaturedShop } from './FeaturedShop.jsx'
 import { AGENCIES_ON } from '../agencies.js'
+const GiftBox3D = lazy(() => import('./GiftBox3D.jsx'))
 const EarningsPanel = lazy(() => import('../screens/Earnings.jsx').then((m) => ({ default: m.EarningsPanel })))
 
 // كل أرقام الكوينز اللي بتظهر للعضو بتعدي من هنا (مضروبة في وحدة العرض — شوف cu.js)
@@ -49,33 +50,55 @@ export function CoinChip({ wallet, admin, onClick }) {
 }
 
 export function DailyPopup({ uid, wallet, onClose, showToast }) {
-  const st = dailyState(wallet)
+  // الحالة بتتاخد مرة واحدة: علشان النافذة ماتختفيش لما المحفظة تتحدّث بعد ما ياخد الهدية
+  const [st] = useState(() => dailyState(wallet))
   // 🪙 لو المالك قلّل الكوينز المجانية، الأرقام هنا بتتقلّ زي السيرفر بالظبط
   const [mul, setMul] = useState(1)
   useEffect(() => { if (import.meta.env.VITE_BACKEND === 'pb') import('../pb/client.js').then(({ pb }) => pb.send('/api/kemet/free', { method: 'GET' })).then((r) => setMul(r.mul || 1)).catch(() => {}) }, [])
   const sc = (n) => Math.max(1, Math.round(n * mul))
-  const [busy, setBusy] = useState(false)
+  // 🎁 الصندوق 3D: idle ← shake (بيكلّم السيرفر) ← open (الغطا بيطير والكوينز بتطلع)
+  const [phase, setPhase] = useState('idle')
+  const [got, setGot] = useState(0)
   if (!st || st.claimed) return null
+  // بعد الـ٧ أيام: هدية كل يوم بالرقم اللي المالك حدده (مابيتأثرش بمستوى الكوينز المجانية)
+  const giveAfter = st.after
+  const shown = giveAfter ? st.reward : sc(st.reward)
   const take = async () => {
-    setBusy(true)
-    try { const n = await claimDaily(uid); showToast(`🎁 خدت ${fmtC(n)} كوين!`) } catch { showToast('مقدرناش نجيب المكافأة، جرب تاني') }
-    setBusy(false)
-    onClose()
+    if (phase !== 'idle') return
+    setPhase('shake')
+    const t0 = Date.now()
+    try {
+      const n = await claimDaily(uid)
+      await new Promise((r) => setTimeout(r, Math.max(0, 650 - (Date.now() - t0)))) // هزة صغيرة حتى لو السيرفر سريع
+      setGot(n); setPhase('open')
+      try { navigator.vibrate?.([30, 40, 60]) } catch { /* مش مهم */ }
+    } catch { showToast('مقدرناش نجيب المكافأة، جرب تاني'); onClose() }
   }
+  const open = phase === 'open'
   return (
     <div className="coin-scrim" role="dialog" aria-label="مكافأة اليوم">
-      <div className="coin-pop">
-        <div className="l-ribbon">🎁 هدية التسجيل</div>
-        <h2>{st.streak === 1 ? 'أهلًا بيك في شات كيمت! 👋' : `اليوم ${['', 'الأول', 'التاني', 'التالت', 'الرابع', 'الخامس', 'السادس', 'السابع'][st.streak]} من 7 🔥`}</h2>
-        <p>أول 7 أيام من تسجيلك بتنزلك هدية كل يوم، وكل يوم أكبر من اللي قبله. لو فوّت يوم، هديته بتروح.</p>
-        <div className="coin-days">
-          {DAILY.map((v, i) => (
-            <div key={i} className={`coin-day ${i + 1 < st.streak ? 'done' : ''} ${i + 1 === st.streak ? 'today' : ''} ${i === 6 ? 'big' : ''}`}>
-              يوم {ar(i + 1)}{i === 6 ? ' 🎉' : ''}<Coin size="sm" /><b>{fmtCoins(sc(v))}</b>
-            </div>
-          ))}
-        </div>
-        <button type="button" className="lbtn lbtn-green coin-take" disabled={busy} onClick={take}>{busy ? 'لحظة...' : `خد ${fmtCoins(sc(st.reward))} كوين`}</button>
+      <div className="coin-pop coin-pop3d">
+        <div className="l-ribbon">{giveAfter ? '🎁 هدية اليوم' : '🎁 هدية التسجيل'}</div>
+        {!open ? <>
+          <h2>{giveAfter ? 'هديتك النهارده وصلت! 🎉' : st.streak === 1 ? 'أهلًا بيك في شات كيمت! 👋' : `اليوم ${['', 'الأول', 'التاني', 'التالت', 'الرابع', 'الخامس', 'السادس', 'السابع'][st.streak]} 🎁`}</h2>
+          <p>{giveAfter ? 'كل يوم بتنزلك هدية. افتحها!' : 'أول 7 أيام من تسجيلك بتنزلك هدية كل يوم، وكل يوم أكبر من اللي قبله. لو فوّت يوم، هديته بتروح.'}</p>
+        </> : <>
+          <h2 className="coin-got">+{fmtCoins(got)} <Coin /></h2>
+          <p>مبروك! الكوينز نزلت في رصيدك 🎉</p>
+        </>}
+        <Suspense fallback={<div style={{ height: 220 }} />}><GiftBox3D phase={phase} onOpen={take} /></Suspense>
+        {!giveAfter && (
+          <div className="coin-days">
+            {DAILY.map((v, i) => (
+              <div key={i} className={`coin-day ${i + 1 < st.streak || (open && i + 1 === st.streak) ? 'done' : ''} ${i + 1 === st.streak ? 'today' : ''} ${i === 6 ? 'big' : ''}`}>
+                يوم {ar(i + 1)}{i === 6 ? ' 🎉' : ''}<Coin size="sm" /><b>{fmtCoins(sc(v))}</b>
+              </div>
+            ))}
+          </div>
+        )}
+        {open
+          ? <button type="button" className="lbtn lbtn-green coin-take" onClick={onClose}>تمام 👍</button>
+          : <button type="button" className="lbtn lbtn-green coin-take" disabled={phase !== 'idle'} onClick={take}>{phase === 'shake' ? 'بتتفتح...' : `🎁 افتح الهدية (${fmtCoins(shown)} كوين)`}</button>}
       </div>
     </div>
   )

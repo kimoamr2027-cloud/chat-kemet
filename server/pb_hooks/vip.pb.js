@@ -1,5 +1,6 @@
 // VIP كيمت: شراء بالكوينز (٣٠ يوم) + الأدمن يدّي أو يشيل VIP
 routerAdd("POST", "/api/kemet/vip/buy", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const g = require(`${__hooks}/gamelib.js`)
   const V = require(`${__hooks}/viplib.js`)

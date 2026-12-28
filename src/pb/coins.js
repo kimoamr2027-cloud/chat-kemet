@@ -2,10 +2,13 @@
 // كل الحسابات على السيرفر: الدخولية والمكسب والرجوع بيحصلوا مع الحركة نفسها
 import { useEffect, useState } from 'react'
 import { pb, q, live, toDate, useMem } from './client.js'
-import { dailyState as dailyOf } from '../coinsShared.js'
+import { dailyState as dailyOf, setDailyAfter } from '../coinsShared.js'
 export { WELCOME, FEES, DAILY, FREE_WIN, QUIZ_COINS, dayNum, GAME_AR, potOf, needsRefund } from '../coinsShared.js'
 // هدية التسجيل بتتحسب من يوم ما الحساب اتعمل
 export const dailyState = (w) => dailyOf(w, pb.authStore.record?.created)
+// 🎁 رقم «هدية كل يوم» بعد الـ٧ أيام (من اللوحة) — بيتجاب مرة، والمحفظة بتعيد الرسم لما توصل
+let afterAsked = false
+const askAfter = () => { if (afterAsked || !pb.authStore.isValid) return; afterAsked = true; pb.send('/api/kemet/free', { method: 'GET' }).then((r) => setDailyAfter(r.after || 0)).catch(() => { afterAsked = false }) }
 
 const stamp = (s) => { const d = toDate(s); return d ? { toMillis: () => d.getTime(), toDate: () => d } : null }
 const toWallet = (r) => ({ coins: r.coins, day: r.day, streak: r.streak, lucky: r.lucky || 0 })
@@ -15,6 +18,7 @@ export function useWallet(uid) {
   const [w, setW] = useMem(uid ? `wallet:${uid}` : '', undefined)
   useEffect(() => {
     if (!uid) return
+    askAfter()
     pb.send('/api/kemet/wallet', { method: 'POST' })
       .then(() => pb.collection('wallets').getOne(uid)).then((r) => setW(toWallet(r))).catch(() => setW(null))
     return live('wallets', uid, (ev) => setW(ev.action === 'delete' ? null : toWallet(ev.record)))

@@ -5,6 +5,7 @@
 
 // دخول الغرفة: توكن للصوت (بيتكلم بس لو قاعد على كرسي ومش مكتوم)
 routerAdd("POST", "/api/kemet/voice/join", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const vl = require(`${__hooks}/voicelib.js`)
   const me = e.auth
@@ -50,6 +51,7 @@ routerAdd("POST", "/api/kemet/voice/join", (e) => {
 }, $apis.requireAuth("users"))
 
 routerAdd("GET", "/api/kemet/voice/follow", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const vl = require(`${__hooks}/voicelib.js`)
   const uid = e.request.url.query().get("uid")
@@ -79,6 +81,7 @@ routerAdd("GET", "/api/kemet/voice/follow", (e) => {
 }, $apis.requireAuth("users"))
 
 routerAdd("POST", "/api/kemet/voice/act", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const vl = require(`${__hooks}/voicelib.js`)
   const me = e.auth
@@ -344,6 +347,7 @@ cronAdd("kemetVoiceSweep", "* * * * *", () => {
 // ===== الهدايا =====
 // الأسعار هنا (السيرفر) هي اللي بتتحسب، مش اللي في التطبيق
 routerAdd("POST", "/api/kemet/voice/gift", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const g = require(`${__hooks}/gamelib.js`)
   if (require(`${__hooks}/ownerlib.js`).isOn(e.app, "giftsOff")) lib.fail("الهدايا متوقفة مؤقتاً — جرّب كمان شوية")
@@ -493,6 +497,7 @@ routerAdd("GET", "/api/kemet/wish", (e) => {
 
 // 🖼 خلفية الغرفة: المشرفين (والأدمن وصاحب الحفلة) يحطوا صورة أو يشيلوها
 routerAdd("POST", "/api/kemet/voice/bg", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const vl = require(`${__hooks}/voicelib.js`)
   const me = e.auth
@@ -517,6 +522,7 @@ routerAdd("POST", "/api/kemet/voice/bg", (e) => {
 
 // 🔒 قفل الغرفة برقم سري (المشرفين والأدمن وصاحب الحفلة): { room, pin } تقفل، { room, off: true } تفتح
 routerAdd("POST", "/api/kemet/voice/lock", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const vl = require(`${__hooks}/voicelib.js`)
   const me = e.auth
@@ -541,6 +547,7 @@ routerAdd("POST", "/api/kemet/voice/lock", (e) => {
 
 // 🖼 صورة غلاف الحفلة (صاحبها والمشرفين والأدمن): { room, cover: ملف } أو { room, remove: 1 }
 routerAdd("POST", "/api/kemet/voice/cover", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const vl = require(`${__hooks}/voicelib.js`)
   const me = e.auth
@@ -582,6 +589,7 @@ routerAdd("GET", "/api/kemet/gifts/board", (e) => {
 }, $apis.requireAuth("users"))
 
 routerAdd("GET", "/api/kemet/voice/topsup", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const room = String(e.request.url.query().get("room") || "")
   const t = new Date(Date.now() + 7200000)
   const start = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) - 7200000).toISOString().replace("T", " ")
@@ -593,6 +601,7 @@ routerAdd("GET", "/api/kemet/voice/topsup", (e) => {
 }, $apis.requireAuth("users"))
 
 routerAdd("GET", "/api/kemet/voice/operations", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const vl = require(`${__hooks}/voicelib.js`)
   const v = vl.readRoom(e.app, e.request.url.query().get("room"))
@@ -603,6 +612,7 @@ routerAdd("GET", "/api/kemet/voice/operations", (e) => {
 // 💬 شات الغرفة الصوتية: بيعدي على السيرفر (🛡 Kemet Guard + الحظر + قفل الشات) وبعدين السيرفر يبعته للكل من LiveKit.
 // التطبيق بيقبل رسايل الشات اللي جاية من السيرفر بس، فمحدش يقدر يبعت كلام ممنوع من غير ما يعدي هنا.
 routerAdd("POST", "/api/kemet/voice/say", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const vl = require(`${__hooks}/voicelib.js`)
   const me = e.auth

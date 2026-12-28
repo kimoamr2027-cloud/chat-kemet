@@ -8,6 +8,7 @@ import { ar } from '../../utils.js'
 import TracksAdmin from './TracksAdmin.jsx'
 import './welcome.css'
 import { fmtC } from '../../cu.js'
+import CoinInput from '../CoinInput.jsx'
 
 // 🪙 مستوى الكوينز المجانية (الترحيب + هدايا التسجيل + مكافآت الألعاب + الغرفة الصوتية) — الأرقام بالداخلي، والعرض ×٣٠
 const FREE = [['full', 'زي ما هي', 1], ['half', 'النص', 0.5], ['quarter', 'الربع', 0.25]]
@@ -37,6 +38,31 @@ function FreeCoinsCard({ showToast }) {
         <tbody>{FREE_ROWS.map(([t, n]) => <tr key={t}><td>{t}</td>{FREE.map(([k, , m]) => <td key={k} className={pick === k ? 'on' : ''}>{fmtC(Array.isArray(n) ? n.reduce((a, x) => a + scl(x, m), 0) : scl(n, m))}</td>)}</tr>)}</tbody>
       </table>
       <button type="button" className="btn btn-primary" disabled={busy || pick === lv} onClick={save}>{pick === lv ? 'ده المستوى الحالي' : '💾 حفظ'}</button>
+    </section>
+  )
+}
+
+// 🎁 هدية كل يوم بعد الـ٧ أيام: المالك بيحدد رقمها (٠ = مقفولة، والهدية بتقف بعد ٧ أيام زي الأول)
+function DailyAfterCard({ showToast }) {
+  const [cur, setCur] = useState(null)
+  const [n, setN] = useState(0)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { pb.send('/api/kemet/free', { method: 'GET' }).then((r) => { setCur(r.after || 0); setN(r.after || 0) }).catch(() => setCur(0)) }, [])
+  if (cur === null) return null
+  const save = async () => {
+    setBusy(true)
+    try { const r = await pb.send('/api/kemet/free/daily', { method: 'POST', body: { n } }); setCur(r.after); setN(r.after); showToast?.(r.after ? `✓ اتحفظ — كل عضو عدّى ٧ أيام هياخد ${fmtC(r.after)} كوين كل يوم` : '✓ اتقفلت — الهدية بتقف بعد ٧ أيام') } catch (e) { showToast?.(e?.response?.message || 'حصلت مشكلة') }
+    setBusy(false)
+  }
+  return (
+    <section className="wa-card">
+      <h3>🎁 هدية كل يوم</h3>
+      <p className="wa-hint">بعد هدايا التسجيل (أول ٧ أيام)، العضو ياخد الرقم ده كل يوم. كوينز مجانية، مابتعملش أرباح للمضيفين. اكتب ٠ علشان تقفلها.</p>
+      <label className="wa-row">كام كوين كل يوم
+        <CoinInput value={n} min={0} max={5000} onChange={setN} />
+      </label>
+      <p className="wa-hint">{cur ? `دلوقتي: ${fmtC(cur)} كوين كل يوم` : 'دلوقتي: مقفولة'}</p>
+      <button type="button" className="btn btn-primary" disabled={busy || n === cur} onClick={save}>{n === cur ? 'ده الرقم الحالي' : '💾 حفظ'}</button>
     </section>
   )
 }
@@ -76,6 +102,7 @@ export default function WelcomeAdmin({ showToast }) {
   return (
     <div className="wa">
       <FreeCoinsCard showToast={showToast} />
+      <DailyAfterCard showToast={showToast} />
       <section className="wa-card">
         <h3>🎁 صندوق الترحيب</h3>
         <p className="wa-hint">المشرف بيهديه للعضو الجديد مرة واحدة بس. جواه قطع لأيام — مفيش كوينز.</p>

@@ -13,14 +13,18 @@ export const GAME_AR = { ludo: 'لودو', snakes: 'السلم والتعبان'
 // هدية التسجيل: كل يوم هدية لمدة ٧ أيام من يوم ما العضو سجّل، وبعدها بتختفي
 // joined = تاريخ التسجيل. اليوم الكام من السبعة = النهارده - يوم التسجيل + ١ (ولو فوّت يوم هديته بتروح)
 export const dayOf = (at) => { const ms = typeof at === 'number' ? at : new Date(String(at).replace(' ', 'T')).getTime(); return CT.dayNum(ms) }
+// 🎁 بعد الـ٧ أيام: هدية كل يوم بالرقم اللي المالك حدده من اللوحة (٠ = مقفولة). بيتحدد من السيرفر (setDailyAfter)
+let AFTER = 0
+export const setDailyAfter = (n) => { AFTER = n > 0 ? n : 0 }
 export function dailyState(w, joined) {
   if (!w) return null
   if (!joined) return { claimed: true, over: true }
   const today = dayNum()
   const n = today - dayOf(joined) + 1
-  if (!(n >= 1 && n <= DAILY.length)) return { claimed: true, over: true }
-  if (w.day === today) return { claimed: true, streak: n }
-  return { claimed: false, streak: n, reward: DAILY[n - 1] }
+  const after = n > DAILY.length && AFTER > 0
+  if (!(n >= 1 && (n <= DAILY.length || after))) return { claimed: true, over: true }
+  if (w.day === today) return { claimed: true, streak: n, after }
+  return { claimed: false, streak: n, reward: after ? AFTER : DAILY[n - 1], after }
 }
 
 // الحصالة: الدخولية × اللي دفعوا (الأدمن مابيدفعش، واللي رجعتله فلوسه مايتحسبش)

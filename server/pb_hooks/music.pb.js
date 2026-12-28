@@ -5,6 +5,7 @@
 
 // حمّل أغنية (multipart: room, title, dur, file)
 routerAdd("POST", "/api/kemet/voice/song", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const vl = require(`${__hooks}/voicelib.js`)
   const me = e.auth
@@ -33,6 +34,7 @@ routerAdd("POST", "/api/kemet/voice/song", (e) => {
 
 // امسح أغنية
 routerAdd("POST", "/api/kemet/voice/song/delete", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const vl = require(`${__hooks}/voicelib.js`)
   const b = e.requestInfo().body || {}
@@ -48,6 +50,7 @@ routerAdd("POST", "/api/kemet/voice/song/delete", (e) => {
 
 // التحكم: play (song) / pause / resume / stop / next (from)
 routerAdd("POST", "/api/kemet/voice/music", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const vl = require(`${__hooks}/voicelib.js`)
   const me = e.auth

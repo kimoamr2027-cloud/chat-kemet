@@ -26,6 +26,7 @@ routerAdd("POST", "/api/kemet/pay", (e) => {
 
 // 🎁 الشحن لصاحبك: مين صاحب الرقم ده؟
 routerAdd("GET", "/api/kemet/topup/who", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const u = require(`${__hooks}/p4lib.js`).findMember(e.app, e.requestInfo().query.q)
   if (!u || u.getBool("guest")) lib.fail("مفيش عضو بالرقم ده")
@@ -35,6 +36,7 @@ routerAdd("GET", "/api/kemet/topup/who", (e) => {
 
 // العضو بيبعت طلب شحن
 routerAdd("POST", "/api/kemet/topup", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const PACKS = require(`${__hooks}/toplib.js`).PACKS
   const me = e.auth
@@ -94,6 +96,7 @@ routerAdd("GET", "/api/kemet/topups", (e) => {
 
 // الأدمن بيوافق أو يرفض
 routerAdd("POST", "/api/kemet/topup/decide", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const lib = require(`${__hooks}/lib.js`)
   const g = require(`${__hooks}/gamelib.js`)
   if (!require(`${__hooks}/ownerlib.js`).can(e.app, e.auth.id, "topup")) lib.forbid("للأدمن بس")

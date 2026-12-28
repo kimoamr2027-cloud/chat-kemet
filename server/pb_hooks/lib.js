@@ -194,4 +194,9 @@ function automod(app, room, me, rec) {
   if (same === 1) fail("🛡 بلاش تكرار نفس الرسالة")
 }
 
-module.exports = { guard, automod, ADMIN_NAME, adminize, checkSettings, REACTIONS, readJSON, roles, isAdmin, isMod, clean, appBanned, restricted, str, fail, forbid, content, preview, settingsOf, canMessage, chatOther }
+// الزوار: ممنوعين من الغرفة الصوتية والشحن والـVIP والهدية اليومية والفقاعات والخواتم.
+// بتتنده أول كل route من دول. (كانت middleware عام في guests.pb.js، بس الـmiddleware المكتوب بالـJS
+// بيمسك نسخة من محرك الـhooks طول ما الاتصال مفتوح — يعني ~نص ميجا لكل عضو فاتح الشات)
+const noGuest = (e) => { if (e.auth && e.auth.getBool("guest")) throw new ForbiddenError("سجّل حسابك الأول علشان تقدر تستخدم دي") }
+
+module.exports = { guard, automod, ADMIN_NAME, adminize, checkSettings, REACTIONS, readJSON, roles, isAdmin, isMod, clean, appBanned, restricted, str, fail, forbid, content, preview, settingsOf, canMessage, chatOther, noGuest }

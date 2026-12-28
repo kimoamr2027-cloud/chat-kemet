@@ -1,21 +1,8 @@
 /// <reference path="../pb_data/types.d.ts" />
 // الزوار: يكتبوا في الغرف ويبعتوا خاص ويلعبوا بالـ١٠٠ كوين اللي خدوها، بس من غير الغرفة الصوتية وهدايا التسجيل اليومية والشحن والهدايا وVIP
-routerUse(new Middleware((e) => {
-  // (لازم القايمة تبقى جوه: الـ handlers في PocketBase مابتشوفش اللي برّاها)
-  const KEMET_GUEST_BLOCKED = [
-    "/api/kemet/voice/", "/api/kemet/daily",
-    "/api/kemet/vip/buy", "/api/kemet/topup", "/api/kemet/bubble/", "/api/kemet/ring/",
-  ]
-  const p = e.request.url.path
-  if (p.indexOf("/api/kemet/") === 0 && e.auth && e.auth.getBool("guest")) {
-    for (const x of KEMET_GUEST_BLOCKED) {
-      if (p === x || p.indexOf(x) === 0 && (x.slice(-1) === "/" || p.charAt(x.length) === "/")) {
-        throw new ForbiddenError("سجّل حسابك الأول علشان تقدر تستخدم دي")
-      }
-    }
-  }
-  return e.next()
-}, 100, "kemetGuests"))
+// الزوار: منع الغرفة الصوتية والشحن وغيرهم بقى جوه كل route (lib.noGuest) بدل middleware عام.
+// السبب: الـmiddleware المكتوب بالـJS بيفضل ماسك نسخة من محرك الـhooks طول ما اتصال الرسايل المباشرة
+// (realtime) مفتوح، فكل عضو فاتح الشات كان بياخد ~نص ميجا رام زيادة (اتقاس: ٥٠٠٠ عضو = ٢٫٥ جيجا)
 
 // أول ما الجديد (زائر أو عضو لسه عامل حساب) يختار اسمه: رسالة ترحيب في الخاص من «نفرتاري 🤖»
 onRecordAfterUpdateSuccess((e) => {

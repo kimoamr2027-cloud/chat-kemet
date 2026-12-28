@@ -54,7 +54,7 @@ try {
     ok(r.status === 200, 'create ' + r.status + ' ' + JSON.stringify(r.j))
     const before = coins()
     const [d1, d2] = await Promise.all([1, 2].map(() => api('/api/kemet/topup/decide', { method: 'POST', token: ADM.token, body: { id: r.j.id, ok: true } })))
-    ok(coins() - before === 1375, `coins +${coins() - before} (${d1.status}/${d2.status})`)
+    ok(coins() - before === 1250, `coins +${coins() - before} (${d1.status}/${d2.status})`)
   })
   await t('a rejected proof can be sent again (member fixes the mistake)', async () => {
     const r = await api('/api/kemet/topup', { method: 'POST', token: U.token, body: { pack: 0, sender: '01012345678', proof: img('rej') } })

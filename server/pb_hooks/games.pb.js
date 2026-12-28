@@ -12,6 +12,7 @@ routerAdd("POST", "/api/kemet/wallet", (e) => {
 
 // مكافأة اليوم (٧ أيام ورا بعض)
 routerAdd("POST", "/api/kemet/daily", (e) => {
+  require(`${__hooks}/lib.js`).noGuest(e) // الزوار: مش مسموح (كانت في guests.pb.js قدام كل الطلبات)
   const g = require(`${__hooks}/gamelib.js`)
   const lib = require(`${__hooks}/lib.js`)
   let reward = 0
@@ -21,12 +22,14 @@ routerAdd("POST", "/api/kemet/daily", (e) => {
     // هدية التسجيل: كل يوم لمدة ٧ أيام من يوم التسجيل وبس
     const joined = g.dayOf(new Date(e.auth.getString("created").replace(" ", "T")).getTime())
     const n = today - joined + 1
-    if (!(n >= 1 && n <= g.DAILY.length)) lib.fail("هدايا التسجيل خلصت")
+    // بعد الـ٧ أيام: هدية كل يوم بالرقم اللي المالك حدده (لو ٠ يبقى مقفولة)
+    const after = n > g.DAILY.length ? g.dailyAfter(tx) : 0
+    if (!(n >= 1 && (n <= g.DAILY.length || after > 0))) lib.fail("هدايا التسجيل خلصت")
     if (w.getInt("day") === today) lib.fail("خدت هدية النهارده")
-    reward = g.sc(tx, g.DAILY[n - 1])
+    reward = after || g.sc(tx, g.DAILY[n - 1])
     w.set("day", today); w.set("streak", n)
     tx.save(w)
-    g.addCoins(tx, e.auth.id, reward, "daily", "هدية التسجيل (يوم " + "1234567"[n - 1] + " من 7)")
+    g.addCoins(tx, e.auth.id, reward, "daily", after ? "🎁 هدية اليوم" : "هدية التسجيل (يوم " + "1234567"[n - 1] + " من 7)")
   })
   return e.json(200, { reward })
 }, $apis.requireAuth("users"))
@@ -35,7 +38,25 @@ routerAdd("POST", "/api/kemet/daily", (e) => {
 routerAdd("GET", "/api/kemet/free", (e) => {
   const g = require(`${__hooks}/gamelib.js`)
   const level = g.freeLevel(e.app)
-  return e.json(200, { level, mul: g.FREE_LEVELS[level] })
+  return e.json(200, { level, mul: g.FREE_LEVELS[level], after: g.dailyAfter(e.app) })
+}, $apis.requireAuth("users"))
+// 🎁 هدية كل يوم بعد الـ٧ أيام: المالك أو المالية بيحدد رقمها (٠ = مقفولة)
+routerAdd("POST", "/api/kemet/free/daily", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const g = require(`${__hooks}/gamelib.js`)
+  const ol = require(`${__hooks}/ownerlib.js`)
+  if (!ol.can(e.app, e.auth.id, "finance")) lib.forbid("للمالك أو المالية بس")
+  const raw = (e.requestInfo().body || {}).n
+  const n = Number(raw)
+  if (!Number.isInteger(n) || n < 0 || n > g.DAILY_AFTER_MAX) lib.fail("الرقم لازم من ٠ لـ " + require(`${__hooks}/cu.js`).c(g.DAILY_AFTER_MAX))
+  const old = g.dailyAfter(e.app)
+  let r
+  try { r = e.app.findRecordById("config", "dailyafter") } catch (_) { r = new Record(e.app.findCollectionByNameOrId("config")); r.set("id", "dailyafter") }
+  r.set("data", { n })
+  e.app.save(r)
+  const c = require(`${__hooks}/cu.js`).c
+  if (old !== n) ol.audit(e.app, e.auth.id, "money", "هدية كل يوم (بعد ٧ أيام): " + (old ? c(old) : "مقفولة") + " ← " + (n ? c(n) : "مقفولة"), "", { from: old, to: n })
+  return e.json(200, { after: n })
 }, $apis.requireAuth("users"))
 routerAdd("POST", "/api/kemet/free", (e) => {
   const lib = require(`${__hooks}/lib.js`)

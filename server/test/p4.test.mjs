@@ -109,8 +109,8 @@ await t('seller top-up gets 8% extra coins (as paid)', async () => {
   const w0 = await wallet(V.id)
   ok((await topup(V, 4)).status === 200)
   const w1 = await wallet(V.id)
-  // باقة 4 = 12500 كوين + 8% = 1000
-  ok(w1.coins - w0.coins === 13500 && w1.paid >= 13500, JSON.stringify({ w0, w1 }))
+  // باقة 4 = 10000 كوين + 8% = 800
+  ok(w1.coins - w0.coins === 10800 && w1.paid >= 10800, JSON.stringify({ w0, w1 }))
 })
 await t('seller sends paid coins to a member (who receives them as paid); free coins can\'t be sent', async () => {
   const wm0 = await wallet(M.id)
