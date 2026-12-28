@@ -20,6 +20,12 @@ function freeLevel(app) {
   try { const d = lib.readJSON(app.findRecordById("config", "freecoins"), "data") || {}; return FREE_LEVELS[d.level] ? d.level : "full" } catch (_) { return "full" }
 }
 const freeMul = (app) => FREE_LEVELS[freeLevel(app)]
+// 🎁 هدية كل يوم بعد هدايا التسجيل (اليوم الـ٨ وبعده): المالك/المالية بيحدد الرقم من اللوحة (بالوحدة الداخلية)
+// ٠ = مقفولة (زي الأول: الهدية بتقف بعد ٧ أيام). الرقم ده بالظبط، مابيتأثرش بمستوى الكوينز المجانية
+const DAILY_AFTER_MAX = 5000 // = ١٠٠ جنيه في اليوم (١٥٠٬٠٠٠ قدام العضو) — حد أمان
+function dailyAfter(app) {
+  try { const n = parseInt((lib.readJSON(app.findRecordById("config", "dailyafter"), "data") || {}).n, 10); return n > 0 && n <= DAILY_AFTER_MAX ? n : 0 } catch (_) { return 0 }
+}
 const sc = (app, n) => Math.max(1, Math.round(n * freeMul(app)))
 const TURN_MS = 30 * 1000
 const DOMINO_TURN_MS = 30 * 1000
@@ -290,7 +296,7 @@ function autoQuizRound(cur, n, total) {
 }
 
 module.exports = {
-  WELCOME, GUEST_WELCOME, FREE_LEVELS, freeLevel, freeMul, sc, memberBonus, QUIZ_GAP_MS, AUTO_QUIZ_ROUNDS, autoQuizRound, FEES, DAILY, FREE_WIN, PLAYED, GAMES_CAP, VOICE_MIN, VOICE_COINS, QUIZ_COINS, TURN_MS, DOMINO_TURN_MS, ROUND_MS, GAME_AR, dayNum, dayOf, weekKey, rand,
+  WELCOME, GUEST_WELCOME, FREE_LEVELS, freeLevel, freeMul, sc, dailyAfter, DAILY_AFTER_MAX, memberBonus, QUIZ_GAP_MS, AUTO_QUIZ_ROUNDS, autoQuizRound, FEES, DAILY, FREE_WIN, PLAYED, GAMES_CAP, VOICE_MIN, VOICE_COINS, QUIZ_COINS, TURN_MS, DOMINO_TURN_MS, ROUND_MS, GAME_AR, dayNum, dayOf, weekKey, rand,
   wallet, addCoins, gameBonus, load, save, nextSeat, colorsFor, startPos, seatOf, myTurn, refund, potOf, finish,
   canMove, ludoMove, snTo, lo, hi, pips, sidesFor, orient, hand, deal,
 }

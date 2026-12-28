@@ -56,6 +56,8 @@ export function DailyPopup({ uid, wallet, onClose, showToast }) {
   const sc = (n) => Math.max(1, Math.round(n * mul))
   const [busy, setBusy] = useState(false)
   if (!st || st.claimed) return null
+  // 🎁 بعد الـ٧ أيام: هدية كل يوم بالرقم اللي المالك حدده (مابيتأثرش بمستوى الكوينز المجانية)
+  const giveAfter = st.after
   const take = async () => {
     setBusy(true)
     try { const n = await claimDaily(uid); showToast(`🎁 خدت ${fmtC(n)} كوين!`) } catch { showToast('مقدرناش نجيب المكافأة، جرب تاني') }
@@ -65,6 +67,13 @@ export function DailyPopup({ uid, wallet, onClose, showToast }) {
   return (
     <div className="coin-scrim" role="dialog" aria-label="مكافأة اليوم">
       <div className="coin-pop">
+        {giveAfter ? <>
+          <div className="l-ribbon">🎁 هدية اليوم</div>
+          <h2>هديتك النهارده وصلت! 🎉</h2>
+          <p>كل يوم بتنزلك هدية. تعالى خدها كل يوم.</p>
+          <div className="coin-days"><div className="coin-day today big" style={{ gridColumn: "1 / -1" }}>النهارده 🎁<Coin size="sm" /><b>{fmtCoins(st.reward)}</b></div></div>
+          <button type="button" className="lbtn lbtn-green coin-take" disabled={busy} onClick={take}>{busy ? 'لحظة...' : `خد ${fmtCoins(st.reward)} كوين`}</button>
+        </> : <>
         <div className="l-ribbon">🎁 هدية التسجيل</div>
         <h2>{st.streak === 1 ? 'أهلًا بيك في شات كيمت! 👋' : `اليوم ${['', 'الأول', 'التاني', 'التالت', 'الرابع', 'الخامس', 'السادس', 'السابع'][st.streak]} من 7 🔥`}</h2>
         <p>أول 7 أيام من تسجيلك بتنزلك هدية كل يوم، وكل يوم أكبر من اللي قبله. لو فوّت يوم، هديته بتروح.</p>
@@ -76,6 +85,7 @@ export function DailyPopup({ uid, wallet, onClose, showToast }) {
           ))}
         </div>
         <button type="button" className="lbtn lbtn-green coin-take" disabled={busy} onClick={take}>{busy ? 'لحظة...' : `خد ${fmtCoins(sc(st.reward))} كوين`}</button>
+        </>}
       </div>
     </div>
   )
