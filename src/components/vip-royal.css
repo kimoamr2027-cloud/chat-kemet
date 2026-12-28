@@ -160,3 +160,5 @@
 .up-head.up-head-royal .up-name.up-name-royal { top: calc(600 * var(--u)); }
 .up-head.up-head-royal .up-identity { top: calc(907 * var(--u)); }
 .up-head.up-head-royal .up-id { top: calc(855 * var(--u)); }
+/* 🚫 من غير شريط الاسم: الاسم العادي تحت الإطار الكبير على طول، وقبل صف الـID */
+.up-head.up-head-royal .up-name:not(.up-name-royal) { top: calc(735 * var(--u)); z-index: 1; }
