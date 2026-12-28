@@ -34,10 +34,11 @@ export function isApk() {
 // لو اتفتح من التطبيق ومش عارفين أنهي نسخة (مثلًا من لينك): بنعتبره بلاي علشان نبقى في الأمان
 export function isPlay() {
   try {
-    const m = /[?&]source=(play|apk)\b/.exec(window.location.search)
+    const m = /[?&]source=(play|market|apk)\b/.exec(window.location.search)
     if (m) localStorage.setItem('kemet-store', m[1])
     const store = localStorage.getItem('kemet-store')
-    if (store) return store === 'play'
+    // 🏪 نسخة المتاجر التانية (هواوي/سامسونج/شاومي…) = market: نفس قواعد بلاي (من غير شحن ولا ألعاب حظ)
+    if (store) return store === 'play' || store === 'market'
     return (document.referrer || '').startsWith('android-app://com.kemet.chat')
   } catch { return false }
 }
