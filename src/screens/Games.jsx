@@ -90,6 +90,8 @@ export default function Games() {
   const [humans, setHumans] = useState(2)
   const { wallet, admin } = useMyCoins()
   const [dailyClosed, setDailyClosed] = useState(false)
+  // 🎁 لما النافذة تظهر تفضل لحد ما يقفلها (حتى بعد ما المحفظة تتحدّث والهدية تبقى «اتاخدت»)
+  const dailyShown = useRef(false)
   const coinErr = (e) => (e?.message === 'coins' ? 'رصيدك مش كفاية للدخولية دي 🪙' : null)
   const [busy, setBusy] = useState(false)
   const listRef = useRef(null)
@@ -370,7 +372,7 @@ export default function Games() {
       )}
       {luck && <MiniGamesSheet me={user.uid} start={luck} onClose={() => setLuck(null)} showToast={showToast} />}
       {sheet === 'wallet' && <WalletSheet uid={user.uid} wallet={wallet} admin={admin} onClose={() => setSheet(null)} showToast={showToast} start="wallet" />}
-      {!admin && !guest && !dailyClosed && wallet && !dailyState(wallet)?.claimed && <DailyPopup uid={user.uid} wallet={wallet} onClose={() => setDailyClosed(true)} showToast={showToast} />}
+      {!admin && !guest && !dailyClosed && wallet && (dailyShown.current || !dailyState(wallet)?.claimed) && (dailyShown.current = true) && <DailyPopup uid={user.uid} wallet={wallet} onClose={() => setDailyClosed(true)} showToast={showToast} />}
       {sheet === 'board' && <LudoBoardSheet me={user.uid} kind={game} onClose={() => setSheet(null)} />}
       {sheet === 'rules' && game === 'snakes' && (
         <Sheet onClose={() => setSheet(null)}>

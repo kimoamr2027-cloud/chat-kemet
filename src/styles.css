@@ -1100,6 +1100,9 @@ button:disabled { opacity: .65; cursor: default; }
 .coin-day.done { opacity: .5; } .coin-day.done::after { content: '✓'; color: #2DB04B; font-weight: 900; }
 .coin-day.today { border-color: #F27A12; box-shadow: 0 0 0 3px rgba(242,122,18,.25); transform: scale(1.05); }
 .coin-day.big { grid-column: span 2; background: linear-gradient(180deg, #fff, #FFF0C7); }
+.coin-pop3d { overflow: visible; }
+.coin-pop3d .coin-got { font-size: 30px; color: #C46A0A; display: flex; align-items: center; justify-content: center; gap: 6px; animation: l-pop .45s ease-out; }
+.coin-pop3d .coin-days { margin-top: 2px; }
 .coin-take { width: 100%; height: 52px; font-size: 18px; }
 .coin-hint { font-weight: 600; font-size: 11.5px; }
 .coin-fees { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
