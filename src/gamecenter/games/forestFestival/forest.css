@@ -142,3 +142,5 @@
 .ffz-bal { justify-self: center; min-width: 55%; text-align: center; font-weight: 900; color: #fff; background: rgba(0,0,0,.45); border-radius: 99px; padding: 6px 14px; }
 .ffz-root { grid-template-columns: minmax(0, 1fr); }
 .ffz-root .ffz-hist div { min-width: 0; }
+/* ضوء على الحيوان الكسبان زي الكشاف */
+.ffz-ani.win::before { content: ""; position: absolute; left: 50%; bottom: 20%; width: 120%; height: 260%; transform: translateX(-50%); background: linear-gradient(0deg, rgba(255,246,190,.55), rgba(255,246,190,0)); clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); pointer-events: none; z-index: -1; }

@@ -87,3 +87,14 @@
 .f7z-small { font-size: 11px; opacity: .8; margin: 0 0 8px; }
 .f7z-commit { word-break: break-all; direction: ltr; text-align: left; }
 .f7z-msg .w { color: #9df2c6; } .f7z-msg .l { color: #ffc0a8; }
+/* شاشة نتايج الجولة فوق الماكينة */
+.f7z-res { position: absolute; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; background: rgba(20, 6, 40, .55); border-radius: inherit; animation: f7zres .25s ease-out; }
+@keyframes f7zres { from { opacity: 0; transform: scale(.94); } }
+.f7z-resbox { position: relative; width: 88%; padding: 14px 16px 12px; border-radius: 14px; background: linear-gradient(180deg, #5b2a9a, #2b1050); border: 2px solid #c9a2ff; box-shadow: 0 0 0 3px rgba(255,255,255,.08), 0 10px 30px rgba(0,0,0,.5); color: #fff; }
+.f7z-resbox h4 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+.f7z-resbox h4 img, .f7z-resbox h4 .f7z-emo { width: 30px; height: 30px; object-fit: contain; font-size: 24px; }
+.f7z-rest { position: absolute; top: 8px; left: 10px; font-size: 12px; font-weight: 800; color: #ff7aa8; }
+.f7z-resbox p { margin: 6px 0; display: flex; justify-content: space-between; font-size: 13px; }
+.f7z-resbox p b { display: flex; align-items: center; gap: 4px; }
+.f7z-resbox p img { width: 16px; height: 16px; }
+.f7z-resline { margin-top: 10px; text-align: center; font-weight: 900; color: #ffd35a; font-size: 14px; border-top: 1px dashed #ffd35a; padding-top: 8px; }

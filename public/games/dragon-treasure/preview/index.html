@@ -40,6 +40,12 @@ button { font: inherit; color: inherit; }
 .timer b.hot { color: #ff5a5a; animation: beat .5s ease-in-out infinite alternate; }
 @keyframes beat { to { transform: scale(1.15); } }
 
+.bwrap { display: flex; align-items: center; gap: 3px; width: min(100%, 466px); margin: 0 auto; flex-shrink: 0; }
+.bwrap .board { width: calc(100% - 36px) !important; }
+.side:empty { visibility: hidden; }
+.side { width: 33px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 2px; border-radius: 8px; background: rgba(30, 8, 4, .7); border: 1px solid rgba(255, 200, 90, .35); align-self: center; }
+.side img { width: 27px; height: 27px; object-fit: contain; }
+.side em { font-style: normal; font-size: 8px; font-weight: 900; color: #fff; background: #e8323b; border-radius: 4px; padding: 0 3px; margin-bottom: -4px; z-index: 1; }
 .board { position: relative; z-index: 3; width: min(100%, 430px); aspect-ratio: 470 / 469; margin: 0 auto; flex-shrink: 0; }
 .board .grid { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 .cell { position: absolute; width: 20.5%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 0; padding: 0; background: radial-gradient(circle, rgba(74,8,21,.75), rgba(16,10,9,.85)); border-radius: 6px; cursor: pointer; z-index: 1; }
@@ -126,10 +132,11 @@ button { font: inherit; color: inherit; }
     <button type="button" class="ib" id="bLang">EN</button>
   </div>
   <div class="timer" id="timer"></div>
+  <div class="bwrap" dir="ltr"><div class="side" id="side" aria-hidden="true"></div>
   <div class="board" id="board">
     <img class="grid" src="../grid_frame.webp" alt="">
     <div class="dragon" id="dragon"><img class="flame" src="../dragon_flame.webp" alt=""><img class="body" src="../dragon.webp" alt=""><i class="eyes"></i></div>
-  </div>
+  </div></div>
   <div class="panel">
     <p class="hint" id="hint"></p>
     <button type="button" class="join" id="bJoin"></button>
@@ -273,6 +280,8 @@ function render() {
   if ($('result').dataset.h !== html) { $('result').innerHTML = html; $('result').dataset.h = html }
   const hh = st.hist.map((i) => `<img src="../${CH[i].id}.webp" alt="${CH[i][st.lang]}">`).join('')
   if ($('hist').dataset.h !== hh) { $('hist').innerHTML = hh; $('hist').dataset.h = hh }
+  const sh = st.hist.slice(0, 8).map((i, n) => `${n === 0 ? '<em>NEW</em>' : ''}<img src="../${CH[i].id}.webp" alt="">`).join('')
+  if ($('side').dataset.h !== sh) { $('side').innerHTML = sh; $('side').dataset.h = sh }
   $('stats').innerHTML = LIVE ? L.liveStats(st.today, st.best, live.players, live.rank) : L.stats(st.today, st.best)
 }
 function texts() {

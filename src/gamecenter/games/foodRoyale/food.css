@@ -133,3 +133,14 @@
 .fdr-root .fdr-panel { background: linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,240,200,.95)); border-color: #e0b040; color: #4a2a10; }
 .fdr-root .fdr-note { color: #6a4a20; }
 .fdr-root .fdr-mine, .fdr-root .fdr-mine b, .fdr-root .fdr-last small, .fdr-root .fdr-winners small { color: #6a3a00; }
+/* نتيجة الجولة بقت شاشة في النص فوق اللوحة، وفيها وش بيعبر عن النتيجة */
+.fdr-result.pop { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(86vw, 340px); z-index: 40; flex-wrap: wrap; justify-content: center; text-align: center; padding: 16px 14px; border-radius: 18px; background-color: #f8ffe6; box-shadow: 0 0 0 4px #c8f08a, 0 16px 40px rgba(0,0,0,.35); animation: fdrpop .3s ease-out; }
+@keyframes fdrpop { from { opacity: 0; transform: translate(-50%, -50%) scale(.85); } }
+.fdr-face { display: block; width: 100%; font-size: 64px; line-height: 1; filter: drop-shadow(0 4px 6px rgba(0,0,0,.2)); }
+.fdr-news { display: flex; align-items: center; gap: 6px; margin: 8px 6px 0; padding: 5px 10px; border-radius: 999px; background: linear-gradient(180deg, #ffd34d, #f5a90b); color: #5a3300; font-weight: 800; font-size: 12px; overflow: hidden; }
+.fdr-news p { margin: 0; white-space: nowrap; animation: fdrnews 12s linear infinite; }
+@keyframes fdrnews { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.fdr-result.pop { background-image: none !important; }
+.fdr-result.pop b { color: #4a2a00; font-size: 16px; }
+.fdr-result.pop small { color: #6b5a3a; }
+.fdr-result.pop strong { color: #11893f; text-shadow: none; }

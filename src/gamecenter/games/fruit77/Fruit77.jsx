@@ -160,6 +160,17 @@ export default function Fruit77({ ctx }) {
             <small>{phase === 'open' ? 'اختار' : phase === 'locked' ? 'بتلف' : phase === 'result' ? 'النتيجة' : phase === 'void' ? 'اتلغت' : 'واقفة'}</small>
           </div>
         </div>
+        {win && !modal && (
+          <div className="f7z-res" role="status">
+            <div className="f7z-resbox">
+              <span className="f7z-rest">({left}s)</span>
+              <h4>نتائج الجولة {String(r.round_id).slice(-4)}: <Fruit x={win} /></h4>
+              <p><span>أرباح الجولة دي</span><b><img src={UI + 'coin.webp'} alt="" />{fmt(s.mine?.won || 0)}</b></p>
+              <p><span>اخترت في الجولة دي</span><b><img src={UI + 'coin.webp'} alt="" />{fmt(s.mine?.staked || 0)}</b></p>
+              <div className="f7z-resline">{!s.mine?.staked ? 'ماشاركتش في الجولة دي' : s.mine.won ? '🎉 مبروك كسبت' : 'المرة الجاية إن شاء الله'}</div>
+            </div>
+          </div>
+        )}
         <div className="f7z-hist"><small>نتيجة</small>{s.last.map((x, i) => <span key={x.k} className={i === 0 ? 'new' : ''}><Fruit x={x.r} /></span>)}</div>
         <div className="f7z-chips">
           {cfg.chips.map((c, i) => (

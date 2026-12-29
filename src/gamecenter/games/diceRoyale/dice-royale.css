@@ -113,3 +113,15 @@
 .drl-amt { min-width: 45%; text-align: center; font-size: 20px; font-weight: 900; color: #d23a7a; background: #fff; border: 3px solid #ff9cc6; border-radius: 99px; padding: 6px 12px; }
 .drl-stake { color: #6a3a00; }
 .drl-free { color: #8a4a65; }
+/* شريط الأسهم والعداد في دايرة فوق الشبكة، وآخر النتايج بالأرقام تحت زي المرجع */
+.drl-arrows { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 2px 0 6px; }
+.drl-arrows span { font-size: 22px; font-weight: 900; letter-spacing: -3px; color: #ff8fb8; opacity: .55; }
+.drl-arrows.go span.l { animation: drlarr 1s linear infinite; }
+.drl-arrows.go span.r { animation: drlarr 1s linear infinite reverse; }
+@keyframes drlarr { 50% { opacity: 1; color: #fff; } }
+.drl-arrows b { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; color: #c2185b; background: radial-gradient(circle at 35% 30%, #fff, #ffe08a 60%, #f0a800); box-shadow: 0 0 0 3px #fff, 0 4px 10px rgba(194,24,91,.35); }
+.drl-foot .drl-hist { display: flex; align-items: center; gap: 6px; margin-top: 6px; padding: 4px 8px; border-radius: 999px; background: rgba(255,255,255,.55); min-height: 28px; }
+.drl-foot .drl-hist > div { display: flex; gap: 6px; overflow-x: auto; }
+.drl-foot .drl-hist span { padding: 0 2px; background: none !important; font-size: 13px; letter-spacing: 0; }
+.drl-foot .drl-hist span.new { text-decoration: underline 2px; }
+.drl-foot .drl-hist small { color: #c22a6a; opacity: 1; white-space: nowrap; }

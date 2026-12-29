@@ -185,11 +185,18 @@ export default function RocketGalaxy({ ctx }) {
         <button type="button" className="rg-ib" onClick={() => setModal('sound')} aria-label={t.sound}>{prefs.mute ? '🔇' : '🔊'}</button>
       </div>
 
+      {(phase === 'fly' || phase === 'done') && (() => {
+        const base = Math.max(1, Math.floor((phase === 'fly' ? m : resultX) * 5) / 5)
+        return <div className="rg-scale" aria-hidden="true">{[4, 3, 2, 1, 0].map((i) => <span key={i}>{fmtX(Math.round((base + i * 0.2) * 10) / 10)}</span>)}</div>
+      })()}
+      {players.length > 0 && (phase === 'fly' || phase === 'done') && (
+        <div className="rg-side" aria-hidden="true">{players.slice(0, 5).map((p) => <span key={p.u} className={p.out ? 'ok' : phase === 'done' ? 'bad' : ''}>{p.me ? t.you : p.name}{p.out ? ' ' + fmtX(p.out) : ''}</span>)}</div>
+      )}
       <div className="rg-mid">
         {phase === 'wait' && <div className="rg-status">{t.wait}</div>}
         {phase === 'count' && <><div className="rg-status">{t.count}</div><div className="rg-count" key={cntSec}>{cntSec}</div></>}
-        {phase === 'fly' && <><div className={`rg-mult ${myOut ? 'safe' : ''}`}>{fmtX(m)}</div><div className="rg-status">{stageName || t.fly}</div></>}
-        {phase === 'done' && <><div className="rg-mult boom">{fmtX(resultX)}</div><div className="rg-status">{t.done} {fmtX(resultX)} · {t.next} {Math.max(0, Math.ceil((s.endAt + (s.wait || 6) * 1000 - sNow()) / 1000))}</div></>}
+        {phase === 'fly' && <div className="rg-moon" style={{ backgroundImage: `url(${A}moon.webp)` }}><div className={`rg-mult ${myOut ? 'safe' : ''}`}>{fmtX(m)}</div><div className="rg-status">{stageName || t.fly}</div></div>}
+        {phase === 'done' && <div className="rg-moon" style={{ backgroundImage: `url(${A}moon.webp)` }}><div className="rg-mult boom">{fmtX(resultX)}</div><div className="rg-status">{t.done} {fmtX(resultX)} · {t.next} {Math.max(0, Math.ceil((s.endAt + (s.wait || 6) * 1000 - sNow()) / 1000))}</div></div>}
         {myOut > 0 && (phase === 'fly' || phase === 'done') && (
           <div className="rg-safe"><img src={A + 'trophy.webp'} alt="" /><span>{t.backAt} <b>{fmtX(myOut)}</b>{autoHit ? ' (auto)' : ''} · +{fmt(mine.pts || Math.round(myOut * (s.per || 10)))} {t.got}</span></div>
         )}
@@ -207,7 +214,7 @@ export default function RocketGalaxy({ ctx }) {
           {phase === 'fly' && mine && !myOut && (
             <button type="button" className="rg-btn blue big" style={{ backgroundImage: `url(${A}btn_blue.webp)` }} disabled={busy} onClick={() => act('cashout')}>{t.back} · {fmtX(m)}</button>
           )}
-          {((phase === 'fly' || phase === 'done') && !mine) && <div className="rg-note">{t.watching}</div>}
+          {((phase === 'fly' || phase === 'done') && !mine) && <div className="rg-note rg-wait"><span aria-hidden="true">⏳</span>{t.watching}</div>}
         </div>
         <div className="rg-auto">
           <label><input type="checkbox" checked={prefs.autoOn} disabled={phase === 'fly'} onChange={(e) => setAuto({ autoOn: e.target.checked })} /> {prefs.autoOn ? t.auto : t.autoOff}</label>

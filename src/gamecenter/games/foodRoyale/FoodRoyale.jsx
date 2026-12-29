@@ -229,7 +229,8 @@ export default function FoodRoyale({ ctx }) {
       </div>
 
       {showing && (
-        <div className={`fdr-result ${won ? 'won' : ''}`} style={{ backgroundImage: `url(${A}banner.webp)` }}>
+        <div className={`fdr-result pop ${won ? 'won' : ''}`} style={{ backgroundImage: `url(${A}banner.webp)` }}>
+          <span className="fdr-face" aria-hidden="true">{!s.mine ? '🙂' : won ? '🤩' : '🥺'}</span>
           {res.ev ? <img className="fdr-evimg" src={A + res.ev + '.webp'} alt="" /> : <img className="fdr-evimg" src={A + res.f + '.webp'} alt="" />}
           <div>
             <b>{res.ev ? t[res.ev] : `${N[res.f]} ×${cfg.x[res.f]}`}</b>
@@ -250,6 +251,7 @@ export default function FoodRoyale({ ctx }) {
         <div className="fdr-last"><small>{t.last}</small><div>{(s?.last || []).map((r) => <img key={r.k} src={A + r.f + '.webp'} alt={N[r.f]} title={'#' + r.k + ' ' + N[r.f]} />)}</div></div>
         <p className="fdr-note">{t.free}</p>
       </div>
+      <div className="fdr-news" aria-live="polite"><span>📢</span><p key={s?.last?.[0]?.k}>{s?.winners?.length ? s.winners.slice(0, 3).map((w) => `${w.name} +${fmt(w.n)}`).join(' · ') : s?.last?.[0] ? `${t.last}: ${N[s.last[0].f]}` : t.free}</p></div>
 
       {offline && <div className="fdr-toast">{t.offline}</div>}
       {msg && <div className="fdr-toast" role="alert" onClick={() => setMsg('')}>{msg}</div>}

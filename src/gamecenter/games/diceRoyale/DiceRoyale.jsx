@@ -105,9 +105,6 @@ function DiceGame({ ctx, cfg }) {
       </header>
       <p className="drl-sim">🧪 {t.sim}</p>
 
-      <div className="drl-hist" aria-label={t.last}>
-        {v.history.length ? v.history.map((h) => <span key={h.round} className={isTriple(h.dice) ? 'tri' : total(h.dice) <= 10 ? 'sm' : 'bg'}>{h.dice.join('')}</span>) : <small>{t.last}</small>}
-      </div>
 
       <section className={`drl-stage ph-${v.phase}`}>
         <img className="drl-cup" src={`${A}cup.webp`} alt="" />
@@ -122,6 +119,9 @@ function DiceGame({ ctx, cfg }) {
         {v.phase === 'RESULT' && <div className={`drl-res ${mine?.net > 0 ? 'good' : ''}`}>{mine && mine.staked ? (mine.returned > 0 ? `${t.won} ${fmt(mine.returned, lang)}` : t.lost) : t.none}</div>}
       </section>
 
+      <div className={`drl-arrows ${open ? 'go' : ''}`} dir="ltr" aria-hidden="true">
+        <span className="l">‹‹‹‹</span><b>{open || v.phase === 'RESULT' ? fmt(Math.ceil(v.left / 1000), lang) : '…'}</b><span className="r">››››</span>
+      </div>
       <div className="drl-board" dir="ltr">
         <div className="drl-grid">
           <Cell k="small" cls="side"><b>{t.small}</b><small>{t.smallH} · ×2</small></Cell>
@@ -145,6 +145,10 @@ function DiceGame({ ctx, cfg }) {
         <div className="drl-acts">
           <button type="button" className="drl-btn" disabled={!open || !v.staked} onClick={cancel}>{t.cancel}</button>
           <button type="button" className="drl-btn" onClick={reset}>{t.reset}</button>
+        </div>
+        <div className="drl-hist" aria-label={t.last}>
+          <small>{t.last}</small>
+          <div>{v.history.map((h, i) => <span key={h.round} className={(isTriple(h.dice) ? 'tri' : total(h.dice) <= 10 ? 'sm' : 'bg') + (i === 0 ? ' new' : '')} title={h.dice.join(' ')}>{fmt(total(h.dice), lang)}</span>)}</div>
         </div>
         <small className="drl-free">{t.free}</small>
       </footer>
