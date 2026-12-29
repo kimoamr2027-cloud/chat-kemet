@@ -12,6 +12,7 @@ import { isAdminUid } from '../roles.js'
 import { useNewVisits } from '../social.js'
 import { MemberCardButton } from '../components/MemberCard.jsx'
 import { CoverEditor } from '../components/profile/CoverEditor.jsx'
+import { AvatarSourceSheet, AvatarCropper } from '../components/profile/AvatarCropper.jsx'
 
 
 export default function Profile() {
@@ -36,15 +37,10 @@ export default function Profile() {
   const [toast, showToast] = useToast()
   const set = (k) => (e) => setP({ ...p, [k]: e.target.value })
 
-  async function onAvatar(e) {
-    const f = e.target.files?.[0]
-    if (!f) return
-    e.target.value = ''
-    try {
-      const { dataUrl } = await compressImage(f, 320, 78000)
-      setP((x) => ({ ...x, avatar: dataUrl }))
-    } catch { showToast('الصورة دي مش نافعة، جرب صورة تانية') }
-  }
+  // 📷 كاميرا ولا ألبوم ← ✂️ ظبّط صورتك جوه إطارك ← الصورة بتتحفظ مربعة ومتوسطة
+  const [avSrc, setAvSrc] = useState(false)
+  const [avFile, setAvFile] = useState(null)
+  const avatarTap = (e) => { e.preventDefault(); if (guest) setSignup(true); else setAvSrc(true) }
   // صوري بتترفع على طول (من غير ما تدوس حفظ)
   async function onPhotos(e) {
     const used = new Set(photos.map((x) => x.id))
@@ -88,13 +84,14 @@ export default function Profile() {
 
       <div className="scroll form-area">
         <div className="avatar-pick">
-          <label className="avatar-label" onClick={guestTap}>
-            <input type="file" accept="image/*" onChange={onAvatar} aria-label="اختار صورة البروفايل" className="file-hidden" />
+          <button type="button" className="avatar-label" onClick={avatarTap} aria-label="اختار صورة البروفايل">
             {p.avatar
               ? <img src={p.avatar} alt="صورة البروفايل" className="avatar-img" />
               : <div className="avatar-empty"><User size={48} sw={1.6} /></div>}
             <span className="avatar-cam" aria-hidden="true"><Camera /></span>
-          </label>
+          </button>
+          {avSrc && <AvatarSourceSheet onClose={() => setAvSrc(false)} onFile={(f) => { setAvSrc(false); setAvFile(f) }} />}
+          {avFile && <AvatarCropper file={avFile} onCancel={() => setAvFile(null)} onDone={(d) => { setAvFile(null); setP((x) => ({ ...x, avatar: d })) }} />}
           {!guest && <IdChip num={profile?.num} vip={profile?.numVip} onCopied={() => showToast('📋 اتنسخ رقمك')} />}
           <span className="avatar-hint">{guest ? '🔒 الصورة للأعضاء المسجّلين — دوس وسجّل' : 'تغيير صورة البروفايل'}</span>
         </div>
