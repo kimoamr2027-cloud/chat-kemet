@@ -203,6 +203,9 @@
   font-size: 10px;
   font-weight: 800;
 }
+.up-admin-btn { position: absolute; z-index: 5; left: 4%; bottom: 36px; padding: 6px 8px; border: 1px solid var(--royal-bevel); border-radius: 8px; box-shadow: var(--royal-depth);
+  background: var(--profile-surface); color: var(--gold1); font-size: 10px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.up-admin-sheet { max-height: 85vh; overflow-y: auto; }
 .up-agency-discover { position: absolute; z-index: 5; left: 4%; bottom: 5px; text-decoration: none; padding: 6px 8px; }
 /* ===== البيانات: ٣ لوحات ===== */
 .up-pill {

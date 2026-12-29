@@ -50,6 +50,7 @@ import { useIsGuest, SignupSheet } from '../Signup.jsx'
 import { GiftWall } from './GiftWall.jsx'
 import { ProfileExtras } from './ProfileExtras.jsx'
 import { AdminTools } from './AdminTools.jsx'
+import { AdminShortcut, MemberAdminLink } from './AdminShortcut.jsx'
 import { A, coverStyle, coverUrl, coverVideoUrl, hasCover } from './assets.js'
 import { CoverMedia } from './CoverMedia.jsx'
 import './unified-profile.css'
@@ -293,6 +294,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
             {iAdmin && <GiftButton uid={uid} name={name} showToast={showToast} />}
             <ReportBlock uid={uid} name={name} me={user.uid} showToast={showToast} onDone={() => setSheet(null)} />
             {iAdmin && !own && <AdminTools uid={uid} name={name} person={person} admin={admin} showToast={showToast} />}
+            {!own && <MemberAdminLink uid={uid} />}
           </div>
         </Sheet>
       )}
@@ -432,6 +434,7 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
         <span className="up-agency-name">{agency.name}</span>
       </Link>}
       {AGENCIES_ON && mine && !embedded && !agency && <Link className="up-agency-discover" to="/agencies">الوكالات</Link>}
+      {mine && !embedded && <AdminShortcut />}
       {/* 💎 «أرباحي» اتنقل لصفحة الوكالة (زرار «أرباحي وسحب الأرباح») */}
     </header>
   )
