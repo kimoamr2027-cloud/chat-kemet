@@ -6,14 +6,19 @@ import { pb } from '../../../pb/client.js'
 import './fruit77.css'
 
 const A = `${import.meta.env.BASE_URL}games/fruit-77/`
-const NAMES = { plum: 'برقوق', melon: 'بطيخ', seven: '77' }
+const NAMES = { lemon: 'ليمون', raspberry: 'توت', kiwi: 'كيوي', plum: 'برقوق', strawberry: 'فراولة', banana: 'موز', melon: 'بطيخ', cherry: 'كريز', seven: '77' }
+// صور الفواكه اللي وصلت؛ الباقي بإيموجي مؤقت لحد ما صورها توصل
+const HAS = { plum: 1, melon: 1, cherry: 1, seven: 1 }
+const EMO = { lemon: '🍋', raspberry: '🫐', kiwi: '🥝', banana: '🍌', strawberry: '🍓' }
+const Fruit = ({ x, className }) => HAS[x] ? <img className={className} src={A + x + '.webp'} alt={NAMES[x]} /> : <span className={(className || '') + ' f7z-emo'} role="img" aria-label={NAMES[x]}>{EMO[x] || '❔'}</span>
 const fmt = (n) => Number(n || 0).toLocaleString('en-US')
 const short = (n) => (n >= 1000 ? fmt(n / 1000) + 'K' : String(n))
 const pct = (p) => (Math.round(p * 1000) / 10) + '%'
 const UI = `${import.meta.env.BASE_URL}games/_shared/ui/`
-// مكان كل قطاع في شبكة الماكينة ٣×٣: القطاع ٠ في النص، والباقي حوالين النص مع عقارب الساعة من فوق شمال
-const RING = [[1, 1], [0, 0], [0, 1], [0, 2], [1, 2], [2, 2], [2, 1], [2, 0], [1, 0]]
-const CHIP_IMG = ['chip_blue', 'chip_green', 'chip_purple', 'chip_red']
+// مكان كل خانة في شبكة الماكينة ٣×٣ مع عقارب الساعة من فوق شمال، والعداد في النص
+const RING = [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2], [2, 1], [2, 0], [1, 0]]
+const CHIP_IMG = ['chip_red', 'chip_blue', 'chip_green', 'chip_purple']
+const AKEY = 'kemet-f77-auto'
 const SKEY = 'kemet-f77-prefs'
 const loadPrefs = () => { try { const v = JSON.parse(localStorage.getItem(SKEY) || '{}'); return { mute: !!v.mute, reduce: v.reduce != null ? !!v.reduce : matchMedia('(prefers-reduced-motion: reduce)').matches } } catch (_) { return { mute: false, reduce: false } } }
 const newKey = () => (globalThis.crypto?.randomUUID?.().replace(/-/g, '') || (Date.now().toString(36) + Math.random().toString(36).slice(2, 14))).slice(0, 32)
@@ -79,15 +84,15 @@ export default function Fruit77({ ctx }) {
     if (!r || r.sector == null || spun.current === r.round_id) return
     spun.current = r.round_id
     cancelAnimationFrame(chase.current)
-    const late = phase === 'result'
-    if (late || prefs.reduce || r.sector >= RING.length) { setLit(r.sector); return }
-    const ring = 8, loops = 3, end = r.sector === 0 ? loops * ring : loops * ring + r.sector - 1
+    const late = phase === 'result', ring = RING.length
+    if (late || prefs.reduce || r.sector >= ring || cfg.sectors.length !== ring) { setLit(r.sector < ring ? r.sector : -1); return }
+    const end = 3 * ring + r.sector
     const t0 = Date.now(), D = Math.max(1200, (r.reveal_at - (Date.now() + off.current)) - 250)
     let last = -1
     sfx('spin')
     const step = () => {
       const u = Math.min(1, (Date.now() - t0) / D), e = 1 - (1 - u) ** 3, k = Math.min(end, Math.floor(e * (end + 1)))
-      if (k !== last) { last = k; setLit(u >= 1 && r.sector === 0 ? 0 : (k % ring) + 1) }
+      if (k !== last) { last = k; setLit(k % ring) }
       if (u < 1) chase.current = requestAnimationFrame(step); else setLit(r.sector)
     }
     chase.current = requestAnimationFrame(step)
@@ -108,6 +113,14 @@ export default function Fruit77({ ctx }) {
   const repeat = () => act(async () => { const x = await write('/api/kemet/f77/repeat', { k: r.round_id }); sfx('chip'); setS((p) => ({ ...p, alloc: x.alloc, wallet: { ...p.wallet, balance: x.balance, canRefill: false } })) })
   const cancel = () => act(async () => { const x = await write('/api/kemet/f77/cancel', { k: r.round_id }); say('رجعلك ' + fmt(x.back)); setS((p) => ({ ...p, alloc: {}, wallet: { ...p.wallet, balance: x.balance } })); load() })
   const refill = () => act(async () => { const x = await write('/api/kemet/f77/refill', {}); say('🌱 رصيدك اتجدد'); setS((p) => ({ ...p, wallet: { ...p.wallet, balance: x.balance, canRefill: false } })) })
+  const [auto, setAuto] = useState(() => { try { return localStorage.getItem(AKEY) === '1' } catch (_) { return false } })
+  useEffect(() => { try { localStorage.setItem(AKEY, auto ? '1' : '0') } catch (_) { /* */ } }, [auto])
+  const autoDone = useRef(null)
+  useEffect(() => {
+    if (!auto || phase !== 'open' || !r || autoDone.current === r.round_id || staked > 0 || !prevSum || busy) return
+    if (s.wallet.balance < prevSum) { setAuto(false); say('رصيدك مش كفاية للتلقائي'); return }
+    autoDone.current = r.round_id; repeat()
+  }) // eslint-disable-line react-hooks/exhaustive-deps
   const openHist = () => { setModal('hist'); setHist(null); pb.send('/api/kemet/f77/history', { requestKey: null }).then(setHist).catch((e) => { setHist([]); say(errMsg(e)) }) }
 
   if (!s) return <div className="f7z-root"><p className="f7z-wait">{err || 'بنحمّل…'}</p></div>
@@ -116,46 +129,58 @@ export default function Fruit77({ ctx }) {
   return (
     <div className={`f7z-root${prefs.reduce ? ' reduce' : ''}`} dir="rtl" style={{ '--f7bgimg': `url(${A}bg.webp)` }}>
       <header className="f7z-top">
-        <span className="f7z-bal"><img src={UI + 'coin.webp'} alt="" /><b>{fmt(bal)}</b></span>
-        <span className="f7z-rnd">جولة {r ? String(r.round_id).slice(-4) : '—'}</span>
-        <div className="f7z-tools">
-          <button type="button" onClick={() => setModal('rules')} aria-label="القواعد">?</button>
-          <button type="button" onClick={openHist} aria-label="سجل الجولات">📜</button>
-          <button type="button" className={prefs.mute ? 'off' : ''} onClick={() => setPrefs((p) => ({ ...p, mute: !p.mute }))} aria-label="الصوت">{prefs.mute ? '🔇' : '🔊'}</button>
-          <button type="button" className={prefs.reduce ? '' : 'off'} onClick={() => setPrefs((p) => ({ ...p, reduce: !p.reduce }))} aria-label="تقليل الحركة">🌀</button>
+        <div className="f7z-side">
+          <span className="f7z-rnd">الجولة {r ? String(r.round_id).slice(-4) : '—'}</span>
+          <button type="button" className={'f7z-ib' + (prefs.mute ? ' off' : '')} onClick={() => setPrefs((p) => ({ ...p, mute: !p.mute }))} aria-label="الصوت">{prefs.mute ? '🔇' : '🔊'}</button>
+        </div>
+        <div className="f7z-sign">
+          <b className="f7z-name">FRUIT 77</b>
+          <div className="f7z-reels">{[0, 1, 2].map((i) => <span key={i}>{s.last[i] ? <Fruit x={s.last[i].r} /> : '·'}</span>)}</div>
+        </div>
+        <div className="f7z-side end">
+          <button type="button" className="f7z-ib" onClick={() => setModal('rules')} aria-label="القواعد">?</button>
+          <button type="button" className="f7z-ib" onClick={openHist} aria-label="سجل الجولات">📜</button>
+          <span className="f7z-bal"><img src={UI + 'coin.webp'} alt="" />{short(bal)}</span>
         </div>
       </header>
       {err && <p className="f7z-err">{err}</p>}
-      <section className="f7z-machine" style={{ backgroundImage: `url(${A}machine.webp)` }}>
-        <div className="f7z-marq">
-          <b className="f7z-name">فروت 77</b>
-          <span className="f7z-phase"><small>{phase === 'open' ? 'اختار فاكهتك' : phase === 'locked' ? 'بتلف…' : phase === 'result' ? 'النتيجة' : phase === 'void' ? 'اتلغت' : 'واقفة'}</small><b className={phase === 'open' && left <= 3 ? 'hot' : ''}>{String(left).padStart(2, '0')}</b></span>
-        </div>
+      <section className="f7z-cab">
         <div className="f7z-grid" dir="ltr">
           {cfg.sectors.slice(0, RING.length).map((x, i) => (
             <button key={i} type="button" style={{ gridRow: RING[i][0] + 1, gridColumn: RING[i][1] + 1 }}
-              className={`f7z-cell${x === 'seven' ? ' gold' : ''}${lit === i ? ' lit' : ''}${phase === 'result' && r.sector === i ? ' win' : ''}${alloc[x] > 0 ? ' mine' : ''}`}
+              className={`f7z-cell c${i % 2}${cfg.mult[x] >= 20 ? ' hot' : ''}${lit === i ? ' lit' : ''}${phase === 'result' && r.sector === i && r.result === x ? ' win' : ''}${alloc[x] > 0 ? ' mine' : ''}`}
               disabled={phase !== 'open' || busy} onClick={() => place(x)} aria-label={NAMES[x] + ' ×' + cfg.mult[x]}>
-              <img src={A + x + '.webp'} alt="" />
+              <Fruit x={x} />
               <span className="f7z-x">×{cfg.mult[x]}</span>
               {alloc[x] > 0 && <i className="f7z-mine">{short(alloc[x])}</i>}
             </button>
           ))}
+          <div className="f7z-count" style={{ gridRow: 2, gridColumn: 2 }}>
+            {phase === 'result' && r.result ? <Fruit x={r.result} /> : <b className={phase === 'open' && left <= 3 ? 'hot' : ''}>{String(left).padStart(2, '0')}</b>}
+            <small>{phase === 'open' ? 'اختار' : phase === 'locked' ? 'بتلف' : phase === 'result' ? 'النتيجة' : phase === 'void' ? 'اتلغت' : 'واقفة'}</small>
+          </div>
         </div>
+        <div className="f7z-hist"><small>نتيجة</small>{s.last.map((x, i) => <span key={x.k} className={i === 0 ? 'new' : ''}><Fruit x={x.r} /></span>)}</div>
         <div className="f7z-chips">
-          {cfg.chips.map((c, i) => <button key={c} type="button" className={`f7z-chip${chip === c ? ' on' : ''}`} disabled={phase !== 'open' || bal < c} onClick={() => { setChip(c); sfx('chip') }}><img src={UI + CHIP_IMG[i % 4] + '.webp'} alt="" /><b>{short(c)}</b></button>)}
+          {cfg.chips.map((c, i) => (
+            <div key={c} className="f7z-chipcol">
+              <button type="button" className={`f7z-chip${chip === c ? ' on' : ''}`} disabled={phase !== 'open' || bal < c} onClick={() => { setChip(c); sfx('chip') }}><img src={UI + CHIP_IMG[i % 4] + '.webp'} alt="" />{short(c)}</button>
+              <span className={`f7z-push${chip === c ? ' on' : ''}`} aria-hidden="true" />
+            </div>
+          ))}
         </div>
-        <div className="f7z-low">
-        <p className="f7z-msg">
-          {phase === 'result' && r.result && <>النتيجة: {NAMES[r.result]} — {!s.mine?.staked ? <small>ماشاركتش في الجولة دي</small> : s.mine.won ? <span className="w">🎉 كسبت {fmt(s.mine.won)}</span> : <span className="l">المرة الجاية</span>}</>}
-          {phase === 'open' && <small>{staked > 0 ? `اخترت بـ ${fmt(staked)}` : 'اختار قيمة واضغط على رمز'}</small>}
-          {phase === 'void' && <>الجولة اتلغت ({r.note || 'إيقاف'}) والقيم رجعت لأصحابها</>}
-          {phase === 'paused' && <>الجولات واقفة دلوقتي، ارجع كمان شوية</>}
-        </p>
-        {phase === 'result' && r.top?.length > 0 && <div className="f7z-top3">{r.top.map((x, i) => <span key={x.u}><i>{['🥇', '🥈', '🥉'][i]}</i>{x.name || 'عضو'}<b>{short(x.n)}</b></span>)}</div>}
+        <div className="f7z-foot">
+          <div className="f7z-stat"><small>أنا</small><b><img src={UI + 'coin.webp'} alt="" />{fmt(phase === 'result' && s.mine ? s.mine.won || 0 : staked)}</b></div>
+          <div className="f7z-stat"><small>اليوم يفوز</small><b><img src={UI + 'coin.webp'} alt="" />{fmt(s.today || 0)}</b></div>
+          <button type="button" className={`f7z-auto${auto ? ' on' : ''}`} onClick={() => { if (!auto && !prevSum) { say('العب جولة الأول، والتلقائي هيكررها'); return } setAuto(!auto) }}>{auto ? 'إيقاف' : 'تلقائي'}</button>
         </div>
       </section>
-      <section className="f7z-hist"><small>النتايج</small>{s.last.map((x, i) => <img key={x.k} className={i === 0 ? 'new' : ''} src={A + x.r + '.webp'} alt={NAMES[x.r]} />)}</section>
+      <p className="f7z-msg">
+        {phase === 'result' && r.result && <>النتيجة: {NAMES[r.result]} — {!s.mine?.staked ? <small>ماشاركتش في الجولة دي</small> : s.mine.won ? <span className="w">🎉 كسبت {fmt(s.mine.won)}</span> : <span className="l">المرة الجاية</span>}</>}
+        {phase === 'open' && <small>{staked > 0 ? `اخترت بـ ${fmt(staked)}` : 'اختار قيمة واضغط على فاكهة'}</small>}
+        {phase === 'void' && <>الجولة اتلغت ({r.note || 'إيقاف'}) والقيم رجعت لأصحابها</>}
+        {phase === 'paused' && <>الجولات واقفة دلوقتي، ارجع كمان شوية</>}
+      </p>
       <section className="f7z-actions">
         <button type="button" className="f7z-btn" disabled={phase !== 'open' || staked > 0 || !prevSum || bal < prevSum || busy} onClick={repeat}>🔁 كرر</button>
         <button type="button" className="f7z-btn" disabled={phase !== 'open' || !staked || busy} onClick={cancel}>↩️ إلغاء</button>
@@ -171,7 +196,7 @@ export default function Fruit77({ ctx }) {
               <h3>📜 قواعد فروت 77</h3>
               <ul>
                 <li>كل جولة: {cfg.sel} ثانية اختيار ← {cfg.spin} ثواني دوران ← {cfg.show} ثواني النتيجة. الوقت من السيرفر.</li>
-                <li>العجلة فيها {n} قطاعات: ٤ برقوق و٤ بطيخ وقطاع 77 واحد.</li>
+                <li>الماكينة فيها {n} فواكه حوالين العداد، وكل فاكهة ليها مضاعف (مكتوب جوه خانتها). النور بيلف ويقف على فاكهة واحدة.</li>
                 <li>اختار قيمة ({cfg.chips.map(fmt).join(' / ')}) واضغط على رمز أو أكتر، والضغط تاني بيزود القيمة.</li>
                 <li>لو المؤشر وقف على رمزك: بتاخد القيمة × المضاعف (شاملة القيمة الأصلية). غير كده القيمة بتروح. لو ماشاركتش رصيدك مابيتغيرش.</li>
                 <li>«إلغاء» بيرجع كل قيم الجولة قبل القفل. «كرر» بيعيد اختيارات آخر جولة شاركت فيها لو الجولة دي فاضية ورصيدك يكفي.</li>
@@ -179,8 +204,8 @@ export default function Fruit77({ ctx }) {
                 <li>النتيجة بتتسحب على السيرفر بعشوائية آمنة قبل أي اختيار، وبيتنشر «ختم» ليها من أول الجولة علشان تتأكد إنها ماتغيرتش. مش بتعتمد على رصيدك أو اختياراتك، ومحدش (ولا الإدارة) يقدر يغيرها.</li>
               </ul>
               <table className="f7z-odds">
-                <thead><tr><th>الرمز</th><th>القطاعات</th><th>المضاعف</th><th>الاحتمال</th></tr></thead>
-                <tbody>{cfg.symbols.map((x) => <tr key={x}><td>{NAMES[x]}</td><td>{cfg.sectors.filter((y) => y === x).length}</td><td>×{cfg.mult[x]}</td><td>{pct(cfg.probs[x])}</td></tr>)}</tbody>
+                <thead><tr><th>الفاكهة</th><th>المضاعف</th><th>الاحتمال</th></tr></thead>
+                <tbody>{cfg.symbols.map((x) => <tr key={x}><td>{NAMES[x]}</td><td>×{cfg.mult[x]}</td><td>{pct(cfg.probs[x])}</td></tr>)}</tbody>
               </table>
               <p className="f7z-small">دي الاحتمالات الحقيقية للعبة دي (نسخة الإعدادات {cfg.v})، مش احتمالات أي لعبة تانية، ومفيش أي نظام مكسب أو خسارة مخفي.</p>
               {r?.commit && <p className="f7z-small f7z-commit">ختم الجولة: {r.commit.slice(0, 16)}…{r.salt ? ` · القطاع ${r.sector} · الملح ${r.salt}` : ''}</p>}

@@ -5,7 +5,7 @@ import { pb } from '../../../pb/client.js'
 
 const fmt = (n) => Number(n || 0).toLocaleString('en-US')
 const pct = (p) => (Math.round(p * 1000) / 10) + '٪'
-const N = { plum: 'برقوق', melon: 'بطيخ', seven: '77' }
+const N = { lemon: 'ليمون', raspberry: 'توت', kiwi: 'كيوي', plum: 'برقوق', strawberry: 'فراولة', banana: 'موز', melon: 'بطيخ', cherry: 'كريز', seven: '77' }
 const ST = { OPEN: 'اختيار', LOCKED: 'بتلف', REVEALED: 'النتيجة', SETTLED: 'اتسوّت', VOID: 'اتلغت' }
 export default function Fruit77Admin({ showToast }) {
   const [d, setD] = useState(null)
@@ -34,7 +34,7 @@ export default function Fruit77Admin({ showToast }) {
         {field('show', 'وقت عرض النتيجة (ثانية)', 3, 15)}
         {field('refillDay', 'مرات التجديد المجاني في اليوم', 0, 200)}
       </div>
-      <h4>أوزان القطاعات التسعة (مع عقارب الساعة من فوق) — كل قطاع وزنه ١ يعني نفس الاحتمال</h4>
+      <h4>أوزان الخانات التمانية (مع عقارب الساعة من فوق شمال) — الفرصة = وزن الخانة ÷ مجموع الأوزان</h4>
       <div className="gca-fields">
         {d.sectors.map((x, i) => <label key={i}>{i + 1}. {N[x]} ×{d.mult[x]} <input type="number" min="0" max="100" value={f.weights[i]} onChange={(e) => { const w = f.weights.slice(); w[i] = e.target.value; setF({ ...f, weights: w }) }} /></label>)}
       </div>

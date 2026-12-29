@@ -5,10 +5,14 @@
 // - النتيجة مش بتعتمد على رصيد أو حساب أو اختيارات أي حد، ومفيش أي أداة إدارة لتحديد نتيجة أو تعديل فردي
 // - الإعدادات (المدد والأوزان والتجديد) بتتطبق من الجولة اللي بعد الحالية بس، ورقم النسخة بيتسجل في كل جولة
 const GAME_ID = "fruit-77"
-const SYMBOLS = ["plum", "melon", "seven"]
-const MULT = { plum: 2, melon: 2, seven: 8 }
-const SECTORS = ["seven", "plum", "melon", "plum", "melon", "plum", "melon", "plum", "melon"] // مع عقارب الساعة من فوق
-const WEIGHTS = [1, 1, 1, 1, 1, 1, 1, 1, 1]
+// ٨ فواكه حوالين الشبكة ٣×٣ (العداد في النص)، بالترتيب مع عقارب الساعة من فوق شمال — لازم يطابق ترتيب الواجهة
+const SYMBOLS = ["lemon", "raspberry", "kiwi", "plum", "strawberry", "banana", "melon", "cherry"]
+const MULT = { lemon: 5, raspberry: 5, kiwi: 5, plum: 5, strawberry: 10, banana: 10, melon: 20, cherry: 40 }
+const SECTORS = SYMBOLS.slice()
+// الأوزان بنسبة عكس المضاعف: العائد المتوقع لكل رمز = ٤٠ ÷ ٤٣ ≈ ٩٣٪ (والإدارة تقدر تغيّرها من اللوحة)
+const WEIGHTS = [8, 8, 8, 8, 4, 4, 2, 1]
+// جولات اتعملت قبل التحديث (٩ قطاعات: 77 + برقوق + بطيخ) بتتصرف بمضاعفاتها القديمة
+const LEGACY_MULT = { plum: 2, melon: 2, seven: 8 }
 const CHIPS = [100, 500, 1000, 5000]
 const START = 10000, REFILL_BELOW = 100, MAX_ROUND = 500000, ACT_GAP = 60, KEEP_LOG = 30
 const EPOCH = 1767225600000
@@ -27,7 +31,7 @@ function writeCfg(app, data) {
   app.save(rec)
 }
 const num = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : d }
-// ٩ أوزان صحيحة (٠–١٠٠)، مجموعها أكبر من صفر، وكل رمز ليه وزن
+// ٨ أوزان صحيحة (٠–١٠٠)، مجموعها أكبر من صفر، وكل رمز ليه وزن
 function cleanWeights(w) {
   if (!Array.isArray(w) || w.length !== SECTORS.length) return WEIGHTS.slice()
   const out = w.map((x) => num(x, 0, 100, -1))
@@ -51,7 +55,7 @@ function slot(c, now) {
   const s = active(c, now), cy = cycle(s), i = Math.floor((now - s.start) / cy), opens = s.start + i * cy
   return { k: s.k0 + i, opens_at: opens, locks_at: opens + s.sel * 1000, reveal_at: opens + (s.sel + s.spin) * 1000, ends_at: opens + cy, set: s }
 }
-function probabilities(w) { const t = w.reduce((a, b) => a + b, 0), out = { plum: 0, melon: 0, seven: 0 }; SECTORS.forEach((s, i) => { out[s] += w[i] / t }); return out }
+function probabilities(w) { const t = w.reduce((a, b) => a + b, 0), out = {}; SYMBOLS.forEach((s) => { out[s] = 0 }); SECTORS.forEach((s, i) => { out[s] += w[i] / t }); return out }
 function expected(w) { const p = probabilities(w), out = {}; SYMBOLS.forEach((s) => { out[s] = Math.round(p[s] * MULT[s] * 1000) / 1000 }); return out }
 function drawSector(u, w) {
   const t = w.reduce((a, b) => a + b, 0)
@@ -59,7 +63,7 @@ function drawSector(u, w) {
   for (let i = 0; i < w.length; i++) { if (x < w[i]) return i; x -= w[i] }
   return w.length - 1
 }
-function payout(alloc, symbol) { const v = alloc[symbol] | 0; return v > 0 ? v * MULT[symbol] : 0 }
+function payout(alloc, symbol, legacy) { const m = (legacy ? LEGACY_MULT : MULT)[symbol] | 0, v = alloc[symbol] | 0; return v > 0 && m > 0 ? v * m : 0 }
 const commitOf = (k, sector, salt) => $security.sha256(k + ":" + sector + ":" + salt)
 function gate(app, uid) {
   const admin = O().can(app, uid, "games")
@@ -122,13 +126,14 @@ function settleRound(tx, r) {
   const st = r.getString("status")
   if (st === "SETTLED" || st === "VOID") return
   const k = r.getInt("k"), res = r.getString("result")
+  const rw = lib().readJSON(r, "weights"), legacy = Array.isArray(rw) && rw.length !== SECTORS.length
   const by = {}
   tx.findRecordsByFilter("f7_bets", "k = {:k}", "", 100000, 0, { k }).forEach((b) => { const u = b.getString("uid"); (by[u] = by[u] || {})[b.getString("symbol")] = b.getInt("amount") })
   let staked = 0, paid = 0
   const top = []
   for (const uid in by) {
     staked += sum(by[uid])
-    const p = payout(by[uid], res)
+    const p = payout(by[uid], res, legacy)
     if (p > 0 && !ledgerRow(tx, uid, "win:" + k)) { // مفتاح win:k الفريد = تسوية واحدة بس لكل عضو في الجولة
       const w = wallet(tx, uid), bal = w.getInt("balance") + p
       w.set("balance", bal); tx.save(w)
@@ -198,13 +203,22 @@ function walletOut(app, uid, open, hasBets) {
   const bal = w ? w.getInt("balance") : START
   return { balance: bal, start: START, refillBelow: REFILL_BELOW, canRefill: bal < REFILL_BELOW && open && !hasBets }
 }
+function todayWon(app, uid, k, now) {
+  const ck = "f77day:" + uid, hit = $app.store().get(ck)
+  if (hit && hit.k === k) return hit.v
+  let v = 0
+  try { app.findRecordsByFilter("f7_ledger", "uid = {:u} && kind = 'win' && created >= {:d}", "", 2000, 0, { u: uid, d: new Date(C().todayStart(now)).toISOString().replace("T", " ") }).forEach((x) => { v += x.getInt("amount") }) } catch (_) {}
+  $app.store().set(ck, { k, v })
+  return v
+}
 function snapshot(app, uid, now) {
   const c = tick(app, now), sl = slot(c, now)
   let r = null
   if (!c.paused) app.runInTransaction((tx) => { wallet(tx, uid); r = ensureRound(tx, sl) })
   const cur = r ? view(r, now) : null
   const alloc = r ? betsOf(app, uid, sl.k) : {}
-  const prev = r ? prevBets(app, uid, sl.k) : {}
+  const prev = {}
+  if (r) { const p0 = prevBets(app, uid, sl.k); SYMBOLS.forEach((x) => { if (p0[x] > 0) prev[x] = p0[x] }) }
   let mine = null
   if (cur && cur.result) { const win = ledgerRow(app, uid, "win:" + cur.round_id); mine = { staked: sum(alloc), won: win ? win.getInt("amount") : 0 } }
   if (cur && cur.status === "VOID") mine = { staked: sum(alloc), refunded: !!ledgerRow(app, uid, "refund:" + cur.round_id) }
@@ -213,6 +227,7 @@ function snapshot(app, uid, now) {
   return {
     now, paused: c.paused, round: cur, alloc, prev, mine,
     wallet: walletOut(app, uid, open, sum(alloc) > 0),
+    today: cur ? todayWon(app, uid, cur.round_id + (cur.result ? 0.5 : 0), now) : 0,
     last: lastResults(app, now),
     cfg: { symbols: SYMBOLS, mult: MULT, sectors: SECTORS, chips: CHIPS, weights: s.weights, probs: probabilities(s.weights), expected: expected(s.weights), sel: s.sel, spin: s.spin, show: s.show, refillDay: s.refillDay, v: s.v, next: c.next && now < c.next.start ? { k: c.next.k0, v: c.next.v } : null },
   }
@@ -268,7 +283,8 @@ function repeat(app, me, body, now) {
   app.runInTransaction((tx) => {
     const sl = openRound(tx, c, now, body)
     if (sum(betsOf(tx, uid, sl.k)) > 0) lib().fail("عندك اختيارات في الجولة دي خلاص")
-    const prev = prevBets(tx, uid, sl.k), need = sum(prev)
+    const prev = {}; const pb0 = prevBets(tx, uid, sl.k); SYMBOLS.forEach((s) => { if (pb0[s] > 0) prev[s] = pb0[s] })
+    const need = sum(prev)
     if (need <= 0) lib().fail("مفيش اختيارات سابقة")
     if (need > MAX_ROUND) lib().fail("وصلت للحد الأقصى في الجولة دي")
     const w = wallet(tx, uid), bal = w.getInt("balance")
@@ -384,7 +400,7 @@ function adminSave(app, uid, b) {
   const sl = slot(c, now), base = active(c, now)
   if (b.set.weights) {
     const w = cleanWeights(b.set.weights)
-    if (!Array.isArray(b.set.weights) || w.some((x, i) => x !== Number(b.set.weights[i]))) lib().fail("الأوزان لازم تكون ٩ أرقام صحيحة من ٠ لـ ١٠٠، وكل رمز ليه قطاع بوزن")
+    if (!Array.isArray(b.set.weights) || w.some((x, i) => x !== Number(b.set.weights[i]))) lib().fail("الأوزان لازم تكون ٨ أرقام صحيحة من ٠ لـ ١٠٠، وكل رمز ليه قطاع بوزن")
   }
   const n = cleanSet({ ...base, ...b.set, weights: b.set.weights || base.weights })
   const next = { ...n, start: sl.ends_at, k0: sl.k + 1, v: Math.max(base.v, c.next ? c.next.v : 0) + 1 }
@@ -408,4 +424,4 @@ function route(e, fn) {
   }
 }
 
-module.exports = { route, GAME_ID, SYMBOLS, MULT, SECTORS, WEIGHTS, CHIPS, START, REFILL_BELOW, DEF, cleanSet, cleanWeights, conf, slot, probabilities, expected, drawSector, payout, gate, logErr, tick, snapshot, submit, repeat, cancel, refill, history, walletOut, admin, adminSave }
+module.exports = { route, GAME_ID, SYMBOLS, MULT, LEGACY_MULT, SECTORS, WEIGHTS, CHIPS, START, REFILL_BELOW, DEF, cleanSet, cleanWeights, conf, slot, probabilities, expected, drawSector, payout, gate, logErr, tick, snapshot, submit, repeat, cancel, refill, history, walletOut, admin, adminSave }
