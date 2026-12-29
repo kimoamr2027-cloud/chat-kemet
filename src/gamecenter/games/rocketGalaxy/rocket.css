@@ -68,3 +68,16 @@
 @keyframes rg-pop { from { transform: scale(1.6); opacity: 0 } to { transform: scale(1); opacity: 1 } }
 @keyframes rg-glow { from { filter: drop-shadow(0 0 2px #58c8ff) } to { filter: drop-shadow(0 0 14px #58c8ff) } }
 @media (prefers-reduced-motion: reduce) { .rg-root * { animation: none !important; } }
+/* الرقم جوه القمر، ومسطرة أرقام على الجنب، وأسماء اللاعبين على الشمال، ولوحة مخططة للي بيتفرج — زي المرجع */
+.rg-moon { width: 150px; height: 150px; border-radius: 50%; background: center / contain no-repeat; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; filter: drop-shadow(0 0 24px rgba(255, 240, 190, .45)); }
+.rg-moon .rg-mult { font-size: 38px; color: #ffb21a; text-shadow: 0 2px 0 #6a3a00, 0 0 10px rgba(0,0,0,.4); }
+.rg-moon .rg-mult.safe { color: #1fbf63; }
+.rg-moon .rg-mult.boom { color: #e8323b; }
+.rg-moon .rg-status { font-size: 12px; font-weight: 800; color: #6a2a00; background: rgba(255,255,255,.55); border-radius: 8px; padding: 0 6px; max-width: 130px; text-align: center; }
+.rg-scale { position: absolute; z-index: 2; right: 6px; top: 18%; display: flex; flex-direction: column; gap: 9vh; font-size: 12px; font-weight: 700; color: rgba(200, 220, 255, .55); direction: ltr; pointer-events: none; }
+.rg-side { position: absolute; z-index: 2; left: 6px; top: 64px; display: flex; flex-direction: column; gap: 4px; max-width: 42%; pointer-events: none; }
+.rg-side span { font-size: 12px; padding: 2px 10px; border-radius: 999px; background: rgba(40, 50, 80, .7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rg-side span.ok { color: #6dffb0; }
+.rg-side span.bad { color: #ff8a8a; }
+.rg-wait { display: flex; align-items: center; justify-content: center; gap: 8px; width: min(100%, 320px); min-height: 52px; border-radius: 10px; font-weight: 900; color: #ffe27a; background: repeating-linear-gradient(-45deg, #1b1b1b 0 16px, #e6b400 16px 32px); box-shadow: inset 0 0 0 999px rgba(0,0,0,.35); text-shadow: 0 2px 2px #000; }
+.rg-wait span { font-size: 22px; }

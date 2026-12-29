@@ -71,3 +71,57 @@
 @media (prefers-reduced-motion: reduce) { .drl-dice.rolling img, .drl-cell.win { animation: none; } }
 /* جوه نافذة مركز الألعاب */
 .drl.in-gc { min-height: 100%; background-attachment: scroll; }
+
+/* ===== شكل «الحلويات الوردي» زي الفيديو: كوباية الزهر فوق، خانات وردي ٤ في الصف، ٣ ثلاثيات، و− القيمة + تحت ===== */
+.drl { --pink: #ff6fae; --pink2: #ffd3e6; --ink2: #8a2a55; color: #7a2a50; background-color: #ffd9e4; }
+.drl-tt b { color: #d23a7a; }
+.drl-btn { background: rgba(255,255,255,.75); color: #c22a6a; border-color: #ff9cc6; }
+.drl-btn.on { background: #ff6fae; color: #fff; }
+.drl-sim { color: #8a2a55; background: rgba(255,255,255,.55); border-color: #ff9cc6; }
+.drl-hist span { background: #fff; color: #c22a6a; }
+.drl-hist span.sm { background: #e8f0ff; color: #2a5ac2; }
+.drl-hist span.bg { background: #ffe8d0; color: #c25a2a; }
+.drl-hist span.tri { background: #ffd35a; color: #6a3a00; }
+.drl-stage { height: 215px; }
+.drl-cup { position: absolute; width: 130px; top: 0; filter: drop-shadow(0 8px 12px rgba(160,40,90,.35)); }
+.drl-dice { margin-top: 118px; }
+.drl-dice img.idle { opacity: .9; }
+.drl-dice img { width: 44px; height: 44px; }
+.drl-phase b { color: #c22a6a; }
+.drl-timer { background: #ff6fae; color: #fff; border-color: #fff; }
+.drl-res { background: rgba(255,255,255,.92); color: #8a2a55; border-color: #ff9cc6; }
+.drl-board { background: rgba(255,255,255,.35); border: 3px solid #fff; border-radius: 22px; box-shadow: 0 6px 18px rgba(200,60,120,.2); }
+.drl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.drl-tris { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.drl .drl-cell { min-height: 54px; border: 0; border-radius: 14px; background: var(--drl-tile) center / 100% 100% no-repeat; color: #fff; text-shadow: 0 1px 2px rgba(150,20,80,.5); }
+.drl .drl-cell b { font-size: 19px; }
+.drl .drl-cell small { color: #fff; opacity: .95; }
+.drl .drl-cell.side b { font-size: 18px; color: #fff; }
+.drl .drl-cell.side { min-height: 54px; }
+.drl .drl-cell.tri { min-height: 44px; }
+.drl .drl-cell.tri img { width: 22px; height: 22px; }
+.drl .drl-cell.has, .drl .drl-cell.win { background-image: var(--drl-tileon); }
+.drl .drl-cell.win { box-shadow: none; filter: drop-shadow(0 0 8px #ffd35a); }
+.drl-h { color: #c22a6a; text-align: center; font-weight: 800; }
+.drl-h span { color: #ff3a8a; font-size: 16px; }
+.drl-foot { background: rgba(255,255,255,.65); border-color: #ff9cc6; color: #7a2a50; }
+.drl-bal small { opacity: .85; }
+.drl-bal b { color: #c22a6a; }
+.drl-chips { justify-content: center; gap: 12px; }
+.drl .drl-pm { width: 46px; height: 46px; border: 0; background: none; padding: 0; }
+.drl .drl-pm img { width: 100%; height: 100%; }
+.drl-amt { min-width: 45%; text-align: center; font-size: 20px; font-weight: 900; color: #d23a7a; background: #fff; border: 3px solid #ff9cc6; border-radius: 99px; padding: 6px 12px; }
+.drl-stake { color: #6a3a00; }
+.drl-free { color: #8a4a65; }
+/* شريط الأسهم والعداد في دايرة فوق الشبكة، وآخر النتايج بالأرقام تحت زي المرجع */
+.drl-arrows { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 2px 0 6px; }
+.drl-arrows span { font-size: 22px; font-weight: 900; letter-spacing: -3px; color: #ff8fb8; opacity: .55; }
+.drl-arrows.go span.l { animation: drlarr 1s linear infinite; }
+.drl-arrows.go span.r { animation: drlarr 1s linear infinite reverse; }
+@keyframes drlarr { 50% { opacity: 1; color: #fff; } }
+.drl-arrows b { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; color: #c2185b; background: radial-gradient(circle at 35% 30%, #fff, #ffe08a 60%, #f0a800); box-shadow: 0 0 0 3px #fff, 0 4px 10px rgba(194,24,91,.35); }
+.drl-foot .drl-hist { display: flex; align-items: center; gap: 6px; margin-top: 6px; padding: 4px 8px; border-radius: 999px; background: rgba(255,255,255,.55); min-height: 28px; }
+.drl-foot .drl-hist > div { display: flex; gap: 6px; overflow-x: auto; }
+.drl-foot .drl-hist span { padding: 0 2px; background: none !important; font-size: 13px; letter-spacing: 0; }
+.drl-foot .drl-hist span.new { text-decoration: underline 2px; }
+.drl-foot .drl-hist small { color: #c22a6a; opacity: 1; white-space: nowrap; }
