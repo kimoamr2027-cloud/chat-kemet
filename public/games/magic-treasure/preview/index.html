@@ -114,6 +114,41 @@ button { font: inherit; color: inherit; }
 .chips { width: 90px; display: block; margin: 6px auto; }
 .ok { width: 100%; margin-top: 8px; border: 0; border-radius: 99px; padding: 9px; font-weight: 800; color: #2a1300; background: linear-gradient(180deg, #ffe680, #d9a300); cursor: pointer; }
 .opts label { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+
+/* شكل «عجلة كنز الساحر» المعتمد: عنوان كبير + شريط الجولة + برنيطة وعصاية حوالين العجلة + كروت «اختار جوهرتك» */
+.top .logo, .top .name { display: none; }
+.head { position: relative; z-index: 3; text-align: center; margin-top: -4px; }
+.head h1 { margin: 0; font-size: clamp(34px, 11vw, 46px); line-height: 1.15; font-weight: 900; letter-spacing: .5px;
+  background: linear-gradient(180deg, #fffbe0 0%, #ffe680 35%, #FFD700 55%, #b97800 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 3px 0 #5a2a00) drop-shadow(0 0 14px rgba(255,200,60,.55)); }
+.head p { margin: 0; font-size: 12.5px; color: #f3e6c0; text-shadow: 0 1px 3px #000; }
+.head p::before, .head p::after { content: "✦"; color: var(--gold); margin: 0 6px; font-size: 10px; }
+.rpill { display: inline-flex; align-items: center; gap: 10px; margin-top: 6px; padding: 3px 16px 3px 4px; border-radius: 99px; background: linear-gradient(180deg, rgba(30,8,60,.95), rgba(10,3,24,.95));
+  border: 1.5px solid var(--gold); box-shadow: 0 0 12px rgba(255,215,0,.35), inset 0 0 10px rgba(139,32,255,.35); }
+.rpill img { width: 30px; height: 30px; object-fit: contain; border-radius: 50%; background: rgba(139,32,255,.35); border: 1px solid var(--gold); padding: 2px; }
+.rpill b { font-size: 22px; color: #ffe680; font-variant-numeric: tabular-nums; }
+.rpill small { font-size: 15px; color: #fff; font-weight: 700; }
+.stage { margin-top: -6px; }
+.deco-hat { position: absolute; z-index: 3; width: 30%; left: -3%; top: 2%; transform: rotate(-14deg); filter: drop-shadow(0 8px 12px rgba(0,0,0,.6)); animation: bob 3.2s ease-in-out infinite; pointer-events: none; }
+.wand { width: 30%; right: -4%; bottom: auto; top: 2%; }
+.pick-h { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 2px 0 0; font-size: 17px; font-weight: 900; color: #fff3c4; text-shadow: 0 2px 4px #000; }
+.pick-h::before, .pick-h::after { content: ""; flex: 0 1 70px; height: 1.5px; background: linear-gradient(90deg, transparent, var(--gold)); }
+.pick-h::after { transform: scaleX(-1); }
+.cards { display: flex; grid-template-columns: none; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 6px 2px 8px; }
+.cards::-webkit-scrollbar { display: none; }
+.card { flex: 0 0 31%; aspect-ratio: 0.92; scroll-snap-align: start; border-radius: 14px; background: linear-gradient(180deg, #2b0d55, #12052a); border: 2px solid #c9961e;
+  box-shadow: inset 0 0 0 1px rgba(255,230,128,.35), inset 0 0 18px rgba(139,32,255,.45), 0 4px 10px rgba(0,0,0,.5); }
+.card::before, .card::after { content: "✦"; position: absolute; top: 4px; font-size: 9px; color: var(--gold); }
+.card::before { left: 6px; } .card::after { right: 6px; }
+.card img { left: 14%; top: 8%; width: 72%; height: 52%; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
+.card i { position: absolute; left: 6%; right: 6%; top: 60%; font-style: normal; font-size: 12.5px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card span { bottom: 7%; font-size: 21px; font-weight: 900; color: #fff; text-shadow: 0 2px 0 #3b1a00, 0 0 8px rgba(255,215,0,.6); }
+.card.mine { border-color: #39b6ff; background: linear-gradient(180deg, #123a8a, #0a1440); box-shadow: 0 0 0 1px #9fe0ff, 0 0 16px #1e9bff, inset 0 0 18px rgba(0,190,255,.5); filter: none; }
+.card.win { background-image: linear-gradient(180deg, #5a3a00, #2a1400); border-color: var(--gold); filter: drop-shadow(0 0 10px var(--gold)); }
+.tag { text-align: center; font-size: 12px; color: #cdb9f5; margin: 2px 0 0; }
+.tag::before, .tag::after { content: ""; display: inline-block; width: 40px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); vertical-align: middle; margin: 0 8px; }
+.tag::after { transform: scaleX(-1); }
+.app.low .deco-hat { animation: none; }
 .app.low .portal, .app.low .smoke i, .app.low .stars b, .app.low .hat, .app.low .wand { animation: none; }
 .app.low .smoke { display: none; }
 @media (prefers-reduced-motion: reduce) { .portal, .smoke i, .stars b, .hat, .wand, .start { animation: none !important; } }
@@ -134,7 +169,9 @@ button { font: inherit; color: inherit; }
     <button type="button" class="ib" id="bOpt">⚙</button>
     <button type="button" class="ib" id="bLang">EN</button>
   </div>
+  <div class="head"><h1 id="hTitle"></h1><p id="hSub"></p><div class="rpill"><img src="../hourglass.webp" alt=""><small id="rLbl"></small><b id="rNum">--</b></div></div>
   <div class="stage">
+    <img class="deco-hat" src="../magician_hat.webp" alt="">
     <img class="portal" src="../magic_portal.webp" alt="">
     <div class="wheelbox">
       <svg class="pointer" viewBox="0 0 40 52" aria-hidden="true"><defs><linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff3a0"/><stop offset=".5" stop-color="#FFD700"/><stop offset="1" stop-color="#a86f00"/></linearGradient></defs><path d="M20 52 L3 14 A17 17 0 1 1 37 14 Z" fill="url(#pg)" stroke="#6b4200" stroke-width="1.5"/><circle cx="20" cy="16" r="7" fill="#8B20FF" stroke="#fff" stroke-width="1.5"/></svg>
@@ -147,11 +184,13 @@ button { font: inherit; color: inherit; }
   </div>
   <div class="panel">
     <p class="hint" id="hint"></p>
-    <button type="button" class="start" id="bStart" hidden><img src="../spin_button.webp" alt=""></button>
+    <h3 class="pick-h" id="pickH"></h3>
     <div class="cards" id="cards"></div>
+    <button type="button" class="start" id="bStart" hidden><img src="../spin_button.webp" alt=""></button>
     <div id="result"></div>
     <div class="row"><small id="tLast"></small><div class="hist" id="hist"></div></div>
     <div class="board" id="board"></div>
+    <p class="tag" id="tag"></p>
     <p class="note" id="note"></p>
   </div>
   <div class="fx" id="fx"></div>
@@ -172,8 +211,8 @@ const SYM = [
   { id: 'treasure_chest', s: 20, ar: 'كنز الساحر', en: 'Magic Treasure', c: '#FF9F1C' },
 ]
 const T = {
-  ar: { warn: '⚠️ معاينة محلية للتجربة — مش متوصلة بالتطبيق ولا بالسيرفر ولا بأعضاء حقيقيين، والنقاط هنا وهمية على جهازك بس', name: 'كنز الساحر', round: 'جولة', start: 'اضغط «أدر العجلة» علشان تبدأ جولة مجانية', pick: 'اختار الرمز اللي متوقع العجلة تقف عليه', change: 'تقدر تغير اختيارك لحد ما الوقت يخلص', sel: 'الاختيار', lock: 'الاختيارات اتقفلت', spin: 'العجلة بتلف…', reveal: 'النتيجة', next: 'الجولة الجاية', win: 'توقعك صح!', lose: 'المرة الجاية إن شاء الله', none: 'مااخترتش في الجولة دي — تقدر تتفرج بس', last: 'آخر ٢٠', board: (b, t) => `ترتيبك في المعاينة: أنت لوحدك (مفيش لاعبين وهميين). أحسن مكسب: <b>${b}</b> · كسبت النهارده: <b>${t}</b>`, note: 'نقاط السحر ترفيهية مجانية: مش بتتشحن ولا بتتباع ولا بتتحول ولا بتتسحب، ومالهاش أي علاقة بالمحفظة ولا الكوينز', info: 'إزاي بتلعب', ready: 'جاهزين للجولة', rules: ['كل جولة: ٢٥ ثانية تختار فيها رمز ← قفل ثانيتين ← العجلة ٦ ثواني ← النتيجة ٤ ثواني ← جولة جديدة.', 'المشاركة مجانية ومفيش أي خصم. تقدر تغير اختيارك لحد ما الوقت يخلص، أو ماتختارش وتتفرج بس.', 'لو توقعك صح بتاخد درجة الرمز (من ٢ لـ ٢٠ نقطة). لو غلط مفيش خصم.', 'كل رمز فرصته متساوية: ١٢.٥٪. في اللعبة الحقيقية النتيجة بتتسحب على السيرفر بعشوائية آمنة ومحدش يقدر يغيرها، ولا بتتأثر برصيدك ولا باختيارك ولا باللي فات.', 'بتبدأ بـ ١٠٠ نقطة سحر مجانية.'], odds: 'الفرصة والدرجة لكل رمز', ok: 'تمام', opts: 'الإعدادات', mute: 'كتم صوت اللعبة', vol: 'مستوى الصوت', low: 'وضع الأداء المنخفض (للموبايلات الضعيفة)', reset: 'ارجع لـ ١٠٠ نقطة', loading: 'بنوصل للجولة…', offline: 'النت فاصل — بنحاول نوصل تاني…', liveBoard: (t, b, n, r) => `كسبت النهارده: <b>${t}</b> · أحسن مكسب: <b>${b}</b> · المشاركين في الجولة: <b>${n}</b>${r ? ` · ترتيبك اليوم: <b>#${r}</b>` : ''}` },
-  en: { warn: '⚠️ Local preview — not connected to the app, the server or real members; points here are fake and stay on this device', name: 'Magic Treasure', round: 'Round', start: 'Tap “Spin” to start a free round', pick: 'Pick the symbol you think the wheel will stop on', change: 'You can change your pick until time runs out', sel: 'Pick', lock: 'Picks locked', spin: 'Spinning…', reveal: 'Result', next: 'Next round', win: 'Correct!', lose: 'Better luck next round', none: 'No pick this round — just watching', last: 'Last 20', board: (b, t) => `Your rank in preview: just you (no fake players). Best win: <b>${b}</b> · Today: <b>${t}</b>`, note: 'Magic Points are free entertainment points: not purchasable, sellable, transferable or redeemable, and unrelated to the wallet or coins', info: 'How to play', ready: 'Ready', rules: ['Each round: 25s to pick a symbol → 2s lock → 6s wheel → 4s result → new round.', 'Playing is free with no deduction. Change your pick until time runs out, or skip and just watch.', 'A correct pick earns the symbol’s score (2 to 20 points). A wrong pick costs nothing.', 'Every symbol has an equal 12.5% chance. In the real game the server draws the result with secure randomness; nobody can change it and it never depends on your balance, pick or past rounds.', 'You start with 100 free Magic Points.'], odds: 'Chance and score per symbol', ok: 'OK', opts: 'Settings', mute: 'Mute game sound', vol: 'Volume', low: 'Low performance mode (weak phones)', reset: 'Reset to 100 points', loading: 'Joining the round…', offline: 'Offline — reconnecting…', liveBoard: (t, b, n, r) => `Today: <b>${t}</b> · Best win: <b>${b}</b> · Players this round: <b>${n}</b>${r ? ` · Your rank today: <b>#${r}</b>` : ''}` },
+  ar: { sub: 'اختار جوهرتك واستنى العجلة تقف', pickH: 'اختار جوهرتك', tag: 'حظك السحري مستنيك…', warn: '⚠️ معاينة محلية للتجربة — مش متوصلة بالتطبيق ولا بالسيرفر ولا بأعضاء حقيقيين، والنقاط هنا وهمية على جهازك بس', name: 'كنز الساحر', round: 'جولة', start: 'اضغط «أدر العجلة» علشان تبدأ جولة مجانية', pick: 'اختار الرمز اللي متوقع العجلة تقف عليه', change: 'تقدر تغير اختيارك لحد ما الوقت يخلص', sel: 'الاختيار', lock: 'الاختيارات اتقفلت', spin: 'العجلة بتلف…', reveal: 'النتيجة', next: 'الجولة الجاية', win: 'توقعك صح!', lose: 'المرة الجاية إن شاء الله', none: 'مااخترتش في الجولة دي — تقدر تتفرج بس', last: 'آخر ٢٠', board: (b, t) => `ترتيبك في المعاينة: أنت لوحدك (مفيش لاعبين وهميين). أحسن مكسب: <b>${b}</b> · كسبت النهارده: <b>${t}</b>`, note: 'نقاط السحر ترفيهية مجانية: مش بتتشحن ولا بتتباع ولا بتتحول ولا بتتسحب، ومالهاش أي علاقة بالمحفظة ولا الكوينز', info: 'إزاي بتلعب', ready: 'جاهزين للجولة', rules: ['كل جولة: ٢٥ ثانية تختار فيها رمز ← قفل ثانيتين ← العجلة ٦ ثواني ← النتيجة ٤ ثواني ← جولة جديدة.', 'المشاركة مجانية ومفيش أي خصم. تقدر تغير اختيارك لحد ما الوقت يخلص، أو ماتختارش وتتفرج بس.', 'لو توقعك صح بتاخد درجة الرمز (من ٢ لـ ٢٠ نقطة). لو غلط مفيش خصم.', 'كل رمز فرصته متساوية: ١٢.٥٪. في اللعبة الحقيقية النتيجة بتتسحب على السيرفر بعشوائية آمنة ومحدش يقدر يغيرها، ولا بتتأثر برصيدك ولا باختيارك ولا باللي فات.', 'بتبدأ بـ ١٠٠ نقطة سحر مجانية.'], odds: 'الفرصة والدرجة لكل رمز', ok: 'تمام', opts: 'الإعدادات', mute: 'كتم صوت اللعبة', vol: 'مستوى الصوت', low: 'وضع الأداء المنخفض (للموبايلات الضعيفة)', reset: 'ارجع لـ ١٠٠ نقطة', loading: 'بنوصل للجولة…', offline: 'النت فاصل — بنحاول نوصل تاني…', liveBoard: (t, b, n, r) => `كسبت النهارده: <b>${t}</b> · أحسن مكسب: <b>${b}</b> · المشاركين في الجولة: <b>${n}</b>${r ? ` · ترتيبك اليوم: <b>#${r}</b>` : ''}` },
+  en: { sub: 'Pick a gem and watch the wheel stop', pickH: 'Pick your gem', tag: 'Your magic luck awaits…', warn: '⚠️ Local preview — not connected to the app, the server or real members; points here are fake and stay on this device', name: 'Magic Treasure', round: 'Round', start: 'Tap “Spin” to start a free round', pick: 'Pick the symbol you think the wheel will stop on', change: 'You can change your pick until time runs out', sel: 'Pick', lock: 'Picks locked', spin: 'Spinning…', reveal: 'Result', next: 'Next round', win: 'Correct!', lose: 'Better luck next round', none: 'No pick this round — just watching', last: 'Last 20', board: (b, t) => `Your rank in preview: just you (no fake players). Best win: <b>${b}</b> · Today: <b>${t}</b>`, note: 'Magic Points are free entertainment points: not purchasable, sellable, transferable or redeemable, and unrelated to the wallet or coins', info: 'How to play', ready: 'Ready', rules: ['Each round: 25s to pick a symbol → 2s lock → 6s wheel → 4s result → new round.', 'Playing is free with no deduction. Change your pick until time runs out, or skip and just watch.', 'A correct pick earns the symbol’s score (2 to 20 points). A wrong pick costs nothing.', 'Every symbol has an equal 12.5% chance. In the real game the server draws the result with secure randomness; nobody can change it and it never depends on your balance, pick or past rounds.', 'You start with 100 free Magic Points.'], odds: 'Chance and score per symbol', ok: 'OK', opts: 'Settings', mute: 'Mute game sound', vol: 'Volume', low: 'Low performance mode (weak phones)', reset: 'Reset to 100 points', loading: 'Joining the round…', offline: 'Offline — reconnecting…', liveBoard: (t, b, n, r) => `Today: <b>${t}</b> · Best win: <b>${b}</b> · Players this round: <b>${n}</b>${r ? ` · Your rank today: <b>#${r}</b>` : ''}` },
 }
 const DUR = { sel: 25000, lock: 2000, spin: 6000, show: 4000 }
 const SEG = 360 / SYM.length
@@ -273,6 +312,7 @@ function render() {
   if (ph === 'sel' && left <= 5 && left > 0 && left !== lastSec) sfx(left === 1 ? 'last' : 'tick')
   lastSec = left
   $('tRound').textContent = R ? `${L.round} #${R.k}` : ''
+  $('rNum').textContent = R ? String(R.k % 100).padStart(2, '0') : '--'
   $('ptsN').textContent = st.pts.toLocaleString('en-US')
   $('bStart').hidden = LIVE || ph !== 'wait'
   $('hint').textContent = LIVE && live.errUntil > now ? live.err : LIVE && live.off ? L.offline : LIVE && ph === 'wait' ? L.loading : ph === 'wait' ? L.start : ph === 'sel' ? (R.mine == null ? L.pick : L.change) : ''
@@ -289,9 +329,9 @@ function render() {
 function texts() {
   const L = T[st.lang]
   document.documentElement.lang = st.lang; document.documentElement.dir = st.lang === 'ar' ? 'rtl' : 'ltr'
-  $('warn').textContent = L.warn; $('tName').textContent = L.name; $('tLast').textContent = L.last; $('note').textContent = L.note
+  $('warn').textContent = L.warn; $('tName').textContent = L.name; $('hTitle').textContent = L.name; $('hSub').textContent = L.sub; $('rLbl').textContent = L.round; $('pickH').textContent = L.pickH; $('tag').textContent = L.tag; $('tLast').textContent = L.last; $('note').textContent = L.note
   $('bLang').textContent = st.lang === 'ar' ? 'EN' : 'ع'; $('bSnd').textContent = st.mute ? '🔇' : '🔊'
-  $('cards').innerHTML = SYM.map((s, i) => `<button type="button" class="card" aria-label="${s[st.lang]}"><img src="../${s.id}.webp" alt=""><span>${s.s}</span></button>`).join('')
+  $('cards').innerHTML = SYM.map((s, i) => `<button type="button" class="card" aria-label="${s[st.lang]}"><img src="../${s.id}.webp" alt=""><i>${s[st.lang]}</i><span dir="ltr">+${s.s}</span></button>`).join('')
   document.querySelectorAll('.card').forEach((b, i) => b.onclick = () => {
     if (phaseOf(Date.now()) !== 'sel' || R.mine === i) return
     const prev = R.mine; R.mine = i; sfx('pick'); render()
