@@ -3,17 +3,19 @@
 import BubbleSkin from './BubbleSkin.jsx'
 import { bubbleSpec, PACK_BUBBLE } from '../assetRegistry.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { royalKit, royalArt } from '../vipRoyalKits.js'
+import { royalKit, royalArt, royalVer } from '../vipRoyalKits.js'
 import { isIOS } from '../browser.js'
 import './vip-royal.css'
 import AnimArt from './AnimArt.jsx'
 import { useVipArt } from '../vipArt.js'
+import AlphaVideo, { canAnimate } from './AlphaVideo.jsx'
+import { usePrefs, useVipItem, useVipItems, isManaged, pickItem, prefsReady, prefsOf, mediaUrl, itemArt, speedOf, volumeOf, showsIn, DECOR_CATS, itemsOf } from '../vipItems.js'
 
 export { royalOn, royalKit, royalArt } from '../vipRoyalKits.js'
 const read = (k) => { try { return localStorage.getItem(k) } catch { return null } }
 const write = (k, v) => { try { localStorage.setItem(k, v) } catch { /* مش مهم */ } }
 
-const file = (level, name) => `${import.meta.env.BASE_URL}vip/royal/${level}/${name}`
+const file = (level, name) => `${import.meta.env.BASE_URL}vip/royal/${level}/${name}${royalVer(level)}`
 
 // إعدادات العضو: صوت الدخلات وإظهارها
 export const vipFx = {
@@ -33,11 +35,23 @@ export function alphaVideoOk() {
 }
 
 // إطار فوق صورة: الصورة متوسطة في الأب وبتاخد نسبة `photo` من عرضه، والإطار بيتظبط على فتحته (من غير قص الأجنحة أو التاج)
-export function RoyalFrame({ level, square = false, photo = 1, motion = true, className = '' }) {
+export function RoyalFrame({ level, uid, item, square = false, photo = 1, motion = true, className = '' }) {
   const kit = royalKit(level)
-  // 👑 إطار منشور من اللوحة للمستوى ده (بيحل مكان الأصلي، دايري ومربع)
-  const ovr = useVipArt(level, 'frame')
+  // 👑 مركز إدارة VIP: الإطار من القاعدة (اختيار العضو أو الافتراضي). لو المستوى متدار ومفيش إطار منشور = من غير إطار
+  const it0 = useVipItem(level, 'frame', uid), it = item || it0
+  // 👑 إطار منشور من الاستوديو القديم للمستوى ده (بيحل مكان الأصلي، دايري ومربع)
+  const ovr0 = useVipArt(level, 'frame')
   if (!kit) return null
+  const managed = isManaged(level) || !!item
+  if (managed && !it) return null
+  if (it) {
+    const g = it.cfg.geo || kit.round, sc = (it.cfg.size || 100) / 100
+    const [ox, oy, ow, oh] = g.o || [0.25, 0.25, 0.5, 0.5]
+    const w = (photo / ow) * 100 * sc, h = w * (g.h / g.w)
+    const style = { width: `${w}%`, height: `${h}%`, left: `${50 - (ox + ow / 2) * w + (it.cfg.x || 0)}%`, top: `${50 - (oy + oh / 2) * h + (it.cfg.y || 0)}%` }
+    return <img className={`royal-frame ${className}`} src={itemArt(it, motion)} style={style} alt="" aria-hidden="true" draggable={false} />
+  }
+  const ovr = ovr0
   const f = ovr ? { w: ovr.cfg.fw || 1, h: ovr.cfg.fh || 1, o: ovr.cfg.o || [0.25, 0.25, 0.5, 0.5] } : square ? kit.square : kit.round
   const [ox, oy, ow, oh] = f.o
   const w = (photo / ow) * 100
@@ -48,12 +62,15 @@ export function RoyalFrame({ level, square = false, photo = 1, motion = true, cl
 }
 
 // الاسم جوه شريط الطقم
-export function RoyalBanner({ level, children, motion = true, className = '' }) {
+export function RoyalBanner({ level, uid, item, children, motion = true, className = '' }) {
   const kit = royalKit(level)
+  const it0 = useVipItem(level, 'banner', uid), it = item || it0
   if (!kit) return children
-  const [x, y, w, h] = kit.banner.t
-  return <span className={`royal-banner ${className}`} style={{ aspectRatio: `${kit.banner.w} / ${kit.banner.h}` }}>
-    <img src={royalArt(level, 'name_banner', motion)} alt="" aria-hidden="true" draggable={false} />
+  if ((isManaged(level) || item) && !it) return children
+  const g = it?.cfg?.geo || kit.banner
+  const [x, y, w, h] = g.t || kit.banner.t
+  return <span className={`royal-banner ${className}`} style={{ aspectRatio: `${g.w || kit.banner.w} / ${g.h || kit.banner.h}` }}>
+    <img src={it ? itemArt(it, motion) : royalArt(level, 'name_banner', motion)} alt="" aria-hidden="true" draggable={false} />
     <FitName text={children} style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`, '--len': Math.max(6, String(children ?? '').length) }} />
   </span>
 }
@@ -82,22 +99,50 @@ function FitName({ text, style, className }) {
 }
 
 // موجة المايك: بتظهر بس والعضو بيتكلم فعلاً (حالة الكلام جاية من LiveKit)
-export function RoyalMicWave({ level }) {
+export function RoyalMicWave({ level, uid, item }) {
   const ovr = useVipArt(level, 'wave')
   const kit = royalKit(level)
+  const it0 = useVipItem(level, 'wave', uid), it = item || it0
   if (!kit) return null
+  if (isManaged(level) || item) {
+    if (!it || !showsIn(it, 'seat')) return null
+    return <img className="royal-mic-wave" src={itemArt(it, !reduced())} style={{ width: `${it.cfg.size || 255}%`, transform: `translate(calc(-50% + ${it.cfg.x || 0}%), calc(-50% + ${it.cfg.y || 0}%))` }} alt="" aria-hidden="true" draggable={false} />
+  }
   if (ovr) return <AnimArt art={ovr} className="royal-mic-wave" motion={!reduced()} style={{ width: `${ovr.cfg.scale || 235}%`, transform: `translate(calc(-50% + ${ovr.cfg.dx || 0}%), calc(-50% + ${ovr.cfg.dy || 0}%))` }} />
   return <img className="royal-mic-wave" src={royalArt(level, 'mic_wave', !reduced())} style={kit.wave ? { width: `${kit.wave}%` } : undefined} alt="" aria-hidden="true" draggable={false} />
 }
 
 // فقاعة الرسالة: 9-slice (BubbleSkin) — الألماس والزوايا ثابتين والنص بس هو اللي بيكبر ويلف
-export function RoyalBubble({ level, children }) {
+export function RoyalBubble({ level, uid, item, children }) {
   const kit = royalKit(level)
   // 👑 فقاعة منشورة من اللوحة: صورتها ومكان الكلام فيها
   const ovr = useVipArt(level, 'bubble')
+  const it0 = useVipItem(level, 'bubble', uid), it = item || it0
   if (!kit) return <span dir="auto">{children}</span>
-  const spec = ovr ? bubbleSpec({ w: ovr.cfg.fw || 3, h: ovr.cfg.fh || 1, t: ovr.cfg.t }) : bubbleSpec(PACK_BUBBLE)
+  if (isManaged(level) || item) {
+    if (!it || !showsIn(it, 'chat')) return <span dir="auto">{children}</span>
+    return <BubbleSkin src={itemArt(it, true)} spec={bubbleSpec(it.cfg.bubble || PACK_BUBBLE)} className="royal-msg-kb">{children}</BubbleSkin>
+  }
+  const spec = ovr ? bubbleSpec({ w: ovr.cfg.fw || 3, h: ovr.cfg.fh || 1, t: ovr.cfg.t }) : bubbleSpec(kit.bubbleSpec || PACK_BUBBLE)
   return <BubbleSkin src={royalArt(level, 'message_bubble')} spec={spec} className="royal-msg-kb">{children}</BubbleSkin>
+}
+
+// 👑 زخارف VIP من مركز الإدارة (التاج، المايك الملكي، السماعات، وأي زخرفة جديدة): مكانها ومقاسها من اللوحة لكل مكان
+// place: seat | profile | card | chat. speaking: العضو بيتكلم دلوقتي (المايك بيظهر وهو بيتكلم، والسماعات وهو ساكت)
+export function VipDecor({ level, uid, place, speaking = false, items }) {
+  useVipItems()
+  const sel = usePrefs(uid)
+  if (!level || (!isManaged(level) && !items)) return null
+  const out = []
+  for (const cat of DECOR_CATS) {
+    const it = items && cat in items ? items[cat] : pickItem(level, cat, sel)
+    if (!it || !showsIn(it, place)) continue
+    const p = it.cfg.pos?.[place] || {}
+    if ((p.show === 'speaking' && !speaking) || (p.show === 'silent' && speaking)) continue
+    if (place === 'chat') out.push(<img key={cat} className="vip-decor-chat" data-decor={cat} style={{ height: `${p.size || 1.5}em` }} src={itemArt(it, true)} alt="" aria-hidden="true" draggable={false} />)
+    else out.push(<img key={cat} className={`vip-decor vip-decor-${cat}`} data-decor={cat} src={itemArt(it, !reduced())} style={{ left: `${50 + (p.x || 0)}%`, top: `${50 + (p.y || 0)}%`, width: `${p.size || 40}%` }} alt="" aria-hidden="true" draggable={false} />)
+  }
+  return out.length ? <>{out}</> : null
 }
 
 // 🎬 الدخلة: فيديو شفاف ٦ ثواني فوق الغرفة، الاسم بيتكتب برمجياً من ٢٫٥٥ لـ ٥ ثواني، ومن غير ما يقفل أي زرار
@@ -110,28 +155,83 @@ const entryV2On = (level) => ENTRY_V2.includes(level) && (() => { try { return l
 function EntryV2({ level, name, kit, onFail, onDone }) {
   const [on, setOn] = useState(false)
   const done = useRef(onDone); done.current = onDone
-  const base = `${import.meta.env.BASE_URL}vip/royal/${level}/`
+  const base = `${import.meta.env.BASE_URL}vip/royal/${level}/`, v = royalVer(level)
   useEffect(() => {
-    const t = setTimeout(() => done.current?.(), 6000)
+    const t = setTimeout(() => done.current?.(), kit.entryMs || 6000)
     let a = null
-    if (vipFx.sound()) { try { a = new Audio(base + (new Audio().canPlayType('audio/ogg') ? 'entry_fx.ogg' : 'entry_fx.mp3')); a.volume = 0.6; a.play().catch(() => {}) } catch { /* مفيش صوت */ } }
+    if (vipFx.sound()) { try { a = new Audio(base + (new Audio().canPlayType('audio/ogg') ? 'entry_fx.ogg' : 'entry_fx.mp3') + v); a.volume = 0.6; a.play().catch(() => {}) } catch { /* مفيش صوت */ } }
     return () => { clearTimeout(t); try { a?.pause() } catch { /* ignore */ } }
   }, [])
   useEffect(() => { if (on) return; const t = setTimeout(onFail, 1500); return () => clearTimeout(t) }, [on])
   return <div className="royal-entrance royal-entry2" role="status" aria-label={`دخول ${name}`} dir="rtl" style={{ '--royal-accent': kit.accent }}>
-    <div className="royal-entry2-col"><div className={`royal-entry2-stage${on ? ' on' : ''}`}>
-      <video src={base + 'entry_fx.webm'} poster={NO_POSTER} preload="auto" autoPlay muted playsInline disablePictureInPicture onPlaying={() => setOn(true)} onError={onFail} />
+    <div className="royal-entry2-col"><div className={`royal-entry2-stage${on ? ' on' : ''}`} style={kit.fxAspect ? { aspectRatio: kit.fxAspect } : undefined}>
+      <video src={base + 'entry_fx.webm' + v} poster={NO_POSTER} preload="auto" autoPlay muted playsInline disablePictureInPicture onPlaying={() => setOn(true)} onError={onFail} />
     </div>
-    <div className={`royal-entry2-bar${on ? ' on' : ''}`} style={{ backgroundImage: `url("${base}entry_bar.webp")` }}>
+    <div className={`royal-entry2-bar${on ? ' on' : ''}`} style={{ backgroundImage: `url("${base}entry_bar.webp${v}")`, ...(kit.entryBar ? { aspectRatio: kit.entryBar.ar, padding: kit.entryBar.pad, '--bar-s': `${(kit.entryMs || 6000) / 1000 - 0.4}s` } : {}) }}>
       <FitName text={name} className="royal-entry2-name on" />
       <small>دخل الغرفة</small>
     </div></div>
   </div>
 }
 
-export function RoyalEntrance({ level, name, onDone }) {
+// 🎬 دخلة من مركز إدارة VIP (العربية، العرش، أو أي دخلة الإدارة رفعتها): فيديو شفاف على كل الأجهزة + الاسم + الصوت
+// لو الجهاز مش قادر يشغّل الفيديو الشفاف خالص: صورة الدخلة الثابتة + شريط الاسم (احتياطي بس)
+function ItemEntry({ it, level, name, onDone }) {
+  const kit = royalKit(level) || { accent: '#4FB8FF' }
+  const [on, setOn] = useState(false)
+  const [still, setStill] = useState(() => reduced() || !canAnimate(it.media))
+  const done = useRef(onDone); done.current = onDone
+  const c = it.cfg || {}, ms = Math.max(1500, Math.min(15000, c.ms || 3600)), sp = speedOf(it)
+  useEffect(() => {
+    const t = setTimeout(() => done.current?.(), ms / sp + 200)
+    let a = null
+    const snd = new Audio().canPlayType('audio/ogg') ? it.media.sound || it.media.sound2 : it.media.sound2 || it.media.sound
+    if (snd && vipFx.sound() && c.mute !== true) { try { a = new Audio(mediaUrl(snd)); a.volume = volumeOf(it); a.playbackRate = sp; a.play().catch(() => {}) } catch { /* مفيش صوت */ } }
+    return () => { clearTimeout(t); try { a?.pause() } catch { /* ignore */ } }
+  }, [])
+  // الفيديو ماشتغلش في ثانية ونص → الصورة الثابتة
+  useEffect(() => { if (on || still) return; const t = setTimeout(() => setStill(true), 1500); return () => clearTimeout(t) }, [on, still])
+  const media = { video: mediaUrl(it.media.video), packed: mediaUrl(it.media.packed), green: mediaUrl(it.media.green) }
+  const ar = Array.isArray(c.aspect) ? `${c.aspect[0]} / ${c.aspect[1]}` : '540 / 474'
+  const bar = it.media.bar ? mediaUrl(it.media.bar) : ''
+  const barAr = Array.isArray(c.bar?.ar) ? `${c.bar.ar[0]} / ${c.bar.ar[1]}` : '480 / 192'
+  return <div className="royal-entrance royal-entry2" role="status" aria-label={`دخول ${name}`} dir="rtl" data-entry={it.id} style={{ '--royal-accent': kit.accent }}>
+    <div className="royal-entry2-col" style={{ top: c.y ? `calc(${9 + c.y}% + var(--safe-top, 0px))` : undefined }}>
+      <div className={`royal-entry2-stage${on || still ? ' on' : ''}`} style={{ aspectRatio: ar, width: `${Math.min(100, Math.max(30, (c.size || 100) * 0.78))}%`, ...fadeMask(c.fade) }}>
+        {still ? <img className="royal-entry2-still" src={mediaUrl(it.media.still)} alt="" />
+          : <AlphaVideo media={media} chroma={c.chroma} speed={sp} onPlaying={() => setOn(true)} onError={() => setStill(true)} />}
+      </div>
+      <div className={`royal-entry2-bar${on || still ? ' on' : ''}`} style={{ backgroundImage: bar ? `url("${bar}")` : undefined, aspectRatio: barAr, padding: c.bar?.pad || '8% 12.5% 0 41.7%', '--bar-s': `${ms / sp / 1000 - 0.4}s` }}>
+        <FitName text={name} className="royal-entry2-name on" />
+        <small>دخل الغرفة</small>
+      </div>
+    </div>
+  </div>
+}
+
+// تنعيم أطراف الفيديو (لو الإضاءة واصلة لحافة الفيديو الأصلي، علشان مايبانش خط مقطوع)
+const fadeMask = (f) => {
+  const p = Math.min(30, Math.max(0, Number(f) || 0))
+  if (!p) return {}
+  const m = `linear-gradient(to right, transparent, #000 ${p}%, #000 ${100 - p}%, transparent), linear-gradient(to bottom, transparent, #000 ${p / 2}%, #000 ${100 - p}%, transparent)`
+  return { WebkitMaskImage: m, maskImage: m, WebkitMaskComposite: 'source-in', maskComposite: 'intersect' }
+}
+
+// uid: علشان نعرض الدخلة اللي العضو مختارها (العربية أو العرش...). item: للتجربة من صفحة VIP أو اللوحة
+export function RoyalEntrance({ level, name, uid, item, onDone }) {
   const kit = royalKit(level)
+  useVipItems()
+  const managed = isManaged(level)
+  const [sel, setSel] = useState(() => (uid ? prefsOf(uid) : null))
+  const [wait, setWait] = useState(() => !!(managed && uid && !item))
+  useEffect(() => { if (!wait) return; let live = true; prefsReady(uid).then((s) => { if (live) { setSel(s); setWait(false) } }); return () => { live = false } }, [])
   const [v2, setV2] = useState(() => !!kit && alphaVideoOk() && !reduced() && entryV2On(level))
+  if (managed || item) {
+    if (wait) return null
+    const it = item || pickItem(level, 'entrance', sel)
+    if (!it) return <UpgradeSkip onDone={onDone} />
+    return <ItemEntry it={it} level={level} name={name} onDone={onDone} />
+  }
   if (v2) return <EntryV2 level={level} name={name} kit={kit} onDone={onDone} onFail={() => setV2(false)} />
   return <RoyalEntranceClassic level={level} name={name} onDone={onDone} />
 }
@@ -179,10 +279,49 @@ function RoyalEntranceClassic({ level, name, onDone }) {
 }
 
 // ✨ الترقية: مرة واحدة لما السيرفر يأكد الاشتراك أو المستوى الأعلى
-export function RoyalUpgrade({ level, onDone }) {
+export function RoyalUpgrade({ level, uid, item, onDone }) {
+  const kit = royalKit(level)
+  useVipItems()
+  const it0 = item || (isManaged(level) ? pickItem(level, 'upgrade', uid ? prefsOf(uid) : null) : null)
+  if (isManaged(level) || item) return it0 ? <ItemUpgrade it={it0} kit={kit} level={level} onDone={onDone} /> : <UpgradeSkip onDone={onDone} />
+  return <RoyalUpgradeClassic level={level} onDone={onDone} />
+}
+function UpgradeSkip({ onDone }) { useEffect(() => { onDone?.() }, []); return null }
+function ItemUpgrade({ it, kit, level, onDone }) {
+  const c = it.cfg || {}, sp = speedOf(it), ms = Math.max(1500, Math.min(15000, c.ms || 3600))
+  const [still, setStill] = useState(() => reduced() || !canAnimate(it.media))
+  const [on, setOn] = useState(false)
+  const done = useRef(onDone); done.current = onDone
+  useEffect(() => {
+    const t = setTimeout(() => done.current?.(), ms / sp + 2600)
+    let a = null
+    const snd = new Audio().canPlayType('audio/ogg') ? it.media.sound || it.media.sound2 : it.media.sound2 || it.media.sound
+    if (snd && vipFx.sound() && c.mute !== true) { try { a = new Audio(mediaUrl(snd)); a.volume = volumeOf(it); a.play().catch(() => {}) } catch { /* مفيش صوت */ } }
+    return () => { clearTimeout(t); try { a?.pause() } catch { /* ignore */ } }
+  }, [])
+  useEffect(() => { if (on || still) return; const t = setTimeout(() => setStill(true), 1500); return () => clearTimeout(t) }, [on, still])
+  const media = { video: mediaUrl(it.media.video), packed: mediaUrl(it.media.packed), green: mediaUrl(it.media.green) }
+  const ar = Array.isArray(c.aspect) ? `${c.aspect[0]} / ${c.aspect[1]}` : '432 / 696'
+  return <div className="royal-entrance royal-upgrade royal-upgrade2" role="status" aria-label={`مبروك! وصلت VIP ${level}`} dir="rtl" data-upgrade={it.id} style={{ '--royal-accent': kit?.accent || '#4FB8FF' }}>
+    <div className={`royal-entrance-stage royal-upgrade2-stage${on || still ? ' on' : ''}`} style={{ aspectRatio: ar, width: `min(${(c.size || 100) * 0.9}vw, ${(c.size || 100) * 4.3}px)` }}>
+      {still ? <img className="royal-entry2-still" src={mediaUrl(it.media.still)} alt="" />
+        : <AlphaVideo media={media} chroma={c.chroma} speed={sp} onPlaying={() => setOn(true)} onError={() => setStill(true)} />}
+    </div>
+    <p className="royal-upgrade-text">مبروك! بقيت VIP{level}{kit ? ` — ${kit.name}` : ''}</p>
+  </div>
+}
+
+// ✨ الترقية القديمة (للمستويات اللي لسه مش في مركز الإدارة)
+function RoyalUpgradeClassic({ level, onDone }) {
   const kit = royalKit(level)
   const video = alphaVideoOk() && !reduced()
-  useEffect(() => { const t = setTimeout(() => onDone?.(), 6500); return () => clearTimeout(t) }, [])
+  useEffect(() => {
+    const t = setTimeout(() => onDone?.(), 6500)
+    // 🔊 صوت الترقية (للمستويات اللي ليها صوت، زي النسر الياقوتي)، مرة واحدة ولو العضو مش قافل الصوت
+    let a = null
+    if (kit?.upgradeSound && vipFx.sound()) { try { a = new Audio(file(level, new Audio().canPlayType('audio/ogg') ? 'upgrade.ogg' : 'upgrade.mp3')); a.volume = 0.6; a.play().catch(() => {}) } catch { /* مفيش صوت */ } }
+    return () => { clearTimeout(t); try { a?.pause() } catch { /* ignore */ } }
+  }, [])
   if (!kit) return null
   return <div className={`royal-entrance royal-upgrade${video ? '' : ' royal-entrance-lite'}`} role="status" aria-label={`مبروك! وصلت VIP ${level} ${kit.name}`} dir="rtl" style={{ '--royal-accent': kit.accent }}>
     {video ? <div className="royal-entrance-stage"><video src={file(level, 'upgrade.webm')} poster={NO_POSTER} preload="auto" autoPlay muted playsInline disablePictureInPicture onPlaying={(ev) => ev.currentTarget.parentElement?.classList.add('on')} onEnded={() => onDone?.()} onError={() => onDone?.()} /></div>

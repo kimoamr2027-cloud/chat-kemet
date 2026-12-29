@@ -10,6 +10,7 @@ export const ROYAL_KITS = [
 ]
 
 import { vipArtOf } from './vipArt.js'
+import { managedArt } from './vipItems.js'
 
 // المفتاح: لو حصلت مشكلة نقفله هنا، أو على جهاز واحد: localStorage['kemet-vip-legacy'] = '1'
 const ROYAL_VIP = true
@@ -24,13 +25,32 @@ const geo = (d0) => {
   const d = Math.max(d0, 320), s = d / 700, x = (350 - d / 2) / 700, f = { w: 360, h: 360, o: [x, x, s, s] }
   return { round: f, square: f, banner: { w: 640, h: 170, t: [0.09, 0.27, 0.66, 0.46] }, bubble: { w: 640, h: 240, t: [0.16, 0.22, 0.68, 0.5] }, wave: 255 }
 }
+// 🦅 VIP1 «النسر الياقوتي» (ديسمبر ٢٠٢٦): مقاسات القطع الجديدة (مقاسة من الفيديوهات بعد شيل الخلفية الخضرا)
+// الإطار مش مربع: النسر والأجنحة فوق أطول من تحت، فالفتحة [x, y, w, h] كنسبة من الصورة ٣٣٩×٤٨٠
+// الفقاعة 9-slice: الزخارف (التاج فوق على الشمال والنسر يمين) ثابتة، والنص في المستطيل الأزرق
+const LEVEL_GEO = {
+  1: {
+    name: 'النسر الياقوتي', en: 'Sapphire Eagle', accent: '#4FB8FF',
+    round: { w: 339, h: 480, o: [0.1944, 0.3275, 0.5694, 0.402] }, square: { w: 339, h: 480, o: [0.1944, 0.3275, 0.5694, 0.402] },
+    banner: { w: 480, h: 192, t: [0.417, 0.445, 0.458, 0.314] },
+    // النسر والتاج جوه الشريحة اللي فوق، والرسالة لما تطول بيتمد شريط رفيع في جسم الفقاعة تحت الكلام
+    bubbleSpec: { w: 640, h: 342, slice: [0.7, 0.375, 0.25, 0.07], text: { cy: 0.6, l: 0.08, r: 0.38 }, hEm: 5 },
+    wave: 277,
+    entrance: { rect: [0.25, 0.72, 0.5, 0.045], start: 0.4, end: 3.0 },
+    entryMs: 3600, fxAspect: '540 / 474', entryBar: { ar: '480 / 192', pad: '8% 12.5% 0 41.7%' },
+    // tallFrame: لوحة VIP تحت الإطار طويلة، فالبروفايل بيصغّر الصورة والإطار سنة علشان مايغطيش الاسم
+    upgradeSound: true, tallFrame: true, ver: 'e1',
+  },
+}
 const KITS = {}
 export const royalKit = (level) => {
   if (!royalOn()) return null
   const base = ROYAL_KITS[level - 1] || extraKit(level)
   if (!base) return null
-  return (KITS[level] ||= { ...base, ...geo(SAFE[level]) })
+  return (KITS[level] ||= { ...base, ...geo(SAFE[level]), ...(LEVEL_GEO[level] || {}) })
 }
+// رقم نسخة في آخر اللينك للمستويات اللي رسوماتها اتغيرت بنفس الاسم، علشان الموبايل مايفضلش عارض القديمة من الكاش
+export const royalVer = (level) => (LEVEL_GEO[level]?.ver ? `?v=${LEVEL_GEO[level].ver}` : '')
 // VIP7 وVIP8: قطع الحزمة الجديدة في فولدرهم، والباقي (الشعار، كارت المعلومات) لسه من فولدر VIP6
 const PACK = new Set(['round_avatar', 'square_avatar', 'mic_wave', 'message_bubble', 'badge', 'name_banner', 'membership_card', 'profile_cover', 'mic_seat'])
 const artDir = (level, name) => (EXTRA[level] && !PACK.has(name) ? 6 : level)
@@ -38,4 +58,6 @@ const artDir = (level, name) => (EXTRA[level] && !PACK.has(name) ? 6 : level)
 // 👑 لو الأدمن نشر شارة أو فقاعة للمستوى ده من اللوحة، بتتعرض بدل الأصلية (الـ sprite بياخد صورته الثابتة)
 const OVR = { badge: 'badge', message_bubble: 'bubble' }
 const ovrUrl = (a) => (a ? (a.cfg?.kind === 'sprite' ? a.poster : a.url) : '')
-export const royalArt = (level, name, motion = false) => (OVR[name] && ovrUrl(vipArtOf(level, OVR[name]))) || `${import.meta.env.BASE_URL}vip/royal/${artDir(level, name)}/${motion ? 'm/' : ''}${name}.webp`
+// 👑 مركز إدارة VIP أولاً: لو المستوى ليه قطع في القاعدة بتتعرض هي (ولو التصنيف مالوش قطعة = '' يعني من غير زخرفة)
+export const royalArt = (level, name, motion = false) => managedArt(level, name, motion) ?? royalArt0(level, name, motion)
+const royalArt0 = (level, name, motion = false) => (OVR[name] && ovrUrl(vipArtOf(level, OVR[name]))) || `${import.meta.env.BASE_URL}vip/royal/${artDir(level, name)}/${motion ? 'm/' : ''}${name}.webp${royalVer(artDir(level, name))}`

@@ -16,11 +16,12 @@ import { BUBBLE_TESTS } from '../assetRegistry.js'
 const MSG_TESTS = [['one', 'سطر'], ['en', 'English'], ['long', 'كلمة طويلة'], ['five', '٥ سطور'], ['twenty', '٢٠ سطر']]
 
 const VipArtStudio = lazy(() => import('./VipArtStudio.jsx'))
+const VipManage = lazy(() => import('./VipManage.jsx'))
 const CustomEntryAdmin = lazy(() => import('./CustomEntryAdmin.jsx'))
 const FrameCatAdmin = lazy(() => import('./FrameCatAdmin.jsx'))
 
 const AssetHealth = lazy(() => import('./AssetHealth.jsx'))
-const VIEWS = [['levels', '👑 المستويات'], ['pieces', '🧩 الأقسام'], ['entries', '🎬 الدخلات'], ['frames', '🖼️ إطارات المتجر'], ['members', '👥 الأعضاء'], ['health', '🩺 صحة الأصول']]
+const VIEWS = [['manage', '🛠 مركز الإدارة'], ['levels', '👑 المستويات'], ['pieces', '🧩 الأقسام'], ['entries', '🎬 الدخلات'], ['frames', '🖼️ إطارات المتجر'], ['members', '👥 الأعضاء'], ['health', '🩺 صحة الأصول']]
 const PIECES = [['frame', '🖼️', 'الإطار'], ['wave', '🌊', 'موجة المايك'], ['bubble', '💬', 'فقاعة الرسالة'], ['badge', '🏅', 'الشارة']]
 const ORIG = { frame: 'round_avatar', wave: 'mic_wave', bubble: 'message_bubble' }
 const DAY = 86400000
@@ -246,7 +247,7 @@ function Members() {
 }
 
 export default function VipCenter({ showToast, full = false }) {
-  const [view, setView] = useState('levels')
+  const [view, setView] = useState('manage')
   const [level, setLevel] = useState(null)
   const [edit, setEdit] = useState(null) // { piece, level } → نفتح الأقسام على القطعة دي
   const list = useArtList(showToast)
@@ -256,6 +257,7 @@ export default function VipCenter({ showToast, full = false }) {
     <section className="vgs vc">
       <div className="vgs-row vc-tabs">{views.map(([k, l]) => <button key={k} type="button" className={`es-chip ${view === k ? 'on' : ''}`} onClick={() => go(k)}>{l}</button>)}</div>
       <Suspense fallback={wait}>
+        {view === 'manage' && <VipManage showToast={showToast} />}
         {view === 'levels' && (level
           ? <LevelScreen level={level} list={list} onBack={() => setLevel(null)} onEdit={(piece) => { setEdit({ piece, level }); setView('pieces') }} />
           : list === null ? wait : <LevelCards list={list} onOpen={setLevel} showToast={showToast} />)}

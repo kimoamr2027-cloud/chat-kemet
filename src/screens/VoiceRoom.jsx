@@ -58,7 +58,7 @@ import { useVips, vipLevelOf, vipPieceOn } from '../vip.js'
 import { hasVipKit, vipKitArt, SwanArt, SwanFrame } from '../components/SwanVip.jsx'
 import RoomChatRanks, { useRoomChatRanks } from '../components/RoomChatRanks.jsx'
 import { VipEntry } from '../components/Vip.jsx'
-import { royalKit, RoyalMicWave, RoyalBubble } from '../components/VipRoyal.jsx'
+import { royalKit, RoyalMicWave, RoyalBubble, VipDecor } from '../components/VipRoyal.jsx'
 import UniversalAvatarFrame from '../components/UniversalAvatarFrame.jsx'
 import { useSeatSize } from '../seatSize.js'
 import { useWish, useWishDone, SeatGot } from '../components/Wish.jsx'
@@ -123,8 +123,9 @@ function SeatFace({ uid, name, talking, got }) {
   return <span ref={ref} className="vs-face">
     {box.size > 0 && <UniversalAvatarFrame uid={uid} name={name} size={box.size} cell={box.cell}
       frameId={equippedFrame || ''} vipLevel={vipFrame ? level : 0}
-      mic={wave ? <RoyalMicWave level={level} /> : null}
+      mic={wave ? <RoyalMicWave level={level} uid={uid} /> : null}
       score={got ? <SeatGot n={got} /> : null} />}
+    {box.size > 0 && level > 0 && royalKit(level) && vipPieceOn(memberships, uid, 'seat') && <VipDecor level={level} uid={uid} place="seat" speaking={talking} />}
   </span>
 }
 
@@ -1147,8 +1148,9 @@ function VoiceRoomInner({ id }) {
                 {redDragon && <span className="vip6-chat-face"><Face uid={line.uid} name={line.name} size={20} /></span>}
                 {line.mine ? <b>{line.name}</b> : <button type="button" className="v-cm-name" onClick={() => mention(line.name)} aria-label={`منشن ${line.name}`}>{line.name}</button>}
                 <RoomChatRanks points={chatRanks[line.uid]} vip={vipPieceOn(vipRanks, line.uid, 'badge') ? vip : 0} />
+                {royal && <VipDecor level={vip} uid={line.uid} place="chat" />}
               </span>
-              {swan && royal ? <RoyalBubble level={vip}>{message}</RoyalBubble> : <span className={swan ? 'swan-vip-message-text' : 'room-chat-message-text'}
+              {swan && royal ? <RoyalBubble level={vip} uid={line.uid}>{message}</RoyalBubble> : <span className={swan ? 'swan-vip-message-text' : 'room-chat-message-text'}
                 style={swan ? { borderImageSource: `url(${vipKitArt('message', vip)})` } : undefined}>
                 <span dir="auto">{message}</span>
               </span>}

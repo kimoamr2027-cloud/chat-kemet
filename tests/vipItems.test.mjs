@@ -1,0 +1,39 @@
+// 👑 مركز إدارة VIP: نسخة VIP1 اللي جوه التطبيق لازم تكون زي اللي بتتسجل في القاعدة، والملفات موجودة
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync, existsSync } from 'node:fs'
+import { VIP_SEED_RAW } from '../src/vipItemsSeed.js'
+
+const mig = readFileSync(new URL('../server/pb_migrations/1798950000_kemet_vip_center.js', import.meta.url), 'utf8')
+const seedsSrc = mig.slice(mig.indexOf('  const B = (f) =>'), mig.indexOf('  const col = app.findCollectionByNameOrId("vip_items")'))
+const fromMig = new Function(seedsSrc + '; return seeds')()
+
+test('client seed matches migration seed', () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(VIP_SEED_RAW)), JSON.parse(JSON.stringify(fromMig)))
+})
+
+test('every seeded media file exists in public/', () => {
+  for (const s of VIP_SEED_RAW) for (const ref of Object.values(s.media)) {
+    assert.ok(ref.startsWith('b:'), ref)
+    assert.ok(existsSync(new URL('../public/' + ref.slice(2), import.meta.url)), ref)
+  }
+})
+
+test('one default per category, two entrances (car + throne)', () => {
+  const by = {}
+  for (const s of VIP_SEED_RAW) (by[s.cat] ||= []).push(s)
+  for (const [cat, list] of Object.entries(by)) assert.equal(list.filter((s) => s.isDefault !== false).length, 1, cat)
+  assert.equal(by.entrance.length, 2)
+  assert.ok(by.entrance.every((e) => e.media.video && e.media.packed && e.media.still && e.media.sound))
+})
+
+test('old VIP1 lion leftovers are gone from public', () => {
+  for (const f of ['membership_card.webp', 'profile_cover.webp', 'info_frame.webp', 'm/membership_card.webp', 'm/profile_cover.webp']) assert.ok(!existsSync(new URL('../public/vip/royal/1/' + f, import.meta.url)), f)
+})
+
+test('exclusive gift seed files exist and gift draft has no price', () => {
+  assert.ok(existsSync(new URL('../server/seed/vip1_exclusive_gift.mp4', import.meta.url)))
+  const g = readFileSync(new URL('../server/pb_migrations/1798950100_kemet_vip1_gift_draft.js', import.meta.url), 'utf8')
+  assert.match(g, /r\.set\("price", 0\)/)
+  assert.match(g, /r\.set\("status", "draft"\)/)
+})

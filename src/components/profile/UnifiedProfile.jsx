@@ -6,7 +6,7 @@ import { hasVipKit, SwanArt } from '../SwanVip.jsx'
 // وجوه الغرفة الصوتية (شيت فوق الغرفة من غير ما تخرج منها ولا المايك يتقفل).
 // التصميم: tools/profile-premium/reference.png — المقاسات كلها بوحدة --u = عرض الشاشة ÷ ١٠٩٢ (عرض المرجع)
 // فالنسب والمسافات هي هي على أي موبايل. الطبقات الجرافيكية في public/assets/profile-premium
-import { royalKit, royalArt, RoyalFrame, RoyalBanner } from '../VipRoyal.jsx'
+import { royalKit, royalArt, RoyalFrame, RoyalBanner, VipDecor } from '../VipRoyal.jsx'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Avatar, Sheet } from '../ui.jsx'
@@ -396,17 +396,18 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
       {/* قلب الرأس: بيكبر كله مع بعض (--k) في الشاشات الطويلة */}
       <div className="up-core">
       {!pearl && <span className="up-halo" aria-hidden="true" />}
-      <span className={`up-face${frame || worn ? " up-face-vip" : ""}`}>
+      <span className={`up-face${frame || worn ? " up-face-vip" : ""}${frame && !worn && royalKit(vip)?.tallFrame ? " up-face-tall" : ""}`}>
         {worn ? <WornFrame uid={uid} name={name} frameId={worn} /> : <span className="up-face-photo">
           {person?.avatar ? <img src={person.avatar} alt="" /> : <i>{name.charAt(0)}</i>}
         </span>}
-        {frame && (royalKit(vip) ? <RoyalFrame level={vip} photo={0.77} className="up-royal-frame" /> : <SwanArt level={vip} name="round" className="up-swan-frame" />)}
+        {frame && (royalKit(vip) ? <RoyalFrame level={vip} uid={uid} photo={0.77} className="up-royal-frame" /> : <SwanArt level={vip} name="round" className="up-swan-frame" />)}
+        {vip > 0 && royalKit(vip) && <VipDecor level={vip} uid={uid} place="profile" />}
         {presence.online && <span className="up-online" aria-label="متصل" />}
       </span>
       {crown && !cover && <img className="up-crown" src={A.crown} alt="" aria-hidden="true" />}
 
       {royalName
-        ? <h1 className="up-name up-name-royal"><RoyalBanner level={vip}>{name}</RoyalBanner></h1>
+        ? <h1 className="up-name up-name-royal"><RoyalBanner level={vip} uid={uid}>{name}</RoyalBanner></h1>
         : <h1 className="up-name">{crown && <img src={A.crownSmall} alt="" />}<span>{name}</span></h1>}
       <MemberChips person={person} />
       {(person?.num || points || vip > 0) && (

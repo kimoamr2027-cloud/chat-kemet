@@ -92,7 +92,7 @@ export function FrameLayer({ meta, lay, part = 'over', motion = true }) {
   if (part === 'under') return null
   if (meta.kind === 'legend') return <LegendArt f={meta.legend} box={box} />
   if (meta.kind === 'member') return <AnimArt art={meta.art} className="frame-img caf-img" style={box} motion={motion && !reduced()} capped />
-  if (meta.kind === 'royal') return <img className="frame-img royal-frame" src={motion ? meta.src : royalArt(meta.level, 'round_avatar', false)} style={box} alt="" aria-hidden="true" draggable={false} />
+  if (meta.kind === 'royal') return <img className="frame-img royal-frame" src={motion ? meta.src : meta.boundsSrc || royalArt(meta.level, 'round_avatar', false)} style={box} alt="" aria-hidden="true" draggable={false} />
   return <img className="frame-img" src={meta.src} alt="" aria-hidden="true" loading="lazy" decoding="async" style={box} />
 }
 
