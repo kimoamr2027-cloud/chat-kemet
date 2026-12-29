@@ -105,3 +105,40 @@
 @keyframes ffz-hop { from { transform: translateY(0); } to { transform: translateY(-6px); } }
 @media (min-width: 900px) { .ffz-ani img { max-width: 110px; } }
 .ffz-ani .ffz-mine { z-index: 2; top: 0; }
+
+/* ===== شكل «حفلة في الغابة»: سما بالليل وجبال، العنوان ملون، الحيوانات حوالين الترابيزة الخشب، شريط النتايج والفيشات تحت ===== */
+.ffz-root { background: #1b2470 var(--ffbg) center top / cover no-repeat; padding: 6px 10px max(16px, env(safe-area-inset-bottom)); gap: 6px; }
+.ffz-top { justify-content: space-between; }
+.ffz-top .ffz-rnd { font-size: 11px; color: #fff; background: rgba(0,0,0,.4); border-radius: 99px; padding: 2px 8px; text-align: center; }
+.ffz-tools button { border-radius: 50%; background: rgba(0,0,0,.35); border-color: rgba(255,255,255,.35); }
+.ffz-root h1.ffz-title { display: block; margin: 4px 0 0; text-align: center; font-size: clamp(36px, 12vw, 54px); line-height: 1.1; font-weight: 900; -webkit-text-stroke: 2px #2a1460; paint-order: stroke fill; filter: drop-shadow(0 4px 0 #1a0c40); }
+.ffz-title .g { color: #6af06a; }
+.ffz-title .y { color: #ffd23c; }
+.ffz-ticker { justify-self: center; min-height: 24px; font-size: 12px; color: #fff; background: linear-gradient(90deg, transparent, rgba(20,20,60,.75) 15% 85%, transparent); padding: 3px 40px; text-align: center; }
+.ffz-ticker b { color: #ffd23c; }
+.ffz-root .ffz-stage { position: relative; aspect-ratio: 1 / .98; padding: 0; border: 0; border-radius: 0; background: radial-gradient(ellipse 48% 30% at 50% 50%, rgba(214,140,60,.55), rgba(214,140,60,0) 100%); box-shadow: none; overflow: visible; }
+.ffz-stage .ffz-ani { position: absolute; width: 24%; transform: translate(-50%, -50%); }
+.ffz-stage .ffz-ani:not([disabled]):active { transform: translate(-50%, -50%) scale(.93); }
+.ffz-stage .ffz-ani img { max-width: none; }
+.ffz-stage .ffz-ani.lit img { transform: translateY(-4px); }
+.ffz-stage .ffz-ani.lit::after { content: ""; position: absolute; left: 10%; right: 10%; bottom: -10px; top: -40%; background: linear-gradient(0deg, rgba(255,240,150,.55), transparent); clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); pointer-events: none; z-index: -1; }
+.ffz-stage .ffz-ani .ffz-x { font-size: 13px; background: rgba(0,0,0,.55); border: 0; color: #fff; }
+.ffz-stage .ffz-ani .ffz-x.big { background: rgba(140,30,20,.8); }
+.ffz-stage .ffz-stump { position: absolute; left: 50%; top: 48%; transform: translate(-50%, -50%); width: 46%; max-width: none; }
+.ffz-stage .ffz-sign { position: absolute; top: 48%; transform: translateY(-50%); background: linear-gradient(180deg, #e8963a, #b45f1a); border: 2px solid #ffd08a; border-radius: 8px; box-shadow: 0 4px 0 #6a3410; }
+.ffz-stage .ffz-sign.l { left: 1%; } .ffz-stage .ffz-sign.r { right: 1%; }
+.ffz-res { margin: 0; text-align: center; font-weight: 800; color: #fff; text-shadow: 0 1px 3px #000; }
+.ffz-res .w { color: #b9f5c9; } .ffz-res .l { color: #ffd0c2; }
+.ffz-root .ffz-hist { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 14px; background: linear-gradient(180deg, #ffc23a, #e08a10); border: 2px solid #fff0b0; box-shadow: 0 4px 0 #8a4a00; }
+.ffz-root .ffz-hist div { flex: 1; background: rgba(255,255,255,.35); border: 0; border-radius: 10px; padding: 3px; }
+.ffz-root .ffz-hist span { position: relative; width: 32px; height: 32px; border-radius: 50%; background: #fff; outline: 0; }
+.ffz-hist span em { position: absolute; top: -8px; left: -4px; z-index: 1; font-style: normal; font-size: 8px; font-weight: 900; background: #e0202a; color: #fff; border-radius: 4px; padding: 0 3px; }
+.ffz-trend { width: 46px; height: 36px; border-radius: 10px; border: 2px solid #fff0b0; background: linear-gradient(180deg, #ffd23c, #f0a000); font-size: 18px; }
+.ffz-root .ffz-chip { height: 42px; border-radius: 10px; border: 2px solid #b8ffb0; background: linear-gradient(180deg, #4ed65a, #1f9a2e); color: #fff; font-weight: 900; font-size: 16px; text-shadow: 0 1px 2px rgba(0,0,0,.4); box-shadow: 0 4px 0 #0e5a18; outline: 0; }
+.ffz-root .ffz-chip.on { background: linear-gradient(180deg, #4aa8ff, #1a6ae0); border-color: #c8e6ff; box-shadow: 0 4px 0 #0a3a8a; transform: none; }
+.ffz-foot { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
+.ffz-round { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(0,0,0,.45); color: #fff; font-size: 18px; font-weight: 900; }
+.ffz-round[disabled] { opacity: .4; }
+.ffz-bal { justify-self: center; min-width: 55%; text-align: center; font-weight: 900; color: #fff; background: rgba(0,0,0,.45); border-radius: 99px; padding: 6px 14px; }
+.ffz-root { grid-template-columns: minmax(0, 1fr); }
+.ffz-root .ffz-hist div { min-width: 0; }

@@ -102,74 +102,64 @@ export default function ForestFestival({ ctx }) {
   const RING = [0, 1, 2, 3, 7, 6, 5, 4] // لفة حوالين المسرح
   const litIdx = phase === 'locked' && !prefs.reduce ? RING[lit.current % 8] : -1
   return (
-    <div className={`ffz-root${prefs.reduce ? ' reduce' : ''}`} dir="rtl">
+    <div className={`ffz-root${prefs.reduce ? ' reduce' : ''}`} dir="rtl" style={{ '--ffbg': `url(${A}bg.webp)` }}>
       <header className="ffz-top">
-        <img className="ffz-logo" src={A + 'game_icon.webp'} alt="" />
-        <div className="ffz-title"><b>مهرجان الغابة</b><small>نقاط ترفيه مجانية</small></div>
+        <span className="ffz-rnd">No.{r ? String(r.round_id).slice(-4) : '—'}</span>
         <div className="ffz-tools">
-          <button type="button" onClick={() => setRules(true)} aria-label="القواعد">📜</button>
           <button type="button" className={prefs.mute ? 'off' : ''} onClick={() => setPrefs((p) => ({ ...p, mute: !p.mute }))} aria-label="الصوت">{prefs.mute ? '🔇' : '🔊'}</button>
           <button type="button" className={prefs.reduce ? '' : 'off'} onClick={() => setPrefs((p) => ({ ...p, reduce: !p.reduce }))} aria-label="تقليل الحركة">🌀</button>
         </div>
       </header>
+      <h1 className="ffz-title"><span className="g">مهرجان</span> <span className="y">الغابة</span></h1>
       {err && <p className="ffz-err">{err}</p>}
-      <section className="ffz-bar">
-        <div><small>رصيدك</small><b>{fmt(bal)}</b></div>
-        <div className="ffz-phase"><span>{phase === 'open' ? 'اختار حيوانك' : phase === 'locked' ? 'الكشف…' : phase === 'result' ? 'النتيجة' : phase === 'void' ? 'الجولة اتلغت' : 'الجولات واقفة'}</span><b>{left}</b></div>
-        <div className="ffz-rnd"><small>جولة</small><b>#{r ? String(r.round_id).slice(-5) : '—'}</b></div>
-      </section>
-      <section className={`ffz-stage ph-${phase}`}>
+      <div className="ffz-ticker">
+        {phase === 'result' && r.top?.length > 0 ? <>🏆 {r.top[0].name || 'عضو'} كسب <b>{short(r.top[0].n)}</b></> : phase === 'open' ? <>{staked > 0 ? <>اخترت بـ <b>{fmt(staked)}</b></> : 'اختار قيمة واضغط على حيوان'}</> : phase === 'locked' ? 'الكشف…' : phase === 'void' ? 'الجولة اتلغت والقيم رجعت' : phase === 'paused' ? 'الجولات واقفة دلوقتي' : ''}
+      </div>
+      <section className={`ffz-stage ph-${phase}`} dir="ltr">
         {(() => {
-          const card = (a, i) => (
-            <button key={a} type="button" disabled={phase !== 'open' || busy} onClick={() => place(a)} aria-label={NAMES[a] + ' ×' + cfg.mult[a]}
-              className={`ffz-ani${i === litIdx ? ' lit' : ''}${phase === 'result' && wins.includes(a) ? ' win' : ''}${phase === 'result' && !wins.includes(a) ? ' dim' : ''}${alloc[a] > 0 ? ' mine' : ''}`}>
-              {alloc[a] > 0 && <i className="ffz-mine">{short(alloc[a])}</i>}
-              <img src={A + a + '.webp'} alt="" />
-              <span className={`ffz-x${cfg.mult[a] >= 25 ? ' big' : ''}`}>×{cfg.mult[a]}</span>
-            </button>
-          )
           const order = cfg.animals.slice()
           const isGrp = phase === 'result' && cfg.groups[r?.result]
+          // أماكن الحيوانات حوالين الترابيزة (نسب من المسرح): البرية فوق، والأعشاب تحت
+          const POS = [[13, 26], [36, 12], [64, 12], [87, 26], [13, 70], [36, 85], [64, 85], [87, 70]]
+          const list = cfg.groups.wild.concat(cfg.groups.leaf)
           return <>
-            <div className="ffz-row">{cfg.groups.wild.map((a) => card(a, order.indexOf(a)))}</div>
-            <div className="ffz-mid">
-              <span className={`ffz-sign${isGrp && r.result === 'wild' ? ' win' : ''}`} title="البرية">🐾<small>البرية</small></span>
-              <div className="ffz-stump">
-                {phase === 'open' && <><b className="ffz-count">{left}</b><small>وقت الاختيار</small></>}
-                {phase === 'locked' && <><b className="ffz-count">{left}</b><small>الكشف…</small></>}
-                {phase === 'result' && r.result && (cfg.groups[r.result]
-                  ? <div className="ffz-grpwin">{cfg.groups[r.result].map((a) => <img key={a} src={A + a + '.webp'} alt="" />)}</div>
-                  : <img className="ffz-star" src={A + r.result + '.webp'} alt={NAMES[r.result]} />)}
-                {(phase === 'void' || phase === 'paused') && <small>{phase === 'void' ? 'الجولة اتلغت' : 'واقفة'}</small>}
-              </div>
-              <span className={`ffz-sign${isGrp && r.result === 'leaf' ? ' win' : ''}`} title="الأعشاب">🌿<small>الأعشاب</small></span>
+            {list.map((a, n) => {
+              const i = order.indexOf(a)
+              return (
+                <button key={a} type="button" disabled={phase !== 'open' || busy} onClick={() => place(a)} aria-label={NAMES[a] + ' ×' + cfg.mult[a]} style={{ left: POS[n][0] + '%', top: POS[n][1] + '%' }}
+                  className={`ffz-ani${i === litIdx ? ' lit' : ''}${phase === 'result' && wins.includes(a) ? ' win' : ''}${phase === 'result' && !wins.includes(a) ? ' dim' : ''}${alloc[a] > 0 ? ' mine' : ''}`}>
+                  {alloc[a] > 0 && <i className="ffz-mine">{short(alloc[a])}</i>}
+                  <img src={A + a + '.webp'} alt="" />
+                  <span className={`ffz-x${cfg.mult[a] >= 25 ? ' big' : ''}`}>×{cfg.mult[a]}</span>
+                </button>
+              )
+            })}
+            <span className={`ffz-sign l${isGrp && r.result === 'wild' ? ' win' : ''}`} title="البرية">🐾<small>البرية</small></span>
+            <span className={`ffz-sign r${isGrp && r.result === 'leaf' ? ' win' : ''}`} title="الأعشاب">🌿<small>الأعشاب</small></span>
+            <div className="ffz-stump" dir="rtl">
+              {(phase === 'open' || phase === 'locked') && <><b className="ffz-count">{left}</b><small>{phase === 'open' ? 'في رهان' : 'الكشف…'}</small></>}
+              {phase === 'result' && r.result && (cfg.groups[r.result]
+                ? <div className="ffz-grpwin">{cfg.groups[r.result].map((a) => <img key={a} src={A + a + '.webp'} alt="" />)}</div>
+                : <img className="ffz-star" src={A + r.result + '.webp'} alt={NAMES[r.result]} />)}
+              {(phase === 'void' || phase === 'paused') && <small>{phase === 'void' ? 'اتلغت' : 'واقفة'}</small>}
             </div>
-            <div className="ffz-row">{cfg.groups.leaf.map((a) => card(a, order.indexOf(a)))}</div>
           </>
         })()}
-        <div className="ffz-center">
-          {phase === 'result' && r.result && (
-            <div className="ffz-reveal">
-              {NAMES[r.result]}{cfg.groups[r.result] ? ' — ' + cfg.groups[r.result].map((a) => NAMES[a]).join('، ') : ''}
-              <br />{!s.mine?.staked ? <small>ماشاركتش في الجولة دي</small> : s.mine.won ? <span className="w">🎉 كسبت {fmt(s.mine.won)}</span> : <span className="l">المرة الجاية إن شاء الله</span>}
-              {r.top?.length > 0 && <div className="ffz-top3">{r.top.map((x, i) => <span key={x.u}><i>{['🥇', '🥈', '🥉'][i]}</i>{x.name || 'عضو'}<b>{short(x.n)}</b></span>)}</div>}
-            </div>
-          )}
-          {phase === 'void' && <div className="ffz-reveal">الجولة اتلغت ({r.note || 'إيقاف'}) والقيم رجعت لأصحابها</div>}
-          {phase === 'paused' && <div className="ffz-reveal">الجولات واقفة دلوقتي، ارجع كمان شوية</div>}
-          {phase === 'open' && <div className="ffz-reveal"><small>{staked > 0 ? `اخترت بـ ${fmt(staked)}` : 'اختار قيمة واضغط على حيوان'}</small></div>}
-        </div>
       </section>
-      <section className="ffz-hist">
-        <div>{s.last.map((x, i) => <span key={x.k} className={i === 0 ? 'new' : ''} title={NAMES[x.r]}>{cfg.groups[x.r] ? (x.r === 'wild' ? '🐾' : '🌿') : <img src={A + x.r + '.webp'} alt={NAMES[x.r]} />}</span>)}</div>
+      {phase === 'result' && r.result && <p className="ffz-res">{NAMES[r.result]} — {!s.mine?.staked ? <small>ماشاركتش في الجولة دي</small> : s.mine.won ? <span className="w">🎉 كسبت {fmt(s.mine.won)}</span> : <span className="l">المرة الجاية</span>}</p>}
+      <section className="ffz-hist" dir="ltr">
+        <div>{s.last.map((x, i) => <span key={x.k} className={i === 0 ? 'new' : ''} title={NAMES[x.r]}>{i === 0 && <em>NEW</em>}{cfg.groups[x.r] ? (x.r === 'wild' ? '🐾' : '🌿') : <img src={A + x.r + '.webp'} alt={NAMES[x.r]} />}</span>)}</div>
+        <button type="button" className="ffz-trend" onClick={() => setRules(true)} aria-label="الاحتمالات">📈</button>
       </section>
-      <section className="ffz-chips">
-        {cfg.chips.map((c) => <button key={c} type="button" className={`ffz-chip${chip === c ? ' on' : ''}`} disabled={phase !== 'open' || bal < c} onClick={() => { setChip(c); sfx('chip') }}>{short(c)}</button>)}
+      <section className="ffz-chips" dir="ltr">
+        {cfg.chips.map((c) => <button key={c} type="button" className={`ffz-chip${chip === c ? ' on' : ''}`} disabled={phase !== 'open' || bal < c} onClick={() => { setChip(c); sfx('chip') }}>{fmt(c)}</button>)}
       </section>
-      <section className="ffz-actions">
-        <button type="button" className="ffz-btn" disabled={phase !== 'open' || !staked || busy} onClick={cancel}>↩️ إلغاء اختياري</button>
-        <button type="button" className="ffz-btn" disabled={!s.wallet.canRefill || busy} onClick={refill}>🌱 تجديد مجاني</button>
+      <section className="ffz-foot">
+        <button type="button" className="ffz-round" onClick={() => setRules(true)} aria-label="القواعد">?</button>
+        <span className="ffz-bal">🪙 {fmt(bal)}</span>
+        <button type="button" className="ffz-round" disabled={phase !== 'open' || !staked || busy} onClick={cancel} aria-label="إلغاء اختياري">↩️</button>
       </section>
+      {s.wallet.canRefill && <button type="button" className="ffz-btn" disabled={busy} onClick={refill}>🌱 تجديد مجاني</button>}
       {cfg.next && <p className="ffz-note">📢 في إعدادات جديدة (نسخة {cfg.next.v}) هتبدأ من الجولة #{String(cfg.next.k).slice(-5)}</p>}
       <p className="ffz-note">نقاط ترفيه مجانية بس: مابتتشحنش ولا بتتباع ولا بتتحول ولا بتتسحب، ومالهاش أي علاقة بالكوينز أو الهدايا.</p>
       {toast && <div className="ffz-toast">{toast}</div>}
