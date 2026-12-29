@@ -24,6 +24,7 @@ import { colorIndex, useRooms } from '../rooms.js'
 import { ago } from '../notifs.js'
 import { isAdminUid, useAdminList, appBan, appUnban, deleteReport, setMod, reloadReports } from '../roles.js'
 import { useMyStaff } from '../staff.js'
+import { ALL_TABS, TAB_GROUPS, TAB_HINT, allowedTabs } from '../adminTabs.js'
 import { loadStats } from '../stats.js'
 import { ar } from '../utils.js'
 import { pb } from '../pb/client.js'
@@ -368,34 +369,21 @@ function DiagLog({ showToast }) {
   )
 }
 
-// التابات اللي ينفع تتدي لفريق الإدارة من مركز القيادة (الباقي للأدمن الكامل بس)
-const ALL_TABS = [['stats', 'الإحصائيات'], ['gameeconomy', 'مكسب وخسارة الألعاب'], ['topups', '💳 الشحن'], ['payouts', '💸 السحب'], ['reports', 'البلاغات'], ['members', '👥 الأعضاء'], ['vrooms', '🎙 الغرف'], ['families', '👨‍👩‍👧 العائلات'], ['live', '🔴 اللايف'], ['stars', '⭐ المشاهير'], ['banners', '🎉 البانرات'], ['bcast', '📣 إشعار للكل'], ['jackpot', '⚡ الجاكبوت'], ['gamecenter', '🎮 مركز الألعاب'], ['gems', '💎 لاكي جيمز'], ['dice', '🎲 ملك النرد'], ['emoji', '🗿 الإيموشنات'], ['vgift', '🦁 إدارة الهدايا'], ['vipart', '👑 مركز VIP'], ['levels', '⭐ المستويات'], ['pk', '⚔️ التحدي PK'], ['shopcat', '🎙 الموجات والخلفيات'], ['welcome', '🎁 الترحيب والمكافآت'], ['mods', 'المشرفين'], ['words', '🛡 كيمت جارد'], ['bans', 'المحظورين'], ['diag', '🐞 سجل الأخطاء']]
-// 🗂 الصفحة الرئيسية للوحة: كل قسم في مربع، متقسمين على مجموعات واضحة
-const TAB_GROUPS = [
-  ['main', '📌 أهم حاجة', ['stats', 'topups', 'payouts', 'reports']],
-  ['people', '👥 الأعضاء', ['members', 'bans', 'mods', 'families', 'stars']],
-  ['rooms', '🎙 الغرف واللايف', ['vrooms', 'live', 'pk']],
-  ['money', '💰 الفلوس والمكافآت', ['gameeconomy', 'jackpot', 'welcome', 'levels']],
-  ['games', '🎮 الألعاب', ['gamecenter', 'gems', 'dice']],
-  ['content', '🎨 المحتوى والمتجر', ['vgift', 'emoji', 'vipart', 'shopcat', 'banners', 'bcast']],
-  ['safety', '🛡 الأمان', ['words', 'diag']],
-]
-const TAB_HINT = { stats: 'أرقام التطبيق النهارده', topups: 'طلبات الشحن المستنية', payouts: 'طلبات سحب الأرباح', reports: 'بلاغات الأعضاء', members: 'دوّر على عضو وعدّل حسابه', bans: 'اللي محظورين من التطبيق', mods: 'المشرفين وصلاحياتهم', families: 'كل العائلات', stars: 'المشاهير والمضيفين', vrooms: 'الغرف الصوتية', live: 'البث المباشر', pk: 'إعدادات التحدي', gameeconomy: 'المكسب والخسارة ونسبة التطبيق', jackpot: 'الجاكبوت ونسبته', welcome: 'هدايا الأعضاء الجداد', levels: 'مستويات الأعضاء', gamecenter: 'افتح واقفل الألعاب', gems: 'إعدادات لاكي جيمز', dice: 'إعدادات ملك النرد', vgift: 'الهدايا وأسعارها', emoji: 'الإيموشنات والملصقات', vipart: 'مستويات VIP', shopcat: 'الموجات والخلفيات في المتجر', banners: 'البانرات اللي فوق', bcast: 'ابعت إشعار لكل الأعضاء', words: 'الكلام الممنوع', diag: 'الأخطاء اللي بتحصل عند الأعضاء' }
-const TAB_PERM = { stats: 'stats', topups: 'topup', payouts: 'payouts', reports: 'reports', bans: 'ban', emoji: 'content', vgift: 'content', centry: 'content', vipart: 'content', shopcat: 'content', diag: 'diag', live: 'live', stars: 'stars', banners: 'banners', words: 'words', gems: 'gamesView', levels: 'stats', pk: 'stats', members: 'ban', vrooms: 'ban', dice: 'gamesView', families: 'ban' }
-
 export default function Admin() {
   const { user, profile, roles } = useAuth()
   const staff = useMyStaff(user?.uid)
-  const [memberUid, setMemberUid] = useState('')
+  const hashQ = () => new URLSearchParams(window.location.hash.split('?')[1] || '')
+  const [memberUid, setMemberUid] = useState(() => hashQ().get('member') || '')
   const [find, setFind] = useState('')
-  const [tab, setTab] = useState(() => { const q = new URLSearchParams(window.location.hash.split('?')[1] || '').get('tab'); return q === 'banners' || q === 'payouts' ? q : '' })
+  // ?tab=… بيفتح القسم على طول (من البروفايل مثلاً)؛ لو الشخص مالوش صلاحية عليه بيرجع للرئيسية تحت
+  const [tab, setTab] = useState(() => { const q = hashQ().get('tab') || ''; return ALL_TABS.some(([k]) => k === q) ? q : '' })
   const [toast, showToast] = useToast()
   // على الكمبيوتر: اللوحة بتتفرد على عرض الشاشة (الكلاس بيتشال لما تخرج منها)
   useEffect(() => { document.body.classList.add('admin-wide'); return () => document.body.classList.remove('admin-wide') }, [])
   const full = roles.loaded && isAdminUid(roles, user.uid)
   if (!roles.loaded || !staff.loaded) return <main className="screen" />
   // تاب السحب: بالصلاحية بس حتى للأدمن الكامل (السيرفر بيقرر)
-  const tabs = (full ? ALL_TABS : ALL_TABS.filter(([k]) => staff.perms.includes(TAB_PERM[k]))).filter(([k]) => k !== 'payouts' || staff.perms.includes('payouts'))
+  const tabs = allowedTabs(full, staff.perms)
   if (!tabs.length) return <Navigate to="/settings" replace />
   if (tab && !tabs.some(([k]) => k === tab)) { setTimeout(() => setTab('')); return <main className="screen" /> }
   // لو الشخص عنده قسم واحد بس، يفتح عليه على طول
