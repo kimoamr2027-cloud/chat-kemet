@@ -44,13 +44,13 @@ const ROYAL_PREVIEW = [
 function RoyalKitCard({ tier, active, action }) {
   return <article className="vip-phoenix-card vip-royal-card" dir="rtl" style={vipVars(tier.level)} aria-labelledby={`vip-kit-title-${tier.level}`}>
     <header>
-      <img className="vip-royal-card-art" src={royalArt(tier.level, 'membership_card', true)} alt={`بطاقة VIP ${tier.level}`} />
+      {royalArt(tier.level, 'membership_card', true) && <img className="vip-royal-card-art" src={royalArt(tier.level, 'membership_card', true)} alt={`بطاقة VIP ${tier.level}`} />}
       <h3 id={`vip-kit-title-${tier.level}`}>{tier.name}</h3>
       <small>{active ? 'باقتك الحالية' : 'اشتراك لمدة 30 يوم'}</small>
     </header>
     <section aria-labelledby={`vip-kit-preview-${tier.level}`}>
       <h4 id={`vip-kit-preview-${tier.level}`}>معاينة الطقم</h4>
-      <ul>{ROYAL_PREVIEW.map(([art, title]) => (
+      <ul>{ROYAL_PREVIEW.filter(([art]) => !['info_frame', 'profile_cover'].includes(art) || royalArt(tier.level, art)).map(([art, title]) => (
         <li key={art}>
           {['mic_wave', 'name_banner', 'info_frame', 'profile_cover'].includes(art)
             ? <img src={royalArt(tier.level, art, art !== 'info_frame')} alt="" />
@@ -146,7 +146,7 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
         return <VipKitCard key={l.level} tier={l} active={same} action={action} />
       })}
       {royalOn() && <RoyalFxSettings />}
-      {upgraded > 0 && <RoyalUpgrade level={upgraded} onDone={() => setUpgraded(0)} />}
+      {upgraded > 0 && <RoyalUpgrade level={upgraded} uid={uid} onDone={() => setUpgraded(0)} />}
       <GiftPicker title="اهدي VIP لحد" items={shop.map((l) => ({ id: l.level, name: `${l.icon || '👑'} ${l.name}`, price: l.price }))}
         send={(lv, to) => buyVip(lv, to)} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} />
     </div>
@@ -213,7 +213,7 @@ export function VipEntry({ people }) {
   }, [cur])
   if (!cur) return null
   if (cur.ent) return <EntryVideo key={cur.key} id={cur.ent} uid={cur.uid} name={cur.name} onDone={() => setCur(null)} />
-  if (royalKit(cur.level)) return <RoyalEntrance key={cur.key} level={cur.level} name={cur.name} onDone={() => setCur(null)} />
+  if (royalKit(cur.level)) return <RoyalEntrance key={cur.key} level={cur.level} name={cur.name} uid={cur.uid} onDone={() => setCur(null)} />
   return <div key={cur.key} className={`vip-entry swan-vip-entry${cur.level >= 3 ? " vip-entry-dark-art" : ""}${cur.level === 6 ? " vip6-live-entry" : ""}`} role="status" dir="rtl">
     <SwanArt level={cur.level} name="entry" />
     <b>تم دخول <VipEntryName level={cur.level}>{cur.name}</VipEntryName></b>
@@ -255,7 +255,7 @@ export function RoomEntry({ joins }) {
   }, [cur])
   if (!cur) return null
   if (cur.ent) return <EntryVideo key={cur.key} id={cur.ent} uid={cur.uid} name={cur.name} onDone={() => setCur(null)} />
-  if (royalKit(cur.level)) return <RoyalEntrance key={cur.key} level={cur.level} name={cur.name} onDone={() => setCur(null)} />
+  if (royalKit(cur.level)) return <RoyalEntrance key={cur.key} level={cur.level} name={cur.name} uid={cur.uid} onDone={() => setCur(null)} />
   return <div key={cur.key} className={`vip-entry swan-vip-entry${cur.level >= 3 ? " vip-entry-dark-art" : ""}${cur.level === 6 ? " vip6-live-entry" : ""}`} role="status" dir="rtl">
     <SwanArt level={cur.level} name="entry" />
     <b>تم دخول <VipEntryName level={cur.level}>{cur.name}</VipEntryName></b>

@@ -10,6 +10,7 @@ export const ROYAL_KITS = [
 ]
 
 import { vipArtOf } from './vipArt.js'
+import { managedArt } from './vipItems.js'
 
 // المفتاح: لو حصلت مشكلة نقفله هنا، أو على جهاز واحد: localStorage['kemet-vip-legacy'] = '1'
 const ROYAL_VIP = true
@@ -57,4 +58,6 @@ const artDir = (level, name) => (EXTRA[level] && !PACK.has(name) ? 6 : level)
 // 👑 لو الأدمن نشر شارة أو فقاعة للمستوى ده من اللوحة، بتتعرض بدل الأصلية (الـ sprite بياخد صورته الثابتة)
 const OVR = { badge: 'badge', message_bubble: 'bubble' }
 const ovrUrl = (a) => (a ? (a.cfg?.kind === 'sprite' ? a.poster : a.url) : '')
-export const royalArt = (level, name, motion = false) => (OVR[name] && ovrUrl(vipArtOf(level, OVR[name]))) || `${import.meta.env.BASE_URL}vip/royal/${artDir(level, name)}/${motion ? 'm/' : ''}${name}.webp${royalVer(artDir(level, name))}`
+// 👑 مركز إدارة VIP أولاً: لو المستوى ليه قطع في القاعدة بتتعرض هي (ولو التصنيف مالوش قطعة = '' يعني من غير زخرفة)
+export const royalArt = (level, name, motion = false) => managedArt(level, name, motion) ?? royalArt0(level, name, motion)
+const royalArt0 = (level, name, motion = false) => (OVR[name] && ovrUrl(vipArtOf(level, OVR[name]))) || `${import.meta.env.BASE_URL}vip/royal/${artDir(level, name)}/${motion ? 'm/' : ''}${name}.webp${royalVer(artDir(level, name))}`

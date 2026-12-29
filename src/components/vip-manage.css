@@ -1,0 +1,39 @@
+/* 🛠 مركز إدارة VIP (اللوحة) */
+.vm { display: flex; flex-direction: column; gap: 10px; }
+.vm-cats .es-chip small { opacity: .7; margin-inline-start: 2px; }
+.vm-add { margin-inline-start: auto; }
+.vm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.vm-card { display: grid; grid-template-columns: 64px 1fr; gap: 8px; align-items: center; padding: 8px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.vm-card img { width: 64px; height: 64px; object-fit: contain; background: repeating-conic-gradient(#0002 0 25%, #0000 0 50%) 0 0 / 12px 12px; border-radius: 10px; }
+.vm-card-info { display: grid; gap: 2px; min-width: 0; }
+.vm-card-info small { opacity: .8; }
+.vm-card-btns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
+.vm-card-btns .s-btn { padding: 4px 10px; font-size: 12px; }
+.vm-archived { opacity: .65; }
+.vm-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vm-head h3 { margin: 0; font-size: 15px; }
+.vm-form { display: grid; gap: 8px; }
+.vm-form label { display: grid; gap: 4px; font-size: 13px; }
+.vm-form fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 8px; display: grid; gap: 6px; }
+.vm-form legend { font-weight: 800; font-size: 13px; padding: 0 4px; }
+.vm-check { display: flex !important; align-items: center; gap: 6px; }
+.vm-slot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.vm-slot > span { flex: 1 1 160px; }
+.vm-slot .s-btn { padding: 3px 10px; font-size: 12px; }
+.vm-green { display: grid; gap: 4px; padding: 8px; border-radius: 12px; background: rgba(40, 200, 90, .08); border: 1px solid rgba(40, 200, 90, .35); }
+.vm-hint { font-size: 12px; opacity: .8; margin: 0; }
+.vm-versions { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.vm-versions li { display: grid; grid-template-columns: 44px 1fr auto; gap: 6px; align-items: center; font-size: 12px; }
+.vm-versions img { width: 44px; height: 44px; object-fit: contain; }
+.vm-save { position: sticky; bottom: 0; padding: 8px 0; background: var(--bg, #fff); }
+.vm-preview { position: relative; border-radius: 16px; padding: 30px 12px 16px; background: radial-gradient(circle at 30% 20%, #2a3a8a, #0b1030 70%); color: #fff; overflow: hidden; min-height: 210px; }
+.vm-tag { position: absolute; top: 6px; inset-inline-start: 8px; font-size: 11px; background: #0008; padding: 2px 8px; border-radius: 999px; }
+.vm-pv-row { display: flex; gap: 16px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.vm-pv-seat { display: grid; justify-items: center; gap: 6px; }
+.vm-pv-face { position: relative; width: 92px; height: 92px; display: grid; place-items: center; margin: 34px 22px 26px; }
+.vm-pv-photo { width: 77%; height: 77%; border-radius: 50%; background: linear-gradient(135deg, #8ab4ff, #3550c8); display: grid; place-items: center; font-weight: 900; font-size: 28px; }
+.vm-pv-side { display: grid; gap: 10px; justify-items: center; min-width: 180px; max-width: 260px; }
+.vm-pv-side .royal-banner { width: 200px; }
+.vm-pv-msg { max-width: 240px; }
+.vm-pv-art { max-width: 140px; max-height: 120px; object-fit: contain; }
+.vm-preview .royal-entrance { position: absolute; }

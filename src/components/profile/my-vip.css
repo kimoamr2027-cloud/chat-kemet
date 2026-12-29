@@ -46,3 +46,20 @@
 .vip-wardrobe-all button:disabled { opacity: .45; }
 .vip-wardrobe-try, .vip-wardrobe-renew button { min-height: 40px; border-radius: 22px; font-weight: 900; background: linear-gradient(135deg, var(--royal-accent), color-mix(in srgb, var(--royal-accent) 55%, #000)); color: #fff; border: 0; text-shadow: 0 1px 2px #0008; }
 .vip-wardrobe-renew button { min-width: 80px; }
+
+/* 👑 قطع VIP بتاعتي (من مركز إدارة VIP) */
+.vip-items { margin-top: 14px; display: grid; gap: 10px; }
+.vip-items h4 { margin: 0; font-size: 15px; }
+.vip-items h5 { margin: 0 0 6px; font-size: 13px; opacity: .85; }
+.vip-items ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.vip-item { display: grid; justify-items: center; gap: 4px; padding: 8px; border-radius: 14px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); text-align: center; }
+.vip-item.on { border-color: var(--royal-accent, #4FB8FF); box-shadow: 0 0 0 1px var(--royal-accent, #4FB8FF) inset; }
+.vip-item.locked img { filter: saturate(.6) brightness(.8); }
+.vip-item img { width: 72px; height: 72px; object-fit: contain; }
+.vip-item b { font-size: 12px; }
+.vip-item small { font-size: 11px; opacity: .8; }
+.vip-item small s { opacity: .6; }
+.vip-item-btns { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.vip-item-btns .s-btn { padding: 4px 10px; font-size: 12px; }
+.vip-items-msg { margin: 0; font-size: 13px; }
+.vip-wardrobe-none { display: inline-grid; place-items: center; width: 100%; height: 100%; opacity: .5; font-style: normal; }

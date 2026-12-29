@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { Sheet } from '../ui.jsx'
 import { hasVipKit, SwanArt } from '../SwanVip.jsx'
 import { useVips, vipInfo, vipLevelOf, vipVars, vipPieceOn, setVipPiece } from '../../vip.js'
-import { royalKit, royalArt, RoyalFrame, RoyalBanner, RoyalBubble, RoyalEntrance, vipFx } from '../VipRoyal.jsx'
+import { royalKit, royalArt, RoyalFrame, RoyalBanner, RoyalBubble, RoyalEntrance, VipDecor, vipFx } from '../VipRoyal.jsx'
 import './my-vip.css'
+import VipItemsPanel from './VipItemsPanel.jsx'
 
 const expiryDate = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
   dateStyle: 'long',
@@ -89,13 +90,14 @@ function RoyalWardrobe({ uid, person, memberships, level, expiry, onRenew }) {
     <div className="vip-wardrobe-stage" aria-label="معاينة شكلك">
       <span className="vip-wardrobe-face">
         <span className="vip-wardrobe-photo">{person?.avatar ? <img src={person.avatar} alt="" /> : <i>{name.charAt(0)}</i>}</span>
-        {on('round') && <RoyalFrame level={level} photo={0.77} />}
+        {on('round') && <RoyalFrame level={level} uid={uid} photo={0.77} />}
+        <VipDecor level={level} uid={uid} place="profile" />
       </span>
       <div className="vip-wardrobe-name">
-        {on('theme') ? <RoyalBanner level={level}>{name}</RoyalBanner> : <b>{name}</b>}
+        {on('theme') ? <RoyalBanner level={level} uid={uid}>{name}</RoyalBanner> : <b>{name}</b>}
         {on('badge') && <img className="vip-wardrobe-badge" src={royalArt(level, 'badge', true)} alt="" />}
       </div>
-      <div className="vip-wardrobe-msg">{on('message') ? <RoyalBubble level={level}>أهلاً بيكم 🌹</RoyalBubble> : <span className="vip-wardrobe-plain">أهلاً بيكم 🌹</span>}</div>
+      <div className="vip-wardrobe-msg">{on('message') ? <RoyalBubble level={level} uid={uid}>أهلاً بيكم 🌹</RoyalBubble> : <span className="vip-wardrobe-plain">أهلاً بيكم 🌹</span>}</div>
     </div>
     <div className="vip-wardrobe-all">
       <button type="button" className="s-btn" disabled={!!busy || wornCount === all.length} onClick={() => apply(all, true)}>👑 البس الطقم كله</button>
@@ -105,7 +107,7 @@ function RoyalWardrobe({ uid, person, memberships, level, expiry, onRenew }) {
       {WARDROBE.map(([piece, label, art, motion]) => {
         const worn = on(piece)
         return <li key={piece} className={worn ? 'worn' : ''}>
-          <img src={royalArt(level, art, motion)} alt="" loading="lazy" />
+          {royalArt(level, art, motion) ? <img src={royalArt(level, art, motion)} alt="" loading="lazy" /> : <i className="vip-wardrobe-none" aria-hidden="true">—</i>}
           <span>{label}</span>
           <button type="button" aria-pressed={worn} disabled={!!busy} onClick={() => apply([piece], !worn)}>
             {busy === piece ? '...' : worn ? '✓ لابس' : 'مخلوع'}
@@ -123,7 +125,8 @@ function RoyalWardrobe({ uid, person, memberships, level, expiry, onRenew }) {
       <span>فاضل <b>{days}</b> {days === 1 ? 'يوم' : 'يوم'} على الاشتراك</span>
       {onRenew && <button type="button" className="s-btn" onClick={onRenew}>جدّد</button>}
     </div>
-    {tryEntry > 0 && <RoyalEntrance key={tryEntry} level={level} name={name} onDone={() => setTryEntry(0)} />}
+    <VipItemsPanel uid={uid} level={level} name={name} />
+    {tryEntry > 0 && <RoyalEntrance key={tryEntry} level={level} name={name} uid={uid} onDone={() => setTryEntry(0)} />}
   </div>
 }
 

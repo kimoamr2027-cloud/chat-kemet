@@ -34,10 +34,10 @@
 /* 🎬 الدخلة والترقية: فوق الغرفة ومش بتقفل أي زرار */
 .royal-entrance { position: fixed; inset: 0; z-index: var(--z-entrance); pointer-events: none; overflow: hidden; display: grid; place-items: center; }
 .royal-entrance-stage { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(160vw, 690px); aspect-ratio: 720 / 1280; }
-.royal-entrance-stage video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.royal-entrance-stage video:not(.cv-src), .royal-entrance-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* الفيديو مستخبي لحد ما يشتغل فعلاً: مايبانش مربع التشغيل الرمادي بتاع أندرويد */
-.royal-entrance-stage video { opacity: 0; background: transparent; }
-.royal-entrance-stage.on video { opacity: 1; }
+.royal-entrance-stage video:not(.cv-src), .royal-entrance-stage canvas { opacity: 0; background: transparent; }
+.royal-entrance-stage.on video:not(.cv-src), .royal-entrance-stage.on canvas { opacity: 1; }
 .royal-entrance-name {
   position: absolute; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap;
   font-size: min(3.4vw, 15px); font-weight: 900; color: #fff; line-height: 1;
@@ -135,8 +135,9 @@
 .royal-entry2 { place-items: start center; }
 .royal-entry2-col { position: absolute; left: 50%; top: calc(9% + var(--safe-top, 0px)); transform: translateX(-50%); width: min(86vw, 360px); display: grid; justify-items: center; }
 .royal-entry2-stage { position: relative; width: 78%; aspect-ratio: 404 / 484; }
-.royal-entry2-stage video { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .2s; }
-.royal-entry2-stage.on video { opacity: 1; }
+.royal-entry2-stage video:not(.cv-src), .royal-entry2-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .2s; }
+.royal-entry2-stage.on video:not(.cv-src), .royal-entry2-stage.on canvas { opacity: 1; }
+.royal-entrance .cv-src { position: absolute; width: 2px; height: 2px; left: 0; top: 0; opacity: 0; pointer-events: none; }
 .royal-entry2-bar { margin-top: -5%; width: 100%; aspect-ratio: 480 / 115; background: center / 100% 100% no-repeat;
   display: grid; align-content: center; padding: 0 22% 0 18%; color: #fff; text-align: center; transform: translateX(110vw); opacity: 0; }
 .royal-entry2-bar.on { animation: royal-bar var(--bar-s, 5.6s) cubic-bezier(.2, .9, .3, 1) .35s forwards; }
@@ -162,3 +163,11 @@
 .up-head.up-head-royal .up-id { top: calc(855 * var(--u)); }
 /* 🚫 من غير شريط الاسم: الاسم العادي تحت الإطار الكبير على طول، وقبل صف الـID */
 .up-head.up-head-royal .up-name:not(.up-name-royal) { top: calc(735 * var(--u)); z-index: 1; }
+
+/* 👑 مركز إدارة VIP: صورة الدخلة الثابتة (احتياطي لو الجهاز مش قادر يشغّل الفيديو الشفاف) */
+.royal-entry2-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; animation: royal-still-in .5s ease-out both; }
+@keyframes royal-still-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+.royal-upgrade2 .royal-upgrade2-stage { position: relative; left: auto; top: auto; transform: none; margin: 12vh auto 0; }
+/* 👑 زخارف VIP فوق صورة العضو (التاج / المايك الملكي / السماعات) */
+.vip-decor { position: absolute; z-index: 4; transform: translate(-50%, -50%); pointer-events: none; height: auto; }
+.vip-decor-chat { display: inline-block; height: 1.5em; width: auto; vertical-align: middle; margin-inline: 2px; }

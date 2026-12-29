@@ -22,6 +22,8 @@ export const vipKitArt = (name, level = 1, motion = false) => {
 export const swanArt = (name) => vipKitArt(name)
 
 export function SwanArt({ name, level = 1, className, alt = '', motion = false }) {
+  // 👑 مركز إدارة VIP: لو القطعة دي مالهاش نسخة منشورة للمستوى = مفيش صورة (الشكل العادي)
+  if (!vipKitArt(name, level, motion)) return null
   return <img src={vipKitArt(name, level, motion)} className={className} alt={alt} draggable={false} />
 }
 

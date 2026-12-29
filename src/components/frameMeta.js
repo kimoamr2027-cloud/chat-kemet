@@ -8,6 +8,7 @@
 import { useLegends, legendOf, isLegend } from '../legends.js'
 import { isMemberArt, useMemberArt, useVipArt } from '../vipArt.js'
 import { royalKit, royalArt } from '../vipRoyalKits.js'
+import { isManaged, itemsOf, itemArt, useVipItems } from '../vipItems.js'
 import { vipInfo } from '../vip.js'
 
 const BASE = import.meta.env.BASE_URL
@@ -80,7 +81,13 @@ export function resolveFrameMeta(id, src = {}) {
       : { ...FRAME_DEFAULTS, kind: 'static', id, src: f.img, avatarOpeningRatio: STATIC_OPENING, avatarCenterY: STATIC_CY, boundsSrc: f.img }
   } else if (src.vipLevel > 0) {
     const L = src.vipLevel, kit = royalKit(L)
-    if (kit) {
+    // 👑 مركز إدارة VIP: الإطار الافتراضي المنشور للمستوى (ولو مفيش = من غير إطار)
+    if (kit && isManaged(L)) {
+      const it = itemsOf(L, 'frame')[0]
+      if (!it || (Array.isArray(it.cfg.places) && it.cfg.places.length && !it.cfg.places.includes('seat') && !it.cfg.places.includes('profile'))) return null
+      const g = it.cfg.geo || kit.round
+      m = { ...FRAME_DEFAULTS, kind: 'royal', id: `vip${L}-${it.id}`, level: L, src: itemArt(it, true), ...fromOpening(g.o, g.w, g.h), boundsSrc: itemArt(it, false) }
+    } else if (kit) {
       const ovr = src.vipOvr
       m = ovr
         ? { ...FRAME_DEFAULTS, kind: 'member', id: `vip${L}`, art: ovr, ...fromOpening(ovr.cfg?.o, ovr.cfg?.fw, ovr.cfg?.fh), boundsSrc: ovr.poster || ovr.url }
@@ -98,6 +105,7 @@ export function resolveFrameMeta(id, src = {}) {
 
 // نفس اللي فوق بس جوه كومبوننت (بيحمّل الكتالوج وقطع الأعضاء وإطار VIP المنشور من اللوحة)
 export function useFrameMeta(id, vipLevel = 0) {
+  useVipItems()
   useLegends()
   const memberArt = useMemberArt(isMemberArt(id) ? id : '')
   const vipOvr = useVipArt(!id && vipLevel > 0 ? vipLevel : 0, 'frame')
