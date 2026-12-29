@@ -19,8 +19,8 @@ export const PACK_BUBBLE = { w: 640, h: 240, slice: [0.64, 0.25, 0.32, 0.177], t
 
 // فقاعة قديمة أو مرفوعة من اللوحة: نعرف مكان الكلام بس (t = [x, y, w, h])، فبنقص على أطرافه
 // والشريط اللي بيتمد بيبقى جوه منطقة الكلام (تحت نصها) علشان الزخارف اللي فوق تفضل سليمة
-export function bubbleSpec({ w = 3, h = 1, t, slice, text } = {}) {
-  if (slice && text) return { r: w / h, slice, text }
+export function bubbleSpec({ w = 3, h = 1, t, slice, text, hEm } = {}) {
+  if (slice && text) return { r: w / h, slice, text, hEm }
   const [x, y, tw, th] = t || [0.3, 0.3, 0.57, 0.4]
   const cut = Math.min(0.96, y + th * 0.75)
   return {
@@ -39,6 +39,8 @@ export function bubbleVars(src, spec) {
     '--kb-slice': `${n(t * 100)}% ${n(rt * 100)}% ${n(b * 100)}% ${n(l * 100)}%`,
     '--kb-t': n(t), '--kb-b': n(b), '--kb-l': n(l * r), '--kb-r': n(rt * r),
     '--kb-cy': n(text.cy), '--kb-pl': n(text.l * r), '--kb-pr': n(text.r * r),
+    // ارتفاع سطر واحد لو الفقاعة طويلة بطبيعتها (زي فقاعة النسر اللي فوقها تاج)
+    ...(spec.hEm ? { '--kb-h': `${spec.hEm}em` } : {}),
   }
 }
 

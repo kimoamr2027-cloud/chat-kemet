@@ -396,7 +396,7 @@ function ProfileHeader({ uid, points, person, mine, embedded, admin, cover, pear
       {/* قلب الرأس: بيكبر كله مع بعض (--k) في الشاشات الطويلة */}
       <div className="up-core">
       {!pearl && <span className="up-halo" aria-hidden="true" />}
-      <span className={`up-face${frame || worn ? " up-face-vip" : ""}`}>
+      <span className={`up-face${frame || worn ? " up-face-vip" : ""}${frame && !worn && royalKit(vip)?.tallFrame ? " up-face-tall" : ""}`}>
         {worn ? <WornFrame uid={uid} name={name} frameId={worn} /> : <span className="up-face-photo">
           {person?.avatar ? <img src={person.avatar} alt="" /> : <i>{name.charAt(0)}</i>}
         </span>}

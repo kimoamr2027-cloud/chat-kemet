@@ -121,6 +121,8 @@
 .up-gear:active { transform: scale(.94); }
 
 .up-face { position: absolute; left: 50%; top: calc(43 * var(--u)); transform: translateX(-50%); width: calc(390 * var(--u)); height: calc(390 * var(--u)); z-index: 2; display: grid; place-items: center; }
+/* إطار VIP طويل من تحت (النسر الياقوتي): الصورة والإطار بيصغروا من فوق علشان لوحة VIP ماتغطيش الاسم */
+.up-face.up-face-tall { transform: translateX(-50%) scale(.86); transform-origin: 50% 0; }
 .up-face-photo { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: var(--card); display: grid; place-items: center; box-shadow: inset 0 0 calc(20 * var(--u)) rgba(0, 0, 0, .6); }
 .up-face-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .up-face-photo i { font-style: normal; font-weight: 900; font-size: calc(120 * var(--u)); color: var(--gold2); }
