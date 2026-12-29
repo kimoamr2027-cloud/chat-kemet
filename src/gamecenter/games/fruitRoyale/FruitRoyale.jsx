@@ -189,7 +189,7 @@ export default function FruitRoyale({ ctx }) {
 
       <div className="fr-board">
         {fruits.map((f) => (
-          <button type="button" key={f} className={`fr-cell ${mine[f] ? 'on' : ''} ${winF === f && !spinning ? 'won' : ''}`} disabled={phase !== 'bet' || busy || guest} onClick={() => placeBet(f)}>
+          <button type="button" key={f} style={{ backgroundImage: `url(${img('bet_card')})` }} className={`fr-cell ${mine[f] ? 'on' : ''} ${winF === f && !spinning ? 'won' : ''}`} disabled={phase !== 'bet' || busy || guest} onClick={() => placeBet(f)}>
             <img src={img(f)} alt="" />
             <em>×{cfg.x[f]}</em>
             <span className="fr-pot">{fmt(s.pot[f] || 0)}</span>

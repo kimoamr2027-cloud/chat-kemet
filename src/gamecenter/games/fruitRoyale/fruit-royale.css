@@ -81,3 +81,15 @@
   .fr-root *, .fr-root *::before { animation: none !important; }
   .fr-wheel { transition-duration: .3s !important; }
 }
+
+/* ===== شكل القصر البنفسجي: عجلة زرقا وبنفسجي بإطار دهبي ولمبات، وخانات الرهان بإطار دهبي ===== */
+.fr-wheel { border-radius: 50%; background: radial-gradient(circle, #ffe08a 0 5%, #b07a10 5.5% 6.5%, transparent 7%), conic-gradient(from -22.5deg, #2a3ad8 0 12.5%, #7a2ad0 0 25%, #2a3ad8 0 37.5%, #7a2ad0 0 50%, #2a3ad8 0 62.5%, #7a2ad0 0 75%, #2a3ad8 0 87.5%, #7a2ad0 0);
+  border: 10px solid #e0a820; box-shadow: 0 0 0 3px #7a4a00, inset 0 0 0 2px #fff0b0, inset 0 0 26px rgba(0,0,0,.45), 0 8px 24px rgba(0,0,0,.55); }
+.fr-wheel::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; background: radial-gradient(circle at 50% 4px, #fffbe0 2.5px, transparent 3.5px); -webkit-mask: radial-gradient(circle, transparent 0 calc(50% - 8px), #000 calc(50% - 8px)); }
+.fr-wheel .fr-wheel-img { opacity: 0; }
+.fr-seg::after { content: ""; position: absolute; top: 0; left: 50%; width: 1.5px; height: 50%; background: linear-gradient(#ffe08a, rgba(255,224,138,.2)); transform-origin: bottom; transform: translateX(-50%) rotate(22.5deg); }
+.fr-seg img { width: 19%; max-height: 19%; margin-top: 11%; }
+.fr-root .fr-cell { background: center / 100% 100% no-repeat; border: 0; box-shadow: none; }
+.fr-root .fr-cell.on { filter: drop-shadow(0 0 8px #ffe08a); }
+.fr-root .fr-cell.won { filter: drop-shadow(0 0 12px #7dff8a); box-shadow: none; }
+.fr-root .fr-status { border-radius: 99px; background: linear-gradient(180deg, #ff5aa8, #c01870); border-color: #ffd0e8; }
