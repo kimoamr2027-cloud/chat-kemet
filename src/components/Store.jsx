@@ -8,7 +8,9 @@ import { Avatar } from './ui.jsx'
 import { FRAME_DAYS, Framed, frameInfo, innerSize } from './Frames.jsx'
 import { useLegends, useFrameCat, RARITIES } from '../legends.js'
 import { usePerks, useMyPerks, myFrames, frameOf, buyFrame, wearFrame, bubbleOf, BUBBLES, colorOf, NAME_COLORS } from '../perks.js'
-import { useVips, vipLevelOf, VIP_LEVELS } from '../vip.js'
+import { useVips, vipLevelOf, VIP_LEVELS, vipPieceOn, setVipPiece } from '../vip.js'
+import { royalKit, RoyalFrame } from './VipRoyal.jsx'
+import { hasVipKit, SwanArt } from './SwanVip.jsx'
 import { isMemberArt } from '../vipArt.js'
 import { colorIndex } from '../rooms.js'
 import { ar } from '../utils.js'
@@ -16,6 +18,16 @@ import { EntryBag } from './Entries.jsx'
 import { GiftBox, ItemBag } from './Shop2.jsx'
 
 const daysLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000))
+
+// 👑 صورتي جوه إطار الـVIP (للحقيبة): نفس طريقة البروفايل، الصورة ٧٧٪ والإطار حواليها
+function VipFace({ level, size = 58 }) {
+  const { user, profile } = useAuth()
+  const ph = Math.round(size * 0.77)
+  return <span className="bag-vipface" style={{ width: size, height: size }}>
+    <span className="bag-vipface-photo" style={{ width: ph, height: ph }}><Avatar text={(profile?.name || '؟').charAt(0)} c={colorIndex(user?.uid || '')} size={ph} round src={profile?.avatar} /></span>
+    {royalKit(level) ? <RoyalFrame level={level} uid={user?.uid} photo={0.77} /> : <SwanArt level={level} name="round" className="bag-vipface-swan" />}
+  </span>
+}
 
 // صورتي جوه إطار معيّن (للعرض في المتجر)
 export function MyFace({ frame, size = 64 }) {
@@ -92,6 +104,24 @@ export function Bag({ showToast }) {
   const hoursLeft = (t) => Math.max(1, Math.ceil((t - Date.now()) / 3600000))
   const ids = Object.keys(own)
   const wear = (id) => wearFrame(id).then(() => showToast(id ? `🖼 لبست «${nameOf(id)}»` : 'قلعت الإطار')).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة'))
+  const [busy, setBusy] = useState(false)
+  const vipFrameOk = vip > 0 && hasVipKit(vip)
+  const vipRound = vipFrameOk && vipPieceOn(vips, user.uid, 'round')
+  const vipFrameOn = vipRound && !wearing
+  async function wearVipFrame(on) {
+    setBusy(true)
+    try {
+      if (on) {
+        if (wearing) await wearFrame('')
+        if (!vipRound) await setVipPiece(user.uid, vip, 'round', true)
+        showToast('👑 لبست إطار الـVIP')
+      } else {
+        await setVipPiece(user.uid, vip, 'round', false)
+        showToast('قلعت إطار الـVIP')
+      }
+    } catch (e) { showToast(e?.response?.message || 'حصلت مشكلة') }
+    setBusy(false)
+  }
   return (
     <div className="store">
       {vip > 0 && <>
@@ -99,7 +129,17 @@ export function Bag({ showToast }) {
         <div className="bag-list"><div className="bag-row on"><span className="bag-ic">👑</span><span><b>VIP {ar(vip)}{VIP_LEVELS[vip - 1]?.name ? ` — ${VIP_LEVELS[vip - 1].name}` : ''}</b><small>فاضل {ar(daysLeft(vips[user.uid].until))} يوم</small></span></div></div>
       </>}
       <p className="store-h">🖼 إطاراتي</p>
-      {ids.length === 0 ? <small className="store-note">لسه ماشتريتش إطارات — شوفهم في «🖼 إطارات».</small> : (
+      {/* 👑 إطار الـVIP في الحقيبة زي أي إطار: تلبسه أو تقلعه. لبس إطار من المتجر بيغطّي عليه، ولبسه بيقلع إطار المتجر */}
+      {vipFrameOk && (
+        <div className="bag-list"><div className={`bag-row ${vipFrameOn ? 'on' : ''}`}>
+          <VipFace level={vip} />
+          <span><b>إطار VIP {ar(vip)}</b><small>{vipFrameOn ? 'لابسه دلوقتي' : wearing ? 'إطار المتجر لابسه فوقه' : 'مقلوع'} — مع العضوية</small></span>
+          {vipFrameOn
+            ? <button type="button" className="pill-btn" disabled={busy} onClick={() => wearVipFrame(false)}>اقلعه</button>
+            : <button type="button" className="pill-btn pill-gold" disabled={busy} onClick={() => wearVipFrame(true)}>البسه</button>}
+        </div></div>
+      )}
+      {ids.length === 0 ? <small className="store-note">{vipFrameOk ? 'ومعاك كمان إطارات المتجر لما تشتري — شوفهم في «🖼 إطارات».' : 'لسه ماشتريتش إطارات — شوفهم في «🖼 إطارات».'}</small> : (
         <div className="bag-list">
           {ids.map((id) => (
             <div key={id} className={`bag-row ${wearing === id ? 'on' : ''}`}>
