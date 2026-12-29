@@ -109,11 +109,12 @@ export const GC_GAMES = [
     name: { ar: 'فود رويال', en: 'Food Royale' },
     icon: 'games/food-royale/game_icon.webp',
     luck: true,
-    latest: '1.0.0',
+    latest: '2.0.0',
     versions: {
       '1.0.0': () => import('./games/foodRoyale/FoodRoyale.jsx'),
+      '2.0.0': () => import('./games/chip/ChipFood.jsx'), // بالفيشات زي الفيديوهات المرجعية
     },
-    admin: () => import('./games/foodRoyale/FoodAdmin.jsx'),
+    admin: () => import('./games/chip/ChipFoodAdmin.jsx'),
   },
   {
     id: 'forest-festival',
@@ -161,11 +162,12 @@ export const GC_GAMES = [
     name: { ar: 'كنز الساحر', en: 'Magic Treasure' },
     icon: 'games/magic-treasure/game_icon.webp',
     luck: true,
-    latest: '1.0.0',
+    latest: '2.0.0',
     versions: {
       '1.0.0': () => import('./games/pick8/MagicTreasure.jsx'),
+      '2.0.0': () => import('./games/chip/ChipMagic.jsx'), // بالفيشات زي الفيديوهات المرجعية
     },
-    admin: () => import('./games/pick8/MagicAdmin.jsx'),
+    admin: () => import('./games/chip/ChipMagicAdmin.jsx'),
   },
   {
     id: 'dragon-treasure',
@@ -174,11 +176,12 @@ export const GC_GAMES = [
     name: { ar: 'كنوز التنين', en: 'Dragon Treasure' },
     icon: 'games/dragon-treasure/game_icon.webp',
     luck: true,
-    latest: '1.0.0',
+    latest: '2.0.0',
     versions: {
       '1.0.0': () => import('./games/pick8/DragonTreasure.jsx'),
+      '2.0.0': () => import('./games/chip/ChipDragon.jsx'), // بالفيشات زي الفيديوهات المرجعية
     },
-    admin: () => import('./games/pick8/DragonAdmin.jsx'),
+    admin: () => import('./games/chip/ChipDragonAdmin.jsx'),
   },
   {
     id: 'beast-royale',
