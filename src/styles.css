@@ -2595,6 +2595,10 @@ html { touch-action: manipulation; }
 .bag-list { display: flex; flex-direction: column; gap: 8px; }
 .bag-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line, #e5ddd0); background: var(--card); }
 .bag-row.on { border-color: #E9B23A; background: rgba(233, 178, 58, .08); }
+.bag-vipface { position: relative; display: grid; place-items: center; flex: none; }
+.bag-vipface-photo { display: grid; place-items: center; border-radius: 50%; overflow: hidden; }
+.bag-vipface .royal-frame { z-index: 2; }
+.bag-vipface-swan { position: absolute; inset: -12%; width: 124%; height: 124%; object-fit: contain; pointer-events: none; }
 .bag-row span { flex: 1; display: flex; flex-direction: column; }
 .bag-row small { color: var(--sub); font-size: 12px; }
 /* تابات الكوينز والمتجر: صفّين ثابتين (٤ في كل صف) من غير ما يتقصّوا */
