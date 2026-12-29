@@ -7,10 +7,13 @@ import './fruit77.css'
 
 const A = `${import.meta.env.BASE_URL}games/fruit-77/`
 const NAMES = { plum: 'برقوق', melon: 'بطيخ', seven: '77' }
-const COL = { plum: '#2a1f4a', melon: '#14514a', seven: '#8f4f22' }
 const fmt = (n) => Number(n || 0).toLocaleString('en-US')
 const short = (n) => (n >= 1000 ? fmt(n / 1000) + 'K' : String(n))
 const pct = (p) => (Math.round(p * 1000) / 10) + '%'
+const UI = `${import.meta.env.BASE_URL}games/_shared/ui/`
+// مكان كل قطاع في شبكة الماكينة ٣×٣: القطاع ٠ في النص، والباقي حوالين النص مع عقارب الساعة من فوق شمال
+const RING = [[1, 1], [0, 0], [0, 1], [0, 2], [1, 2], [2, 2], [2, 1], [2, 0], [1, 0]]
+const CHIP_IMG = ['chip_blue', 'chip_green', 'chip_purple', 'chip_red']
 const SKEY = 'kemet-f77-prefs'
 const loadPrefs = () => { try { const v = JSON.parse(localStorage.getItem(SKEY) || '{}'); return { mute: !!v.mute, reduce: v.reduce != null ? !!v.reduce : matchMedia('(prefers-reduced-motion: reduce)').matches } } catch (_) { return { mute: false, reduce: false } } }
 const newKey = () => (globalThis.crypto?.randomUUID?.().replace(/-/g, '') || (Date.now().toString(36) + Math.random().toString(36).slice(2, 14))).slice(0, 32)
@@ -49,9 +52,9 @@ export default function Fruit77({ ctx }) {
   const [modal, setModal] = useState('')
   const [hist, setHist] = useState(null)
   const [prefs, setPrefs] = useState(loadPrefs)
-  const [angle, setAngle] = useState(0)
+  const [lit, setLit] = useState(-1)
   const [, setTick] = useState(0)
-  const off = useRef(0), played = useRef(null), spun = useRef(null), angleRef = useRef(0)
+  const off = useRef(0), played = useRef(null), spun = useRef(null), chase = useRef(0)
   const sfx = useSfx(prefs.mute)
   useEffect(() => { try { localStorage.setItem(SKEY, JSON.stringify(prefs)) } catch (_) { /* */ } }, [prefs])
   const say = (m) => { setToast(m); clearTimeout(say.t); say.t = setTimeout(() => setToast(''), 1800) }
@@ -69,19 +72,28 @@ export default function Fruit77({ ctx }) {
   const left = !r ? 0 : Math.max(0, Math.ceil(((phase === 'open' ? r.locks_at : phase === 'locked' ? r.reveal_at : r.ends_at) - now) / 1000))
   const alloc = s?.alloc || {}, staked = sumOf(alloc), prev = s?.prev || {}, prevSum = sumOf(prev)
   const cfg = s?.cfg
-  const n = cfg?.sectors.length || 9, deg = 360 / n
+  const n = cfg?.sectors.length || 9
 
-  // أول ما السيرفر يبعت القطاع (بعد القفل): العجلة تلف لحد القطاع ده بالظبط تحت المؤشر الثابت
+  // أول ما السيرفر يبعت القطاع (بعد القفل): النور بيلف على خانات الشبكة ويهدى لحد ما يقف على القطاع ده بالظبط
   useEffect(() => {
     if (!r || r.sector == null || spun.current === r.round_id) return
     spun.current = r.round_id
-    const target = (360 - r.sector * deg) % 360
+    cancelAnimationFrame(chase.current)
     const late = phase === 'result'
-    const base = Math.ceil(angleRef.current / 360) + (prefs.reduce || late ? 1 : 6)
-    const a = base * 360 + target
-    angleRef.current = a; setAngle(a)
-    if (!late && !prefs.reduce) sfx('spin')
+    if (late || prefs.reduce || r.sector >= RING.length) { setLit(r.sector); return }
+    const ring = 8, loops = 3, end = r.sector === 0 ? loops * ring : loops * ring + r.sector - 1
+    const t0 = Date.now(), D = Math.max(1200, (r.reveal_at - (Date.now() + off.current)) - 250)
+    let last = -1
+    sfx('spin')
+    const step = () => {
+      const u = Math.min(1, (Date.now() - t0) / D), e = 1 - (1 - u) ** 3, k = Math.min(end, Math.floor(e * (end + 1)))
+      if (k !== last) { last = k; setLit(u >= 1 && r.sector === 0 ? 0 : (k % ring) + 1) }
+      if (u < 1) chase.current = requestAnimationFrame(step); else setLit(r.sector)
+    }
+    chase.current = requestAnimationFrame(step)
   }, [r?.round_id, r?.sector]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => cancelAnimationFrame(chase.current), [])
+  useEffect(() => { if (phase === 'open') setLit(-1) }, [phase])
   useEffect(() => {
     if (r && r.result && s.mine && played.current !== r.round_id) { played.current = r.round_id; if (s.mine.staked) sfx(s.mine.won ? 'win' : 'lose') }
   }, [r?.round_id, r?.result]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -101,56 +113,49 @@ export default function Fruit77({ ctx }) {
   if (!s) return <div className="f7z-root"><p className="f7z-wait">{err || 'بنحمّل…'}</p></div>
   const bal = s.wallet.balance
   const win = phase === 'result' ? r.result : null
-  const grad = cfg.sectors.map((x, i) => `${COL[x]} ${i * deg}deg ${(i + 1) * deg}deg`).join(', ')
   return (
-    <div className={`f7z-root${prefs.reduce ? ' reduce' : ''}`} dir="rtl">
+    <div className={`f7z-root${prefs.reduce ? ' reduce' : ''}`} dir="rtl" style={{ '--f7bgimg': `url(${A}bg.webp)` }}>
       <header className="f7z-top">
-        <img className="f7z-logo" src={A + 'game_icon.webp'} alt="" />
-        <div className="f7z-title"><b>فروت 77</b><small>كوينز ترفيه مجانية للعبة دي بس</small></div>
+        <span className="f7z-bal"><img src={UI + 'coin.webp'} alt="" /><b>{fmt(bal)}</b></span>
+        <span className="f7z-rnd">جولة {r ? String(r.round_id).slice(-4) : '—'}</span>
         <div className="f7z-tools">
-          <button type="button" onClick={() => setModal('rules')} aria-label="القواعد">📜</button>
-          <button type="button" onClick={openHist} aria-label="سجل الجولات">🧾</button>
+          <button type="button" onClick={() => setModal('rules')} aria-label="القواعد">?</button>
+          <button type="button" onClick={openHist} aria-label="سجل الجولات">📜</button>
           <button type="button" className={prefs.mute ? 'off' : ''} onClick={() => setPrefs((p) => ({ ...p, mute: !p.mute }))} aria-label="الصوت">{prefs.mute ? '🔇' : '🔊'}</button>
           <button type="button" className={prefs.reduce ? '' : 'off'} onClick={() => setPrefs((p) => ({ ...p, reduce: !p.reduce }))} aria-label="تقليل الحركة">🌀</button>
         </div>
       </header>
       {err && <p className="f7z-err">{err}</p>}
-      <section className="f7z-bar">
-        <div><small>رصيدك</small><b>{fmt(bal)}</b></div>
-        <div className="f7z-phase"><span>{phase === 'open' ? 'اختار رمزك' : phase === 'locked' ? 'العجلة بتلف…' : phase === 'result' ? 'النتيجة' : phase === 'void' ? 'الجولة اتلغت' : 'الجولات واقفة'}</span><b>{left}</b></div>
-        <div className="f7z-rnd"><small>جولة</small><b>#{r ? String(r.round_id).slice(-5) : '—'}</b></div>
-      </section>
-      <section className="f7z-wheelbox">
-        <div className="f7z-pointer" aria-hidden="true" />
-        <div className="f7z-wheel" style={{ background: `conic-gradient(from ${-deg / 2}deg, ${grad})`, transform: `rotate(${angle}deg)`, transitionDuration: prefs.reduce ? '0s' : (cfg.spin - 0.4) + 's' }}>
-          {cfg.sectors.map((x, i) => (
-            <div key={i} className={`f7z-sec${phase === 'result' && r.sector === i ? ' win' : ''}`} style={{ transform: `rotate(${i * deg}deg) translateY(-138%)` }}>
-              <img src={A + x + '.webp'} alt={NAMES[x]} />
-            </div>
+      <section className="f7z-machine" style={{ backgroundImage: `url(${A}machine.webp)` }}>
+        <div className="f7z-marq">
+          <b className="f7z-name">فروت 77</b>
+          <span className="f7z-phase"><small>{phase === 'open' ? 'اختار فاكهتك' : phase === 'locked' ? 'بتلف…' : phase === 'result' ? 'النتيجة' : phase === 'void' ? 'اتلغت' : 'واقفة'}</small><b className={phase === 'open' && left <= 3 ? 'hot' : ''}>{String(left).padStart(2, '0')}</b></span>
+        </div>
+        <div className="f7z-grid" dir="ltr">
+          {cfg.sectors.slice(0, RING.length).map((x, i) => (
+            <button key={i} type="button" style={{ gridRow: RING[i][0] + 1, gridColumn: RING[i][1] + 1 }}
+              className={`f7z-cell${x === 'seven' ? ' gold' : ''}${lit === i ? ' lit' : ''}${phase === 'result' && r.sector === i ? ' win' : ''}${alloc[x] > 0 ? ' mine' : ''}`}
+              disabled={phase !== 'open' || busy} onClick={() => place(x)} aria-label={NAMES[x] + ' ×' + cfg.mult[x]}>
+              <img src={A + x + '.webp'} alt="" />
+              <span className="f7z-x">×{cfg.mult[x]}</span>
+              {alloc[x] > 0 && <i className="f7z-mine">{short(alloc[x])}</i>}
+            </button>
           ))}
         </div>
-        <div className="f7z-hub">{phase === 'result' && r.result ? <img src={A + r.result + '.webp'} alt="" /> : <b>{left}</b>}</div>
+        <div className="f7z-chips">
+          {cfg.chips.map((c, i) => <button key={c} type="button" className={`f7z-chip${chip === c ? ' on' : ''}`} disabled={phase !== 'open' || bal < c} onClick={() => { setChip(c); sfx('chip') }}><img src={UI + CHIP_IMG[i % 4] + '.webp'} alt="" /><b>{short(c)}</b></button>)}
+        </div>
+        <div className="f7z-low">
+        <p className="f7z-msg">
+          {phase === 'result' && r.result && <>النتيجة: {NAMES[r.result]} — {!s.mine?.staked ? <small>ماشاركتش في الجولة دي</small> : s.mine.won ? <span className="w">🎉 كسبت {fmt(s.mine.won)}</span> : <span className="l">المرة الجاية</span>}</>}
+          {phase === 'open' && <small>{staked > 0 ? `اخترت بـ ${fmt(staked)}` : 'اختار قيمة واضغط على رمز'}</small>}
+          {phase === 'void' && <>الجولة اتلغت ({r.note || 'إيقاف'}) والقيم رجعت لأصحابها</>}
+          {phase === 'paused' && <>الجولات واقفة دلوقتي، ارجع كمان شوية</>}
+        </p>
+        {phase === 'result' && r.top?.length > 0 && <div className="f7z-top3">{r.top.map((x, i) => <span key={x.u}><i>{['🥇', '🥈', '🥉'][i]}</i>{x.name || 'عضو'}<b>{short(x.n)}</b></span>)}</div>}
+        </div>
       </section>
-      <p className="f7z-msg">
-        {phase === 'result' && r.result && <>النتيجة: {NAMES[r.result]} — {!s.mine?.staked ? <small>ماشاركتش في الجولة دي</small> : s.mine.won ? <span className="w">🎉 كسبت {fmt(s.mine.won)}</span> : <span className="l">المرة الجاية</span>}</>}
-        {phase === 'open' && <small>{staked > 0 ? `اخترت بـ ${fmt(staked)}` : 'اختار قيمة واضغط على رمز'}</small>}
-        {phase === 'void' && <>الجولة اتلغت ({r.note || 'إيقاف'}) والقيم رجعت لأصحابها</>}
-        {phase === 'paused' && <>الجولات واقفة دلوقتي، ارجع كمان شوية</>}
-      </p>
-      {phase === 'result' && r.top?.length > 0 && <div className="f7z-top3">{r.top.map((x, i) => <span key={x.u}><i>{['🥇', '🥈', '🥉'][i]}</i>{x.name || 'عضو'}<b>{short(x.n)}</b></span>)}</div>}
-      <section className="f7z-hist">{s.last.map((x, i) => <img key={x.k} className={i === 0 ? 'new' : ''} src={A + x.r + '.webp'} alt={NAMES[x.r]} />)}</section>
-      <section className="f7z-picks">
-        {cfg.symbols.map((x) => (
-          <button key={x} type="button" className={`f7z-pick${win === x ? ' win' : ''}${win && win !== x ? ' dim' : ''}`} disabled={phase !== 'open' || busy} onClick={() => place(x)} aria-label={NAMES[x] + ' ×' + cfg.mult[x]}>
-            {alloc[x] > 0 && <i className="f7z-mine">{short(alloc[x])}</i>}
-            <img src={A + x + '.webp'} alt="" />
-            <b>{NAMES[x]}</b><span className="f7z-x">×{cfg.mult[x]}</span>
-          </button>
-        ))}
-      </section>
-      <section className="f7z-chips">
-        {cfg.chips.map((c) => <button key={c} type="button" className={`f7z-chip${chip === c ? ' on' : ''}`} disabled={phase !== 'open' || bal < c} onClick={() => { setChip(c); sfx('chip') }}>{short(c)}</button>)}
-      </section>
+      <section className="f7z-hist"><small>النتايج</small>{s.last.map((x, i) => <img key={x.k} className={i === 0 ? 'new' : ''} src={A + x.r + '.webp'} alt={NAMES[x.r]} />)}</section>
       <section className="f7z-actions">
         <button type="button" className="f7z-btn" disabled={phase !== 'open' || staked > 0 || !prevSum || bal < prevSum || busy} onClick={repeat}>🔁 كرر</button>
         <button type="button" className="f7z-btn" disabled={phase !== 'open' || !staked || busy} onClick={cancel}>↩️ إلغاء</button>
