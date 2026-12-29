@@ -95,7 +95,7 @@ function DiceGame({ ctx, cfg }) {
     </button>
   )
   return (
-    <div className={`drl ${ctx ? 'in-gc' : ''}`} dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang} style={{ '--drl-bg': `url(${A}bg.webp)` }}>
+    <div className={`drl ${ctx ? 'in-gc' : ''}`} dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang} style={{ '--drl-bg': `url(${A}bg.webp)`, '--drl-tile': `url(${A}tile.webp)`, '--drl-tileon': `url(${A}tile_on.webp)` }}>
       <header className="drl-top">
         <img className="drl-ic" src={`${A}icon.webp`} alt="" />
         <div className="drl-tt"><b>{t.title}</b><small>{t.round} #{fmt(v.round, lang)}</small></div>
@@ -110,7 +110,7 @@ function DiceGame({ ctx, cfg }) {
       </div>
 
       <section className={`drl-stage ph-${v.phase}`}>
-        <img className="drl-tray" src={`${A}tray.webp`} alt="" />
+        <img className="drl-cup" src={`${A}cup.webp`} alt="" />
         <div className={`drl-dice ${v.phase === 'ROLLING' ? 'rolling' : ''}`}>
           {(showDice ? v.dice : [1, 2, 3]).map((d, i) => <img key={i} src={`${A}d${d}.webp`} alt={String(d)} style={{ '--i': i }} className={showDice ? '' : 'idle'} />)}
         </div>
@@ -122,14 +122,14 @@ function DiceGame({ ctx, cfg }) {
         {v.phase === 'RESULT' && <div className={`drl-res ${mine?.net > 0 ? 'good' : ''}`}>{mine && mine.staked ? (mine.returned > 0 ? `${t.won} ${fmt(mine.returned, lang)}` : t.lost) : t.none}</div>}
       </section>
 
-      <div className="drl-board">
-        <div className="drl-sides">
+      <div className="drl-board" dir="ltr">
+        <div className="drl-grid">
           <Cell k="small" cls="side"><b>{t.small}</b><small>{t.smallH} · ×2</small></Cell>
+          {SUMS.slice(0, 2).map((n) => <Cell key={n} k={`s${n}`}><b>{fmt(n, lang)}</b><small>×{fmt(SUM_MULT[n], lang)}</small></Cell>)}
           <Cell k="big" cls="side"><b>{t.big}</b><small>{t.bigH} · ×2</small></Cell>
+          {SUMS.slice(2).map((n) => <Cell key={n} k={`s${n}`}><b>{fmt(n, lang)}</b><small>×{fmt(SUM_MULT[n], lang)}</small></Cell>)}
         </div>
-        <p className="drl-h">{t.sums}</p>
-        <div className="drl-sums">{SUMS.map((n) => <Cell key={n} k={`s${n}`}><b>{fmt(n, lang)}</b><small>×{fmt(SUM_MULT[n], lang)}</small></Cell>)}</div>
-        <p className="drl-h">{t.triples} · ×{fmt(210, lang)}</p>
+        <p className="drl-h"><span>{fmt(210, lang)}X</span> {t.triples}</p>
         <div className="drl-tris">{TRIPLES.map((n) => <Cell key={n} k={`t${n}`} cls="tri"><img src={`${A}d${n}.webp`} alt="" /><img src={`${A}d${n}.webp`} alt="" /><img src={`${A}d${n}.webp`} alt="" /></Cell>)}</div>
       </div>
 
@@ -138,9 +138,9 @@ function DiceGame({ ctx, cfg }) {
           <span><small>{t.today}</small><b className={v.dayNet >= 0 ? 'up' : 'down'}>{v.dayNet > 0 ? '+' : ''}{fmt(v.dayNet, lang)}</b></span>
           <span><small>{t.staked}</small><b>{fmt(v.staked, lang)}</b></span></div>
         <div className="drl-chips">
-          <button type="button" className="drl-pm" onClick={() => step(-1)} aria-label="-">−</button>
-          {cfg.chips.map((c) => <button key={c} type="button" className={`drl-chip ${chip === c ? 'on' : ''}`} onClick={() => setChip(c)}>{fmt(c, lang)}</button>)}
-          <button type="button" className="drl-pm" onClick={() => step(1)} aria-label="+">+</button>
+          <button type="button" className="drl-pm" onClick={() => step(-1)} aria-label="-"><img src={`${A}btn_minus.webp`} alt="−" /></button>
+          <span className="drl-amt">{fmt(chip, lang)}</span>
+          <button type="button" className="drl-pm" onClick={() => step(1)} aria-label="+"><img src={`${A}btn_plus.webp`} alt="+" /></button>
         </div>
         <div className="drl-acts">
           <button type="button" className="drl-btn" disabled={!open || !v.staked} onClick={cancel}>{t.cancel}</button>
