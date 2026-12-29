@@ -7,13 +7,11 @@ import { Avatar } from '../../../components/ui.jsx'
 import { useUser } from '../../../dm.js'
 import './food.css'
 
-// أماكن الخانات على صورة العجلة (مع عقارب الساعة من فوق) — متقاسة من الصورة الأصلية
-const SLOTS = [[0.501, 0.113], [0.772, 0.228], [0.884, 0.459], [0.761, 0.689], [0.502, 0.78], [0.244, 0.689], [0.119, 0.458], [0.233, 0.225]]
 const SALAD = ['lettuce', 'mushroom', 'tomato', 'onion'], PIZZA = ['steak', 'shrimp', 'fish', 'lobster']
 const T = {
   ar: {
     title: 'فود رويال', round: 'جولة', pts: 'نقاط اللعبة', today: 'النهارده', help: 'إزاي بتلعب', top: 'الأفضل', last: 'آخر النتايج', sound: 'الصوت والمؤثرات',
-    select: 'اختار أكلة', lock: 'الاختيارات اتقفلت', spin: 'العجلة بتختار…', show: 'النتيجة', next: 'الجولة الجاية بعد', mine: 'اختيارك', none: 'لسه مااخترتش',
+    select: 'اختار أكلة', lock: 'الاختيارات اتقفلت', spin: 'بنختار الأكلة…', show: 'النتيجة', next: 'الجولة الجاية بعد', mine: 'اختيارك', none: 'لسه مااخترتش',
     win: 'توقعك صح!', lose: 'المرة الجاية إن شاء الله', noPick: 'مااخترتش في الجولة دي', players: 'المشاركين', noPlayers: 'لسه محدش اختار', winners: 'الفايزين',
     salad: 'فعالية السلطة 🥗 — كل الخضار كسبت ×5', pizza: 'فعالية البيتزا 🍕 — كل البروتين كسب بمضاعفه', day: 'اليوم', week: 'الأسبوع', all: 'الكل', rank: 'ترتيبك',
     close: 'تمام', mute: 'كتم صوت اللعبة', vol: 'مستوى الصوت', low: 'تقليل المؤثرات (للموبايلات الضعيفة)', guest: 'سجّل حسابك الأول علشان تلعب', err: 'حصلت مشكلة، جرب تاني', offline: 'النت فاصل — بنحاول نوصل تاني…',
@@ -187,7 +185,7 @@ export default function FoodRoyale({ ctx }) {
   const won = showing && s.myPts > 0
 
   return (
-    <div className={`fdr-root ${prefs.low ? 'low' : ''}`} dir={lang === 'en' ? 'ltr' : 'rtl'} style={{ backgroundImage: `url(${A}space_background.webp)` }}>
+    <div className={`fdr-root ${prefs.low ? 'low' : ''}`} dir={lang === 'en' ? 'ltr' : 'rtl'} style={{ backgroundImage: `url(${A}bg.webp)` }}>
       <div className="fdr-top">
         <img className="fdr-badge" src={A + 'badge.webp'} alt="" />
         <b className="fdr-name">{t.title}</b>
@@ -200,26 +198,34 @@ export default function FoodRoyale({ ctx }) {
       </div>
       <div className="fdr-sub"><span>{t.today}: <b>{fmt(me?.today)}</b></span><span>{t.players}: <b>{fmt(s?.players)}</b></span></div>
 
-      <div className="fdr-wheel" style={{ backgroundImage: `url(${A}wheel.webp)` }}>
-        {!prefs.low && <i className="fdr-ring" />}
-        {foods.map((f, i) => {
-          const [x, y] = SLOTS[i]
-          const isWin = winSet.indexOf(f) >= 0
-          return (
-            <button type="button" key={f} className={`fdr-slot ${s?.mine === f ? 'mine' : ''} ${hi === i ? 'hi' : ''} ${isWin ? 'win' : ''} ${showing && !isWin ? 'dim' : ''}`}
-              style={{ left: x * 100 + '%', top: y * 100 + '%' }} disabled={phase !== 'select' || busy || guest} onClick={() => choose(f)} aria-label={N[f]}>
-              {isWin && !prefs.low && <img className="fdr-vic" src={A + 'victory.webp'} alt="" />}
-              {(s?.mine === f || isWin) && <img className="fdr-frame" src={A + (isWin ? 'frame_win.webp' : 'frame.webp')} alt="" />}
-              <img className="fdr-food" src={A + f + '.webp'} alt="" />
-              <em>×{cfg.x[f]}</em>
-              {phase === 'select' && s.counts[f] > 0 && <span className="fdr-cnt">{s.counts[f]}</span>}
-            </button>
-          )
-        })}
-        <img className="fdr-astro" src={A + 'astronaut.webp'} alt="" />
-        <div className={`fdr-timer ${phase}`}>
-          {phase === 'select' ? <><small>{t.select}</small><b className={left <= 5 ? 'hot' : ''}>{left}</b></> : phase === 'lock' ? <small>{t.lock}</small> : phase === 'spin' ? <small>{t.spin}</small> : <><small>{t.next}</small><b>{left}</b></>}
+      <div className="fdr-board" dir="ltr" style={{ backgroundImage: `url(${A}board.webp)` }}>
+        <div className="fdr-head">
+          <span className={`fdr-bowl ${showing && res.ev === 'salad' ? 'win' : ''}`}><img src={A + 'salad.webp'} alt="" /><small>{N.salad}</small></span>
+          <div className={`fdr-timer ph-${phase}`} dir="auto">
+            <img src={A + 'ball.webp'} alt="" />
+            <b className={phase === 'select' && left <= 5 ? 'hot' : ''}>{phase === 'select' || phase === 'show' ? left : '…'}</b>
+            <small>{phase === 'select' ? t.select : phase === 'lock' ? t.lock : phase === 'spin' ? t.spin : t.next}</small>
+          </div>
+          <span className={`fdr-bowl ${showing && res.ev === 'pizza' ? 'win' : ''}`}><img src={A + 'pizza.webp'} alt="" /><small>{N.pizza}</small></span>
         </div>
+        {[[0, 1, 2, 3], [7, 6, 5, 4]].map((row, ri) => (
+          <div className="fdr-row" key={ri}>
+            {row.map((i) => {
+              const f = foods[i]
+              if (!f) return null
+              const isWin = winSet.indexOf(f) >= 0
+              return (
+                <button type="button" key={f} className={`fdr-slot ${s?.mine === f ? 'mine' : ''} ${hi === i ? 'hi' : ''} ${isWin ? 'win' : ''} ${showing && !isWin ? 'dim' : ''}`}
+                  disabled={phase !== 'select' || busy || guest} onClick={() => choose(f)} aria-label={N[f]}>
+                  <small className="fdr-nm">{N[f]}</small>
+                  <img className="fdr-food" src={A + f + '.webp'} alt="" />
+                  <em>×{cfg.x[f]}</em>
+                  {phase === 'select' && s.counts[f] > 0 && <span className="fdr-cnt">{s.counts[f]}</span>}
+                </button>
+              )
+            })}
+          </div>
+        ))}
       </div>
 
       {showing && (

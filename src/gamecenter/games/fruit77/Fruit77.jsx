@@ -8,7 +8,7 @@ import './fruit77.css'
 const A = `${import.meta.env.BASE_URL}games/fruit-77/`
 const NAMES = { lemon: 'ليمون', raspberry: 'توت', kiwi: 'كيوي', plum: 'برقوق', strawberry: 'فراولة', banana: 'موز', melon: 'بطيخ', cherry: 'كريز', seven: '77' }
 // صور الفواكه اللي وصلت؛ الباقي بإيموجي مؤقت لحد ما صورها توصل
-const HAS = { plum: 1, melon: 1, cherry: 1, seven: 1 }
+const HAS = { plum: 1, melon: 1, cherry: 1, seven: 1, lemon: 1, raspberry: 1, kiwi: 1, banana: 1, strawberry: 1 }
 const EMO = { lemon: '🍋', raspberry: '🫐', kiwi: '🥝', banana: '🍌', strawberry: '🍓' }
 const Fruit = ({ x, className }) => HAS[x] ? <img className={className} src={A + x + '.webp'} alt={NAMES[x]} /> : <span className={(className || '') + ' f7z-emo'} role="img" aria-label={NAMES[x]}>{EMO[x] || '❔'}</span>
 const fmt = (n) => Number(n || 0).toLocaleString('en-US')
