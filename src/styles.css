@@ -375,7 +375,7 @@ input::placeholder, textarea::placeholder { color: var(--placeholder); }
 .form-area { padding: 20px 20px 24px; display: flex; flex-direction: column; gap: 18px; }
 .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .avatar-pick { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.avatar-label { position: relative; width: 112px; height: 112px; cursor: pointer; }
+.avatar-label { position: relative; width: 112px; height: 112px; cursor: pointer; padding: 0; border: 0; background: none; font: inherit; }
 .file-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .avatar-img { width: 112px; height: 112px; border-radius: 50%; object-fit: cover; border: 3px solid var(--card); box-shadow: 0 0 0 2px #E4D3B4; }
 .avatar-empty { width: 112px; height: 112px; border-radius: 50%; background: var(--gold-tint); color: var(--accent-text); display: flex; align-items: center; justify-content: center; }
@@ -5119,3 +5119,31 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 @keyframes gxCt { 50% { transform: scale(1.12) } }
 @keyframes gxRainbow { to { background-position: 300% 0 } }
 @media (prefers-reduced-motion: reduce) { .gx-combo.gx-ct3, .gx-combo.gx-ct4 { animation: none; } }
+
+/* ✂️ ظبّط صورتك (كاميرا/ألبوم ← قص ← معاينة جوه الإطار) */
+.avc-scrim { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; justify-content: center; }
+.avc-sheet { width: min(100%, 480px); background: var(--card, #fff); color: var(--text, #222); border-radius: 22px 22px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); display: grid; gap: 8px; }
+.avc-sheet-t { text-align: center; font-size: 15px; padding-bottom: 4px; }
+.avc-opt { display: block; text-align: center; padding: 14px; border-radius: 14px; background: var(--chip, #f3ede2); font: inherit; font-size: 16px; font-weight: 700; border: 0; color: inherit; cursor: pointer; }
+.avc-cancel { background: none; color: var(--accent-text, #b5651d); }
+.avc-full { position: fixed; inset: 0; z-index: 9001; background: #0d0a14; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 14px; overflow-y: auto; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+.avc-head { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: calc(10px + env(safe-area-inset-top)) 12px 6px; }
+.avc-head b { font-size: 17px; }
+.avc-hbtn { background: none; border: 0; color: #fff; font: inherit; font-size: 15px; padding: 8px 10px; cursor: pointer; }
+.avc-ok { background: var(--accent, #d4893b); border-radius: 999px; padding: 8px 18px; font-weight: 800; }
+.avc-ok:disabled { opacity: .5; }
+.avc-vp { position: relative; overflow: hidden; border-radius: 12px; background: #000; touch-action: none; cursor: grab; flex: none; margin-top: 6px; }
+.avc-img { position: absolute; left: 50%; top: 50%; max-width: none; user-select: none; pointer-events: none; }
+.avc-ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0,0,0,.55); outline: 2px solid rgba(255,255,255,.85); outline-offset: -2px; pointer-events: none; }
+.avc-hint { margin: 0; font-size: 13px; opacity: .8; text-align: center; }
+.avc-tools { display: flex; align-items: center; gap: 10px; width: min(92%, 320px); }
+.avc-tools input[type=range] { flex: 1; accent-color: var(--accent, #d4893b); }
+.avc-rot { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; font-size: 20px; cursor: pointer; flex: none; }
+.avc-prev { display: flex; align-items: flex-end; justify-content: center; gap: 22px; padding: 12px 16px; border-radius: 18px; background: rgba(255,255,255,.07); }
+.avc-prev figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.avc-prev figcaption { font-size: 12px; opacity: .85; }
+.avc-bad { margin-top: 40px; }
+.avc-vipface { position: relative; display: grid; place-items: center; flex: none; }
+.avc-vipface-photo { display: grid; place-items: center; border-radius: 50%; overflow: hidden; }
+.avc-vipface .royal-frame { z-index: 2; }
+.avc-vipface-swan { position: absolute; inset: -12%; width: 124%; height: 124%; object-fit: contain; pointer-events: none; }
