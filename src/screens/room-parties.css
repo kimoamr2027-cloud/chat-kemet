@@ -71,35 +71,63 @@
 .party-wave i:nth-child(3) { height: 7px; animation-delay: .4s; } .party-wave i:nth-child(4) { height: 9px; animation-delay: .1s; }
 @keyframes pwave { 50% { transform: scaleY(.4); } }
 @media (prefers-reduced-motion: reduce) { .party-wave i { animation: none; } }
-/* منصّة للأوائل في الدعم والكابلز والحدث */
+/* طقم الترتيب الملكي: تذكرة، درع، وقلب مزدوج */
 .trio {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1fr);
-  align-items: end; gap: clamp(4px, 1.6vw, 12px); padding: 8px; border-radius: 18px;
-  background: #131019; border: 1px solid #ffffff20; flex: none;
+  display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.04fr) minmax(0, 1.28fr);
+  align-items: end; gap: clamp(3px, 1.35vw, 10px); padding: 7px 5px 5px; border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 118%, #6b412b, #251624 54%, #171020 87%);
+  border: 1px solid #f0bb7045; flex: none;
 }
 .trio-card {
-  --trio-color: #c593ff; --trio-shadow: #361650;
-  min-width: 0; min-height: 98px; display: grid; align-content: start; justify-items: center;
-  gap: 3px; padding: 4px; border: 1px solid var(--trio-color); border-radius: 14px;
-  color: #fff5ed; text-decoration: none; text-align: center;
-  background: radial-gradient(ellipse at top, var(--trio-shadow), #18121d 76%);
-  box-shadow: inset 0 2px 0 #ffffff38, inset 0 -3px 0 #0005, 0 4px 6px #0008;
+  --trio-metal: linear-gradient(151deg, #fce0a5, #98612d 24%, #ffd688 46%, #76502a 71%, #ffe9a8);
+  --trio-fill: radial-gradient(ellipse at top, #704022, #241827 78%);
+  --trio-color: #ffe4a9;
+  position: relative; isolation: isolate; min-width: 0; min-height: 116px;
+  display: grid; grid-template-rows: auto 16px minmax(0, auto) minmax(11px, auto);
+  align-content: start; justify-items: center; gap: 3px;
+  padding: 0 4px 11px; border: 0; border-radius: 11px;
+  font: inherit; color: #fff5ed; background: none; text-align: center; cursor: pointer;
 }
-.trio-support { --trio-color: #ffd37b; --trio-shadow: #704211; }
-.trio-card.trio-support { min-height: 110px; padding-block-start: 5px; }
-.trio-couples { --trio-color: #f593af; --trio-shadow: #531d39; }
-.trio-symbol { line-height: 1; color: var(--trio-color); }
-.trio-heading { font-size: clamp(9px, 2.55vw, 14px); line-height: 1.2; color: var(--trio-color); }
+.trio-card::before, .trio-card::after {
+  content: ""; position: absolute; inset: 22px 0 0; z-index: -2;
+  clip-path: var(--trio-shape); background: var(--trio-metal); pointer-events: none;
+}
+.trio-card::after { z-index: -1; background: var(--trio-fill); transform: scale(.91, .9); }
+.trio-event {
+  --trio-color: #f3ceff;
+  --trio-metal: linear-gradient(148deg, #f4b8ff, #7f2397 32%, #d182fb 58%, #4e1a74 87%, #e3a9ff);
+  --trio-fill: radial-gradient(ellipse at 50% 12%, #752899, #32104d 74%);
+  --trio-shape: polygon(11% 0, 89% 0, 89% 6%, 96% 11%, 96% 23%, 90% 27%, 89% 34%, 96% 38%, 96% 89%, 89% 94%, 89% 100%, 11% 100%, 11% 94%, 4% 89%, 4% 38%, 11% 34%, 10% 27%, 4% 23%, 4% 11%, 11% 6%);
+}
+.trio-support {
+  --trio-shape: polygon(50% 0, 69% 7%, 85% 5%, 89% 13%, 100% 16%, 96% 56%, 86% 73%, 50% 100%, 14% 73%, 4% 56%, 0 16%, 11% 13%, 15% 5%, 31% 7%);
+  min-height: 136px; padding-block-end: 18px;
+}
+.trio-couples {
+  --trio-shape: polygon(50% 14%, 58% 6%, 69% 1%, 79% 0, 90% 5%, 97% 14%, 100% 25%, 99% 36%, 94% 49%, 85% 62%, 74% 74%, 50% 99%, 26% 74%, 15% 62%, 6% 49%, 1% 36%, 0 25%, 3% 14%, 10% 5%, 21% 0, 31% 1%, 42% 6%);
+  --trio-fill: radial-gradient(ellipse at top, #913046, #570e25 63%, #280b21);
+  padding-block-end: 22px;
+}
+.trio-heading {
+  max-width: 100%; display: block; padding: 2px 4px; border: 1px solid var(--trio-color);
+  border-radius: 7px; background: #1a101d; color: var(--trio-color);
+  font-size: clamp(8px, 2.4vw, 14px); line-height: 1.2;
+}
+.trio-symbol { line-height: 1; color: var(--trio-color); font-size: 14px; text-shadow: 0 2px 4px #000; }
+.trio-support .trio-symbol { font-size: 18px; transform: translateY(-1px); }
 .trio-people { width: 100%; display: flex; justify-content: center; gap: 3px; }
 .trio-person { display: grid; min-width: 0; max-width: 100%; justify-items: center; gap: 2px; }
 .trio-person bdi, .trio-score { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(8px, 2.25vw, 12px); }
-.trio-person bdi { font-weight: 800; }
-.trio-score { color: #fff0c4; }
+.trio-person bdi {
+  padding: 1px 4px; border-radius: 8px; background: var(--trio-color); color: #24152a;
+  font-weight: 850;
+}
+.trio-score { color: #fff2cf; padding-inline: 4px; }
 .trio-photo {
-  display: grid; place-items: center; inline-size: clamp(23px, 8.4vw, 46px); aspect-ratio: 1;
+  display: grid; place-items: center; inline-size: clamp(23px, 8.6vw, 46px); aspect-ratio: 1;
   overflow: hidden; border: 1px solid var(--trio-color); border-radius: 50%; background: #211828;
 }
-.trio-support .trio-photo { inline-size: clamp(28px, 10vw, 55px); }
+.trio-support .trio-photo { inline-size: clamp(30px, 10.6vw, 57px); }
 .trio-photo .avatar { width: 100% !important; height: 100% !important; min-width: 0; min-height: 0; }
 .trio-card:focus-visible { outline: 2px solid var(--trio-color); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) {
