@@ -106,22 +106,6 @@ function AdPicture({ b }) {
 function AdsAdmin({ ads, busy, onAdd, onChange, onRemove, showToast }) {
   const EMPTY_AD = { imgNew: '', hours: 168, secs: 0, link: '' }
   const [f, setF] = useState(EMPTY_AD)
-  const saveWinner = async (event) => {
-    const name = (win[event.id] || '').trim()
-    const number = (winnerNumber[event.id] || '').trim()
-    if (!name && !number) return
-    setBusy(true)
-    try {
-      const member = number ? await findById(number) : null
-      const updated = list.map((item) => item.id === event.id
-        ? { ...item, winner: member?.name || name, winnerUid: member?.id || '' } : item)
-      setList(await saveBanners(updated))
-      setWin((values) => ({ ...values, [event.id]: '' }))
-      setWinnerNumber((values) => ({ ...values, [event.id]: '' }))
-      showToast('🏆 نتيجة الحدث اتحفظت')
-    } catch (error) { showToast(error?.response?.message || 'تعذّر حفظ الفائز') }
-    finally { setBusy(false) }
-  }
   const add = () => {
     if (!f.imgNew) return showToast('اختار صورة الإعلان')
     if (f.link === '?') return showToast('اكتب رقم الغرفة واختارها')
@@ -171,6 +155,23 @@ export default function BannersAdmin({ showToast }) {
   const save = (next, ok, done) => {
     setBusy(true)
     saveBanners(next).then((r) => { setList(r); showToast(ok); done?.() }).catch((e) => showToast(e?.response?.message || 'حصلت مشكلة')).finally(() => setBusy(false))
+  }
+  const saveWinner = async (event) => {
+    const name = (win[event.id] || '').trim()
+    const number = (winnerNumber[event.id] || '').trim()
+    if (!name && !number) return
+    if (number && !/^\d+$/.test(number)) return showToast('اكتب رقم العضو صحيح')
+    setBusy(true)
+    try {
+      const member = number ? await findById(number) : null
+      const updated = list.map((item) => item.id === event.id
+        ? { ...item, winner: member?.name || name, winnerUid: member?.id || '' } : item)
+      setList(await saveBanners(updated))
+      setWin((values) => ({ ...values, [event.id]: '' }))
+      setWinnerNumber((values) => ({ ...values, [event.id]: '' }))
+      showToast('🏆 نتيجة الحدث اتحفظت')
+    } catch (error) { showToast(error?.response?.message || 'تعذّر حفظ الفائز') }
+    finally { setBusy(false) }
   }
   const add = () => {
     if (!f.title.trim() && !f.sub.trim() && !f.imgNew) return showToast('حط صورة أو اكتب عنوان')
