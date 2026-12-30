@@ -83,3 +83,38 @@
 .arena-screen .arena-place-1 .arena-medal{background:linear-gradient(#fff1b8,#e7b13c);color:#3a2400}
 .arena-screen .arena-tile img{filter:drop-shadow(0 4px 8px #000b)}
 @media (prefers-reduced-motion:reduce){.arena-screen *,.arena-screen *::after{animation:none!important}}
+/* 💞 صفحة الكابل: وردي وبنفسجي، قلب ياقوت بجناحات دهب */
+.arena-cp .arena-body{background:linear-gradient(180deg,#5a0f4a 0%,#8a1a6e 30%,#6a1fa0 62%,#3b0f63 100%)!important}
+.arena-cp .arena-body::before{background:radial-gradient(circle at 50% 18%,#ff6fb755,transparent 55%),radial-gradient(circle at 15% 70%,#ff9ad522,transparent 40%)}
+.arena-cp .arena-head{background:linear-gradient(180deg,#3d0a33,#2a0838)}
+.cp-hero{position:relative;text-align:center;padding:4px 0 2px}
+.cp-title{margin:0;font-size:1.7rem;font-weight:900;background:linear-gradient(#fff6d6,#f0b847);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 3px #0009)}
+.cp-roses{position:absolute;width:86px;top:-6px;filter:drop-shadow(0 6px 8px #0008);pointer-events:none}
+.cp-roses-a{inset-inline-start:-8px;transform:rotate(-14deg)}
+.cp-roses-b{inset-inline-end:-8px;transform:scaleX(-1) rotate(-14deg)}
+.cp-heart{position:relative;width:min(300px,82vw);height:262px;margin:2px auto 0}
+.cp-wings{position:absolute;inset:18px 0 auto;width:100%;opacity:.95;filter:drop-shadow(0 0 14px #ffcf6a66);animation:cp-wing 3.2s ease-in-out infinite}
+@keyframes cp-wing{50%{transform:scale(1.04) translateY(-3px)}}
+.cp-heart-art{position:absolute;left:50%;top:6px;width:196px;transform:translateX(-50%);filter:drop-shadow(0 10px 18px #000a) drop-shadow(0 0 20px #ff3d8a66);animation:cp-beat 1.6s ease-in-out infinite}
+@keyframes cp-beat{0%,100%{transform:translateX(-50%) scale(1)}12%{transform:translateX(-50%) scale(1.06)}24%{transform:translateX(-50%) scale(1)}36%{transform:translateX(-50%) scale(1.04)}}
+.cp-face{position:absolute;top:84px;border-radius:50%;padding:3px;background:linear-gradient(#fff1b8,#d99a2b);box-shadow:0 4px 12px #000a;z-index:2}
+.cp-face-a{left:calc(50% - 74px)}.cp-face-b{left:calc(50% + 6px)}
+.cp-names{margin:0;font-weight:900;font-size:1.05rem;color:#fff;text-shadow:0 2px 4px #000}
+.cp-points{margin:2px 0 0;color:#ffe08a;font-weight:800;display:flex;gap:4px;justify-content:center;align-items:center}
+.cp-pills{display:flex;gap:10px;justify-content:center}
+.cp-pills>*{flex:1;max-width:170px;border:2px solid #ffd27a;border-radius:99px;padding:8px 10px;font:inherit;font-weight:900;text-align:center;color:#7a0f4f!important;background:linear-gradient(#fff0f8,#ffb6dd);box-shadow:0 4px 10px #0006,inset 0 2px 0 #fff}
+.cp-ribbon{display:grid;place-items:center}
+.cp-ribbon span{position:relative;padding:7px 34px;font-weight:900;color:#fff;background:linear-gradient(#ff7cc2,#c42a86);border:2px solid #ffd27a;border-radius:6px;box-shadow:0 4px 10px #0007;text-shadow:0 1px 2px #0008}
+.cp-ribbon span::before,.cp-ribbon span::after{content:'';position:absolute;top:50%;width:18px;height:18px;background:#ffd27a;transform:translateY(-50%) rotate(45deg)}
+.cp-ribbon span::before{right:-10px}.cp-ribbon span::after{left:-10px}
+.cp-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:16px;background:linear-gradient(90deg,#b0379acc,#7a2bb0cc);border:1px solid #ffb6e0aa;box-shadow:inset 0 1px 0 #fff4,0 4px 10px #0005}
+.cp-num{width:26px;height:26px;display:grid;place-items:center;border-radius:50%;font-weight:900;background:#ffffff2a;color:#fff;flex:none}
+.cp-rank-1 .cp-num{background:linear-gradient(#fff1b8,#e7b13c);color:#3a2400}
+.cp-rank-2 .cp-num{background:linear-gradient(#f3f7ff,#9fb4d8);color:#18233a}
+.cp-rank-3 .cp-num{background:linear-gradient(#ffd2a6,#c97a3c);color:#3a1a00}
+.cp-pair{display:inline-flex;align-items:center;flex:none}.cp-pair>i{font-style:normal;color:#ff4d8f;margin:0 -6px;z-index:1;font-size:1rem;text-shadow:0 0 4px #fff}
+.cp-row>b{flex:1;min-width:0;color:#fff;overflow-wrap:anywhere;font-size:.9rem}
+.cp-row>strong{color:#ffe08a;font-weight:900;font-size:.85rem}
+.arena-cp .arena-mine{background:linear-gradient(90deg,#5a1060f2,#3b0f63fa);border-color:#ffb6e0aa}
+.arena-cp .arena-filters button[aria-pressed=true]{background:linear-gradient(#ffe0f1,#ff8fca);color:#6a0a45}
+.cp-points .coin{width:18px;height:18px}

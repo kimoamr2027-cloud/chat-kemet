@@ -21,6 +21,9 @@ import rHeart from '../assets/rank2/heart.webp'
 import rTrophy from '../assets/rank2/trophy.webp'
 import rCrown from '../assets/rank2/crown.webp'
 import rBg from '../assets/rank2/bg-stairs.webp'
+import rHeartLg from '../assets/rank2/heart-lg.webp'
+import rWings from '../assets/rank2/wings.webp'
+import rRoses from '../assets/rank2/roses.webp'
 import { fmtC } from '../cu.js'
 
 const base = import.meta.env.BASE_URL
@@ -75,6 +78,51 @@ const titleOf = (row) => row.partner ? [row.name, row.partnerName].join(' و') :
 const rowLink = (row, kind) => kind === 'rooms' ? '/voice/' + row.id : '/u/' + row.id
 // 🏆 نفس إطارات صفحة الترتيب: نسر دهبي للأول، جناحات فضة للتاني، لهب بنفسجي للتالت
 const frames = [rf1, rf2, rf3]
+
+// 💞 صفحة الكابل: قلب كبير بجناحات فيه وشوش أول كابل، وتحته الترتيب كله صفوف بوشين
+const cpPeriod = { day: 'النهارده', week: 'الأسبوع', month: 'الشهر' }
+function CoupleBoard() {
+  const [period, setPeriod] = useState('week')
+  const [showRule, setShowRule] = useState(false)
+  const { state, reload } = useArenaData('rank', new URLSearchParams({ kind: 'couples', period }).toString())
+  const now = useNow(1000)
+  const data = state?.data
+  const top = data?.rows[0]
+  return <>
+    <div className="cp-hero">
+      <img className="cp-roses cp-roses-a" src={rRoses} alt="" /><img className="cp-roses cp-roses-b" src={rRoses} alt="" />
+      <h2 className="cp-title">كابل {cpPeriod[period]}</h2>
+      <div className="cp-heart">
+        <img className="cp-wings" src={rWings} alt="" />
+        <img className="cp-heart-art" src={rHeartLg} alt="" />
+        <Link to={top ? '/u/' + top.id : arena('couples')} className="cp-face cp-face-a"><Face uid={top?.id} name={top?.name} size={58} /></Link>
+        <Link to={top?.partner ? '/u/' + top.partner : arena('couples')} className="cp-face cp-face-b"><Face uid={top?.partner} name={top?.partnerName} size={58} /></Link>
+      </div>
+      <p className="cp-names">{top ? titleOf(top) : 'مستني أول كابل'}</p>
+      {top && <p className="cp-points"><Coin size="sm" /> {fmtC(top.points)}</p>}
+    </div>
+    <div className="cp-pills">
+      <Link to={arena('prizes')}>مكافأة الكابل</Link>
+      <button type="button" aria-expanded={showRule} onClick={() => setShowRule(!showRule)}>تصنيف النقاط</button>
+    </div>
+    {showRule && <p className="arena-notice">{rules.couples}</p>}
+    <Filters options={periods.slice(0, 3)} selected={period} onChange={setPeriod} label="فترة الترتيب" />
+    <div className="cp-ribbon"><span>ترتيب {cpPeriod[period]}</span></div>
+    {!data ? <Wait state={state} reload={reload} /> : <>
+      {data.end > now && <Countdown ms={data.end - now} label="باقي على نهاية الفترة" />}
+      {!data.rows.length ? <p className="arena-notice">لسه مفيش كابل جمع نقاط في الفترة دي.</p>
+        : data.rows.map((row) => <Link className={'cp-row cp-rank-' + Math.min(row.rank, 4)} key={row.id} to={'/u/' + row.id}>
+          <span className="cp-num">{number(row.rank)}</span>
+          <span className="cp-pair"><Face uid={row.id} name={row.name} size={40} /><i aria-hidden="true">♥</i><Face uid={row.partner} name={row.partnerName} size={40} /></span>
+          <b>{titleOf(row)}</b><strong>{fmtC(row.points)}</strong>
+        </Link>)}
+      <div className="arena-mine">
+        <b>{data.mine ? 'مركزكم ' + number(data.mine.rank) : 'معندكش ترتيب في الفترة دي'}</b>
+        {data.mine && <span>{fmtC(data.mine.points)} كوين</span>}
+      </div>
+    </>}
+  </>
+}
 
 function Ranking({ couples = false, initialKind = 'givers' }) {
   const [kind, setKind] = useState(couples ? 'couples' : initialKind)
@@ -288,10 +336,10 @@ export default function Arena() {
   const now = useNow(1000)
   const featured = list?.find((item) => item.at && !item.crown && evState(item, now) === 'live')
   const name = paths.find(([key]) => key === view)?.[1] || 'الميدان'
-  return <main className="screen arena-screen" dir="rtl" style={{ '--arena-bg': `url(${rBg})` }}>
+  return <main className={'screen arena-screen' + (view === 'couples' ? ' arena-cp' : '')} dir="rtl" style={{ '--arena-bg': `url(${rBg})` }}>
     <header className="arena-head"><div><small dir="ltr">CHAT KEMET</small><h1>{name}</h1></div><Link to={view === 'home' ? '/rooms' : '/arena'} aria-label="رجوع">›</Link></header>
     <div className="list arena-body" key={view}>
-      {view === 'rank' ? <Ranking initialKind={params.get('kind') === 'rooms' ? 'rooms' : 'givers'} /> : view === 'couples' ? <Ranking couples /> : view === 'events' ? <ArenaEvents list={list} selected={params.get('event')} now={now} guest={guest} showToast={showToast} />
+      {view === 'rank' ? <Ranking initialKind={params.get('kind') === 'rooms' ? 'rooms' : 'givers'} /> : view === 'couples' ? <CoupleBoard /> : view === 'events' ? <ArenaEvents list={list} selected={params.get('event')} now={now} guest={guest} showToast={showToast} />
         : view === 'agencies' ? <AgenciesRanking /> : view === 'topups' ? <Charging guest={guest} openWallet={() => setStore('top')} /> : view === 'id' ? <section className="arena-panel">{guest ? <p>سجّل حسابك الأول علشان تشتري رقم مميز.</p> : <IdShop wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} />}</section>
         : view === 'prizes' ? <>
           <WeeklyPrizes showToast={showToast} />
