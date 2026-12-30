@@ -179,7 +179,7 @@
 .ranking-sheet-header button { min-width: 32px; min-height: 32px; color: inherit; background: transparent; border: 0; font-size: 1.25rem; }
 .ranking-sheet-layout { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .ranking-sheet-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-.ranking-sheet .arena-mine { flex: none; margin: 6px 0 0; }
+.ranking-sheet .arena-mine { flex: none; flex-wrap: wrap; margin: 6px 0 0; }
 .ranking-sheet .arena-row { width: 100%; }
 .ranking-sheet .ranking-event-winner { display: flex; align-items: center; gap: 8px; }
 .ranking-page-contents { display: contents; }
