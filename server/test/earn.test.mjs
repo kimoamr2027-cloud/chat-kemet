@@ -40,7 +40,7 @@ const save = (cfg, reason) => api('/api/kemet/oc/earn/save', { method: 'POST', t
 await t('owner panel loads: system OFF by default, balanced = recommended values', async () => {
   const r = await P()
   ok(r.status === 200, 'status ' + r.status + ' ' + JSON.stringify(r.j))
-  ok(r.j.cfg.on === false && r.j.cfg.hostPct === 40 && r.j.cfg.holdDays === 7 && r.j.cfg.free === 'no' && r.j.cfg.who === 'agency', JSON.stringify(r.j.cfg))
+  ok(r.j.cfg.on === false && r.j.cfg.hostPct === 40 && r.j.cfg.holdDays === 0 && r.j.cfg.free === 'no' && r.j.cfg.who === 'agency', JSON.stringify(r.j.cfg))
   ok(r.j.presets.safe.cfg.hostPct === 30 && r.j.presets.growth.cfg.hostPct === 50 && r.j.notice === 7)
 })
 await t('non-owner members get 404 on the panel (even an admin without the PIN token)', async () => {
@@ -92,7 +92,7 @@ await t('fully paid gift: host 40%, agent 8% from the chat share (host not reduc
   const e = (await earnOf(H.id)).at(-1), a = (await earnOf(O.id)).at(-1)
   ok(e.base === 2000 && e.amount === 800, JSON.stringify(e))
   ok(a.amount === 160, JSON.stringify(a))
-  ok(e.avail - Date.now() > 6.9 * 86400000, 'held 7 days')
+  ok(e.avail <= Date.now() + 60000, 'ready right away (holdDays 0)')
 })
 await t('member outside any agency earns nothing (who = agency members only)', async () => {
   ok((await gift(S, X, 'g_crown')).status === 200)
@@ -154,7 +154,7 @@ await t('next-phase settings (community etc.) apply immediately — nobody affec
   ok(r.status === 200 && r.j.immediate === true && r.j.cfg.famMax === 100, JSON.stringify(r.j))
 })
 await t('invalid values are ignored (only the offered choices are accepted)', async () => {
-  const r = await save({ hostPct: 99, holdDays: 0, minW: 'x' }, '')
+  const r = await save({ hostPct: 99, holdDays: 5, minW: 'x' }, '')
   ok(r.status === 200 && r.j.changes.length === 0 && (await P()).j.cfg.hostPct === 45)
 })
 await t('pausing the system is immediate and keeps existing earnings', async () => {

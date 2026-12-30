@@ -53,7 +53,7 @@ function put(tx, uid, amount, kind, src, ref, P) {
   const r = new Record(tx.findCollectionByNameOrId("earnings"))
   const now = Date.now()
   r.set("uid", uid); r.set("amount", amount); r.set("kind", kind); r.set("src", src || ""); r.set("gift", ref || "")
-  r.set("base", 0); r.set("pct", 0); r.set("avail", now + (P.holdDays || 7) * DAY); r.set("month", E().monthKey(now)); r.set("cfgv", E().state(tx).v)
+  r.set("base", 0); r.set("pct", 0); r.set("avail", now + E().holdMs(P)); r.set("month", E().monthKey(now)); r.set("cfgv", E().state(tx).v)
   tx.save(r)
 }
 

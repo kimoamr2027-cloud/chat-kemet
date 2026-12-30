@@ -330,7 +330,7 @@ export function EarningsPanel() {
             <span>≈ {both(d, d.total)}</span>
             <div className="ern-split">
               <div><small>جاهزة</small><b>{n(d.available)}</b></div>
-              <div><small>في الانتظار ({ar(d.holdDays)} أيام)</small><b>{n(d.held)}</b></div>
+              {(d.holdDays > 0 || d.held > 0) && <div><small>في الانتظار{d.holdDays > 0 ? ` (${ar(d.holdDays)} أيام)` : ''}</small><b>{n(d.held)}</b></div>}
             </div>
             {d.conv && <button type="button" className="btn btn-primary ern-xbtn" onClick={exchange}>🔄 تبادل لكوينز</button>}
           </div>
@@ -346,7 +346,7 @@ export function EarningsPanel() {
             {d.sal ? <div>💎 الهدايا بتديك ماس، وراتبك كل أسبوع حسب مستواك في تبويب «💎 الراتب».</div>
               : <div>🎁 {ar(d.hostPct)}% من قيمة أي هدية بتوصلك بكوينز مدفوعة{d.video ? ` (+${ar(d.video)}% لهدايا الفيديو)` : ''}.</div>}
             <div>🆓 الكوينز المجانية {d.free === 'no' ? 'وكوينز الألعاب وهدايا الحظ مابتعملش أرباح' : d.free === 'half' ? 'بتعمل نص النسبة' : 'بتعمل نفس النسبة'}.</div>
-            <div>⏳ الأرباح الجديدة بتستنى {ar(d.holdDays)} أيام قبل ما تبقى جاهزة.</div>
+            <div>{d.holdDays > 0 ? <>⏳ الأرباح الجديدة بتستنى {ar(d.holdDays)} أيام قبل ما تبقى جاهزة.</> : '⚡ الماس بينزل جاهز على طول أول ما توصلك الهدية.'}</div>
             <div>🏢 عمولة الوكيل من نصيب الشات — مابتتخصمش منك.</div>
           </div>
           <div className="card">
