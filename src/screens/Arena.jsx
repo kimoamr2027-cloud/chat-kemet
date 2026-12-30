@@ -172,13 +172,13 @@ function Ranking({ couples = false, initialKind = 'givers', embedded = false }) 
       <img src={art('assets/profile-premium/couple-neon-original.webp')} alt="" /><div><h2>الثنائي المتصدر</h2><p>{data?.rows[0] ? titleOf(data.rows[0]) : 'ترتيب الثنائيات'}</p></div>
       <Link to={arena('prizes')}>الأطقم والهدايا</Link>
     </div>}
-    {!couples && <Filters options={kinds} selected={kind} onChange={setKind} label="نوع الترتيب" />}
-    {!couples && <Filters options={[[false, 'الترتيب الحالي'], [true, 'الفترات السابقة']]} selected={history}
+    {!couples && !embedded && <Filters options={kinds} selected={kind} onChange={setKind} label="نوع الترتيب" />}
+    {!couples && !embedded && <Filters options={[[false, 'الترتيب الحالي'], [true, 'الفترات السابقة']]} selected={history}
       onChange={(value) => { setHistory(value); setPeriod(value ? 'last-month' : 'week') }} label="عرض الترتيب" />}
     <Filters options={history ? historyPeriods : periods.slice(0, 3)} selected={period} onChange={setPeriod} label="فترة الترتيب" />
     {history && <p className="arena-rule">النتائج محسوبة من الهدايا المسجلة للفترة. <Link to={arena('prizes')}>الفائزون بجوائز آخر أسبوع</Link></p>}
     <p className="arena-rule">{rules[kind]}</p>
-    {!couples && kind !== 'rooms' && period === 'week' && <Link className="arena-prize-link" to={arena('prizes')}>جوائز {kind === 'givers' ? 'الثروة' : 'السحر'} الأسبوعية</Link>}
+    {!embedded && !couples && kind !== 'rooms' && period === 'week' && <Link className="arena-prize-link" to={arena('prizes')}>جوائز {kind === 'givers' ? 'الثروة' : 'السحر'} الأسبوعية</Link>}
     {!data ? <Wait state={state} reload={reload} /> : <>
       {data.end > now ? <Countdown ms={data.end - now} label="باقي على نهاية الفترة" /> : <p className="arena-rule">الفترة انتهت · {whenText(data.end)}</p>}
       {!data.rows.length ? <p className="arena-notice">لسه مفيش نقاط في الفترة دي.</p> : <>
