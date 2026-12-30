@@ -14,6 +14,7 @@ import { hasBadWord, useFilter } from '../filter.js'
 import { logDiag, ludoInfo } from '../diag.js'
 import { playDice, playStep, playWin, playTurn, soundOn } from '../sound.js'
 import { fmtC } from '../cu.js'
+import { playSafe, playNoFee, PLAY_FEE_MSG } from '../playSafe.js'
 import {
   useTable, useTableChat, sendTableChat, joinTable, startNow, rollDice, passTurn, movePiece, leaveTable, claimWin,
   closeTable, createTable, diceOf, LUCK_BONUS, LUCK_SKULL, MODES, absOf, legalPieces, spotOf, PATH, SAFE, TURN_MS, COLOR_HEX, COLOR_AR, colorIdx,
@@ -225,12 +226,13 @@ export default function LudoTable() {
     sendTableChat(id, me, profile.name, x).catch(() => showToast('الرسالة ماتبعتتش'))
   }
   async function sit() {
+    if (playNoFee(t)) return showToast(PLAY_FEE_MSG)
     try { await joinTable(id, me, profile.name, 'ludo', admin) } catch (e) { logDiag('ludo.join', e, ludoInfo(t, mySeat)); showToast(e?.message === 'coins' ? 'رصيدك مش كفاية للدخولية دي 🪙' : 'الترابيزة كملت') }
   }
   async function again() {
     if (t.local) return navigate(`/ludo/${replayLocal(t)}`)
     try {
-      const nid = await createTable({ uid: me, name: profile.name, size: t.seats.length === 2 ? 2 : 4, mode: t.mode || 'classic' , fee: t.fee || 0, admin })
+      const nid = await createTable({ uid: me, name: profile.name, size: t.seats.length === 2 ? 2 : 4, mode: t.mode || 'classic' , fee: playNoFee(t) ? 0 : t.fee || 0, admin })
       navigate(`/ludo/${nid}`)
     } catch (e) { showToast(e?.message === 'coins' ? 'رصيدك مش كفاية للدخولية دي 🪙' : 'حصلت مشكلة') }
   }
@@ -295,7 +297,7 @@ export default function LudoTable() {
       <div className="l-bottom">
         <div className="l-bubbles">
           {chat.slice(-2).map((m) => (
-            <div key={m.id} className={`l-bb ${m.uid === me ? 'me' : ''}`}><b>{m.uid === me ? 'انت' : m.name}</b>{m.text}</div>
+            <div key={m.id} className={`l-bb ${m.uid === me ? 'me' : ''}`}><b>{m.uid === me ? 'انت' : m.name}</b>{playSafe(m.text)}</div>
           ))}
         </div>
         <div className="l-drow">

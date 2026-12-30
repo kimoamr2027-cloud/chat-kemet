@@ -15,6 +15,7 @@ import { playStep, playWin, playTurn, soundOn } from '../sound.js'
 import { useTable, useTableChat, sendTableChat, leaveTable, claimWin, closeTable, joinTable, createTable, game, TURN_MS } from '../ludo.js'
 import { simulate, spotFree, groupOf, W, H, R, POCKETS, HEAD_X } from '../poolSim.js'
 import { fmtC } from '../cu.js'
+import { playSafe, playNoFee, PLAY_FEE_MSG } from '../playSafe.js'
 
 const KIND = 'pool'
 const BALL = ['#FFFDF5', '#F2C230', '#1F5FBF', '#D0342C', '#6A2E9A', '#F07A1A', '#1E8A4C', '#7A1F1F', '#121212']
@@ -209,8 +210,8 @@ export default function PoolTable() {
     try { await game('pshot', { id: t.id, dx: s.dx, dy: s.dy, p: s.p, ...(inHand ? { cx: curCue.x, cy: curCue.y } : {}) }) } catch (er) { logDiag('pool.shot', er); showToast(er?.response?.message || 'الضربة مااتسجلتش، جرب تاني') }
     setBusy(false)
   }
-  async function sit() { try { await joinTable(id, me, profile.name, KIND, admin) } catch (e) { showToast(e?.message === 'coins' ? 'رصيدك مش كفاية للدخولية دي 🪙' : 'الترابيزة كملت') } }
-  async function again() { try { const nid = await createTable({ uid: me, name: profile.name, size: 2, kind: KIND, fee: t.fee || 0, admin }); navigate(`/pool/${nid}`) } catch (e) { showToast(e?.message === 'coins' ? 'رصيدك مش كفاية للدخولية دي 🪙' : 'حصلت مشكلة') } }
+  async function sit() { if (playNoFee(t)) return showToast(PLAY_FEE_MSG); try { await joinTable(id, me, profile.name, KIND, admin) } catch (e) { showToast(e?.message === 'coins' ? 'رصيدك مش كفاية للدخولية دي 🪙' : 'الترابيزة كملت') } }
+  async function again() { try { const nid = await createTable({ uid: me, name: profile.name, size: 2, kind: KIND, fee: playNoFee(t) ? 0 : t.fee || 0, admin }); navigate(`/pool/${nid}`) } catch (e) { showToast(e?.message === 'coins' ? 'رصيدك مش كفاية للدخولية دي 🪙' : 'حصلت مشكلة') } }
 
   const sec = Math.max(0, Math.ceil(((t.turnAt?.toMillis?.() || now) + TURN_MS * 1.5 - now) / 1000))
   const Player = ({ seat }) => {
@@ -263,7 +264,7 @@ export default function PoolTable() {
         </div>
       )}
       {aim && <div className="pl-pow"><i className="cr-pow"><b style={{ width: `${aim.p * 100}%` }} /></i></div>}
-      <div className="l-bubbles">{chat.slice(-2).map((m) => <div key={m.id} className={`l-bb ${m.uid === me ? 'me' : ''}`}><b>{m.uid === me ? 'انت' : m.name}</b>{m.text}</div>)}</div>
+      <div className="l-bubbles">{chat.slice(-2).map((m) => <div key={m.id} className={`l-bb ${m.uid === me ? 'me' : ''}`}><b>{m.uid === me ? 'انت' : m.name}</b>{playSafe(m.text)}</div>)}</div>
       {seated && <div className="l-quick">{['😂', '🔥', '😮', '👏', '😢'].map((em) => <button key={em} type="button" onClick={() => sendTableChat(id, me, profile.name, em, KIND).catch(() => {})}>{em}</button>)}</div>}
 
       {t.status === 'done' && (

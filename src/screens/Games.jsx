@@ -20,6 +20,8 @@ import { CoinChip, DailyPopup, WalletSheet, Coin, fmtCoins, useMyCoins } from '.
 import { FEES, dailyState } from '../coins.js'
 import { createLocal, BOTS, LEVELS } from '../localGames.js'
 import { fmtC } from '../cu.js'
+import { playNoFee, PLAY_FEE_MSG } from '../playSafe.js'
+import { isPlay } from '../browser.js'
 
 function TableRow({ t, me, onSit, mine }) {
   const ic = GAME_ICONS[t.kind]
@@ -148,6 +150,7 @@ export default function Games() {
     }
   }
   async function sit(t) {
+    if (playNoFee(t) && !t.seats.includes(user.uid)) return showToast(PLAY_FEE_MSG)
     if (t.seats.includes(user.uid)) return navigate(`/${t.kind}/${t.id}`)
     try { await (t.kind === 'domino' ? joinDomino(t.id, user.uid, profile.name, admin) : joinTable(t.id, user.uid, profile.name, t.kind, admin)); navigate(`/${t.kind}/${t.id}`) } catch (e) { if (!coinErr(e)) logDiag('ludo.joinHub', e); showToast(coinErr(e) || 'الترابيزة كملت أو اتقفلت') }
   }
@@ -268,7 +271,7 @@ export default function Games() {
           )}
           <p className="game-label">الدخولية <small className="coin-hint">(الكسبان بياخد الحصالة + {fmtC(100)} مكافأة الفوز، واللي يكمّل ويخسر ياخد {fmtC(20)})</small></p>
           <div className="coin-fees" role="radiogroup" aria-label="الدخولية">
-            {FEES.map((f) => {
+            {(isPlay() ? [0] : FEES).map((f) => {
               const poor = f > 0 && !admin && (wallet?.coins ?? 0) < f
               return (
                 <button key={f} type="button" role="radio" aria-checked={fee === f} disabled={poor} className={`game-opt coin-fee ${fee === f ? 'on' : ''}`} onClick={() => setFee(f)}>

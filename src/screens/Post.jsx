@@ -9,6 +9,7 @@ import { isAdminUid } from '../roles.js'
 import { ago } from '../notifs.js'
 import { getPost, useComments, useChallenge, addComment, delComment, restorePost } from '../square.js'
 import { toDate } from '../pb/client.js'
+import { playSafe } from '../playSafe.js'
 
 export default function Post() {
   const { id } = useParams()
@@ -61,7 +62,7 @@ export default function Post() {
                 <Link to={`/u/${x.uid}`}><Face uid={x.uid} name={x.name} size={34} /></Link>
                 <div className="pc-body">
                   <span className="pc-name"><UserName name={x.name} role={isAdminUid(roles, x.uid) ? 'admin' : null} uid={x.uid} /><small>{x.at ? ago(x.at) : ''}</small></span>
-                  <span className="pc-text" dir="auto">{x.text}</span>
+                  <span className="pc-text" dir="auto">{playSafe(x.text)}</span>
                 </div>
                 {(x.uid === user.uid || p.uid === user.uid || admin) && (
                   <button type="button" className="pc-del" aria-label="امسح الكومنت" onClick={() => delComment(x.id).then(() => { cm.setList((l) => l.filter((y) => y.id !== x.id)); setP((q) => ({ ...q, comments: Math.max(0, (q.comments || 1) - 1) })) }).catch(() => showToast('حصلت مشكلة'))}>✕</button>

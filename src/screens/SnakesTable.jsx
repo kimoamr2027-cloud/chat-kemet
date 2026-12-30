@@ -14,6 +14,7 @@ import { hasBadWord, useFilter } from '../filter.js'
 import { logDiag, ludoInfo } from '../diag.js'
 import { playDice, playStep, playWin, playTurn, soundOn } from '../sound.js'
 import { fmtC } from '../cu.js'
+import { playSafe, playNoFee, PLAY_FEE_MSG } from '../playSafe.js'
 import {
   useTable, useTableChat, sendTableChat, joinTable, startNow, rollDice, passTurn, leaveTable, claimWin,
   closeTable, createTable, diceOf, TURN_MS, LADDERS, SNAKES, snCell, moveSnake,
@@ -215,12 +216,13 @@ export default function SnakesTable() {
     sendTableChat(id, me, profile.name, x, KIND).catch(() => showToast('الرسالة ماتبعتتش'))
   }
   async function sit() {
+    if (playNoFee(t)) return showToast(PLAY_FEE_MSG)
     try { await joinTable(id, me, profile.name, KIND, admin) } catch (e) { logDiag('snakes.join', e); showToast(e?.message === 'coins' ? 'رصيدك مش كفاية للدخولية دي 🪙' : 'الترابيزة كملت') }
   }
   async function again() {
     if (t.local) return navigate(`/snakes/${replayLocal(t)}`)
     try {
-      const nid = await createTable({ uid: me, name: profile.name, size: t.seats.length === 2 ? 2 : 4, kind: KIND , fee: t.fee || 0, admin })
+      const nid = await createTable({ uid: me, name: profile.name, size: t.seats.length === 2 ? 2 : 4, kind: KIND , fee: playNoFee(t) ? 0 : t.fee || 0, admin })
       navigate(`/snakes/${nid}`)
     } catch (e) { showToast(e?.message === 'coins' ? 'رصيدك مش كفاية للدخولية دي 🪙' : 'حصلت مشكلة') }
   }
@@ -277,7 +279,7 @@ export default function SnakesTable() {
       <div className="l-bottom">
         <div className="l-bubbles">
           {chat.slice(-2).map((m) => (
-            <div key={m.id} className={`l-bb ${m.uid === me ? 'me' : ''}`}><b>{m.uid === me ? 'انت' : m.name}</b>{m.text}</div>
+            <div key={m.id} className={`l-bb ${m.uid === me ? 'me' : ''}`}><b>{m.uid === me ? 'انت' : m.name}</b>{playSafe(m.text)}</div>
           ))}
         </div>
         <div className="l-drow">

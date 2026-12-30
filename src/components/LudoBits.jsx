@@ -11,6 +11,7 @@ import { COLOR_HEX, colorIdx, useTable, useLudoBoard, joinTable, quickPlay, GAME
 import { joinDomino } from '../domino.js'
 import { Coin } from './Coins.jsx'
 import { fmtC } from '../cu.js'
+import { playNoFee, PLAY_FEE_MSG } from '../playSafe.js'
 
 const SOFT = ['#FFD5CF', '#CFF5D8', '#FFF0BF', '#CFE2FF']
 
@@ -57,6 +58,7 @@ export function LudoInvite({ table: id, kind = 'ludo' }) {
     try { const nid = await quickPlay({ uid: user.uid, name: profile.name, kind, size: t.size === 2 ? 2 : 4, mode: t.mode || 'classic', fee: 0, admin }); navigate(`/${kind}/${nid}`) } catch (e) { logDiag('ludo.quickInvite', e); setBusy(false) }
   }
   const sit = async () => {
+    if (playNoFee(t)) { alert(PLAY_FEE_MSG); return }
     setBusy(true)
     try { await (kind === 'domino' ? joinDomino(id, user.uid, profile.name, admin) : joinTable(id, user.uid, profile.name, kind, admin)); navigate(`/${kind}/${id}`) } catch (e) {
       if (e?.message === 'coins') { alert('رصيدك مش كفاية للدخولية دي 🪙'); setBusy(false); return }
