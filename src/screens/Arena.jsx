@@ -41,10 +41,32 @@ function useArenaData(path, query) {
   const [retry, setRetry] = useState(0)
   useEffect(() => {
     let active = true
-    pb.send('/api/kemet/arena/' + path, { query: Object.fromEntries(new URLSearchParams(query)), requestKey: null })
-      .then((data) => { if (active) setRequest({ query, data }) })
-      .catch(() => { if (active) setRequest({ query, error: true }) })
-    return () => { active = false }
+    let loading = false
+    function load() {
+      if (loading || document.visibilityState === 'hidden') return
+      loading = true
+      pb.send('/api/kemet/arena/' + path, { query: Object.fromEntries(new URLSearchParams(query)), requestKey: null })
+        .then((data) => {
+          if (!active) return
+          setRequest((previous) => ({
+            query, data,
+            previousRanks: path === 'rank' && previous?.query === query && previous.data?.start === data.start
+              ? new Map(previous.data.rows.map((row) => [row.id, row.rank])) : null,
+          }))
+        })
+        .catch(() => {
+          if (active) setRequest((previous) => previous?.query === query && previous.data ? previous : { query, error: true })
+        })
+        .finally(() => { loading = false })
+    }
+    load()
+    const interval = path === 'rank' ? setInterval(load, 60000) : null
+    document.addEventListener('visibilitychange', load)
+    return () => {
+      active = false
+      if (interval) clearInterval(interval)
+      document.removeEventListener('visibilitychange', load)
+    }
   }, [path, query, retry])
   return { state: request?.query === query ? request : null, reload: () => { setRequest(null); setRetry((n) => n + 1) } }
 }
@@ -68,15 +90,80 @@ const titleOf = (row) => row.partner ? [row.name, row.partnerName].join(' و') :
 const rowLink = (row, kind) => kind === 'rooms' ? '/voice/' + row.id : '/u/' + row.id
 const frames = ['frames/legends/star-sky/gold-320.webp', 'frames/legends/ice-dragon/static-320.webp', 'frames/legends/amethyst-queen/static-320.webp']
 
+function RankMovement({ row, previous }) {
+  const prior = previous?.get(row.id)
+  if (!prior || prior === row.rank) return null
+  const improved = prior > row.rank
+  return <small className="arena-rank-move" aria-label={(improved ? 'صعد ' : 'نزل ') + number(Math.abs(prior - row.rank))}>
+    {improved ? '↑' : '↓'}{number(Math.abs(prior - row.rank))}
+  </small>
+}
+
+async function shareStanding(row, kind, period) {
+  const labels = { givers: 'الدعم', takers: 'السحر', couples: 'دعم الكابلز' }
+  const title = 'شات كيمت · ترتيب ' + labels[kind]
+  const rank = 'المركز ' + number(row.rank)
+  const value = fmtC(row.points) + ' كوين'
+  const periodName = periods.find(([key]) => key === period)?.[1] || ''
+  const text = [title, titleOf(row), rank, value, periodName].join(' · ')
+  const canvas = document.createElement('canvas')
+  canvas.width = 960
+  canvas.height = 560
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    ctx.fillStyle = '#171124'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.strokeStyle = '#dfb16b'
+    ctx.lineWidth = 4
+    ctx.strokeRect(20, 20, 920, 520)
+    ctx.textAlign = 'center'
+    ctx.direction = 'rtl'
+    for (const [line, y, size, color] of [
+      [title, 112, 36, '#dfb16b'], [titleOf(row), 238, 68, '#fff5e4'],
+      [rank, 356, 46, '#dfb16b'], [value + ' · ' + periodName, 448, 34, '#fff5e4'],
+    ]) {
+      ctx.fillStyle = color
+      ctx.font = 'bold ' + size + 'px system-ui'
+      ctx.fillText(line, 480, y, 840)
+    }
+    const image = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+    if (image) {
+      const file = new File([image], 'chat-kemet-ranking.png', { type: 'image/png' })
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title, text })
+        return
+      }
+      const url = URL.createObjectURL(file)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = file.name
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      return
+    }
+  }
+  if (navigator.share) await navigator.share({ title, text })
+  else await navigator.clipboard.writeText(text)
+}
+
 function Ranking({ couples = false, initialKind = 'givers' }) {
   const [kind, setKind] = useState(couples ? 'couples' : initialKind)
   const [period, setPeriod] = useState('week')
   const { state, reload } = useArenaData('rank', new URLSearchParams({ kind, period }).toString())
   const now = useNow(1000)
   const data = state?.data
+  const [shareError, setShareError] = useState('')
+  const above = data?.mine && data.rows.find((row) => row.rank === data.mine.rank - 1)
+  const gap = above ? Math.max(0, above.points - data.mine.points) : null
+  const share = () => {
+    setShareError('')
+    shareStanding(data.mine, kind, period).catch((error) => {
+      if (error?.name !== 'AbortError') setShareError('تعذّرت مشاركة البطاقة.')
+    })
+  }
   return <>
     {couples && <div className="arena-hero arena-couple">
-      <img src={art('assets/profile-premium/couple-neon-original.webp')} alt="" /><div><h2>ثنائي الأسبوع</h2><p>{data?.rows[0] ? titleOf(data.rows[0]) : 'ترتيب الثنائيات'}</p></div>
+      <img src={art('assets/profile-premium/couple-neon-original.webp')} alt="" /><div><h2>الثنائي المتصدر</h2><p>{data?.rows[0] ? titleOf(data.rows[0]) : 'ترتيب الثنائيات'}</p></div>
       <Link to={arena('prizes')}>الأطقم والهدايا</Link>
     </div>}
     {!couples && <Filters options={kinds} selected={kind} onChange={setKind} label="نوع الترتيب" />}
@@ -84,7 +171,7 @@ function Ranking({ couples = false, initialKind = 'givers' }) {
     <p className="arena-rule">{rules[kind]}</p>
     {!couples && kind !== 'rooms' && period === 'week' && <Link className="arena-prize-link" to={arena('prizes')}>جوائز {kind === 'givers' ? 'الثروة' : 'السحر'} الأسبوعية</Link>}
     {!data ? <Wait state={state} reload={reload} /> : <>
-      {data.end > now && <Countdown ms={data.end - now} label="باقي على نهاية الفترة" />}
+      {data.end > now ? <Countdown ms={data.end - now} label="باقي على نهاية الفترة" /> : <p className="arena-rule">الفترة انتهت · {whenText(data.end)}</p>}
       {!data.rows.length ? <p className="arena-notice">لسه مفيش نقاط في الفترة دي.</p> : <>
         <div className="arena-podium">
           {[1, 0, 2].map((index) => {
@@ -92,18 +179,21 @@ function Ranking({ couples = false, initialKind = 'givers' }) {
             return row ? <Link key={row.id} to={rowLink(row, kind)} className={'arena-pod arena-place-' + (index + 1)}>
               <span className="arena-portrait"><RankIdentity row={row} kind={kind} size={index === 0 ? 56 : 44} />
                 {!row.partner && <img src={art(frames[index])} alt="" />}</span>
-              <span className="arena-medal">{number(row.rank)}</span>
+              <span className="arena-medal">{number(row.rank)}</span><RankMovement row={row} previous={state.previousRanks} />
               <b>{titleOf(row)}</b><span>{fmtC(row.points)}</span>
             </Link> : <span key={index} />
           })}
         </div>
         {data.rows.slice(3).map((row) => <Link className="arena-row" key={row.id} to={rowLink(row, kind)}>
-          <span>{number(row.rank)}</span><RankIdentity row={row} kind={kind} size={34} /><b>{titleOf(row)}</b><strong>{fmtC(row.points)}</strong>
+          <span>{number(row.rank)}</span><RankIdentity row={row} kind={kind} size={34} /><b>{titleOf(row)}</b><strong>{fmtC(row.points)} <RankMovement row={row} previous={state.previousRanks} /></strong>
         </Link>)}
       </>}
       {kind !== 'rooms' && <div className="arena-mine">
         <b>{data.mine ? 'مركزك ' + number(data.mine.rank) : 'معندكش ترتيب في الفترة دي'}</b>
         {data.mine && <span>{fmtC(data.mine.points)} كوين</span>}
+        {gap != null && <small>{gap ? 'فرق المركز الأعلى ' + fmtC(gap) + ' كوين' : 'نفس نقاط المركز الأعلى'}</small>}
+        {data.mine && <button type="button" className="pill-btn" onClick={share}>مشاركة ترتيبي</button>}
+        {shareError && <small role="alert">{shareError}</small>}
       </div>}
     </>}
   </>
