@@ -152,6 +152,7 @@ function TrioPerson({ uid, name, icon }) {
 export function TopTrio({ events, showToast }) {
   const { givers, couples } = useTopTrioRanks()
   const [tab, setTab] = useState(null)
+  const trigger = useRef(null)
   const tick = useNow(15000)
   const now = Math.max(tick, Date.now())
   const scheduled = (events || []).filter((event) => event.at && !event.crown)
@@ -173,16 +174,25 @@ export function TopTrio({ events, showToast }) {
     ['event', 'الحدث', eventPerson],
   ]
   const close = () => setTab(null)
+  const opened = tab !== null
+  useEffect(() => {
+    if (!opened) return
+    const escape = (event) => { if (event.key === 'Escape') setTab(null) }
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('keydown', escape)
+      trigger.current?.focus({ preventScroll: true })
+    }
+  }, [opened])
   return <>
     <nav className="trio-compact" aria-label="متصدّرو الترتيب" dir="rtl">
-      {tabs.map(([id, label, people]) => <button type="button" key={id} onClick={() => setTab(id)}
+      {tabs.map(([id, label, people]) => <button type="button" key={id} onClick={(event) => { trigger.current = event.currentTarget; setTab(id) }}
         className={`trio-compact-item trio-${id}`} aria-haspopup="dialog" aria-expanded={tab === id}>
         <b>{label}</b><span className="trio-people">{people}</span>
       </button>)}
     </nav>
     {tab && <Sheet onClose={close} className="ranking-sheet">
-      <section className="ranking-sheet-panel arena-screen" role="dialog" aria-modal="true" aria-labelledby="ranking-sheet-title" dir="rtl"
-        onKeyDown={(event) => { if (event.key === 'Escape') close() }}>
+      <section className="ranking-sheet-panel arena-screen" role="dialog" aria-modal="true" aria-labelledby="ranking-sheet-title" dir="rtl">
         <header className="ranking-sheet-header"><h2 id="ranking-sheet-title">الترتيب</h2><button autoFocus type="button" aria-label="إغلاق الترتيب" onClick={close}>×</button></header>
         <div className="trio" aria-label="منصّة المتصدرين">
           <TrioCard onOpen={() => setTab('event')} kind="event" title="توب الحدث" icon="✦" caption={status}>{eventPerson}</TrioCard>
