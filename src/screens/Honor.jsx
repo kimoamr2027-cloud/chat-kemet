@@ -14,17 +14,15 @@ import bg from '../assets/rank2/bg.webp'
 import f1 from '../assets/rank2/f1.webp'
 import f2 from '../assets/rank2/f2.webp'
 import f3 from '../assets/rank2/f3.webp'
-import b1 from '../assets/rank2/b1.webp'
-import b2 from '../assets/rank2/b2.webp'
-import b3 from '../assets/rank2/b3.webp'
-import podium from '../assets/rank2/podium.webp'
+import crown from '../assets/rank2/crown.webp'
+import wings from '../assets/rank2/wings.webp'
 import './honor-royal.css'
 
 const coin = `${import.meta.env.BASE_URL}coin-sm.webp`
 const PERIODS = [['day', 'النهارده'], ['week', 'الأسبوع'], ['month', 'الشهر'], ['lastmonth', 'الشهر اللي فات']]
 const KINDS = [['givers', 'الأغنى'], ['takers', 'الأكثر جاذبية'], ['rooms', 'الغرف']]
 const WHEN = { day: 'النهارده', week: 'الأسبوع ده', month: 'الشهر ده', lastmonth: 'الشهر اللي فات' }
-const SPOT = [{ frame: f1, badge: b1 }, { frame: f2, badge: b2 }, { frame: f3, badge: b3 }]
+const SPOT = [{ frame: f1 }, { frame: f2 }, { frame: f3 }]
 
 // 12.8M / 9.46K
 function fmt(n) {
@@ -50,15 +48,17 @@ function Face({ uid, name, size }) {
 
 function Spot({ x, k }) {
   const S = SPOT[k]
-  const size = k === 0 ? 128 : 96
+  const size = k === 0 ? 168 : 124
   return (
     <Link to={x ? `/u/${x.uid}` : '#'} className={`hr-spot hr-spot-${k + 1}${x ? '' : ' is-empty'}`} onClick={x ? undefined : (e) => e.preventDefault()}
       aria-label={x ? `المركز ${ar(k + 1)}: ${x.name}` : `المركز ${ar(k + 1)} فاضي`}>
       <span className="hr-frame" style={{ width: size, height: size }}>
-        <span className="hr-face">{x ? <Plain uid={x.uid} name={x.name} size={Math.round(size * 0.7)} /> : <i>؟</i>}</span>
-        <img src={S.frame} alt="" aria-hidden="true" draggable="false" />
+        {k === 0 && <img className="hr-wings" src={wings} alt="" aria-hidden="true" draggable="false" />}
+        <span className="hr-face">{x ? <Plain uid={x.uid} name={x.name} size={Math.round(size * 0.5)} /> : <i>؟</i>}</span>
+        <img className="hr-art" src={S.frame} alt="" aria-hidden="true" draggable="false" />
+        {k === 0 && <img className="hr-crown" src={crown} alt="" aria-hidden="true" draggable="false" />}
       </span>
-      <span className="hr-badge" style={{ backgroundImage: `url(${S.badge})` }}>TOP {k + 1}</span>
+      <span className="hr-badge">TOP {k + 1}</span>
       <b className="hr-name"><bdi>{x ? x.name : '—'}</bdi></b>
       {x && <span className="hr-score"><img src={coin} alt="" />{coins(x.n)}</span>}
     </Link>
@@ -97,7 +97,7 @@ export default function Honor() {
         {people && list?.length > 0 && (
           <div className="hr-stage">
             <div className="hr-spots"><Spot x={list[1]} k={1} /><Spot x={list[0]} k={0} /><Spot x={list[2]} k={2} /></div>
-            <img className="hr-podium" src={podium} alt="" aria-hidden="true" draggable="false" />
+            <span className="hr-floor" aria-hidden="true" />
           </div>
         )}
         {people && list?.slice(3).map((x, i) => (
