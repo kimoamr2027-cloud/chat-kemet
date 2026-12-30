@@ -180,7 +180,7 @@ export function TopTrio({ events, showToast }) {
       </button>)}
     </nav>
     {tab && <Sheet onClose={close} className="ranking-sheet">
-      <section className="ranking-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="ranking-sheet-title" dir="rtl"
+      <section className="ranking-sheet-panel arena-screen" role="dialog" aria-modal="true" aria-labelledby="ranking-sheet-title" dir="rtl"
         onKeyDown={(event) => { if (event.key === 'Escape') close() }}>
         <header className="ranking-sheet-header"><h2 id="ranking-sheet-title">الترتيب</h2><button autoFocus type="button" aria-label="إغلاق الترتيب" onClick={close}>×</button></header>
         <div className="trio" aria-label="منصّة المتصدرين">
