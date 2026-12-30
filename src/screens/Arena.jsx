@@ -283,7 +283,7 @@ export function PodiumRankDetails({ tab, events, featuredId, showToast }) {
   if (tab !== 'event') return <Ranking key={tab} couples={tab === 'couples'} embedded />
   return <div className="ranking-sheet-scroll">
     <ArenaEvents list={events} selected={selectedEvent ?? featuredId} onSelect={selectEvent} now={now}
-      guest={isGuest(profile, user)} showToast={showToast} />
+      guest={isGuest(user, profile)} showToast={showToast} />
   </div>
 }
 
