@@ -85,7 +85,7 @@ export default function Rooms() {
   const allParties = [...partyBusy, ...partyList.filter((p) => !busyParty(p))]
   // 🥇 إطارات أعلى ٣ غرف في هدايا الأسبوع
   const honor = useHonor('week')
-  const { list: events } = useBanners(false)
+  const { list: events } = useBanners(false, 30000)
   const rankOf = {}
   ;(honor?.voice || []).filter((v) => v.n > 0 && partyList.some((p) => p.id === v.id)).slice(0, 4).forEach((v, i) => { rankOf[v.id] = i + 1 })
   const pinned = usePinnedRooms()
