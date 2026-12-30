@@ -7,8 +7,12 @@ function periodBounds(period, now = Date.now()) {
   const month = cairo.monthStart(now)
   if (period === "last-month") return { start: cairo.monthStart(month - 1), end: month }
   if (period === "month") return { start: month, end: nextMonth }
-  if (period === "week") {
-    const start = cairo.weekStart(now)
+  if (period === "yesterday") {
+    const today = cairo.todayStart(now)
+    return { start: cairo.dayStart(cairo.dayNum(today) - 1), end: today }
+  }
+  if (period === "week" || period === "last-week") {
+    const start = cairo.weekStart(period === "last-week" ? cairo.weekStart(now) - 1 : now)
     return { start, end: cairo.dayStart(cairo.dayNum(start) + 7) }
   }
   return { start: cairo.todayStart(now), end: cairo.dayStart(cairo.dayNum(now) + 1) }
@@ -39,15 +43,18 @@ const PEOPLE = {
 
 function ranking(app, kind, period, uid, now) {
   const bounds = periodBounds(period, now)
-  const weekly = period === "week" && (kind === "givers" || kind === "takers")
+  const weekly = (period === "week" || period === "last-week") && (kind === "givers" || kind === "takers")
   const admins = weekly ? require(`${__hooks}/lib.js`).roles(app).admins : []
   const rows = arrayOf(new DynamicModel({ id: "", name: "", partner: "", partnerName: "", points: 0, rank: 0 }))
   app.db().newQuery(`WITH totals AS (${PEOPLE[kind]}),
-    positions AS (SELECT *, ROW_NUMBER() OVER (ORDER BY points DESC, id ASC) AS rank FROM totals)
-    SELECT * FROM positions WHERE rank <= 20 OR id = {:uid} OR partner = {:uid} ORDER BY rank`)
+    positions AS (SELECT *, ROW_NUMBER() OVER (ORDER BY points DESC, id ASC) AS rank FROM totals),
+    mine AS (SELECT rank FROM positions WHERE id = {:uid} OR partner = {:uid} LIMIT 1)
+    SELECT * FROM positions WHERE rank <= 20 OR rank = (SELECT rank FROM mine) OR rank = (SELECT rank - 1 FROM mine) ORDER BY rank`)
     .bind({ start: ISO(bounds.start), end: ISO(bounds.end), uid: kind === "rooms" ? "" : uid, weekly: weekly ? 1 : 0, admins: JSON.stringify(admins) }).all(rows)
   const plain = rows.map((row) => Object.assign({}, row))
-  return { ...bounds, rows: plain.filter((row) => row.rank <= 20), mine: kind === "rooms" ? null : plain.find((row) => row.id === uid || row.partner === uid) || null }
+  const mine = kind === "rooms" || !uid ? null : plain.find((row) => row.id === uid || row.partner === uid) || null
+  const above = mine ? plain.find((row) => row.rank === mine.rank - 1) : null
+  return { ...bounds, rows: plain.filter((row) => row.rank <= 20), mine, above: above ? { points: above.points } : null }
 }
 
 function topups(app, period, uid, now) {
