@@ -172,3 +172,38 @@
   .rooms-screen .party-tile-name { font-size: 13px; }
   .rooms-screen .party-tile-info { line-height: 1.25; gap: 0; }
 }
+/* 🏆 أعلى ٣ — الشكل الملكي (نفس رسومات صفحة الترتيب): خلفية القصر بالليل، الأول بالنسر والجناحات والتاج، والجانبين على رايات */
+.trio { background: #0b0a14 center 58% / cover no-repeat; overflow: visible; }
+.trio::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(180deg, #0006, #0000 40%, #000a); }
+.trio .trio-card { overflow: visible; aspect-ratio: 0.78; filter: drop-shadow(0 8px 10px #000c); background: center top / 100% 100% no-repeat; transform-origin: 50% 3%; }
+.trio .trio-1 { aspect-ratio: 0.86; background: none; }
+.trio .trio-2, .trio .trio-3 { animation: trio-sway 4.2s ease-in-out infinite; }
+.trio .trio-3 { animation-delay: -2.1s; }
+@keyframes trio-sway { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+.trio .trio-fr { position: absolute; z-index: 1; left: 50%; top: 9%; width: 74%; aspect-ratio: 1; transform: translateX(-50%); }
+.trio .trio-1 .trio-fr { top: 6%; width: 90%; }
+.trio .trio-frame { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+.trio .trio-ring { position: absolute; z-index: 1; inset: 25%; left: 25%; top: 25%; width: 50%; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #1d1830; }
+.trio .trio-1 .trio-ring { inset: 23.5%; left: 23.5%; top: 23.5%; width: 53%; }
+.trio .trio-wings { position: absolute; z-index: 0; left: 50%; top: 46%; width: 175%; transform: translate(-50%, -50%); pointer-events: none; animation: trio-wing 3.2s ease-in-out infinite; filter: drop-shadow(0 0 10px #ffc94a66); }
+@keyframes trio-wing { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -54%) scale(1.04); } }
+.trio .trio-crown { position: absolute; z-index: 3; left: 50%; top: -16%; width: 46%; transform: translateX(-50%); pointer-events: none; filter: drop-shadow(0 3px 5px #000c); animation: trio-crown 2.4s ease-in-out infinite; }
+@keyframes trio-crown { 0%, 100% { transform: translateX(-50%) rotate(-2deg); } 50% { transform: translateX(-50%) translateY(-3px) rotate(2deg); } }
+.trio .trio-glint { position: absolute; inset: 0; z-index: 2; pointer-events: none; -webkit-mask: var(--m) center / 100% 100% no-repeat; mask: var(--m) center / 100% 100% no-repeat;
+  background: linear-gradient(115deg, transparent 0 38%, #fff8 46%, #fff 50%, #fff8 54%, transparent 62% 100%) 0 0 / 300% 100% no-repeat; mix-blend-mode: screen; animation: trio-glint 3.6s ease-in-out infinite; }
+.trio .trio-2 .trio-glint { animation-delay: 1.2s; } .trio .trio-3 .trio-glint { animation-delay: 2.4s; }
+@keyframes trio-glint { 0% { background-position: 120% 0; } 55%, 100% { background-position: -20% 0; } }
+.trio .trio-card > :is(.trio-name, .trio-title, .trio-chip) { z-index: 3; }
+.trio .trio-name { top: 61%; width: 70%; max-width: 70% !important; color: #fff; text-shadow: 0 1px 3px #000; }
+.trio .trio-1 .trio-name { top: 74%; color: #ffe7a6; }
+.trio .trio-title { top: 70%; color: #ffe08a; }
+.trio .trio-1 .trio-title { top: 84%; }
+.trio .trio-chip { display: none; }
+.trio .trio-title i { display: none; }
+.rooms-screen .trio { gap: 4px; }
+.rooms-screen .trio .trio-card { height: calc(var(--trio-card) * .9); }
+.rooms-screen .trio .trio-1 { height: var(--trio-card); }
+.rooms-screen .trio .trio-ring .avatar { font-size: calc(var(--trio-card) * .12) !important; }
+.rooms-screen .trio .trio-empty, .rooms-screen .trio .trio-ev { font-size: calc(var(--trio-card) * .13); }
+@media (max-height: 760px) { .rooms-screen .trio .trio-title { top: 70%; } .rooms-screen .trio .trio-1 .trio-title { top: 84%; } }
+@media (prefers-reduced-motion: reduce) { .trio *, .trio .trio-card { animation: none !important; } }
