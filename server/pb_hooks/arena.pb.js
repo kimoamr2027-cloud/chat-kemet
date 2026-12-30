@@ -2,7 +2,7 @@ routerAdd("GET", "/api/kemet/arena/rank", (e) => {
   const A = require(`${__hooks}/arenalib.js`)
   const query = e.request.url.query()
   const kind = query.get("kind"), period = query.get("period")
-  if (!A.kinds.includes(kind) || !["day", "week", "month", "last-month"].includes(period)) {
+  if (!A.kinds.includes(kind) || !["day", "week", "month", "last-month", "last-week", "yesterday"].includes(period) || (kind === "couples" && ["last-week", "yesterday"].includes(period))) {
     require(`${__hooks}/lib.js`).fail("اختار ترتيب وفترة متاحين")
   }
   return e.json(200, A.ranking(e.app, kind, period, e.auth.id))
