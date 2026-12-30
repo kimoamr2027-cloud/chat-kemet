@@ -95,10 +95,11 @@ function CoupleBoard() {
       <div className="cp-heart">
         <img className="cp-wings" src={rWings} alt="" />
         <img className="cp-heart-art" src={rHeartLg} alt="" />
-        <Link to={top ? '/u/' + top.id : arena('couples')} className="cp-face cp-face-a"><Face uid={top?.id} name={top?.name} size={58} /></Link>
-        <Link to={top?.partner ? '/u/' + top.partner : arena('couples')} className="cp-face cp-face-b"><Face uid={top?.partner} name={top?.partnerName} size={58} /></Link>
+        <Link to={top ? '/u/' + top.id : arena('couples')} className="cp-face cp-face-a"><Face uid={top?.id} name={top?.name} size={62} /><img src={rf3} alt="" /></Link>
+        <Link to={top?.partner ? '/u/' + top.partner : arena('couples')} className="cp-face cp-face-b"><Face uid={top?.partner} name={top?.partnerName} size={62} /><img src={rf3} alt="" /></Link>
+        <img className="cp-mini-heart" src={rHeart} alt="" />
       </div>
-      <p className="cp-names">{top ? titleOf(top) : 'مستني أول كابل'}</p>
+      <p className="cp-names"><span>{top ? titleOf(top) : 'مستني أول كابل'}</span></p>
       {top && <p className="cp-points"><Coin size="sm" /> {fmtC(top.points)}</p>}
     </div>
     <div className="cp-pills">
@@ -107,6 +108,7 @@ function CoupleBoard() {
     </div>
     {showRule && <p className="arena-notice">{rules.couples}</p>}
     <Filters options={periods.slice(0, 3)} selected={period} onChange={setPeriod} label="فترة الترتيب" />
+    <section className="cp-board">
     <div className="cp-ribbon"><span>ترتيب {cpPeriod[period]}</span></div>
     {!data ? <Wait state={state} reload={reload} /> : <>
       {data.end > now && <Countdown ms={data.end - now} label="باقي على نهاية الفترة" />}
@@ -121,6 +123,7 @@ function CoupleBoard() {
         {data.mine && <span>{fmtC(data.mine.points)} كوين</span>}
       </div>
     </>}
+    </section>
   </>
 }
 

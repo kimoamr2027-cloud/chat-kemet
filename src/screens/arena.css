@@ -118,3 +118,18 @@
 .arena-cp .arena-mine{background:linear-gradient(90deg,#5a1060f2,#3b0f63fa);border-color:#ffb6e0aa}
 .arena-cp .arena-filters button[aria-pressed=true]{background:linear-gradient(#ffe0f1,#ff8fca);color:#6a0a45}
 .cp-points .coin{width:18px;height:18px}
+/* 💞 v2: إطارين منفصلين على فصوص القلب، شريط الاسم، والترتيب جوه لوحة بإطار */
+.arena-cp .arena-body{background:linear-gradient(180deg,#ffb38a 0%,#f07aa8 16%,#c23c95 36%,#8a1fb0 60%,#5a1490 100%)!important}
+.arena-cp .cp-face{top:70px;width:122px;height:122px;padding:0;background:none;box-shadow:none;display:grid;place-items:center}
+.arena-cp .cp-face>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 6px 8px #0009)}
+.arena-cp .cp-face-a{left:calc(50% - 128px)}.arena-cp .cp-face-b{left:calc(50% + 6px)}
+.cp-mini-heart{position:absolute;left:50%;top:176px;width:44px;transform:translateX(-50%);z-index:3;filter:drop-shadow(0 3px 6px #000a);animation:cp-beat 1.6s ease-in-out infinite}
+.arena-cp .cp-heart-art{width:230px;top:0}
+.arena-cp .cp-names span{display:inline-block;padding:5px 22px;border-radius:99px;background:linear-gradient(90deg,#7a1a8a00,#9b23b0 18%,#c02aa0 50%,#9b23b0 82%,#7a1a8a00)}
+.cp-board{position:relative;margin-top:16px;padding:30px 10px 10px;display:flex;flex-direction:column;gap:10px;border-radius:22px;background:linear-gradient(180deg,#a52bd6,#7417b0);border:3px solid #ffc9ec;box-shadow:0 0 0 3px #c94fb0,inset 0 0 18px #ffffff40,0 10px 24px #0008}
+.cp-board>.cp-ribbon{position:absolute;top:-22px;inset-inline:0}
+.cp-board .cp-ribbon span{background:linear-gradient(#ffe3f4,#f7a6dc);color:#6a0a62;text-shadow:none;border-color:#ffffff}
+.cp-board .cd,.cp-board [class*=countdown]{justify-content:center}
+.arena-cp .cp-row{background:linear-gradient(90deg,#9c2fe0,#8a22c8);border:2px solid #e9a8ff}
+.arena-cp .cp-pills>*{border-width:3px;border-color:#fff;box-shadow:0 0 0 2px #e05fb8,0 4px 10px #0006,inset 0 2px 0 #fff;background:linear-gradient(#c03ac0,#8a1fb0);color:#fff!important}
+.arena-cp .cp-pills>*:last-child{background:linear-gradient(#ff9ad6,#e2489f)}
