@@ -174,7 +174,7 @@ export function TopTrio({ events, showToast }) {
   ]
   const close = () => setTab(null)
   return <>
-    <nav className="trio-compact" aria-label="متصدّرو الترتيب">
+    <nav className="trio-compact" aria-label="متصدّرو الترتيب" dir="rtl">
       {tabs.map(([id, label, people]) => <button type="button" key={id} onClick={() => setTab(id)}
         className={`trio-compact-item trio-${id}`} aria-haspopup="dialog" aria-expanded={tab === id}>
         <b>{label}</b><span className="trio-people">{people}</span>
