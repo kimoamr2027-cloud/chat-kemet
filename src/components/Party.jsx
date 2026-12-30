@@ -1,5 +1,5 @@
 // 🎉 البانرات المتحركة + صور الموجودين + كارت الحفلة
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Avatar, Sheet } from './ui.jsx'
 import { Members, Mic, Temple } from './Icons.jsx'
@@ -13,6 +13,9 @@ import frame3 from '../assets/rank/frame3.webp'
 import { pb } from '../pb/client.js'
 import { useAuth } from '../auth.jsx'
 import { fmtC } from '../cu.js'
+import { useNow } from '../events.js'
+
+const PodiumRankDetails = lazy(() => import('../screens/Arena.jsx').then((module) => ({ default: module.PodiumRankDetails })))
 
 function Face({ uid, name, size }) {
   const src = useAvatar(uid)
@@ -127,15 +130,15 @@ function useTopTrioRanks() {
   return leaders
 }
 
-function TrioCard({ to, kind, title, icon, points, caption, children }) {
+function TrioCard({ onOpen, kind, title, icon, points, caption, children }) {
   return (
-    <Link to={to} className={`trio-card trio-${kind}`}>
+    <button type="button" onClick={onOpen} className={`trio-card trio-${kind}`}>
       <span className="trio-symbol" aria-hidden="true">{icon}</span>
       <b className="trio-heading">{title}</b>
       <span className="trio-people">{children}</span>
       {points != null && <small className="trio-score">{fmtC(points)} كوين</small>}
       {caption && <small className="trio-score">{caption}</small>}
-    </Link>
+    </button>
   )
 }
 
@@ -146,32 +149,54 @@ function TrioPerson({ uid, name, icon }) {
   </span>
 }
 
-export function TopTrio({ events }) {
+export function TopTrio({ events, showToast }) {
   const { givers, couples } = useTopTrioRanks()
-  const now = Date.now()
+  const [tab, setTab] = useState(null)
+  const now = useNow(15000)
   const scheduled = (events || []).filter((event) => event.at && !event.crown)
   const current = scheduled.find((event) => event.at <= now && event.end > now)
-  const featured = current || scheduled.filter((event) => event.end <= now && event.winner).sort((a, b) => b.end - a.end)[0]
+  const featured = current || scheduled.filter((event) => event.end <= now && (event.winner || event.until > now)).sort((a, b) => b.end - a.end)[0]
     || scheduled.find((event) => event.at > now)
   const winner = featured?.end <= now ? featured.winner : null
-  const eventLink = '/arena?view=events' + (featured?.id ? '&event=' + encodeURIComponent(featured.id) : '')
-  return (
-    <nav className="trio" aria-label="متصدّرو الترتيب">
-      <TrioCard to={eventLink} kind="event" title="توب الحدث" icon="✦" caption={featured?.title}>
-        <TrioPerson key={featured?.id + ':' + (featured?.winnerUid || winner || '')}
-          uid={winner ? featured.winnerUid : null} icon="🎉" name={winner || (current ? 'الحدث جاري' : 'مفيش نتيجة')} />
-      </TrioCard>
-      <TrioCard to="/arena?view=rank" kind="support" title="توب الدعم" icon="👑" points={givers?.points}>
-        <TrioPerson key={givers?.id} uid={givers?.id} name={givers?.name || (givers === undefined ? 'بيحمّل…' : 'مفيش متصدر')} icon="🎁" />
-      </TrioCard>
-      <TrioCard to="/arena?view=couples" kind="couples" title="توب دعم الكابلز" icon="♥" points={couples?.points}>
-        {couples?.partner ? <>
-          <TrioPerson key={couples.id + ':' + couples.partner} uid={couples.id} name={couples.name} />
-          <TrioPerson key={couples.partner + ':' + couples.id} uid={couples.partner} name={couples.partnerName} />
-        </> : <TrioPerson icon="💞" name={couples === undefined ? 'بيحمّل…' : 'مفيش متصدر'} />}
-      </TrioCard>
+  const status = winner ? 'الفائز' : current ? 'جاري' : featured?.at > now ? 'قريبًا' : featured ? 'بانتظار النتيجة' : ''
+  const eventPerson = <TrioPerson key={featured?.id + ':' + (featured?.winnerUid || winner || '')}
+    uid={winner ? featured.winnerUid : null} icon="🎉" name={winner || (status === 'جاري' ? featured.title : status) || 'مفيش حدث'} />
+  const supportPerson = <TrioPerson key={givers?.id} uid={givers?.id} name={givers?.name || '—'} icon="🎁" />
+  const couplePeople = couples?.partner ? <>
+    <TrioPerson key={couples.id + ':' + couples.partner} uid={couples.id} name={couples.name} />
+    <TrioPerson key={couples.partner + ':' + couples.id} uid={couples.partner} name={couples.partnerName} />
+  </> : <TrioPerson icon="💞" name="—" />
+  const tabs = [
+    ['support', 'الدعم', supportPerson],
+    ['couples', 'الكابلز', couplePeople],
+    ['event', 'الحدث', eventPerson],
+  ]
+  const close = () => setTab(null)
+  return <>
+    <nav className="trio-compact" aria-label="متصدّرو الترتيب">
+      {tabs.map(([id, label, people]) => <button type="button" key={id} onClick={() => setTab(id)}
+        className={`trio-compact-item trio-${id}`} aria-haspopup="dialog" aria-expanded={tab === id}>
+        <b>{label}</b><span className="trio-people">{people}</span>
+      </button>)}
     </nav>
-  )
+    {tab && <Sheet onClose={close} className="ranking-sheet">
+      <section className="ranking-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="ranking-sheet-title" dir="rtl"
+        onKeyDown={(event) => { if (event.key === 'Escape') close() }}>
+        <header className="ranking-sheet-header"><h2 id="ranking-sheet-title">الترتيب</h2><button autoFocus type="button" aria-label="إغلاق الترتيب" onClick={close}>×</button></header>
+        <div className="trio" aria-label="منصّة المتصدرين">
+          <TrioCard onOpen={() => setTab('event')} kind="event" title="توب الحدث" icon="✦" caption={status}>{eventPerson}</TrioCard>
+          <TrioCard onOpen={() => setTab('support')} kind="support" title="توب الدعم" icon="👑" points={givers?.points}>{supportPerson}</TrioCard>
+          <TrioCard onOpen={() => setTab('couples')} kind="couples" title="توب دعم الكابلز" icon="♥" points={couples?.points}>{couplePeople}</TrioCard>
+        </div>
+        <div className="arena-filters" role="group" aria-label="فئة الترتيب">
+          {tabs.map(([id, label]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}
+        </div>
+        <Suspense fallback={<p role="status">بيحمّل الترتيب…</p>}>
+          <PodiumRankDetails tab={tab} events={events} featuredId={featured?.id} showToast={showToast} />
+        </Suspense>
+      </section>
+    </Sheet>}
+  </>
 }
 
 export function OpenPartySheet({ onClose, showToast }) {
