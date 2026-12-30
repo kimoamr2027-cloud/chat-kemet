@@ -2,6 +2,7 @@
 import './events.css'
 import { useEffect, useState } from 'react'
 import { pb } from '../pb/client.js'
+import { findById } from '../memberid.js'
 import { useBanners, useBannerImage, saveBanners, BANNER_COLORS } from '../party.js'
 import { compressImage } from '../media.js'
 import { evState, whenText } from '../events.js'
@@ -105,6 +106,22 @@ function AdPicture({ b }) {
 function AdsAdmin({ ads, busy, onAdd, onChange, onRemove, showToast }) {
   const EMPTY_AD = { imgNew: '', hours: 168, secs: 0, link: '' }
   const [f, setF] = useState(EMPTY_AD)
+  const saveWinner = async (event) => {
+    const name = (win[event.id] || '').trim()
+    const number = (winnerNumber[event.id] || '').trim()
+    if (!name && !number) return
+    setBusy(true)
+    try {
+      const member = number ? await findById(number) : null
+      const updated = list.map((item) => item.id === event.id
+        ? { ...item, winner: member?.name || name, winnerUid: member?.id || '' } : item)
+      setList(await saveBanners(updated))
+      setWin((values) => ({ ...values, [event.id]: '' }))
+      setWinnerNumber((values) => ({ ...values, [event.id]: '' }))
+      showToast('🏆 نتيجة الحدث اتحفظت')
+    } catch (error) { showToast(error?.response?.message || 'تعذّر حفظ الفائز') }
+    finally { setBusy(false) }
+  }
   const add = () => {
     if (!f.imgNew) return showToast('اختار صورة الإعلان')
     if (f.link === '?') return showToast('اكتب رقم الغرفة واختارها')
@@ -149,6 +166,7 @@ export default function BannersAdmin({ showToast }) {
   const [f, setF] = useState(EMPTY)
   const [busy, setBusy] = useState(false)
   const [win, setWin] = useState({})
+  const [winnerNumber, setWinnerNumber] = useState({})
   const [edit, setEdit] = useState(null)
   const save = (next, ok, done) => {
     setBusy(true)
@@ -230,7 +248,11 @@ export default function BannersAdmin({ showToast }) {
           {b.at && evState(b, Date.now()) !== 'upcoming' && (
             <div className="bn-win">
               <input className="input" maxLength={40} placeholder={b.winner ? `الفايز: ${b.winner}` : '🏆 اكتب اسم الفايز'} value={win[b.id] ?? ''} onChange={(e) => setWin({ ...win, [b.id]: e.target.value })} />
-              <button type="button" className="pill-btn pill-gold" disabled={busy || !(win[b.id] || '').trim()} onClick={() => { save(list.map((x) => (x.id === b.id ? { ...x, winner: win[b.id].trim() } : x)), '🏆 الفايز ظهر في البانر'); setWin({ ...win, [b.id]: '' }) }}>حفظ</button>
+              <input className="input" inputMode="numeric" maxLength={12} aria-label="رقم العضو الفائز" placeholder="رقم العضو لإظهار صورته"
+                value={winnerNumber[b.id] || ''} onChange={(e) => setWinnerNumber({ ...winnerNumber, [b.id]: e.target.value })} />
+              <button type="button" className="pill-btn pill-gold"
+                disabled={busy || (!(win[b.id] || '').trim() && !/^\d+$/.test((winnerNumber[b.id] || '').trim()))}
+                onClick={() => saveWinner(b)}>حفظ الفائز</button>
             </div>
           )}
         </div>
