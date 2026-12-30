@@ -166,8 +166,8 @@ function Ranking({ couples = false, initialKind = 'givers', embedded = false }) 
       if (error?.name !== 'AbortError') setShareError('تعذّرت مشاركة البطاقة.')
     })
   }
-  return <div className={embedded ? 'ranking-sheet-layout' : undefined}>
-    <div className={embedded ? 'ranking-sheet-scroll' : undefined}>
+  return <div className={embedded ? 'ranking-sheet-layout' : 'ranking-page-contents'}>
+    <div className={embedded ? 'ranking-sheet-scroll' : 'ranking-page-contents'}>
     {couples && !embedded && <div className="arena-hero arena-couple">
       <img src={art('assets/profile-premium/couple-neon-original.webp')} alt="" /><div><h2>الثنائي المتصدر</h2><p>{data?.rows[0] ? titleOf(data.rows[0]) : 'ترتيب الثنائيات'}</p></div>
       <Link to={arena('prizes')}>الأطقم والهدايا</Link>
@@ -231,13 +231,13 @@ function RoomEventProgress({ id }) {
   </div>
 }
 
-function ArenaEvents({ list, selected, now, guest, showToast }) {
+function ArenaEvents({ list, selected, now, guest, showToast, onSelect }) {
   const [filter, setFilter] = useState('live')
   const [category, setCategory] = useState('all')
   const event = list?.find((item) => item.id === selected && item.at && !item.crown)
   const events = list?.filter((item) => item.at && !item.crown && evState(item, now) === filter && (category === 'all' || (item.category || 'general') === category))
   if (selected && list !== null) {
-    if (!event) return <p className="arena-notice">الحدث مش متاح دلوقتي. <Link to={arena('events')}>ارجع للأحداث</Link></p>
+    if (!event) return <p className="arena-notice">الحدث مش متاح دلوقتي. {onSelect ? <button type="button" onClick={() => onSelect('')}>ارجع للأحداث</button> : <Link to={arena('events')}>ارجع للأحداث</Link>}</p>
     const status = evState(event, now)
     return <section className="arena-panel">
       <div className="arena-hero"><img src={art('icons/purple-trophy.webp')} alt="" /><div><h2>{event.title || 'حدث كيمت'}</h2>{event.sub && <p>{event.sub}</p>}</div></div>
@@ -257,7 +257,7 @@ function ArenaEvents({ list, selected, now, guest, showToast }) {
       <div className="arena-actions">
         {status === 'upcoming' && !guest && <RemindBtn b={event} showToast={showToast} />}
         {event.link?.startsWith('/') && !event.link.startsWith('//') && !['/events', '/arena'].includes(event.link) && <Link to={event.link}>افتح الحدث</Link>}
-        <Link to={arena('events')}>كل الأحداث</Link>
+        {onSelect ? <button type="button" onClick={() => onSelect('')}>كل الأحداث</button> : <Link to={arena('events')}>كل الأحداث</Link>}
       </div>
     </section>
   }
@@ -266,18 +266,24 @@ function ArenaEvents({ list, selected, now, guest, showToast }) {
     <Filters options={[[ 'all', 'الكل'], ['agency', 'الوكالات'], ['room-gifts', 'هدايا الغرف'], ['couples', 'الكابل']]} selected={category} onChange={setCategory} label="نوع الحدث" />
     {list === null && <p className="arena-notice" role="status">بيحمّل…</p>}
     {events?.length === 0 && <p className="arena-notice">مفيش أحداث في القسم ده دلوقتي.</p>}
-    {events?.map((item) => <Link className="arena-row arena-event" key={item.id} to={arena('events') + '&event=' + encodeURIComponent(item.id)}>
-      <span>{item.e || '✦'}</span><div><b>{item.title || 'حدث كيمت'}</b>{item.sub && <p>{item.sub}</p>}</div><small>{whenText(filter === 'upcoming' ? item.at : item.end)}</small>
-    </Link>)}
+    {events?.map((item) => {
+      const info = <><span>{item.e || '✦'}</span><div><b>{item.title || 'حدث كيمت'}</b>{item.sub && <p>{item.sub}</p>}</div>
+        <small>{whenText(filter === 'upcoming' ? item.at : item.end)}</small></>
+      return onSelect
+        ? <button className="arena-row arena-event" type="button" key={item.id} onClick={() => onSelect(item.id)}>{info}</button>
+        : <Link className="arena-row arena-event" key={item.id} to={arena('events') + '&event=' + encodeURIComponent(item.id)}>{info}</Link>
+    })}
   </>
 }
 
 export function PodiumRankDetails({ tab, events, featuredId, showToast }) {
   const { user, profile } = useAuth()
   const now = useNow(1000)
+  const [selectedEvent, selectEvent] = useState(null)
   if (tab !== 'event') return <Ranking key={tab} couples={tab === 'couples'} embedded />
   return <div className="ranking-sheet-scroll">
-    <ArenaEvents list={events} selected={featuredId} now={now} guest={isGuest(profile, user)} showToast={showToast} />
+    <ArenaEvents list={events} selected={selectedEvent ?? featuredId} onSelect={selectEvent} now={now}
+      guest={isGuest(profile, user)} showToast={showToast} />
   </div>
 }
 
