@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth, isGuest } from '../auth.jsx'
 import { useAvatar } from '../dm.js'
@@ -147,7 +147,7 @@ async function shareStanding(row, kind, period) {
   else await navigator.clipboard.writeText(text)
 }
 
-function Ranking({ couples = false, initialKind = 'givers' }) {
+function Ranking({ couples = false, initialKind = 'givers', embedded = false }) {
   const [kind, setKind] = useState(couples ? 'couples' : initialKind)
   const [period, setPeriod] = useState('week')
   const [history, setHistory] = useState(false)
@@ -155,6 +155,9 @@ function Ranking({ couples = false, initialKind = 'givers' }) {
   const now = useNow(1000)
   const data = state?.data
   const [shareError, setShareError] = useState('')
+  const myRow = useRef(null)
+  const mine = data?.mine
+  const mineOutsideBoard = mine && !data.rows.some((row) => row.id === mine.id)
   const above = data?.mine && (data.above || data.rows.find((row) => row.rank === data.mine.rank - 1))
   const gap = above ? Math.max(0, above.points - data.mine.points) : null
   const share = () => {
@@ -163,8 +166,9 @@ function Ranking({ couples = false, initialKind = 'givers' }) {
       if (error?.name !== 'AbortError') setShareError('تعذّرت مشاركة البطاقة.')
     })
   }
-  return <>
-    {couples && <div className="arena-hero arena-couple">
+  return <div className={embedded ? 'ranking-sheet-layout' : undefined}>
+    <div className={embedded ? 'ranking-sheet-scroll' : undefined}>
+    {couples && !embedded && <div className="arena-hero arena-couple">
       <img src={art('assets/profile-premium/couple-neon-original.webp')} alt="" /><div><h2>الثنائي المتصدر</h2><p>{data?.rows[0] ? titleOf(data.rows[0]) : 'ترتيب الثنائيات'}</p></div>
       <Link to={arena('prizes')}>الأطقم والهدايا</Link>
     </div>}
@@ -181,7 +185,7 @@ function Ranking({ couples = false, initialKind = 'givers' }) {
         <div className="arena-podium">
           {[1, 0, 2].map((index) => {
             const row = data.rows[index]
-            return row ? <Link key={row.id} to={rowLink(row, kind)} className={'arena-pod arena-place-' + (index + 1)}>
+            return row ? <Link key={row.id} ref={row.id === mine?.id ? myRow : null} to={rowLink(row, kind)} className={'arena-pod arena-place-' + (index + 1)}>
               <span className="arena-portrait"><RankIdentity row={row} kind={kind} size={index === 0 ? 56 : 44} />
                 {!row.partner && <img src={art(frames[index])} alt="" />}</span>
               <span className="arena-medal">{number(row.rank)}</span><RankMovement row={row} previous={state.previousRanks} />
@@ -189,19 +193,27 @@ function Ranking({ couples = false, initialKind = 'givers' }) {
             </Link> : <span key={index} />
           })}
         </div>
-        {data.rows.slice(3).map((row) => <Link className="arena-row" key={row.id} to={rowLink(row, kind)}>
+        {data.rows.slice(3).map((row) => <Link className="arena-row" key={row.id} ref={row.id === mine?.id ? myRow : null} to={rowLink(row, kind)}>
           <span>{number(row.rank)}</span><RankIdentity row={row} kind={kind} size={34} /><b>{titleOf(row)}</b><strong>{fmtC(row.points)} <RankMovement row={row} previous={state.previousRanks} /></strong>
         </Link>)}
       </>}
-      {kind !== 'rooms' && <div className="arena-mine">
+      {embedded && mineOutsideBoard && <Link ref={myRow} className="arena-row" to={rowLink(mine, kind)} aria-label="مركزك خارج القائمة">
+        <span>{number(mine.rank)}</span><RankIdentity row={mine} kind={kind} size={34} /><b>{titleOf(mine)}</b><strong>{fmtC(mine.points)}</strong>
+      </Link>}
+    </>}
+    </div>
+    {data && kind !== 'rooms' && <div className="arena-mine">
+        {embedded && mine && <button type="button" className="pill-btn" onClick={() => {
+          myRow.current?.scrollIntoView({ block: 'center' })
+          myRow.current?.focus({ preventScroll: true })
+        }}>روح لمركزي</button>}
         <b>{data.mine ? 'مركزك ' + number(data.mine.rank) : 'معندكش ترتيب في الفترة دي'}</b>
         {data.mine && <span>{fmtC(data.mine.points)} كوين</span>}
         {gap != null && <small>{gap ? 'فرق المركز الأعلى ' + fmtC(gap) + ' كوين' : 'نفس نقاط المركز الأعلى'}</small>}
         {data.mine && <button type="button" className="pill-btn" onClick={share}>مشاركة ترتيبي</button>}
         {shareError && <small role="alert">{shareError}</small>}
-      </div>}
-    </>}
-  </>
+    </div>}
+  </div>
 }
 
 function RoomEventProgress({ id }) {
@@ -231,7 +243,10 @@ function ArenaEvents({ list, selected, now, guest, showToast }) {
       <div className="arena-hero"><img src={art('icons/purple-trophy.webp')} alt="" /><div><h2>{event.title || 'حدث كيمت'}</h2>{event.sub && <p>{event.sub}</p>}</div></div>
       {status === 'upcoming' && <Countdown ms={event.at - now} label="يبدأ بعد" />}
       {status === 'live' && <Countdown ms={event.end - now} label="ينتهي بعد" />}
-      {status === 'done' && <p>{event.winner ? 'الفائز: ' + event.winner : 'الحدث انتهى.'}</p>}
+      {status === 'done' && (event.winner ? <div className="arena-row ranking-event-winner">
+        <Face uid={event.winnerUid} name={event.winner} size={44} />
+        <b>الفائز: {event.winner}</b>
+      </div> : <p>الحدث انتهى، والنتيجة لسه ما اتعلنتش.</p>)}
       <p>{whenText(event.at)} — {whenText(event.end)}</p>
       {event.rules && <div className="arena-event-copy"><h2>القواعد</h2><p>{event.rules}</p></div>}
       {event.prizes && <div className="arena-event-copy"><h2>الجوائز</h2><p>{event.prizes}</p></div>}
@@ -255,6 +270,15 @@ function ArenaEvents({ list, selected, now, guest, showToast }) {
       <span>{item.e || '✦'}</span><div><b>{item.title || 'حدث كيمت'}</b>{item.sub && <p>{item.sub}</p>}</div><small>{whenText(filter === 'upcoming' ? item.at : item.end)}</small>
     </Link>)}
   </>
+}
+
+export function PodiumRankDetails({ tab, events, featuredId, showToast }) {
+  const { user, profile } = useAuth()
+  const now = useNow(1000)
+  if (tab !== 'event') return <Ranking key={tab} couples={tab === 'couples'} embedded />
+  return <div className="ranking-sheet-scroll">
+    <ArenaEvents list={events} selected={featuredId} now={now} guest={isGuest(profile, user)} showToast={showToast} />
+  </div>
 }
 
 function Charging({ guest, openWallet }) {
