@@ -116,4 +116,4 @@ function dayChestState(app, uid) {
   return { left: Math.max(0, DAYCHEST_MAX - list.length), wait: Math.max(0, last + DAYCHEST_MS - Date.now()), max: DAYCHEST_MAX }
 }
 
-module.exports = { DAYCHEST_MAX, DAYCHEST_MS, dayChestCoins, dayChestState, BOTS, CHEST_MS, maybeChest, roomNote, PYRAMID_COINS, PYRAMID_MIN, pyramid, checkPyramid, roomKing, liveMap }
+module.exports = { DAYCHEST_MAX, DAYCHEST_MS, dayChestCoins, dayChestState, BOTS, CHEST_MS, maybeChest, roomNote, PYRAMID_COINS, PYRAMID_MIN, pyramid, checkPyramid, roomKing }
