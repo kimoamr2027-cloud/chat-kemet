@@ -10,8 +10,7 @@ import { useBanners, openParty } from '../party.js'
 import frame1 from '../assets/rank/frame1.webp'
 import frame2 from '../assets/rank/frame2.webp'
 import frame3 from '../assets/rank/frame3.webp'
-import cardTop from '../assets/rank/card-top.webp'
-import cardSide from '../assets/rank/card-side.webp'
+import { pb } from '../pb/client.js'
 import { useAuth } from '../auth.jsx'
 import { fmtC } from '../cu.js'
 
@@ -92,34 +91,83 @@ export function PartyCard({ p, rank = 0 }) {
 
 const FRAMES = [frame1, frame2, frame3]
 
-// 🏆 أعلى ٣ في الأسبوع فوق الحفلات: توب الدعم (في النص)، توب الكابل، توب الحدث
-function TrioCard({ to, rank, title, icon, name, chip, children }) {
+// كروت للأوائل في فئات مختلفة. نفس مصدر النقاط المستخدم في صفحة الترتيب.
+function useTopTrioRanks() {
+  const [leaders, setLeaders] = useState({})
+  useEffect(() => {
+    if (!pb.authStore.isValid) return
+    let active = true
+    let loading = false
+    async function refresh() {
+      if (loading || document.visibilityState === 'hidden') return
+      loading = true
+      try {
+        const results = await Promise.allSettled(['givers', 'couples'].map((kind) =>
+          pb.send('/api/kemet/arena/rank', { query: { kind, period: 'week' }, requestKey: null })))
+        if (active) setLeaders((previous) => {
+          const next = { ...previous }
+          results.forEach((result, i) => {
+            if (result.status !== 'fulfilled') return
+            const kind = i === 0 ? 'givers' : 'couples'
+            next[kind] = result.value.rows?.[0] || null
+          })
+          return next
+        })
+      } finally { loading = false }
+    }
+    refresh()
+    const interval = setInterval(refresh, 60000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      active = false
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [])
+  return leaders
+}
+
+function TrioCard({ to, kind, title, icon, points, caption, children }) {
   return (
-    <Link to={to} className={`trio-card trio-${rank}`} aria-label={`${title}${name ? `: ${name}` : ''}`}>
-      <span className="trio-ring">{children}</span>
-      <img className="trio-frame" src={rank === 1 ? cardTop : cardSide} alt="" aria-hidden="true" draggable="false" />
-      <span className="trio-name"><bdi>{name || '—'}</bdi></span>
-      <b className="trio-title">{title} <i aria-hidden="true">{icon}</i></b>
-      <small className="trio-chip">{chip}</small>
-      <span className="trio-rank" aria-hidden="true">{ar(rank)}</span>
+    <Link to={to} className={`trio-card trio-${kind}`}>
+      <span className="trio-symbol" aria-hidden="true">{icon}</span>
+      <b className="trio-heading">{title}</b>
+      <span className="trio-people">{children}</span>
+      {points != null && <small className="trio-score">{fmtC(points)} كوين</small>}
+      {caption && <small className="trio-score">{caption}</small>}
     </Link>
   )
 }
-export function TopTrio({ honor, events }) {
-  const top = honor?.givers?.[0]
-  const cp = honor?.couple
+
+function TrioPerson({ uid, name, icon }) {
+  return <span className="trio-person">
+    <span className="trio-photo">{uid ? <Face uid={uid} name={name} size={56} /> : <span aria-hidden="true">{icon}</span>}</span>
+    <bdi title={name}>{name}</bdi>
+  </span>
+}
+
+export function TopTrio({ events }) {
+  const { givers, couples } = useTopTrioRanks()
   const now = Date.now()
-  const ev = (events || []).find((b) => b.at && b.at <= now && (!b.end || b.end > now)) || (events || []).find((b) => b.at && b.at > now) || (events || []).find((b) => b.at)
+  const scheduled = (events || []).filter((event) => event.at && !event.crown)
+  const current = scheduled.find((event) => event.at <= now && event.end > now)
+  const featured = current || scheduled.filter((event) => event.end <= now && event.winner).sort((a, b) => b.end - a.end)[0]
+    || scheduled.find((event) => event.at > now)
+  const winner = featured?.end <= now ? featured.winner : null
+  const eventLink = '/arena?view=events' + (featured?.id ? '&event=' + encodeURIComponent(featured.id) : '')
   return (
-    <nav className="trio" aria-label="أعلى الأسبوع">
-      <TrioCard to="/arena?view=events" rank={3} title="توب ١ الحدث" icon="🎉" name={ev && (ev.title || 'حدث كيمت')} chip="حدث مميز">
-        <i className="trio-ev">{ev?.e || '🎉'}</i>
+    <nav className="trio" aria-label="متصدّرو الترتيب">
+      <TrioCard to={eventLink} kind="event" title="توب الحدث" icon="✦" caption={featured?.title}>
+        <TrioPerson icon="🎉" name={winner || (current ? 'الحدث جاري' : 'مفيش نتيجة')} />
       </TrioCard>
-      <TrioCard to="/arena?view=rank" rank={1} title="توب ١ الدعم" icon="🎁" name={top?.name} chip="الأكثر دعماً">
-        {top ? <Face uid={top.uid} name={top.name} size={64} /> : <i className="trio-empty">🎁</i>}
+      <TrioCard to="/arena?view=rank" kind="support" title="توب الدعم" icon="👑" points={givers?.points}>
+        <TrioPerson key={givers?.id} uid={givers?.id} name={givers?.name || (givers === undefined ? 'بيحمّل…' : 'مفيش متصدر')} icon="🎁" />
       </TrioCard>
-      <TrioCard to="/arena?view=couples" rank={2} title="توب ١ الكابل" icon="💞" name={cp ? `${cp.aName} و${cp.bName}` : ''} chip="كابل الأسبوع 👑">
-        {cp ? <span className="trio-pair"><Face uid={cp.a} name={cp.aName} size={40} /><Face uid={cp.b} name={cp.bName} size={40} /></span> : <i className="trio-empty">💞</i>}
+      <TrioCard to="/arena?view=couples" kind="couples" title="توب دعم الكابلز" icon="♥" points={couples?.points}>
+        {couples?.partner ? <>
+          <TrioPerson key={couples.id} uid={couples.id} name={couples.name} />
+          <TrioPerson key={couples.partner} uid={couples.partner} name={couples.partnerName} />
+        </> : <TrioPerson icon="💞" name={couples === undefined ? 'بيحمّل…' : 'مفيش متصدر'} />}
       </TrioCard>
     </nav>
   )
