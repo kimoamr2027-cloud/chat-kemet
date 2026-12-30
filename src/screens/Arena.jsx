@@ -244,7 +244,7 @@ function ArenaEvents({ list, selected, now, guest, showToast, onSelect }) {
       {status === 'upcoming' && <Countdown ms={event.at - now} label="يبدأ بعد" />}
       {status === 'live' && <Countdown ms={event.end - now} label="ينتهي بعد" />}
       {status === 'done' && (event.winner ? <div className="arena-row ranking-event-winner">
-        <Face uid={event.winnerUid} name={event.winner} size={44} />
+        <span><Face uid={event.winnerUid} name={event.winner} size={44} /></span>
         <b>الفائز: {event.winner}</b>
       </div> : <p>الحدث انتهى، والنتيجة لسه ما اتعلنتش.</p>)}
       <p>{whenText(event.at)} — {whenText(event.end)}</p>
