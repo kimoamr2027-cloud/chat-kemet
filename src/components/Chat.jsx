@@ -17,6 +17,7 @@ import { isMemberArt } from '../vipArt.js'
 import { SignupButtons } from './Signup.jsx'
 import { WelcomeButtons } from './AppNote.jsx'
 import { isBot } from '../bots.js'
+import { playSafe } from '../playSafe.js'
 
 // صورة صاحب الرسالة الصغيرة جنب اسمه (تدوس عليها تفتح بروفايله)
 function WhoFace({ uid, name, c }) {
@@ -314,7 +315,7 @@ function MessageListInner({ chat, people = [], typingLabel, empty }) {
                   {m.replyTo && (
                     <span className="quote"><b>{m.replyTo.who}</b>{m.replyTo.text}</span>
                   )}
-                  {(m.kind === 'text' || m.kind === 'signup') && (custom && m.kind === 'text' ? <MemberBubble id={sty}><span className="msg-text">{m.text}</span></MemberBubble> : <span className="msg-text">{m.text}</span>)}
+                  {(m.kind === 'text' || m.kind === 'signup') && (custom && m.kind === 'text' ? <MemberBubble id={sty}><span className="msg-text">{playSafe(m.text)}</span></MemberBubble> : <span className="msg-text">{playSafe(m.text)}</span>)}
                   {m.kind === 'signup' && <><SignupButtons /><WelcomeButtons /></>}
                   {(m.kind === 'ludo' || m.kind === 'snakes' || m.kind === 'domino' || m.kind === 'carrom' || m.kind === 'cards' || m.kind === 'pool') && <LudoInvite table={m.table} kind={m.kind} />}
                   {m.kind === 'voice' && <VoicePlayer m={m} />}

@@ -16,6 +16,7 @@ import { useTable, useTableChat, sendTableChat, leaveTable, claimWin, closeTable
 import { useHand, getHands } from '../domino.js'
 import { cardOf, canPlay, isWild, CARD_COLORS, SKIP, REV, DRAW2, WILD, WILD4 } from '../cardsShared.js'
 import { fmtC } from '../cu.js'
+import { playSafe, playNoFee, PLAY_FEE_MSG } from '../playSafe.js'
 
 const KIND = 'cards'
 export const CARD_HEX = ['#1F6FB2', '#E0A82E', '#2F8A43', '#C0392B']
@@ -99,8 +100,8 @@ export default function CardsTable() {
     if (isWild(x)) return setWildFor(x)
     act('cplay', { x }, 'الورقة مااتلعبتش، جرب تاني')
   }
-  async function sit() { try { await joinTable(id, me, profile.name, KIND, admin) } catch (e) { showToast(e?.message === 'coins' ? 'رصيدك مش كفاية للدخولية دي 🪙' : 'الترابيزة كملت') } }
-  async function again() { try { const nid = await createTable({ uid: me, name: profile.name, size: t.size, kind: KIND, fee: t.fee || 0, admin }); navigate(`/cards/${nid}`) } catch (e) { showToast(e?.message === 'coins' ? 'رصيدك مش كفاية للدخولية دي 🪙' : 'حصلت مشكلة') } }
+  async function sit() { if (playNoFee(t)) return showToast(PLAY_FEE_MSG); try { await joinTable(id, me, profile.name, KIND, admin) } catch (e) { showToast(e?.message === 'coins' ? 'رصيدك مش كفاية للدخولية دي 🪙' : 'الترابيزة كملت') } }
+  async function again() { try { const nid = await createTable({ uid: me, name: profile.name, size: t.size, kind: KIND, fee: playNoFee(t) ? 0 : t.fee || 0, admin }); navigate(`/cards/${nid}`) } catch (e) { showToast(e?.message === 'coins' ? 'رصيدك مش كفاية للدخولية دي 🪙' : 'حصلت مشكلة') } }
 
   const order = seated ? t.seats.map((_, j) => (mySeat + j) % t.seats.length).slice(1) : t.seats.map((_, j) => j)
   const sec = Math.max(0, Math.ceil(((t.turnAt?.toMillis?.() || now) + TURN_MS - now) / 1000))
@@ -161,7 +162,7 @@ export default function CardsTable() {
         </div>
       )}
       {drewNow && <button type="button" className="lbtn lbtn-orange kc-pass" disabled={busy} onClick={() => act('pass', {}, 'حصلت مشكلة')}>عدّي الدور</button>}
-      <div className="l-bubbles">{chat.slice(-2).map((m) => <div key={m.id} className={`l-bb ${m.uid === me ? 'me' : ''}`}><b>{m.uid === me ? 'انت' : m.name}</b>{m.text}</div>)}</div>
+      <div className="l-bubbles">{chat.slice(-2).map((m) => <div key={m.id} className={`l-bb ${m.uid === me ? 'me' : ''}`}><b>{m.uid === me ? 'انت' : m.name}</b>{playSafe(m.text)}</div>)}</div>
       {seated && <div className="l-quick">{['😂', '🔥', '😬', '👏', '😢'].map((em) => <button key={em} type="button" onClick={() => sendTableChat(id, me, profile.name, em, KIND).catch(() => {})}>{em}</button>)}</div>}
 
       {wildFor !== null && (

@@ -16,6 +16,7 @@ import { playStep, playWin, playTurn, soundOn } from '../sound.js'
 import { useTable, useTableChat, sendTableChat, leaveTable, claimWin, closeTable, colorsFor } from '../ludo.js'
 import { DOMINO_TURN_MS as TURN_MS } from '../dominoShared.js'
 import { fmtC } from '../cu.js'
+import { playSafe, playNoFee, PLAY_FEE_MSG } from '../playSafe.js'
 import {
   useHand, getHands, joinDomino, startNowDomino, deal, playTile, drawTile, passDomino, reveal, claimBlocked,
   sidesFor, lo, hi, createDomino,
@@ -291,11 +292,12 @@ export default function DominoTable() {
     sendTableChat(id, me, profile.name, x, KIND).catch(() => showToast('الرسالة ماتبعتتش'))
   }
   async function sit() {
+    if (playNoFee(t)) return showToast(PLAY_FEE_MSG)
     try { await joinDomino(id, me, profile.name, admin) } catch (e) { logDiag('domino.join', e); showToast(e?.message === 'coins' ? 'رصيدك مش كفاية للدخولية دي 🪙' : 'الترابيزة كملت') }
   }
   async function again() {
     if (t.local) return navigate(`/domino/${replayLocal(t)}`)
-    try { const nid = await createDomino({ uid: me, name: profile.name, size: t.seats.length === 2 ? 2 : 4 , fee: t.fee || 0, admin }); navigate(`/domino/${nid}`) } catch (e) { showToast(e?.message === 'coins' ? 'رصيدك مش كفاية للدخولية دي 🪙' : 'حصلت مشكلة') }
+    try { const nid = await createDomino({ uid: me, name: profile.name, size: t.seats.length === 2 ? 2 : 4 , fee: playNoFee(t) ? 0 : t.fee || 0, admin }); navigate(`/domino/${nid}`) } catch (e) { showToast(e?.message === 'coins' ? 'رصيدك مش كفاية للدخولية دي 🪙' : 'حصلت مشكلة') }
   }
 
   const others = t.seats.map((_, j) => j).filter((j) => j !== mySeat)
@@ -352,7 +354,7 @@ export default function DominoTable() {
       <div className="l-bottom dm-bottom">
         <div className="l-bubbles">
           {chat.slice(-2).map((m) => (
-            <div key={m.id} className={`l-bb ${m.uid === me ? 'me' : ''}`}><b>{m.uid === me ? 'انت' : m.name}</b>{m.text}</div>
+            <div key={m.id} className={`l-bb ${m.uid === me ? 'me' : ''}`}><b>{m.uid === me ? 'انت' : m.name}</b>{playSafe(m.text)}</div>
           ))}
         </div>
         <div className={`dm-status ${myTurn ? 'dm-myturn' : ''}`}>{status}</div>

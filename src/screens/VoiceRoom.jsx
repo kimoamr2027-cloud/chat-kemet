@@ -71,6 +71,7 @@ import { isPlay } from '../browser.js'
 import { GameCenterSheet, GameDock } from '../gamecenter/GameCenter.jsx'
 import IceInvite from '../gamecenter/IceInvite.jsx'
 import { GC_GAMES } from '../gamecenter/registry.js'
+import { playSafe } from '../playSafe.js'
 
 function Face({ uid, name, size }) {
   const u = useUser(uid)
@@ -1056,7 +1057,7 @@ function VoiceRoomInner({ id }) {
         const body = n ? { action: 'teams', size: [1, 4, 6, 9].includes(n) ? n : 1, mins: L.mins } : { action: 'start', a: L.a, b: L.b, mins: L.mins }
         pkAct(id, body).then(() => showToast('🔁 الجولة التانية بدأت!')).catch((er) => showToast(er?.response?.message || 'حصلت مشكلة'))
       } : undefined} />}
-      <LuckHappyStrip compact onClick={() => setSheet({ kind: 'games' })} />
+      {!play && <LuckHappyStrip compact onClick={() => setSheet({ kind: 'games' })} />}
 
 
       {st.status === 'nortc' && (
@@ -1130,14 +1131,14 @@ function VoiceRoomInner({ id }) {
       {v?.chatLock && <div className="v-locked-chat">🔒 الشات مقفول — المشرفين بس اللي بيكتبوا</div>}
       <div className="v-chat v-room-chat" ref={chatRef} onScroll={trackChatScroll} hidden={!chatOpen || activityTab !== 'chat'} {...swipeTabs(activityTab, setActivityTab)}>
         {chatLines.map((line) => {
-          if (line.mora) return <MoraChatCard key={line.id} room={id} challenge={line.mora} count={line.count} me={me}
+          if (line.mora) return play ? null : <MoraChatCard key={line.id} room={id} challenge={line.mora} count={line.count} me={me}
             canAccept={connectedToRoom && !myBan} onChange={refreshMoras} showToast={showToast} />
           const vip = vipLevelOf(vipRanks, line.uid)
           const royal = !line.sys && !!royalKit(vip)
           const redDragon = !line.sys && vip === 6 && !royal
           const swan = !line.sys && hasVipKit(vip) && vipPieceOn(vipRanks, line.uid, 'message')
           const animated = !speedMode && animatedMessage === line.id
-          const message = line.s ? <Sticker i={line.s} size={56} auto={roomEmoSound && line.at > Date.now() - 5000} /> : line.text
+          const message = line.s ? <Sticker i={line.s} size={56} auto={roomEmoSound && line.at > Date.now() - 5000} /> : playSafe(line.text)
           return <div key={line.id} className={`v-cm${line.sys ? ' v-sys' : ''}${swan ? ' swan-vip-message' : ''}${swan && royal ? ' royal-vip-message' : ''}${redDragon ? ' vip6-chat-message' : ''}${animated ? ' v-activity-animated' : ''}`}>
             {line.sys ? <>
               {ar(line.text ?? '')}
@@ -1345,7 +1346,7 @@ function VoiceRoomInner({ id }) {
         <Sheet className="v-support-sheet" onClose={() => setSheet(null)}>
           <span className="grabber" aria-hidden="true" />
           {/* ⏳ الجاكبوت بقى هنا جوه الكاس بدل ما يبقى شريط في نص الغرفة */}
-          <div className="v-support-jp"><JackpotPill /></div>
+          {!play && <div className="v-support-jp"><JackpotPill /></div>}
           <SupportBoard key={id} room={id} roomName={v.name} sound={royalAudio} onClose={() => setSheet(null)} />
         </Sheet>
       )}
