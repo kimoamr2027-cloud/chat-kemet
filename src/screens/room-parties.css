@@ -85,7 +85,8 @@
   background: radial-gradient(ellipse at top, var(--trio-shadow), #18121d 76%);
   box-shadow: inset 0 2px 0 #ffffff38, inset 0 -3px 0 #0005, 0 4px 6px #0008;
 }
-.trio-support { --trio-color: #ffd37b; --trio-shadow: #704211; min-height: 110px; padding-block-start: 5px; }
+.trio-support { --trio-color: #ffd37b; --trio-shadow: #704211; }
+.trio-card.trio-support { min-height: 110px; padding-block-start: 5px; }
 .trio-couples { --trio-color: #f593af; --trio-shadow: #531d39; }
 .trio-symbol { line-height: 1; color: var(--trio-color); }
 .trio-heading { font-size: clamp(9px, 2.55vw, 14px); line-height: 1.2; color: var(--trio-color); }
@@ -162,10 +163,10 @@
 .trio-compact { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 6px; }
 .trio-compact-item {
   min-width: 0; display: grid; justify-items: center; align-content: start; gap: 3px;
-  padding: 4px 3px; color: inherit; background: var(--surface, #181421);
+  padding: 4px 3px; color: #fff5ed; background: #181421;
   border: 1px solid var(--trio-color, #ad86dc); border-radius: 12px;
 }
-.trio-compact-item > b { font-size: 11px; }
+.trio-compact-item > b { font-size: 11px; color: var(--trio-color, #dcbaff); }
 .trio-compact .trio-photo { inline-size: 22px; }
 .trio-compact .trio-person bdi { font-size: 9px; }
 .trio-compact-item:focus-visible, .ranking-sheet button:focus-visible { outline: 2px solid var(--accent, #e9b85a); outline-offset: 1px; }
@@ -181,5 +182,6 @@
 .ranking-sheet-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .ranking-sheet .arena-mine { flex: none; flex-wrap: wrap; margin: 6px 0 0; }
 .ranking-sheet .arena-row { width: 100%; }
+.ranking-sheet .arena-filters button { min-height: 36px; padding-block: 5px; }
 .ranking-sheet .ranking-event-winner { display: flex; align-items: center; gap: 8px; }
 .ranking-page-contents { display: contents; }
