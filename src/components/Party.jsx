@@ -152,7 +152,8 @@ function TrioPerson({ uid, name, icon }) {
 export function TopTrio({ events, showToast }) {
   const { givers, couples } = useTopTrioRanks()
   const [tab, setTab] = useState(null)
-  const now = useNow(15000)
+  const tick = useNow(15000)
+  const now = Math.max(tick, Date.now())
   const scheduled = (events || []).filter((event) => event.at && !event.crown)
   const current = scheduled.find((event) => event.at <= now && event.end > now)
   const featured = current || scheduled.filter((event) => event.end <= now && (event.winner || event.until > now)).sort((a, b) => b.end - a.end)[0]
