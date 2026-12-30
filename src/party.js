@@ -61,10 +61,20 @@ export function useHonor(p) {
 }
 
 export const BANNER_COLORS = { gold: '🟡 دهبي', purple: '🟣 بنفسجي', blue: '🔵 أزرق', green: '🟢 أخضر', red: '🔴 أحمر', night: '⚫ ليلي' }
-export function useBanners(all) {
+export function useBanners(all, refreshEvery = 0) {
   const [list, setList] = useState(null)
-  const load = useCallback(() => pb.send(`/api/kemet/banners${all ? '?all=1' : ''}`, { requestKey: null }).then(setList).catch(() => setList([])), [all])
-  useEffect(() => { load() }, [load])
+  const load = useCallback(() => pb.send(`/api/kemet/banners${all ? '?all=1' : ''}`, { requestKey: null }).then(setList).catch(() => setList((previous) => previous ?? [])), [all])
+  useEffect(() => {
+    load()
+    if (!refreshEvery) return
+    const refresh = () => { if (document.visibilityState === 'visible') load() }
+    const timer = setInterval(refresh, refreshEvery)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [load, refreshEvery])
   return { list, setList, reload: load }
 }
 // 🖼 صورة البانر: بتتحمّل مرة واحدة بالمفتاح
