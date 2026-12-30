@@ -16,13 +16,15 @@ import f2 from '../assets/rank2/f2.webp'
 import f3 from '../assets/rank2/f3.webp'
 import crown from '../assets/rank2/crown.webp'
 import wings from '../assets/rank2/wings.webp'
+import ban2 from '../assets/rank2/ban2.webp'
+import ban3 from '../assets/rank2/ban3.webp'
 import './honor-royal.css'
 
 const coin = `${import.meta.env.BASE_URL}coin-sm.webp`
 const PERIODS = [['day', 'النهارده'], ['week', 'الأسبوع'], ['month', 'الشهر'], ['lastmonth', 'الشهر اللي فات']]
 const KINDS = [['givers', 'الأغنى'], ['takers', 'الأكثر جاذبية'], ['rooms', 'الغرف']]
 const WHEN = { day: 'النهارده', week: 'الأسبوع ده', month: 'الشهر ده', lastmonth: 'الشهر اللي فات' }
-const SPOT = [{ frame: f1 }, { frame: f2 }, { frame: f3 }]
+const SPOT = [{ frame: f1 }, { frame: f2, ban: ban2 }, { frame: f3, ban: ban3 }]
 
 // 12.8M / 9.46K
 function fmt(n) {
@@ -48,10 +50,9 @@ function Face({ uid, name, size }) {
 
 function Spot({ x, k }) {
   const S = SPOT[k]
-  const size = k === 0 ? 168 : 124
-  return (
-    <Link to={x ? `/u/${x.uid}` : '#'} className={`hr-spot hr-spot-${k + 1}${x ? '' : ' is-empty'}`} onClick={x ? undefined : (e) => e.preventDefault()}
-      aria-label={x ? `المركز ${ar(k + 1)}: ${x.name}` : `المركز ${ar(k + 1)} فاضي`}>
+  const size = k === 0 ? 168 : 92
+  const inner = (
+    <>
       <span className="hr-frame" style={{ width: size, height: size }}>
         {k === 0 && <img className="hr-wings" src={wings} alt="" aria-hidden="true" draggable="false" />}
         <span className="hr-face">{x ? <Plain uid={x.uid} name={x.name} size={Math.round(size * 0.5)} /> : <i>؟</i>}</span>
@@ -60,7 +61,14 @@ function Spot({ x, k }) {
       </span>
       <span className="hr-badge">TOP {k + 1}</span>
       <b className="hr-name"><bdi>{x ? x.name : '—'}</bdi></b>
-      {x && <span className="hr-score"><img src={coin} alt="" />{coins(x.n)}</span>}
+    </>
+  )
+  const score = x && <span className="hr-score"><img src={coin} alt="" />{coins(x.n)}</span>
+  return (
+    <Link to={x ? `/u/${x.uid}` : '#'} className={`hr-spot hr-spot-${k + 1}${x ? '' : ' is-empty'}`} onClick={x ? undefined : (e) => e.preventDefault()}
+      aria-label={x ? `المركز ${ar(k + 1)}: ${x.name}` : `المركز ${ar(k + 1)} فاضي`}>
+      {S.ban ? <span className="hr-ban" style={{ backgroundImage: `url(${S.ban})` }}>{inner}</span> : inner}
+      {score}
     </Link>
   )
 }
