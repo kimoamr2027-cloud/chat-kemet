@@ -10,8 +10,14 @@ import { useBanners, openParty } from '../party.js'
 import frame1 from '../assets/rank/frame1.webp'
 import frame2 from '../assets/rank/frame2.webp'
 import frame3 from '../assets/rank/frame3.webp'
-import cardTop from '../assets/rank/card-top.webp'
-import cardSide from '../assets/rank/card-side.webp'
+import rf1 from '../assets/rank2/f1.webp'
+import rf2 from '../assets/rank2/f2.webp'
+import rf3 from '../assets/rank2/f3.webp'
+import rCrown from '../assets/rank2/crown.webp'
+import rWings from '../assets/rank2/wings.webp'
+import rBan2 from '../assets/rank2/ban2.webp'
+import rBan3 from '../assets/rank2/ban3.webp'
+import rBg from '../assets/rank2/bg.webp'
 import { useAuth } from '../auth.jsx'
 import { fmtC } from '../cu.js'
 
@@ -93,15 +99,22 @@ export function PartyCard({ p, rank = 0 }) {
 const FRAMES = [frame1, frame2, frame3]
 
 // 🏆 أعلى ٣ في الأسبوع فوق الحفلات: توب الدعم (في النص)، توب الكابل، توب الحدث
+// 🏆 نفس رسومات صفحة الترتيب: الأول بإطار النسر والجناحات والتاج، والجانبين على رايات
+const TRIO_ART = { 1: { frame: rf1 }, 2: { frame: rf3, ban: rBan3 }, 3: { frame: rf2, ban: rBan2 } }
 function TrioCard({ to, rank, title, icon, name, chip, children }) {
+  const A = TRIO_ART[rank]
   return (
-    <Link to={to} className={`trio-card trio-${rank}`} aria-label={`${title}${name ? `: ${name}` : ''}`}>
-      <span className="trio-ring">{children}</span>
-      <img className="trio-frame" src={rank === 1 ? cardTop : cardSide} alt="" aria-hidden="true" draggable="false" />
+    <Link to={to} className={`trio-card trio-${rank}`} aria-label={`${title}${name ? `: ${name}` : ''}`} style={A.ban ? { backgroundImage: `url(${A.ban})` } : undefined}>
+      <span className="trio-fr">
+        {rank === 1 && <img className="trio-wings" src={rWings} alt="" aria-hidden="true" draggable="false" />}
+        <span className="trio-ring">{children}</span>
+        <img className="trio-frame" src={A.frame} alt="" aria-hidden="true" draggable="false" />
+        <span className="trio-glint" style={{ '--m': `url(${A.frame})` }} aria-hidden="true" />
+        {rank === 1 && <img className="trio-crown" src={rCrown} alt="" aria-hidden="true" draggable="false" />}
+      </span>
       <span className="trio-name"><bdi>{name || '—'}</bdi></span>
       <b className="trio-title">{title} <i aria-hidden="true">{icon}</i></b>
       <small className="trio-chip">{chip}</small>
-      <span className="trio-rank" aria-hidden="true">{ar(rank)}</span>
     </Link>
   )
 }
@@ -111,7 +124,7 @@ export function TopTrio({ honor, events }) {
   const now = Date.now()
   const ev = (events || []).find((b) => b.at && b.at <= now && (!b.end || b.end > now)) || (events || []).find((b) => b.at && b.at > now) || (events || []).find((b) => b.at)
   return (
-    <nav className="trio" aria-label="أعلى الأسبوع">
+    <nav className="trio" aria-label="أعلى الأسبوع" style={{ backgroundImage: `url(${rBg})` }}>
       <TrioCard to="/arena?view=events" rank={3} title="توب ١ الحدث" icon="🎉" name={ev && (ev.title || 'حدث كيمت')} chip="حدث مميز">
         <i className="trio-ev">{ev?.e || '🎉'}</i>
       </TrioCard>
