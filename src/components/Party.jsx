@@ -169,9 +169,9 @@ export function TopTrio({ events, showToast }) {
     <TrioPerson key={couples.partner + ':' + couples.id} uid={couples.partner} name={couples.partnerName} />
   </> : <TrioPerson icon="💞" name="—" />
   const tabs = [
-    ['support', 'الدعم', supportPerson],
-    ['couples', 'الكابلز', couplePeople],
-    ['event', 'الحدث', eventPerson],
+    ['support', 'الدعم'],
+    ['couples', 'الكابلز'],
+    ['event', 'الحدث'],
   ]
   const close = () => setTab(null)
   const opened = tab !== null
@@ -184,21 +184,23 @@ export function TopTrio({ events, showToast }) {
       trigger.current?.focus({ preventScroll: true })
     }
   }, [opened])
+  const open = (event, id) => {
+    if (!opened) trigger.current = event.currentTarget
+    setTab(id)
+  }
+  const cards = (
+  <nav className="trio" aria-label="منصّة المتصدرين" dir="rtl">
+    <TrioCard onOpen={(event) => open(event, 'event')} kind="event" title="توب الحدث" icon="✦" caption={status}>{eventPerson}</TrioCard>
+    <TrioCard onOpen={(event) => open(event, 'support')} kind="support" title="توب الدعم" icon="👑" points={givers?.points}>{supportPerson}</TrioCard>
+    <TrioCard onOpen={(event) => open(event, 'couples')} kind="couples" title="توب دعم الكابلز" icon="♥" points={couples?.points}>{couplePeople}</TrioCard>
+  </nav>
+  )
   return <>
-    <nav className="trio-compact" aria-label="متصدّرو الترتيب" dir="rtl">
-      {tabs.map(([id, label, people]) => <button type="button" key={id} onClick={(event) => { trigger.current = event.currentTarget; setTab(id) }}
-        className={`trio-compact-item trio-${id}`} aria-haspopup="dialog" aria-expanded={tab === id}>
-        <b>{label}</b><span className="trio-people">{people}</span>
-      </button>)}
-    </nav>
+    {cards}
     {tab && <Sheet onClose={close} className="ranking-sheet">
       <section className="ranking-sheet-panel arena-screen" role="dialog" aria-modal="true" aria-labelledby="ranking-sheet-title" dir="rtl">
         <header className="ranking-sheet-header"><h2 id="ranking-sheet-title">الترتيب</h2><button autoFocus type="button" aria-label="إغلاق الترتيب" onClick={close}>×</button></header>
-        <div className="trio" aria-label="منصّة المتصدرين">
-          <TrioCard onOpen={() => setTab('event')} kind="event" title="توب الحدث" icon="✦" caption={status}>{eventPerson}</TrioCard>
-          <TrioCard onOpen={() => setTab('support')} kind="support" title="توب الدعم" icon="👑" points={givers?.points}>{supportPerson}</TrioCard>
-          <TrioCard onOpen={() => setTab('couples')} kind="couples" title="توب دعم الكابلز" icon="♥" points={couples?.points}>{couplePeople}</TrioCard>
-        </div>
+        {cards}
         <div className="arena-filters" role="group" aria-label="فئة الترتيب">
           {tabs.map(([id, label]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}
         </div>
