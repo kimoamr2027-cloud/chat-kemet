@@ -1,0 +1,72 @@
+/* 🍲 فود رويال بالفيشات: ألوان فاتحة (أخضر ليموني وأصفر وبنفسجي فاتح) وأطباق بيضا مدورة */
+.cfd-root { position: relative; min-height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 8px 10px max(14px, env(safe-area-inset-bottom)); color: #4a3a12; font-weight: 700;
+  background: radial-gradient(circle, rgba(255,255,255,.55) 1.4px, transparent 2px) 0 0 / 14px 14px, linear-gradient(180deg, #eaffb8, #f8ffd8 30%, #f3ffc4 70%, #e7f7a8); }
+.cfd-wait { text-align: center; padding: 40px 0; }
+.cfd-err { margin: 0; text-align: center; color: #c0392b; font-size: 12px; }
+.cfd-top { display: flex; align-items: center; justify-content: space-between; }
+.cfd-rnd { font-size: 13px; color: #3c8a1e; background: rgba(255,255,255,.7); border-radius: 999px; padding: 2px 10px; }
+.cfd-tools { display: flex; gap: 6px; }
+.cfd-tools button { width: 30px; height: 30px; border-radius: 50%; border: 0; background: radial-gradient(circle at 40% 35%, #b9f56b, #4fb31f); color: #fff; font-size: 14px; font-weight: 900; box-shadow: 0 2px 0 #2f7d10; }
+.cfd-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 6px; }
+.cfd-bub { justify-self: center; position: relative; width: 84px; height: 84px; border-radius: 50%; border: 0; padding: 0; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.95), rgba(190,240,255,.6) 60%, rgba(120,200,255,.5)); box-shadow: inset 0 0 0 2px rgba(255,255,255,.9), 0 4px 10px rgba(80,140,40,.25); }
+.cfd-bub img { width: 72%; height: 72%; object-fit: contain; margin-top: 6%; }
+.cfd-bub small { position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); font-size: 11px; color: #fff; background: #6ab42c; border-radius: 8px; padding: 0 8px; white-space: nowrap; }
+.cfd-bub.win { animation: cfdpulse .6s ease-in-out infinite alternate; box-shadow: 0 0 0 4px #ffd34d, 0 0 22px #ffb400; }
+.cfd-timer { display: grid; justify-items: center; position: relative; padding-top: 30px; }
+.cfd-ball { position: absolute; top: 0; width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d6ffb0, #39c42a 55%, #158a12); box-shadow: 0 3px 6px rgba(0,0,0,.2); }
+.cfd-timer b { min-width: 96px; text-align: center; font-size: 26px; color: #fff; background: linear-gradient(180deg, #ffd34d, #ff9d0a); border-radius: 10px; padding: 2px 10px 0; box-shadow: 0 3px 0 #d0740a; text-shadow: 0 2px 0 #c0640a; }
+.cfd-timer b.hot { color: #fff3f3; background: linear-gradient(180deg, #ff8a6a, #e8323b); }
+.cfd-timer small { font-size: 11px; margin-top: 3px; color: #8a5a00; }
+.cfd-board { display: flex; flex-direction: column; gap: 10px; padding: 14px 8px; border-radius: 34px; background: radial-gradient(ellipse at 50% 30%, #fff7b0, #ffe866 60%, #ffd93a); border: 6px solid #d9c6ff; box-shadow: 0 0 0 4px #b89cf5, 0 8px 18px rgba(120,90,200,.25); }
+.cfd-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cfd-dish { position: relative; display: grid; justify-items: center; gap: 2px; border: 0; padding: 0; background: none; color: inherit; font: inherit; transition: transform .12s, filter .2s, opacity .2s; }
+.cfd-dish:active:not(:disabled) { transform: scale(.93); }
+.cfd-nm { font-size: 11px; color: #8a6200; }
+.cfd-plate { position: relative; width: 100%; max-width: 76px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff 58%, #f1f1f1 60%, #fff 70%, #e9e9e9 100%); box-shadow: 0 3px 6px rgba(150,110,0,.3); display: grid; place-items: center; }
+.cfd-plate img { width: 70%; height: 70%; object-fit: contain; }
+.cfd-plate i { position: absolute; top: -4px; right: -4px; font-style: normal; font-size: 10px; color: #fff; background: #e8323b; border-radius: 8px; padding: 0 5px; }
+.cfd-dish em { font-style: normal; font-size: 11px; color: #8a6200; }
+.cfd-dish.mine .cfd-plate { box-shadow: 0 0 0 3px #b06bff, 0 3px 6px rgba(150,110,0,.3); }
+.cfd-dish.lit .cfd-plate { box-shadow: 0 0 0 4px #ff4f8b, 0 0 16px #ff4f8b; }
+.cfd-dish.win .cfd-plate { box-shadow: 0 0 0 4px #ff9d0a, 0 0 20px #ffb400; animation: cfdpulse .6s ease-in-out infinite alternate; }
+.cfd-dish.dim { opacity: .5; filter: grayscale(.5); }
+@keyframes cfdpulse { to { transform: scale(1.07); } }
+.cfd-hist { display: flex; align-items: center; gap: 6px; padding: 3px 4px 3px 8px; border-radius: 999px; background: rgba(255,255,255,.85); border: 2px solid #ffe27a; }
+.cfd-hist > div { flex: 1; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.cfd-hist span { position: relative; flex-shrink: 0; }
+.cfd-hist img { width: 24px; height: 24px; object-fit: contain; }
+.cfd-hist em { position: absolute; top: -8px; left: -4px; font-style: normal; font-size: 8px; color: #fff; background: #e8323b; border-radius: 4px; padding: 0 3px; }
+.cfd-hist button { width: 40px; height: 28px; border: 0; border-radius: 8px; background: linear-gradient(180deg, #ffd34d, #ff9d0a); }
+.cfd-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.cfd-chips button { height: 46px; border: 0; border-radius: 14px; font: inherit; font-size: 17px; font-weight: 900; color: #fff; background: linear-gradient(180deg, #6fe04a, #2fae1f); box-shadow: 0 4px 0 #1f7d12; text-shadow: 0 2px 0 #1f7d12; }
+.cfd-chips button.on { background: linear-gradient(180deg, #ffe066, #ffab0a); box-shadow: 0 4px 0 #c87400, 0 0 0 3px #fff; text-shadow: 0 2px 0 #c87400; }
+.cfd-chips button:disabled { filter: grayscale(.7); opacity: .6; }
+.cfd-bar { display: flex; align-items: center; gap: 8px; }
+.cfd-undo { width: 44px; height: 44px; border-radius: 12px; border: 0; font-size: 20px; color: #fff; background: linear-gradient(180deg, #c4a3ff, #8a5ae8); box-shadow: 0 3px 0 #6a3fc8; }
+.cfd-undo:disabled { opacity: .5; }
+.cfd-bal { flex: 1; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 4px 0 10px; border-radius: 999px; background: linear-gradient(180deg, #6fe04a, #36b524); color: #fff; }
+.cfd-bal img { width: 26px; height: 26px; }
+.cfd-bal b { flex: 1; text-align: center; font-size: 16px; }
+.cfd-bal button { height: 28px; border: 0; border-radius: 999px; padding: 0 12px; font: inherit; font-size: 12px; color: #fff; background: linear-gradient(180deg, #ffcf3a, #ff9d0a); }
+.cfd-bal button:disabled { opacity: .5; }
+.cfd-news { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: linear-gradient(180deg, #ffd34d, #f5a90b); color: #5a3300; font-size: 12px; overflow: hidden; }
+.cfd-news p { margin: 0; white-space: nowrap; animation: cfdnews 12s linear infinite; }
+@keyframes cfdnews { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.cfd-note { margin: 0; text-align: center; font-size: 10.5px; opacity: .7; font-weight: 600; }
+.cfd-pop { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(60,80,20,.25); animation: cfdin .25s ease-out; }
+@keyframes cfdin { from { opacity: 0; } }
+.cfd-pop > div { display: flex; align-items: center; gap: 10px; width: min(90%, 360px); padding: 14px; border-radius: 16px; background: #fbfff0; box-shadow: 0 0 0 4px #c8f08a, 0 14px 30px rgba(0,0,0,.25); }
+.cfd-face { font-size: 58px; line-height: 1; padding: 10px; border-radius: 12px; background: #d9f7a6; }
+.cfd-poptxt { flex: 1; display: grid; gap: 4px; }
+.cfd-poptxt small { font-size: 11px; color: #8a6a2a; }
+.cfd-res { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 15px; }
+.cfd-res img { width: 32px; height: 32px; object-fit: contain; }
+.cfd-poptxt b { font-size: 14px; color: #2f8a12; }
+.cfd-toast { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 30; padding: 8px 14px; border-radius: 12px; background: rgba(40,40,20,.85); color: #fff; font-size: 13px; }
+.cfd-modal { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.4); padding: 14px; }
+.cfd-modal > div { width: min(100%, 380px); max-height: 85%; overflow: auto; padding: 14px; border-radius: 16px; background: #fffbe6; color: #4a3a12; font-weight: 600; }
+.cfd-modal h3 { margin: 0 0 8px; text-align: center; color: #3c8a1e; }
+.cfd-modal ul { padding-inline-start: 18px; margin: 0 0 8px; font-size: 13px; line-height: 1.6; }
+.cfd-odds { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.cfd-odds td, .cfd-odds th { padding: 4px; border-bottom: 1px solid #efe3b0; text-align: center; }
+.cfd-ok { display: block; margin: 10px auto 0; height: 38px; padding: 0 26px; border: 0; border-radius: 12px; font: inherit; color: #fff; background: linear-gradient(180deg, #6fe04a, #2fae1f); }
