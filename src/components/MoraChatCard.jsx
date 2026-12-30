@@ -19,7 +19,8 @@ export function mergeMoraLines(lines, challenges) {
     while (next < pending.length && pending[next].at <= at) result.push(pending[next++])
     result.push(line)
   }
-  // 🗜 التحديات المقفولة ورا بعض = سطر واحد بالعدد (آخر واحد بس بيفضل)
+  // 🗜 التحديات المقفولة بتختفي من الشات للكل (VoiceRoom)، وصاحب التحدي بس بيشوف سطر إن الكوينز رجعتله
+  // ولو كذا واحد ورا بعض = سطر واحد بالعدد (آخر واحد بس بيفضل)
   const merged = result.concat(pending.slice(next))
   const closed = (l) => l?.mora && l.mora.status !== 'open' && l.mora.status !== 'done'
   const out = []
@@ -103,8 +104,8 @@ export function MoraChatCard({ challenge, count = 1, room, me, canAccept, onChan
   }
   // 🗜 التحدّي اللي اتلغى أو انتهى وقته: سطر واحد صغير بدل الكارت الكبير
   if (!open && !done) return <p className="mora-chat-line" aria-label="تحدّي حجر ورقة مقص اتقفل">{count > 1
-    ? <>✊ {ar(count)} تحديات حجر ورقة مقص اتقفلت · الكوينز رجعت لأصحابها</>
-    : <>✊ تحدّي <bdi>{challenge.aName}</bdi> اتقفل · {challenge.status === 'expired' ? 'محدش قبله والكوينز رجعت' : 'صاحبه ألغاه'}</>}</p>
+    ? <>✊ {ar(count)} من تحدياتك اتقفلت · الكوينز رجعتلك</>
+    : <>✊ تحدّيك اتقفل · {challenge.status === 'expired' ? 'محدش قبله والكوينز رجعتلك' : 'إنت ألغيته'}</>}</p>
   return <article className="mora-chat-card" aria-label="تحدّي حجر ورقة مقص">
     <header><strong>✊ حجر ورقة مقص</strong><span>{open ? 'مستني لاعب تاني' : done ? 'انتهى' : 'اتقفل'}</span></header>
     <span>تحدّي من <bdi>{challenge.aName}</bdi></span>
