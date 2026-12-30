@@ -165,8 +165,8 @@ export function TopTrio({ events }) {
       </TrioCard>
       <TrioCard to="/arena?view=couples" kind="couples" title="توب دعم الكابلز" icon="♥" points={couples?.points}>
         {couples?.partner ? <>
-          <TrioPerson key={couples.id} uid={couples.id} name={couples.name} />
-          <TrioPerson key={couples.partner} uid={couples.partner} name={couples.partnerName} />
+          <TrioPerson key={couples.id + ':' + couples.partner} uid={couples.id} name={couples.name} />
+          <TrioPerson key={couples.partner + ':' + couples.id} uid={couples.partner} name={couples.partnerName} />
         </> : <TrioPerson icon="💞" name={couples === undefined ? 'بيحمّل…' : 'مفيش متصدر'} />}
       </TrioCard>
     </nav>
