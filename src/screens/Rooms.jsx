@@ -122,7 +122,7 @@ export default function Rooms() {
       {sec === 'party' && (
         <div className="kemet-bg list">
           <EventBanners parties={parties} showToast={showToast} admin={iAdmin} />
-          <TopTrio honor={honor} events={events} />
+          <TopTrio events={events} />
           <IosInstallCard />
           <PushPrompt showToast={showToast} />
           <section className="party-sec">
