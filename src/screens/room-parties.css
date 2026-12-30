@@ -116,12 +116,18 @@
 .trio-symbol { line-height: 1; color: var(--trio-color); font-size: 14px; text-shadow: 0 2px 4px #000; }
 .trio-support .trio-symbol { font-size: 18px; transform: translateY(-1px); }
 .trio-people { width: 100%; display: flex; justify-content: center; gap: 3px; }
-.trio-person { display: grid; min-width: 0; max-width: 100%; justify-items: center; gap: 2px; }
-.trio-person bdi, .trio-score { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(8px, 2.25vw, 12px); }
-.trio-person bdi {
-  padding: 1px 4px; border-radius: 8px; background: var(--trio-color); color: #24152a;
-  font-weight: 850;
+.trio-person {
+  flex: 1 1 0; display: grid; min-width: 0; max-width: 100%;
+  grid-template-rows: auto 2.45em; justify-items: center; align-items: start; gap: 3px;
+  font-size: clamp(9px, 2.55vw, 13px); line-height: 1.17;
 }
+.trio-person bdi {
+  min-width: 0; max-width: 100%; padding: 1px 3px; border-radius: 7px;
+  background: var(--trio-color); color: #24152a; font-weight: 850;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; white-space: normal;
+}
+.trio-score { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(8px, 2.25vw, 12px); }
 .trio-score { color: #fff2cf; padding-inline: 4px; }
 .trio-photo {
   display: grid; place-items: center; inline-size: clamp(23px, 8.6vw, 46px); aspect-ratio: 1;
