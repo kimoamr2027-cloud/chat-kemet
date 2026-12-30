@@ -29,10 +29,6 @@ span.hr-icon { visibility: hidden; }
 .hr-face > * { width: 100% !important; height: 100% !important; }
 .hr-face img { object-fit: cover; }
 .hr-face i { font-style: normal; font-size: 26px; font-weight: 900; color: #ffffff70; }
-.hr-wings { position: absolute; z-index: 0; left: 50%; top: 46%; width: 160%; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 0 16px #ffc94a55); animation: hr-wing 3.2s ease-in-out infinite; }
-@keyframes hr-wing { 50% { transform: translate(-50%, -53%) scale(1.03); } }
-.hr-crown { position: absolute; z-index: 3; left: 50%; top: -14%; width: 46%; transform: translateX(-50%); pointer-events: none; filter: drop-shadow(0 4px 6px #000c); animation: hr-crown 2.4s ease-in-out infinite; }
-@keyframes hr-crown { 50% { transform: translateX(-50%) translateY(-4px); } }
 .hr-badge { margin-top: -18px; position: relative; z-index: 3; padding: 3px 14px; border-radius: 99px; font: 900 11.5px/1.2 system-ui, sans-serif; letter-spacing: 1px; color: #fff; border: 1px solid #ffffff55; text-shadow: 0 1px 2px #0009; box-shadow: 0 4px 10px #0008, inset 0 1px 0 #fff6; }
 .hr-spot-1 .hr-badge { font-size: 13px; padding: 4px 18px; color: #3a2400; text-shadow: 0 1px 0 #fff8; background: linear-gradient(#fff1b8, #e7b13c 55%, #b47a14); border-color: #fff3c4; }
 .hr-spot-2 .hr-badge { background: linear-gradient(#f3f7ff, #9fb4d8 55%, #5b6f95); color: #18233a; text-shadow: 0 1px 0 #fff8; }
@@ -59,3 +55,51 @@ span.hr-icon { visibility: hidden; }
 .hr-ban { position: relative; width: 112%; display: flex; flex-direction: column; align-items: center; padding: 15% 13% 46%; background: center top / 100% 100% no-repeat; filter: drop-shadow(0 10px 14px #000a); }
 .hr-ban .hr-name { max-width: 100%; font-size: 13px; }
 .hr-spot-2 .hr-ban + .hr-score, .hr-spot-3 .hr-ban + .hr-score { margin-top: -10px; position: relative; z-index: 3; }
+
+/* ✨ حركة ولمعة */
+.hr-wingbox { position: absolute; z-index: 0; left: 50%; top: 46%; width: 160%; aspect-ratio: 520 / 357; transform: translate(-50%, -50%); pointer-events: none; animation: hr-wing 3.2s ease-in-out infinite; }
+.hr-wingbox img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 18px #ffc94a77); }
+@keyframes hr-wing { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -54%) scale(1.04); } }
+.hr-crownbox { position: absolute; z-index: 3; left: 50%; top: -14%; width: 46%; aspect-ratio: 200 / 169; transform: translateX(-50%); pointer-events: none; animation: hr-crown 2.4s ease-in-out infinite; }
+.hr-crownbox img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 4px 8px #000c) drop-shadow(0 0 10px #7fb2ff66); }
+@keyframes hr-crown { 0%, 100% { transform: translateX(-50%) translateY(0) rotate(-2deg); } 50% { transform: translateX(-50%) translateY(-5px) rotate(2deg); } }
+/* لمعة بتعدّي على الدهب نفسه */
+.hr-glint { position: absolute; inset: 0; pointer-events: none; z-index: 2; -webkit-mask: var(--m) center / 100% 100% no-repeat; mask: var(--m) center / 100% 100% no-repeat;
+  background: linear-gradient(115deg, transparent 0 38%, #fff8 46%, #fff 50%, #fff8 54%, transparent 62% 100%) 0 0 / 300% 100% no-repeat; mix-blend-mode: screen; animation: hr-glint 3.6s ease-in-out infinite; }
+.hr-crownbox .hr-glint { animation-delay: .6s; }
+.hr-wingbox .hr-glint { animation-delay: 1.2s; animation-duration: 4.4s; }
+.hr-spot-2 .hr-glint-frame { animation-delay: 1.8s; }
+.hr-spot-3 .hr-glint-frame { animation-delay: 2.6s; }
+@keyframes hr-glint { 0% { background-position: 120% 0; } 55%, 100% { background-position: -20% 0; } }
+/* هالة نور بتنبض ورا الإطار */
+.hr-frame::before { content: ''; position: absolute; z-index: 0; inset: 8%; border-radius: 50%; background: radial-gradient(circle, #ffe29a66 0, #ffc04a22 45%, transparent 70%); animation: hr-pulse 2.6s ease-in-out infinite; }
+.hr-spot-2 .hr-frame::before { background: radial-gradient(circle, #bcd4ff66 0, #7fa8ff22 45%, transparent 70%); animation-delay: .8s; }
+.hr-spot-3 .hr-frame::before { background: radial-gradient(circle, #e2b6ff66 0, #b06dff22 45%, transparent 70%); animation-delay: 1.6s; }
+@keyframes hr-pulse { 0%, 100% { transform: scale(.92); opacity: .7; } 50% { transform: scale(1.12); opacity: 1; } }
+/* أشعة نور بتلف ورا الأول */
+.hr-rays { position: absolute; z-index: -1; left: 50%; top: 50%; width: 230%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, #ffd77a2e 0 6deg, transparent 6deg 18deg); -webkit-mask: radial-gradient(circle, #000 0, #0008 35%, transparent 68%); mask: radial-gradient(circle, #000 0, #0008 35%, transparent 68%); animation: hr-spin 24s linear infinite; }
+@keyframes hr-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+/* نجوم صغيرة بتلمع حوالين الإطار */
+.hr-spark { position: absolute; z-index: 4; width: 14px; height: 14px; pointer-events: none; background: radial-gradient(circle, #fff 0 18%, transparent 60%), conic-gradient(from 45deg, transparent 0 22%, #fff 25%, transparent 28% 47%, #fff 50%, transparent 53% 72%, #fff 75%, transparent 78% 97%, #fff 100%);
+  -webkit-mask: radial-gradient(circle, #000 0 30%, transparent 70%); mask: radial-gradient(circle, #000 0 30%, transparent 70%); opacity: 0; animation: hr-twinkle 2.4s ease-in-out infinite; }
+.hr-spark-0 { top: 8%; right: 10%; } .hr-spark-1 { bottom: 16%; left: 6%; animation-delay: .7s; } .hr-spark-2 { top: 40%; left: -2%; animation-delay: 1.3s; width: 10px; height: 10px; } .hr-spark-3 { bottom: 6%; right: 18%; animation-delay: 1.9s; width: 11px; height: 11px; }
+@keyframes hr-twinkle { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 45% { opacity: 1; transform: scale(1.2) rotate(45deg); } }
+/* ذرات دهب طالعة لفوق */
+.hr-dust { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.hr-dust i { position: absolute; bottom: 10%; left: calc(4% + var(--i) * 6.8%); width: 3px; height: 3px; border-radius: 50%; background: #ffe7a0; box-shadow: 0 0 6px #ffd36a; opacity: 0; animation: hr-rise calc(4s + var(--i) * .23s) linear infinite; animation-delay: calc(var(--i) * -.61s); }
+@keyframes hr-rise { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .9; } 100% { transform: translateY(-260px); opacity: 0; } }
+/* الرايات بتتهز بهدوء */
+.hr-ban { transform-origin: 50% 4%; animation: hr-sway 4.2s ease-in-out infinite; }
+.hr-spot-3 .hr-ban { animation-delay: -2.1s; }
+@keyframes hr-sway { 0%, 100% { transform: rotate(-1.4deg); } 50% { transform: rotate(1.4deg); } }
+/* لمعة على شارة TOP والاسم والقيمة */
+.hr-badge { overflow: hidden; }
+.hr-badge::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, #ffffffb0 50%, transparent 70%) 0 0 / 250% 100% no-repeat; animation: hr-glint 3s ease-in-out infinite; }
+.hr-spot-1 .hr-name { background: linear-gradient(90deg, #ffe7a6 0, #fff 45%, #ffd36a 55%, #ffe7a6 100%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: hr-text 3.2s linear infinite; }
+@keyframes hr-text { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+.hr-row { overflow: hidden; }
+.hr-row:nth-child(-n+3)::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 40%, #ffe9a81c 50%, transparent 60%) 0 0 / 300% 100% no-repeat; animation: hr-glint 5s ease-in-out infinite; }
+.hr-tap, .hr-spot:active .hr-frame { transition: transform .15s; }
+.hr-spot:active .hr-frame { transform: scale(.96); }
+@media (prefers-reduced-motion: reduce) { .hr-screen *, .hr-screen *::before, .hr-screen *::after { animation: none !important; } }
