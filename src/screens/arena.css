@@ -45,3 +45,41 @@
 .arena-screen .arena-body{background:radial-gradient(ellipse at 85% 0,#2b2048 0%,#17152e 48%,#111020 100%)}
 :root[data-skin] .app .arena-screen .bottom-nav{background:#161329;border-color:var(--arena-line)}
 .arena-prize-link{color:var(--arena-accent)!important}.arena-section-title{font-size:1.22rem;margin:0}.arena-prize-place{display:grid;gap:6px}.arena-prize-place h2{font-size:1rem}.arena-prize-place ul{list-style:none;padding:0;margin:0;display:grid;gap:5px}.arena-prize-place li{display:flex;justify-content:space-between;gap:8px}.arena-prize-place li b{color:#ffd28e;white-space:nowrap}.arena-prize-admin form,.arena-prize-admin fieldset{display:grid;gap:10px}.arena-prize-admin form{margin-top:10px}.arena-prize-admin fieldset{border:1px solid var(--arena-line);border-radius:12px;min-width:0}.arena-prize-edit{display:flex;gap:4px;flex-wrap:wrap}.arena-prize-edit select,.arena-prize-edit input,.arena-prize-admin button{border:1px solid var(--arena-line);border-radius:7px;background:#30264a;color:inherit;padding:4px;min-width:0}.arena-prize-edit input{width:58px}
+/* 👑 الشكل الملكي (نفس صفحة الترتيب): خلفية القصر بالليل، دهب ولمعة */
+.arena-screen{--arena-line:#f3cf7a40;--arena-accent:#ffd98a;--arena-muted:#d4c8ad;--arena-panel:#120e1cd9}
+.arena-screen .arena-body{position:relative;background:#0b0910 var(--arena-bg) center top/cover no-repeat fixed}
+.arena-screen .arena-body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,#0009 0,#0004 25%,#0007 60%,#000d 100%)}
+.arena-screen .arena-body>*{position:relative;z-index:1}
+.arena-screen .arena-head{background:linear-gradient(180deg,#1b1408,#0d0a12);border-bottom:1px solid #f3cf7a55}
+.arena-screen .arena-head h1{background:linear-gradient(#fff1c4,#e0a73a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.arena-screen .arena-head small{color:#e9c46a}
+.arena-screen .arena-head>a{border-color:#f3cf7a66;background:#ffffff10;color:#ffe7a6}
+.arena-screen .arena-hero{position:relative;overflow:hidden;border:1px solid #f3cf7a88;background:linear-gradient(135deg,#2a1f0ccc,#160f22e6 55%,#2a1030cc);box-shadow:inset 0 1px 0 #fff3,0 10px 24px #000a}
+.arena-screen .arena-hero::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,#ffe9a830 50%,transparent 65%) 0 0/300% 100% no-repeat;animation:arena-shine 4.5s ease-in-out infinite}
+@keyframes arena-shine{0%{background-position:120% 0}55%,100%{background-position:-20% 0}}
+.arena-screen .arena-hero>img{filter:drop-shadow(0 6px 10px #000c) drop-shadow(0 0 12px #ffc94a55);animation:arena-float 3s ease-in-out infinite}
+@keyframes arena-float{50%{transform:translateY(-4px) rotate(2deg)}}
+.arena-screen .arena-hero h2{background:linear-gradient(#fff1c4,#e7b13c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.arena-screen :is(.arena-tile,.arena-panel,.arena-row,.arena-mine){border-color:#f3cf7a40;background:linear-gradient(90deg,#1a1426e6,#0f0b18e6);box-shadow:inset 0 1px 0 #ffffff14,0 6px 14px #0007;backdrop-filter:blur(8px)}
+.arena-screen .arena-row{position:relative}
+.arena-screen .arena-row::before{content:'';position:absolute;inset-inline:18%;top:-1px;height:1px;background:linear-gradient(90deg,transparent,#ffe08a,transparent)}
+.arena-screen .arena-filters{padding:3px;border-radius:99px;background:#ffffff0d;border:1px solid #f3cf7a33;flex-wrap:nowrap}
+.arena-screen .arena-filters button{border:0;background:none;border-radius:99px;color:#c9bd9f;font-weight:800;padding:8px 6px;flex:1 1 0;white-space:nowrap}
+.arena-screen .arena-filters button[aria-pressed=true]{background:linear-gradient(#ffe5a0,#d49a2c);color:#2b1a00;box-shadow:0 4px 12px #d49a2c55}
+.arena-screen :is(.arena-actions>a,.arena-actions>button,.arena-notice button,.arena-couple>a,.arena-shortcut>a){border:1px solid #f3cf7a88;background:linear-gradient(#3a2a10,#1c1408);color:#ffe7a6;font-weight:800}
+.arena-screen .arena-notice{border-color:#f3cf7a55;background:#0008;color:#e6dcc4}
+.arena-screen .arena-rule{color:#e6dcc4;text-shadow:0 1px 3px #000}
+.arena-screen .arena-mine{background:linear-gradient(180deg,#2a2112f2,#140f08fa);border-color:#f3cf7a88}
+.arena-screen .arena-pod{position:relative;background:linear-gradient(#1a1426cc,#0f0b18e6);border:1px solid #f3cf7a33}
+.arena-screen .arena-place-1{background:linear-gradient(#3a2a10cc,#140f08e6);border-color:#f3cf7a99;box-shadow:0 0 18px #ffc94a33}
+.arena-screen .arena-portrait{height:88px}
+.arena-screen .arena-place-1 .arena-portrait{height:110px}
+.arena-screen .arena-portrait>img{width:96px;height:96px;filter:drop-shadow(0 6px 8px #000b)}
+.arena-screen .arena-place-1 .arena-portrait>img{width:118px;height:118px}
+.arena-screen .arena-portrait>img.arena-crown{inset:-14px auto auto 50%;transform:translateX(-50%);width:46px;height:auto;animation:arena-crown 2.4s ease-in-out infinite}
+@keyframes arena-crown{50%{transform:translateX(-50%) translateY(-3px) rotate(3deg)}}
+.arena-screen .arena-medal{background:linear-gradient(#f3f7ff,#9fb4d8);color:#18233a}
+.arena-screen .arena-place-3 .arena-medal{background:linear-gradient(#e9c9ff,#a467e0);color:#fff}
+.arena-screen .arena-place-1 .arena-medal{background:linear-gradient(#fff1b8,#e7b13c);color:#3a2400}
+.arena-screen .arena-tile img{filter:drop-shadow(0 4px 8px #000b)}
+@media (prefers-reduced-motion:reduce){.arena-screen *,.arena-screen *::after{animation:none!important}}
