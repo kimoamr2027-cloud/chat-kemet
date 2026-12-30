@@ -26,7 +26,7 @@ const SCHEMA = [
   { g: "money", t: "💱 العملة والتحويل", items: [
     { k: "currency", q: "العملة الأساسية", opts: [["egp", "جنيه"], ["usd", "دولار"], ["both", "الاتنين"]], rec: "egp", live: true, hint: "سعر الدولار واحد للموقع كله، بيتغيّر من «💳 الشحن»" },
     { k: "rate", q: "كل كام أرباح = 1 جنيه", opts: [[65, "65"], [100, "100"], [125, "125"]], rec: 100, live: true, hint: "الشحن: 50 كوين بجنيه (العضو بيشوفها 1,500)" },
-    { k: "holdDays", q: "انتظار الأرباح الجديدة", opts: [[3, "3 أيام"], [7, "7 أيام"], [14, "14 يوم"]], rec: 7, live: true },
+    { k: "holdDays", q: "انتظار الأرباح الجديدة", opts: [[0, "على طول"], [3, "3 أيام"], [7, "7 أيام"], [14, "14 يوم"]], rec: 0, live: true },
   ] },
   { g: "withdraw", t: "💸 السحب", items: [
     { k: "wOn", q: "طلبات السحب", opts: [[false, "مقفولة"], [true, "مفتوحة"]], rec: false, live: false, hint: "فتح وقفل السحب فوري" },
@@ -130,6 +130,18 @@ function state(app) {
   let cfg = clean(d.cfg || {}, defaults())
   let v = d.v || 1
   let pending = d.pending || null
+  // ⚡ مرة واحدة (بأمر المالك): الماس ينزل جاهز على طول، وباقي آخر سياسة زي ما هي
+  const ol = require(`${__hooks}/ownerlib.js`)
+  if (!ol.kv(app, "earnhold0").done) {
+    ol.setKv(app, "earnhold0", { done: true, at: Date.now(), from: cfg.holdDays })
+    if (cfg.holdDays !== 0) {
+      const from = cfg.holdDays
+      cfg = Object.assign({}, cfg, { holdDays: 0 }); v += 1
+      if (pending && pending.cfg) pending = Object.assign({}, pending, { cfg: Object.assign({}, pending.cfg, { holdDays: 0 }) })
+      writeKv(app, { cfg, v, pending })
+      try { ol.audit(app, "system", "earn", "الماس بقى بينزل جاهز على طول (انتظار الأرباح " + from + " ← على طول)", "", {}) } catch (_) {}
+    }
+  }
   if (pending && pending.at <= Date.now()) {
     const next = clean(pending.cfg, cfg)
     const changes = diff(cfg, next)
@@ -142,6 +154,8 @@ function state(app) {
   return { cfg, v, pending }
 }
 function policy(app) { return state(app).cfg }
+// ⏳ مدة انتظار الأرباح الجديدة (0 = الماس بيبقى جاهز على طول)
+function holdMs(P) { const d = Number(P && P.holdDays); return (d >= 0 ? d : 7) * DAY }
 
 function pick(cfg, changes) { const o = {}; for (const c of changes) o[c.k] = cfg[c.k]; return o }
 // حفظ من لوحة المالك:
@@ -209,7 +223,7 @@ function accrue(tx, x) {
   if (SAL) {
     const SL = require(`${__hooks}/sallib.js`)
     let room = 0
-    if (!x.lucky) { try { room = require(`${__hooks}/p4lib.js`).roomShare(tx, x, P, base, Date.now() + (P.holdDays || 7) * DAY) } catch (err) { console.log("room share: " + err) } }
+    if (!x.lucky) { try { room = require(`${__hooks}/p4lib.js`).roomShare(tx, x, P, base, Date.now() + holdMs(P)) } catch (err) { console.log("room share: " + err) } }
     const dbase = room > 0 ? Math.floor(base * (100 - (Number(P.roomPct) || 0)) / 100) : base
     const out = { host: 0, agent: 0, dia: SL.addDia(tx, x, dbase, agency, P, SL.config(tx)) }
     if (room) out.room = room
@@ -217,7 +231,7 @@ function accrue(tx, x) {
   }
   const now = Date.now()
   const month = monthKey(now)
-  const avail = now + (P.holdDays || 7) * DAY
+  const avail = now + holdMs(P)
   const hp = P.hostPct + (String(x.gift || "").indexOf("v_") === 0 ? (P.video || 0) : 0)
   const out = { host: 0, agent: 0 }
   const put = (uid, amount, kind, pctv) => {
@@ -262,4 +276,4 @@ function summary(app, uid) {
   }
 }
 
-module.exports = { SCHEMA, ITEMS, PRESETS, AGENT_TIERS, NOTICE_DAYS, defaults, clean, diff, state, policy, save, cancel, accrue, summary, agentTier, monthKey, sumQ }
+module.exports = { holdMs, SCHEMA, ITEMS, PRESETS, AGENT_TIERS, NOTICE_DAYS, defaults, clean, diff, state, policy, save, cancel, accrue, summary, agentTier, monthKey, sumQ }
