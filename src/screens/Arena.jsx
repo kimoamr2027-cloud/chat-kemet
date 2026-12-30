@@ -73,14 +73,15 @@ function Wait({ state, reload }) {
     : <p role="status" className="arena-notice">بيحمّل…</p>
 }
 
-function Face({ uid, name, size }) {
+// plain: من غير إطار العضو (لما الصورة جوه إطار المركز، علشان مايبقاش إطار فوق إطار والصورة تصغر)
+function Face({ uid, name, size, plain = false, fill = false }) {
   const photo = useAvatar(uid || null)
-  return <Avatar size={size} text={name?.slice(0, 1) || '؟'} c={3} round src={photo || undefined} uid={uid || undefined} />
+  return <Avatar size={size} text={name?.slice(0, 1) || '؟'} c={3} round src={photo || undefined} uid={plain ? undefined : uid || undefined} fillFrame={fill} />
 }
 
-function RankIdentity({ row, kind, size }) {
-  return <span className="arena-faces"><Face uid={kind === 'rooms' ? '' : row.id} name={row.name} size={size} />
-    {row.partner && <Face uid={row.partner} name={row.partnerName} size={size} />}</span>
+function RankIdentity({ row, kind, size, plain = false, fill = false }) {
+  return <span className="arena-faces"><Face uid={kind === 'rooms' ? '' : row.id} name={row.name} size={size} plain={plain} fill={fill} />
+    {row.partner && <Face uid={row.partner} name={row.partnerName} size={size} plain={plain} fill={fill} />}</span>
 }
 const titleOf = (row) => row.partner ? [row.name, row.partnerName].join(' و') : row.name
 const rowLink = (row, kind) => kind === 'rooms' ? '/voice/' + row.id : '/u/' + row.id
@@ -101,8 +102,8 @@ function CoupleBoard() {
       <h2 className="cp-title">كابل {cpPeriod[period]}</h2>
       <img className="cp-arch" src={cpArch} alt="" />
       <div className="cp-frame">
-        <Link to={top ? '/u/' + top.id : arena('couples')} className="cp-slot cp-slot-a"><Face uid={top?.id} name={top?.name} size={96} /></Link>
-        <Link to={top?.partner ? '/u/' + top.partner : arena('couples')} className="cp-slot cp-slot-b"><Face uid={top?.partner} name={top?.partnerName} size={96} /></Link>
+        <Link to={top ? '/u/' + top.id : arena('couples')} className="cp-slot cp-slot-a"><Face uid={top?.id} name={top?.name} size={96} plain /></Link>
+        <Link to={top?.partner ? '/u/' + top.partner : arena('couples')} className="cp-slot cp-slot-b"><Face uid={top?.partner} name={top?.partnerName} size={96} plain /></Link>
         <img className="cp-frame-art" src={cpFrame} alt="" />
       </div>
       <p className="cp-names"><span>{top ? titleOf(top) : 'مستني أول كابل'}</span></p>
@@ -155,7 +156,7 @@ function Ranking({ couples = false, initialKind = 'givers' }) {
           {[1, 0, 2].map((index) => {
             const row = data.rows[index]
             return row ? <Link key={row.id} to={rowLink(row, kind)} className={'arena-pod arena-place-' + (index + 1)}>
-              <span className="arena-portrait"><RankIdentity row={row} kind={kind} size={index === 0 ? 56 : 44} />
+              <span className="arena-portrait"><RankIdentity row={row} kind={kind} size={index === 0 ? 58 : 46} plain={!row.partner} />
                 {!row.partner && <img src={frames[index]} alt="" />}{index === 0 && <img className="arena-crown" src={rCrown} alt="" />}</span>
               <span className="arena-medal">{number(row.rank)}</span>
               <b>{titleOf(row)}</b><span>{fmtC(row.points)}</span>
@@ -163,7 +164,7 @@ function Ranking({ couples = false, initialKind = 'givers' }) {
           })}
         </div>
         {data.rows.slice(3).map((row) => <Link className="arena-row" key={row.id} to={rowLink(row, kind)}>
-          <span>{number(row.rank)}</span><RankIdentity row={row} kind={kind} size={34} /><b>{titleOf(row)}</b><strong>{fmtC(row.points)}</strong>
+          <span>{number(row.rank)}</span><RankIdentity row={row} kind={kind} size={34} fill /><b>{titleOf(row)}</b><strong>{fmtC(row.points)}</strong>
         </Link>)}
       </>}
       {kind !== 'rooms' && <div className="arena-mine">
