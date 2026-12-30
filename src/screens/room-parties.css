@@ -159,17 +159,8 @@
   .rooms-screen .party-tile-info { line-height: 1.25; gap: 0; }
 }
 
-/* شريط الترتيب المصغّر والنافذة المشتركة */
-.trio-compact { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 6px; }
-.trio-compact-item {
-  min-width: 0; display: grid; justify-items: center; align-content: start; gap: 3px;
-  padding: 4px 3px; color: #fff5ed; background: #181421;
-  border: 1px solid var(--trio-color, #ad86dc); border-radius: 12px;
-}
-.trio-compact-item > b { font-size: 11px; color: var(--trio-color, #dcbaff); }
-.trio-compact .trio-photo { inline-size: 22px; }
-.trio-compact .trio-person bdi { font-size: 9px; }
-.trio-compact-item:focus-visible, .ranking-sheet button:focus-visible { outline: 2px solid var(--accent, #e9b85a); outline-offset: 1px; }
+/* نافذة الترتيب المشتركة */
+.trio-card:focus-visible, .ranking-sheet button:focus-visible { outline: 2px solid var(--accent, #e9b85a); outline-offset: 1px; }
 .ranking-sheet.sheet { padding: 0; max-height: 88vh; max-height: 88dvh; overflow: hidden; }
 .ranking-sheet-panel {
   display: flex; flex-direction: column; gap: 6px; height: min(630px, 88vh);
