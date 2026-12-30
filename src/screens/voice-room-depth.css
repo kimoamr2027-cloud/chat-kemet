@@ -256,3 +256,6 @@
 /* 🎙 «دوس هنا علشان تفتح المايك» و«فعّل صوت الغرفة»: طايرين فوق الشات جنب الأزرار — مابيزقّوش الكراسي */
 .v-depth .v-unlock { position: fixed; left: 50%; bottom: calc(var(--safe-bottom, 0px) + 82px); transform: translateX(-50%); margin: 0; z-index: var(--z-mini); max-width: calc(100vw - 32px); box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
 .v-depth .v-unlock + .v-unlock { bottom: calc(var(--safe-bottom, 0px) + 132px); }
+/* 🩹 شكوى الأعضاء: الصورة المكبّرة كانت بتغطي الاسم وبتدخل على الكراسي اللي جنبها — تكبير أخف، والاسم ينزل تحتها */
+.v-depth .vs-face { scale: 1.1; }
+.v-depth .vs[data-occ] .vs-name-line { margin-top: 6px; }

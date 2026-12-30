@@ -145,3 +145,7 @@
 .cp-hero,.cp-board,.ev-hero,.ev-card,.ev-banner{flex:none}
 .cp-frame{margin-top:118px}
 .ev-hero{height:170px}.ev-podium{width:170px}.ev-cup{bottom:64px;width:70px}
+/* 🩹 شكاوى الأعضاء: شريط «مركزك» يفضل ثابت فوق الشريط اللي تحت، و«الشهر الماضي» مايتقصّش */
+.arena-screen .arena-body>.arena-mine{position:sticky;bottom:0;z-index:3}
+.arena-screen .arena-filters button{flex:1 1 auto;padding:8px 4px;font-size:clamp(.76rem,3.5vw,1rem)}
+.arena-screen .arena-row>.arena-faces{margin-inline:8px}
