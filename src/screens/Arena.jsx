@@ -21,9 +21,17 @@ import rHeart from '../assets/rank2/heart.webp'
 import rTrophy from '../assets/rank2/trophy.webp'
 import rCrown from '../assets/rank2/crown.webp'
 import rBg from '../assets/rank2/bg-stairs.webp'
-import rHeartLg from '../assets/rank2/heart-lg.webp'
-import rWings from '../assets/rank2/wings.webp'
-import rRoses from '../assets/rank2/roses.webp'
+import cpFrame from '../assets/cpev/cp-frame.webp'
+import cpHearts from '../assets/cpev/cp-hearts.webp'
+import cpRings from '../assets/cpev/cp-rings.webp'
+import cpArch from '../assets/cpev/cp-arch.webp'
+import cpBg from '../assets/cpev/cp-bg.webp'
+import evBanner from '../assets/cpev/ev-banner.webp'
+import evTrophy from '../assets/cpev/ev-trophy.webp'
+import evMedal from '../assets/cpev/ev-medal.webp'
+import evPodium from '../assets/cpev/ev-podium.webp'
+import evConfetti from '../assets/cpev/ev-confetti.webp'
+import evBg from '../assets/cpev/ev-bg.webp'
 import { fmtC } from '../cu.js'
 
 const base = import.meta.env.BASE_URL
@@ -89,21 +97,19 @@ function CoupleBoard() {
   const data = state?.data
   const top = data?.rows[0]
   return <>
-    <div className="cp-hero">
-      <img className="cp-roses cp-roses-a" src={rRoses} alt="" /><img className="cp-roses cp-roses-b" src={rRoses} alt="" />
+    <div className="cp-hero" style={{ '--cp-bg': `url(${cpBg})` }}>
       <h2 className="cp-title">كابل {cpPeriod[period]}</h2>
-      <div className="cp-heart">
-        <img className="cp-wings" src={rWings} alt="" />
-        <img className="cp-heart-art" src={rHeartLg} alt="" />
-        <Link to={top ? '/u/' + top.id : arena('couples')} className="cp-face cp-face-a"><Face uid={top?.id} name={top?.name} size={62} /><img src={rf3} alt="" /></Link>
-        <Link to={top?.partner ? '/u/' + top.partner : arena('couples')} className="cp-face cp-face-b"><Face uid={top?.partner} name={top?.partnerName} size={62} /><img src={rf3} alt="" /></Link>
-        <img className="cp-mini-heart" src={rHeart} alt="" />
+      <img className="cp-arch" src={cpArch} alt="" />
+      <div className="cp-frame">
+        <Link to={top ? '/u/' + top.id : arena('couples')} className="cp-slot cp-slot-a"><Face uid={top?.id} name={top?.name} size={96} /></Link>
+        <Link to={top?.partner ? '/u/' + top.partner : arena('couples')} className="cp-slot cp-slot-b"><Face uid={top?.partner} name={top?.partnerName} size={96} /></Link>
+        <img className="cp-frame-art" src={cpFrame} alt="" />
       </div>
       <p className="cp-names"><span>{top ? titleOf(top) : 'مستني أول كابل'}</span></p>
       {top && <p className="cp-points"><Coin size="sm" /> {fmtC(top.points)}</p>}
     </div>
     <div className="cp-pills">
-      <Link to={arena('prizes')}>مكافأة الكابل</Link>
+      <Link to={arena('prizes')}><img src={cpRings} alt="" />مكافأة الكابل</Link>
       <button type="button" aria-expanded={showRule} onClick={() => setShowRule(!showRule)}>تصنيف النقاط</button>
     </div>
     {showRule && <p className="arena-notice">{rules.couples}</p>}
@@ -115,7 +121,7 @@ function CoupleBoard() {
       {!data.rows.length ? <p className="arena-notice">لسه مفيش كابل جمع نقاط في الفترة دي.</p>
         : data.rows.map((row) => <Link className={'cp-row cp-rank-' + Math.min(row.rank, 4)} key={row.id} to={'/u/' + row.id}>
           <span className="cp-num">{number(row.rank)}</span>
-          <span className="cp-pair"><Face uid={row.id} name={row.name} size={40} /><i aria-hidden="true">♥</i><Face uid={row.partner} name={row.partnerName} size={40} /></span>
+          <span className="cp-pair"><Face uid={row.id} name={row.name} size={40} /><img src={cpHearts} alt="" /><Face uid={row.partner} name={row.partnerName} size={40} /></span>
           <b>{titleOf(row)}</b><strong>{fmtC(row.points)}</strong>
         </Link>)}
       <div className="arena-mine">
@@ -183,6 +189,11 @@ function RoomEventProgress({ id }) {
   </div>
 }
 
+// 🏆 بانر الحدث: العنوان نص فوق اللوحة الزرقا (مش جوه الصورة)
+function EvBanner({ title }) {
+  return <div className="ev-banner"><img src={evBanner} alt="" /><b>{title}</b></div>
+}
+
 function ArenaEvents({ list, selected, now, guest, showToast }) {
   const [filter, setFilter] = useState('live')
   const [category, setCategory] = useState('all')
@@ -192,7 +203,8 @@ function ArenaEvents({ list, selected, now, guest, showToast }) {
     if (!event) return <p className="arena-notice">الحدث مش متاح دلوقتي. <Link to={arena('events')}>ارجع للأحداث</Link></p>
     const status = evState(event, now)
     return <section className="arena-panel">
-      <div className="arena-hero"><img src={rTrophy} alt="" /><div><h2>{event.title || 'حدث كيمت'}</h2>{event.sub && <p>{event.sub}</p>}</div></div>
+      <EvBanner title={event.title || 'حدث كيمت'} />
+      <div className="ev-head"><img src={evTrophy} alt="" />{event.sub && <p>{event.sub}</p>}</div>
       {status === 'upcoming' && <Countdown ms={event.at - now} label="يبدأ بعد" />}
       {status === 'live' && <Countdown ms={event.end - now} label="ينتهي بعد" />}
       {status === 'done' && <p>{event.winner ? 'الفائز: ' + event.winner : 'الحدث انتهى.'}</p>}
@@ -211,12 +223,14 @@ function ArenaEvents({ list, selected, now, guest, showToast }) {
     </section>
   }
   return <>
+    <div className="ev-hero"><img className="ev-confetti ev-confetti-a" src={evConfetti} alt="" /><img className="ev-podium" src={evPodium} alt="" /><img className="ev-cup" src={evTrophy} alt="" /><img className="ev-confetti ev-confetti-b" src={evConfetti} alt="" /></div>
     <Filters options={[[ 'live', 'جارية'], ['upcoming', 'القادمة'], ['done', 'انتهت']]} selected={filter} onChange={setFilter} label="حالة الحدث" />
     <Filters options={[[ 'all', 'الكل'], ['agency', 'الوكالات'], ['room-gifts', 'هدايا الغرف'], ['couples', 'الكابل']]} selected={category} onChange={setCategory} label="نوع الحدث" />
     {list === null && <p className="arena-notice" role="status">بيحمّل…</p>}
-    {events?.length === 0 && <p className="arena-notice">مفيش أحداث في القسم ده دلوقتي.</p>}
-    {events?.map((item) => <Link className="arena-row arena-event" key={item.id} to={arena('events') + '&event=' + encodeURIComponent(item.id)}>
-      <span>{item.e || '✦'}</span><div><b>{item.title || 'حدث كيمت'}</b>{item.sub && <p>{item.sub}</p>}</div><small>{whenText(filter === 'upcoming' ? item.at : item.end)}</small>
+    {events?.length === 0 && <div className="ev-empty"><img src={evMedal} alt="" /><p>مفيش أحداث في القسم ده دلوقتي.</p></div>}
+    {events?.map((item) => <Link className="ev-card" key={item.id} to={arena('events') + '&event=' + encodeURIComponent(item.id)}>
+      <EvBanner title={(item.e ? item.e + ' ' : '') + (item.title || 'حدث كيمت')} />
+      <div className="ev-meta">{item.sub && <p>{item.sub}</p>}<small>{filter === 'upcoming' ? 'يبدأ ' : filter === 'live' ? 'ينتهي ' : 'انتهى '}{whenText(filter === 'upcoming' ? item.at : item.end)}</small></div>
     </Link>)}
   </>
 }
@@ -339,7 +353,7 @@ export default function Arena() {
   const now = useNow(1000)
   const featured = list?.find((item) => item.at && !item.crown && evState(item, now) === 'live')
   const name = paths.find(([key]) => key === view)?.[1] || 'الميدان'
-  return <main className={'screen arena-screen' + (view === 'couples' ? ' arena-cp' : '')} dir="rtl" style={{ '--arena-bg': `url(${rBg})` }}>
+  return <main className={'screen arena-screen' + (view === 'couples' ? ' arena-cp' : view === 'events' ? ' arena-ev' : '')} dir="rtl" style={{ '--arena-bg': `url(${rBg})`, '--ev-bg': `url(${evBg})` }}>
     <header className="arena-head"><div><small dir="ltr">CHAT KEMET</small><h1>{name}</h1></div><Link to={view === 'home' ? '/rooms' : '/arena'} aria-label="رجوع">›</Link></header>
     <div className="list arena-body" key={view}>
       {view === 'rank' ? <Ranking initialKind={params.get('kind') === 'rooms' ? 'rooms' : 'givers'} /> : view === 'couples' ? <CoupleBoard /> : view === 'events' ? <ArenaEvents list={list} selected={params.get('event')} now={now} guest={guest} showToast={showToast} />
