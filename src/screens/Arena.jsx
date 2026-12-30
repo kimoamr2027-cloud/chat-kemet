@@ -20,7 +20,7 @@ import rf3 from '../assets/rank2/f3.webp'
 import rHeart from '../assets/rank2/heart.webp'
 import rTrophy from '../assets/rank2/trophy.webp'
 import rCrown from '../assets/rank2/crown.webp'
-import rBg from '../assets/rank2/bg.webp'
+import rBg from '../assets/rank2/bg-stairs.webp'
 import { fmtC } from '../cu.js'
 
 const base = import.meta.env.BASE_URL
