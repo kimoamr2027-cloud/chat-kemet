@@ -48,16 +48,22 @@ function Face({ uid, name, size }) {
   return <Avatar text={(name || '؟').charAt(0)} c={colorIndex(uid)} size={size} round src={src || undefined} uid={uid} />
 }
 
+// ✨ لمعة بتعدّي على الرسمة نفسها (ماسك بنفس الصورة)
+const Glint = ({ src, className = '' }) => <span className={`hr-glint ${className}`} style={{ '--m': `url(${src})` }} aria-hidden="true" />
+
 function Spot({ x, k }) {
   const S = SPOT[k]
   const size = k === 0 ? 168 : 92
   const inner = (
     <>
       <span className="hr-frame" style={{ width: size, height: size }}>
-        {k === 0 && <img className="hr-wings" src={wings} alt="" aria-hidden="true" draggable="false" />}
+        {k === 0 && <span className="hr-rays" aria-hidden="true" />}
+        {k === 0 && <span className="hr-wingbox"><img className="hr-wings-img" src={wings} alt="" aria-hidden="true" draggable="false" /><Glint src={wings} /></span>}
         <span className="hr-face">{x ? <Plain uid={x.uid} name={x.name} size={Math.round(size * 0.5)} /> : <i>؟</i>}</span>
         <img className="hr-art" src={S.frame} alt="" aria-hidden="true" draggable="false" />
-        {k === 0 && <img className="hr-crown" src={crown} alt="" aria-hidden="true" draggable="false" />}
+        <Glint src={S.frame} className="hr-glint-frame" />
+        {k === 0 && <span className="hr-crownbox"><img src={crown} alt="" aria-hidden="true" draggable="false" /><Glint src={crown} /></span>}
+        {[0, 1, 2, 3].map((i) => <i key={i} className={`hr-spark hr-spark-${i}`} aria-hidden="true" />)}
       </span>
       <span className="hr-badge">TOP {k + 1}</span>
       <b className="hr-name"><bdi>{x ? x.name : '—'}</bdi></b>
@@ -104,6 +110,7 @@ export default function Honor() {
         {list?.length === 0 && <p className="hr-empty">لسه مفيش حد هنا {WHEN[p]}{p !== 'lastmonth' ? ' — كن الأول! 🔥' : ''}</p>}
         {people && list?.length > 0 && (
           <div className="hr-stage">
+            <div className="hr-dust" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ '--i': i }} />)}</div>
             <div className="hr-spots"><Spot x={list[1]} k={1} /><Spot x={list[0]} k={0} /><Spot x={list[2]} k={2} /></div>
             <span className="hr-floor" aria-hidden="true" />
           </div>
