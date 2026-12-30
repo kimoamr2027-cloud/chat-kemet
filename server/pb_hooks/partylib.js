@@ -53,6 +53,12 @@ function cleanBanner(app, x) {
     if (end - at > 30 * 86400000) lib.fail("الحدث أطول من 30 يوم")
     b.at = at; b.end = end; b.until = end + 86400000
     b.winner = s(x.winner, 40)
+    const winnerUid = s(x.winnerUid, 15)
+    if (/^[a-z0-9]{15}$/.test(winnerUid)) {
+      let member = null
+      try { member = app.findRecordById("users", winnerUid) } catch (_) { /* keep the saved name for a deleted account */ }
+      if (member) { b.winnerUid = member.id; b.winner = s(member.getString("name"), 40) }
+    }
     b.category = ARENA_EVENT_TYPES.includes(x.category) ? x.category : "general"
     b.rules = s(x.rules, 600)
     b.prizes = s(x.prizes, 420)
