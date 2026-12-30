@@ -71,9 +71,10 @@ routerAdd("GET", "/api/kemet/rooms/live", (e) => {
   return e.json(200, data)
 }, $apis.requireAuth("users"))
 
-// 🏆 لوحة الشرف (النهارده / الأسبوع ده)
+// 🏆 لوحة الشرف (النهارده / الأسبوع / الشهر / الشهر اللي فات)
 routerAdd("GET", "/api/kemet/honor", (e) => {
-  const p = e.request.url.query().get("p") === "week" ? "week" : "day"
+  const q = e.request.url.query().get("p")
+  const p = ["week", "month", "lastmonth"].includes(q) ? q : "day"
   return e.json(200, require(`${__hooks}/partylib.js`).honor(e.app, p))
 }, $apis.requireAuth("users"))
 

@@ -10,6 +10,15 @@ const BANNER_COLORS = ["gold", "purple", "blue", "green", "red", "night"]
 // بداية اليوم بتوقيت مصر
 function dayStart() { return require(`${__hooks}/cairo.js`).todayStart() }
 function since(period) { return period === "week" ? require(`${__hooks}/starlib.js`).weekStart() : dayStart() }
+// 🏆 حدود فترة لوحة الشرف [from, to): النهارده / الأسبوع / الشهر / الشهر اللي فات (بتوقيت مصر)
+function honorRange(period, now) {
+  const C = require(`${__hooks}/cairo.js`)
+  now = now || Date.now()
+  const far = now + 86400000
+  if (period === "month") return [C.monthStart(now), far]
+  if (period === "lastmonth") { const m = C.monthStart(now); return [C.monthStart(m - 86400000), m] }
+  return [since(period), far]
+}
 
 // مين موجود في كل غرفة كتابة دلوقتي (العدد + أحدث ٤)
 function liveRooms(app) {
@@ -27,14 +36,15 @@ function liveRooms(app) {
 
 // لوحة الشرف: الأغنى (بعتوا هدايا) + النجوم (استلموا) + أنشط الغرف
 function honor(app, period) {
-  const a = iso(since(period))
-  const q = (sql, model) => { const rows = arrayOf(new DynamicModel(model)); app.db().newQuery(sql).bind({ a }).all(rows); return rows }
-  const givers = q("SELECT [[from]] AS uid, MAX(fromName) AS name, SUM(price) AS n FROM gifts WHERE created >= {:a} AND [[from]] != '' GROUP BY [[from]] ORDER BY n DESC LIMIT 20", { uid: "", name: "", n: 0 })
-  const takers = q("SELECT [[to]] AS uid, MAX(toName) AS name, SUM(price) AS n FROM gifts WHERE created >= {:a} AND [[to]] != '' GROUP BY [[to]] ORDER BY n DESC LIMIT 20", { uid: "", name: "", n: 0 })
-  const rooms = q("SELECT m.room AS id, r.name AS name, r.photo AS photo, COUNT(*) AS n FROM messages m JOIN rooms r ON r.id = m.room WHERE m.created >= {:a} AND m.uid NOT IN ('kemetbot', 'nefertari') AND r.hidden = 0 GROUP BY m.room ORDER BY n DESC LIMIT 10", { id: "", name: "", photo: "", n: 0 })
-  const voice = q("SELECT g.room AS id, v.name AS name, '' AS photo, SUM(g.price) AS n FROM gifts g JOIN voice v ON v.id = g.room WHERE g.created >= {:a} GROUP BY g.room ORDER BY n DESC LIMIT 10", { id: "", name: "", photo: "", n: 0 })
+  const r = honorRange(period)
+  const a = iso(r[0]), b = iso(r[1])
+  const q = (sql, model) => { const rows = arrayOf(new DynamicModel(model)); app.db().newQuery(sql).bind({ a, b }).all(rows); return rows }
+  const givers = q("SELECT [[from]] AS uid, MAX(fromName) AS name, SUM(price) AS n FROM gifts WHERE created >= {:a} AND created < {:b} AND [[from]] != '' GROUP BY [[from]] ORDER BY n DESC LIMIT 20", { uid: "", name: "", n: 0 })
+  const takers = q("SELECT [[to]] AS uid, MAX(toName) AS name, SUM(price) AS n FROM gifts WHERE created >= {:a} AND created < {:b} AND [[to]] != '' GROUP BY [[to]] ORDER BY n DESC LIMIT 20", { uid: "", name: "", n: 0 })
+  const rooms = q("SELECT m.room AS id, r.name AS name, r.photo AS photo, COUNT(*) AS n FROM messages m JOIN rooms r ON r.id = m.room WHERE m.created >= {:a} AND m.created < {:b} AND m.uid NOT IN ('kemetbot', 'nefertari') AND r.hidden = 0 GROUP BY m.room ORDER BY n DESC LIMIT 10", { id: "", name: "", photo: "", n: 0 })
+  const voice = q("SELECT g.room AS id, v.name AS name, '' AS photo, SUM(g.price) AS n FROM gifts g JOIN voice v ON v.id = g.room WHERE g.created >= {:a} AND g.created < {:b} GROUP BY g.room ORDER BY n DESC LIMIT 10", { id: "", name: "", photo: "", n: 0 })
   // 💞 أعلى ثنائي (مرتبطين couple) في الهدايا اللي بينهم في الفترة دي — قراية بس
-  const couples = q("SELECT p.id AS a, COALESCE(ua.name, '') AS aName, p.partner AS b, COALESCE(ub.name, p.partnerName) AS bName, SUM(g.price) AS n FROM perks p JOIN gifts g ON g.created >= {:a} AND ((g.[[from]] = p.id AND g.[[to]] = p.partner) OR (g.[[from]] = p.partner AND g.[[to]] = p.id)) LEFT JOIN users ua ON ua.id = p.id LEFT JOIN users ub ON ub.id = p.partner WHERE p.partner != '' AND p.id < p.partner AND COALESCE(p.rel, '') IN ('', 'couple') GROUP BY p.id, p.partner ORDER BY n DESC LIMIT 1", { a: "", aName: "", b: "", bName: "", n: 0 })
+  const couples = q("SELECT p.id AS a, COALESCE(ua.name, '') AS aName, p.partner AS b, COALESCE(ub.name, p.partnerName) AS bName, SUM(g.price) AS n FROM perks p JOIN gifts g ON g.created >= {:a} AND g.created < {:b} AND ((g.[[from]] = p.id AND g.[[to]] = p.partner) OR (g.[[from]] = p.partner AND g.[[to]] = p.id)) LEFT JOIN users ua ON ua.id = p.id LEFT JOIN users ub ON ub.id = p.partner WHERE p.partner != '' AND p.id < p.partner AND COALESCE(p.rel, '') IN ('', 'couple') GROUP BY p.id, p.partner ORDER BY n DESC LIMIT 1", { a: "", aName: "", b: "", bName: "", n: 0 })
   const plain = (rs) => rs.map((r) => Object.assign({}, r))
   return { givers: plain(givers), takers: plain(takers), rooms: plain(rooms), voice: plain(voice), couple: couples.length ? plain(couples)[0] : null }
 }
@@ -144,4 +154,4 @@ function liveTop(app) {
   return out
 }
 
-module.exports = { iso, BOTS, PARTY_MAX, PARTY_IDLE_DAYS, PARTY_MIN_DAYS, BANNER_COLORS, dayStart, since, liveRooms, honor, banners, cleanBanner, saveBannerImage, bannerImage, liveTop, crownBanner, sendReminders, REMIND_BEFORE }
+module.exports = { honorRange, iso, BOTS, PARTY_MAX, PARTY_IDLE_DAYS, PARTY_MIN_DAYS, BANNER_COLORS, dayStart, since, liveRooms, honor, banners, cleanBanner, saveBannerImage, bannerImage, liveTop, crownBanner, sendReminders, REMIND_BEFORE }
