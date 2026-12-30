@@ -158,7 +158,8 @@ export function TopTrio({ events }) {
   return (
     <nav className="trio" aria-label="متصدّرو الترتيب">
       <TrioCard to={eventLink} kind="event" title="توب الحدث" icon="✦" caption={featured?.title}>
-        <TrioPerson icon="🎉" name={winner || (current ? 'الحدث جاري' : 'مفيش نتيجة')} />
+        <TrioPerson key={featured?.id + ':' + (featured?.winnerUid || winner || '')}
+          uid={winner ? featured.winnerUid : null} icon="🎉" name={winner || (current ? 'الحدث جاري' : 'مفيش نتيجة')} />
       </TrioCard>
       <TrioCard to="/arena?view=rank" kind="support" title="توب الدعم" icon="👑" points={givers?.points}>
         <TrioPerson key={givers?.id} uid={givers?.id} name={givers?.name || (givers === undefined ? 'بيحمّل…' : 'مفيش متصدر')} icon="🎁" />
