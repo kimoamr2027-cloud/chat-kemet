@@ -19,6 +19,7 @@ import { fmtC } from '../cu.js'
 const base = import.meta.env.BASE_URL
 const art = (path) => base + path
 const periods = [['day', 'يومي'], ['week', 'أسبوعي'], ['month', 'شهري'], ['last-month', 'الشهر الماضي']]
+const historyPeriods = [['yesterday', 'أمس'], ['last-week', 'الأسبوع اللي فات'], ['last-month', 'الشهر اللي فات']]
 const kinds = [['givers', 'الثروة'], ['takers', 'السحر'], ['rooms', 'الغرف']]
 const paths = [['rank', 'الترتيب', 'icons/purple-trophy.webp'], ['couples', 'الكابل', 'couple/heart.webp'], ['events', 'الأحداث', 'gifts/g_crown.webp'], ['agencies', 'الوكالات', 'gifts/g_yacht.webp'], ['prizes', 'المكافآت', 'games/chest.webp'], ['topups', 'نشاط الشحن', 'coin.webp'], ['id', 'الرقم المميز', 'assets/profile-premium/plate-id.webp']]
 const rules = {
@@ -104,7 +105,7 @@ async function shareStanding(row, kind, period) {
   const title = 'شات كيمت · ترتيب ' + labels[kind]
   const rank = 'المركز ' + number(row.rank)
   const value = fmtC(row.points) + ' كوين'
-  const periodName = periods.find(([key]) => key === period)?.[1] || ''
+  const periodName = [...periods, ...historyPeriods].find(([key]) => key === period)?.[1] || ''
   const text = [title, titleOf(row), rank, value, periodName].join(' · ')
   const canvas = document.createElement('canvas')
   canvas.width = 960
@@ -149,11 +150,12 @@ async function shareStanding(row, kind, period) {
 function Ranking({ couples = false, initialKind = 'givers' }) {
   const [kind, setKind] = useState(couples ? 'couples' : initialKind)
   const [period, setPeriod] = useState('week')
+  const [history, setHistory] = useState(false)
   const { state, reload } = useArenaData('rank', new URLSearchParams({ kind, period }).toString())
   const now = useNow(1000)
   const data = state?.data
   const [shareError, setShareError] = useState('')
-  const above = data?.mine && data.rows.find((row) => row.rank === data.mine.rank - 1)
+  const above = data?.mine && (data.above || data.rows.find((row) => row.rank === data.mine.rank - 1))
   const gap = above ? Math.max(0, above.points - data.mine.points) : null
   const share = () => {
     setShareError('')
@@ -167,7 +169,10 @@ function Ranking({ couples = false, initialKind = 'givers' }) {
       <Link to={arena('prizes')}>الأطقم والهدايا</Link>
     </div>}
     {!couples && <Filters options={kinds} selected={kind} onChange={setKind} label="نوع الترتيب" />}
-    <Filters options={couples ? periods.slice(0, 3) : periods} selected={period} onChange={setPeriod} label="فترة الترتيب" />
+    {!couples && <Filters options={[[false, 'الترتيب الحالي'], [true, 'الفترات السابقة']]} selected={history}
+      onChange={(value) => { setHistory(value); setPeriod(value ? 'last-month' : 'week') }} label="عرض الترتيب" />}
+    <Filters options={history ? historyPeriods : periods.slice(0, 3)} selected={period} onChange={setPeriod} label="فترة الترتيب" />
+    {history && <p className="arena-rule">النتائج محسوبة من الهدايا المسجلة للفترة. <Link to={arena('prizes')}>الفائزون بجوائز آخر أسبوع</Link></p>}
     <p className="arena-rule">{rules[kind]}</p>
     {!couples && kind !== 'rooms' && period === 'week' && <Link className="arena-prize-link" to={arena('prizes')}>جوائز {kind === 'givers' ? 'الثروة' : 'السحر'} الأسبوعية</Link>}
     {!data ? <Wait state={state} reload={reload} /> : <>
