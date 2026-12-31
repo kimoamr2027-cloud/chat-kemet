@@ -298,7 +298,6 @@ function MessageListInner({ chat, people = [], typingLabel, empty }) {
                     <button type="button" className="react-reply" onClick={() => chat.reply(m)}>رد</button>
                     {chat.canEdit?.(m) && <button type="button" className="react-reply" onClick={() => chat.startEdit(m)}>تعديل</button>}
                     {chat.canPin?.(m) && <button type="button" className="react-reply" onClick={() => chat.pin(m)}>📌 تثبيت</button>}
-                    {chat.canBoost?.(m) && <button type="button" className="react-reply" onClick={() => chat.boost(m)}>📣 ارفعها (100)</button>}
                     {chat.openGift && !m.me && (m.dmUid || p.dm) && !isBot(m.dmUid || p.dm) && <button type="button" className="react-reply" onClick={() => chat.openGift(m.dmUid || p.dm)}>🎁 هدية</button>}
                     {chat.canDelete?.(m) && (
                       <button type="button" className="react-delete" onClick={() => {

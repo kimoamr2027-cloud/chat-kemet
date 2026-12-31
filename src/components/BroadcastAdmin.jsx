@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { pb } from '../pb/client.js'
 import { ar } from '../utils.js'
 
-const LINKS = [['/', '🏠 الرئيسية'], ['/rooms', '🎙 الغرف'], ['/events', '📅 الأحداث'], ['/live', '🔴 اللايف'], ['/games', '🎮 الألعاب'], ['/rewards', '🎁 المكافآت'], ['/me', '👤 بروفايلي']]
+const LINKS = [['/', '🏠 الرئيسية'], ['/rooms', '🎙 الغرف'], ['/arena?view=events', '📅 الأحداث'], ['/live', '🔴 اللايف'], ['/games', '🎮 الألعاب'], ['/rewards', '🎁 المكافآت'], ['/me', '👤 بروفايلي']]
 const err = (e) => e?.response?.message || e?.message || 'حصلت مشكلة'
 const when = (ms) => new Date(ms).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })
 

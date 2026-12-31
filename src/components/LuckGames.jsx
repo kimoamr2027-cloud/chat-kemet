@@ -215,7 +215,7 @@ function LionTop({ top, onClose }) {
                 <span className="lk-ltop-crown"><E3 t="🏆" /></span>
                 {t ? <LionFace t={t} /> : <i className="lk-ltop-empty">؟</i>}
                 <em>{t ? t.name : '—'}</em>
-                <span className="lk-ltop-won">{t ? <E3 t={`${ar(t.won)} 🍀`} /> : ''}</span>
+                <span className="lk-ltop-won">{t ? <E3 t={`${fmtC(t.won)} 🍀`} /> : ''}</span>
               </div>
             )
           })}

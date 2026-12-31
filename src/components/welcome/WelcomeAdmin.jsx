@@ -185,7 +185,7 @@ export default function WelcomeAdmin({ showToast }) {
       ))}
 
       <section className="wa-card">
-        <h3>🎡 عجلة الحظ اليومية</h3>
+        <h3>🎡 لفّة اليوم المجانية</h3>
         <p className="wa-hint">لفّة مجانية كل يوم، وكل خانة فيها قطعة لأيام. «الفرصة» = قد إيه الخانة دي بتطلع (رقم أكبر = بتطلع أكتر).</p>
         <label className="wa-row"><input type="checkbox" checked={!!cfg.wheel.on} onChange={(e) => setCfg({ ...cfg, wheel: { ...cfg.wheel, on: e.target.checked } })} /><span>شغالة</span></label>
         <ItemsEditor cat={cat} items={cfg.wheel.slots} weight onChange={(slots) => setCfg((c) => ({ ...c, wheel: { ...c.wheel, slots } }))} showToast={showToast} empty="العجلة فاضية — ضيف خانتين على الأقل." />

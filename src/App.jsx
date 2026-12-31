@@ -29,7 +29,6 @@ const Messages = lazy(() => import('./screens/Messages.jsx'))
 const DiceRoyale = lazy(() => import('./gamecenter/games/diceRoyale/DiceRoyale.jsx'))
 const Calls = lazy(() => import('./screens/Calls.jsx'))
 const AppLogin = lazy(() => import('./screens/AppLogin.jsx'))
-const Online = lazy(() => import('./screens/Online.jsx'))
 const Agencies = lazy(() => import('./screens/Agencies.jsx'))
 const Visitors = lazy(() => import('./screens/Visitors.jsx'))
 const Families = lazy(() => import('./screens/Families.jsx'))
@@ -37,9 +36,7 @@ const Family = lazy(() => import('./screens/Family.jsx'))
 const Lives = lazy(() => import('./screens/Lives.jsx'))
 const Square = lazy(() => import('./screens/Square.jsx'))
 const Post = lazy(() => import('./screens/Post.jsx'))
-const Honor = lazy(() => import('./screens/Honor.jsx'))
 const Arena = lazy(() => import('./screens/Arena.jsx'))
-const Events = lazy(() => import('./screens/Events.jsx'))
 const LiveView = lazy(() => import('./screens/LiveView.jsx'))
 const DM = lazy(() => import('./screens/DM.jsx'))
 const Profile = lazy(() => import('./screens/Profile.jsx'))
@@ -124,7 +121,8 @@ function AppRoutes() {
       <Route path="/voice/:id" element={<Private><VoiceRoom /></Private>} />
       <Route path="/messages" element={<Private><Messages /></Private>} />
       <Route path="/calls" element={<Private><Calls /></Private>} />
-      <Route path="/online" element={<Private><Online /></Private>} />
+      {/* المتصلين بقوا تبويب جوه الرسايل */}
+      <Route path="/online" element={<Navigate to="/messages?t=online" replace />} />
       {AGENCIES_ON && <Route path="/agencies/:id?" element={<Private><Agencies /></Private>} />}
       <Route path="/tribes" element={<Navigate to="/" replace />} />
       <Route path="/visitors" element={<Private><Visitors /></Private>} />
@@ -135,9 +133,10 @@ function AppRoutes() {
       <Route path="/live" element={<Private><Lives /></Private>} />
       <Route path="/square" element={<Private><Square /></Private>} />
       <Route path="/p/:id" element={<Private><Post /></Private>} />
-      <Route path="/honor" element={<Private><Honor /></Private>} />
+      {/* 🏆 الترتيب و📅 الأحداث بقوا جوه «الميدان» — اللينكات القديمة بتتحوّل */}
+      <Route path="/honor" element={<Navigate to="/arena?view=rank" replace />} />
       <Route path="/arena" element={<Private><Arena /></Private>} />
-      <Route path="/events" element={<Private><Events /></Private>} />
+      <Route path="/events" element={<Navigate to="/arena?view=events" replace />} />
       <Route path="/live/:id" element={<Private><LiveView /></Private>} />
       <Route path="/dm/:id" element={<Private><DM /></Private>} />
       <Route path="/profile" element={<Private><Profile /></Private>} />
@@ -147,7 +146,7 @@ function AppRoutes() {
       <Route path="/admin" element={<Private><Admin /></Private>} />
       <Route path="/cc" element={<Private><Owner /></Private>} />
       <Route path="/games" element={<Private><Games /></Private>} />
-      <Route path="/lab/dice-royale" element={<DiceRoyale />} />
+      <Route path="/lab/dice-royale" element={<Private><DiceRoyale /></Private>} />
       <Route path="/rewards" element={<Private><Rewards /></Private>} />
       <Route path="/ludo/:id" element={<Private><LudoTable /></Private>} />
       <Route path="/snakes/:id" element={<Private><SnakesTable /></Private>} />

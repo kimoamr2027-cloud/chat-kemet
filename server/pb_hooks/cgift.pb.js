@@ -9,6 +9,7 @@ routerAdd("POST", "/api/kemet/cgift/send", (e) => {
   const me = e.auth
   if (me.getBool("guest")) lib.forbid("سجّل حسابك الأول")
   if (lib.appBanned(e.app, me.id)) lib.forbid("حسابك محظور")
+  if (require(`${__hooks}/ownerlib.js`).isOn(e.app, "giftsOff")) lib.fail("الهدايا متوقفة مؤقتاً — جرّب كمان شوية")
   const body = e.requestInfo().body || {}
   const id = String(body.id || "")
   // من جوه غرفة صوتية: بتشتغل قدام كل اللي في الغرفة

@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { welcomeInbox, openWelcomeBox } from '../../welcome.js'
 import { ar } from '../../utils.js'
+import { usePopupSlot } from '../../popupGate.js'
 import './welcome.css'
 
 const IS_PB = import.meta.env.VITE_BACKEND === 'pb'
@@ -31,7 +32,9 @@ export default function WelcomeInbox({ hold = false }) {
     document.addEventListener('visibilitychange', vis)
     return () => { on = false; clearTimeout(t0); clearInterval(iv); document.removeEventListener('visibilitychange', vis); window.removeEventListener('kemet-rewards', check) }
   }, [])
-  if (!box || hold) return null
+  // نافذة واحدة بس في المرة: لو هدية التسجيل مفتوحة في الألعاب، الصندوق بيستنى لحد ما تتقفل
+  const turn = usePopupSlot('inbox', !!box && !hold)
+  if (!box || hold || !turn) return null
   // بعد ما يقفل: لو فيه مكافأة تانية مستنية بتظهر على طول
   const close = () => { openWelcomeBox(box.id).catch(() => {}).finally(() => setTimeout(() => window.dispatchEvent(new Event('kemet-rewards')), 600)); setBox(null); setOpened(false) }
   const [title, sub, icon] = (HEAD[box.kind] || HEAD.box)(box)

@@ -11,7 +11,6 @@ import { pb } from '../pb/client.js'
 import { Avatar, useToast } from '../components/ui.jsx'
 import { Coin, useMyCoins, WalletSheet } from '../components/Coins.jsx'
 import { Countdown, RemindBtn } from '../components/EventBanners.jsx'
-import { IdShop } from '../components/Store.jsx'
 import BottomNav from '../components/BottomNav.jsx'
 import './arena.css'
 import rf1 from '../assets/rank2/f1.webp'
@@ -218,7 +217,7 @@ function ArenaEvents({ list, selected, now, guest, showToast }) {
       {event.category === 'couples' && <Link to={arena('couples')}>ترتيب الكابل</Link>}
       <div className="arena-actions">
         {status === 'upcoming' && !guest && <RemindBtn b={event} showToast={showToast} />}
-        {event.link?.startsWith('/') && !event.link.startsWith('//') && !['/events', '/arena'].includes(event.link) && <Link to={event.link}>افتح الحدث</Link>}
+        {event.link?.startsWith('/') && !event.link.startsWith('//') && !['/events', '/arena', '/arena?view=events'].includes(event.link) && <Link to={event.link}>افتح الحدث</Link>}
         <Link to={arena('events')}>كل الأحداث</Link>
       </div>
     </section>
@@ -345,20 +344,21 @@ export default function Arena() {
   const { user, profile } = useAuth()
   const uid = user?.uid
   const [params] = useSearchParams()
-  const view = params.get('view') || 'home'
+  // 🆔 الرقم المميز بقى في المحفظة بس: ?view=id القديمة بتفتح المحفظة على تبويب الـ ID
+  const view = params.get('view') === 'id' ? 'home' : params.get('view') || 'home'
   const guest = isGuest(user, profile)
   const [toast, showToast] = useToast()
-  const [store, setStore] = useState(false)
+  const [store, setStore] = useState(() => (params.get('view') === 'id' ? 'id' : false))
   const { wallet, admin } = useMyCoins()
   const { list } = useBanners(false)
   const now = useNow(1000)
   const featured = list?.find((item) => item.at && !item.crown && evState(item, now) === 'live')
   const name = paths.find(([key]) => key === view)?.[1] || 'الميدان'
   return <main className={'screen arena-screen' + (view === 'couples' ? ' arena-cp' : view === 'events' ? ' arena-ev' : '')} dir="rtl" style={{ '--arena-bg': `url(${rBg})`, '--ev-bg': `url(${evBg})` }}>
-    <header className="arena-head"><div><small dir="ltr">CHAT KEMET</small><h1>{name}</h1></div><Link to={view === 'home' ? '/rooms' : '/arena'} aria-label="رجوع">›</Link></header>
+    <header className="arena-head"><Link to={view === 'home' ? '/rooms' : '/arena'} aria-label="رجوع">›</Link><div><small>شات كيمت</small><h1>{name}</h1></div></header>
     <div className="list arena-body" key={view}>
-      {view === 'rank' ? <Ranking initialKind={params.get('kind') === 'rooms' ? 'rooms' : 'givers'} /> : view === 'couples' ? <CoupleBoard /> : view === 'events' ? <ArenaEvents list={list} selected={params.get('event')} now={now} guest={guest} showToast={showToast} />
-        : view === 'agencies' ? <AgenciesRanking /> : view === 'topups' ? <Charging guest={guest} openWallet={() => setStore('top')} /> : view === 'id' ? <section className="arena-panel">{guest ? <p>سجّل حسابك الأول علشان تشتري رقم مميز.</p> : <IdShop wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} />}</section>
+      {view === 'rank' ? <Ranking initialKind={['rooms', 'takers'].includes(params.get('kind')) ? params.get('kind') : 'givers'} /> : view === 'couples' ? <CoupleBoard /> : view === 'events' ? <ArenaEvents list={list} selected={params.get('event')} now={now} guest={guest} showToast={showToast} />
+        : view === 'agencies' ? <AgenciesRanking /> : view === 'topups' ? <Charging guest={guest} openWallet={() => setStore('top')} />
         : view === 'prizes' ? <>
           <WeeklyPrizes showToast={showToast} />
           <p className="arena-rule">قطع من متجر شات كيمت تقدر تعاينها. كل مسابقة بتعرض جوائزها لما الإدارة تعتمدها.</p>
@@ -368,8 +368,10 @@ export default function Arena() {
           <Link className="arena-hero" to={featured ? arena('events') + '&event=' + encodeURIComponent(featured.id) : arena('rank')}>
             <img src={rTrophy} alt="" /><div><h2>{featured?.title || 'ترتيب الأسبوع'}</h2><p>{featured?.sub || 'شوف ترتيب الداعمين والغرف'}</p></div>
           </Link>
-          <nav className="arena-tiles" aria-label="أقسام الميدان">{paths.map(([key, label, src]) => <Link className="arena-tile" to={arena(key)} key={key}><img src={art(src)} alt="" /><b>{label}</b></Link>)}</nav>
-          <div className="arena-actions"><Link to="/square">حالاتي وتحدي الصور</Link><Link to="/events">صفحة الأحداث</Link></div>
+          <nav className="arena-tiles" aria-label="أقسام الميدان">{paths.map(([key, label, src]) => key === 'id'
+            ? <button type="button" className="arena-tile" key={key} onClick={() => setStore('id')}><img src={art(src)} alt="" /><b>{label}</b></button>
+            : <Link className="arena-tile" to={arena(key)} key={key}><img src={art(src)} alt="" /><b>{label}</b></Link>)}</nav>
+          <div className="arena-actions"><Link to="/square">حالاتي وتحدي الصور</Link></div>
         </>}
     </div>
     {store && <WalletSheet uid={uid} wallet={wallet} admin={admin} start={store} onClose={() => setStore(false)} showToast={showToast} />}

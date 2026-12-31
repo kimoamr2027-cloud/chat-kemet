@@ -27,7 +27,7 @@ function SideFace({ uid, name, team, onTap, pops }) {
     <button type="button" className="pk-face" onClick={onTap} aria-label={`ادعم ${name}`}>
       {team ? <span className="pk-team-ic">{team === 'A' ? '🔴' : '🔵'}</span>
         : <Avatar text={(name || '؟').charAt(0)} c={colorIndex(uid || '')} size={40} round src={src || undefined} uid={uid} />}
-      {pops.map((p) => <i key={p.id} className="pk-pop">+{ar(p.n)}</i>)}
+      {pops.map((p) => <i key={p.id} className="pk-pop">+{fmt(p.n)}</i>)}
     </button>
   )
 }

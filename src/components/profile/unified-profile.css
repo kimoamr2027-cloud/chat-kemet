@@ -640,3 +640,12 @@
 }
 @media (prefers-reduced-motion: reduce) { .up-identity-vip-art, .profile-rank-vip img { animation: none; } }
 .up-worn-frame { grid-area: 1 / 1; display: grid; place-items: center; width: 100%; height: 100%; }
+/* لما زرار «حمّل التطبيق» يختفي (بروفايل عضو تاني) زرار الهدايا ياخد الصف كله */
+.up-pair-btn > :only-child { grid-column: 1 / -1; width: 100%; }
+/* 🎁 مدخل «مكافآتي» في بروفايلي (الدخول اليومي + لفّة اليوم + المستوى) */
+.up-rewards { position: relative; z-index: 2; margin: 8px auto 0; width: 95%; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--profile-edge); border-radius: 11px; color: var(--profile-text); text-decoration: none;
+  background: linear-gradient(125deg, #ffffff14 24%, transparent 24%), var(--profile-surface); box-shadow: inset 0 1px 1px var(--profile-shine), inset 0 -1px 2px var(--profile-shine); }
+.up-rewards span { font-size: 20px; }
+.up-rewards b { font-weight: 900; white-space: nowrap; }
+.up-rewards small { flex: 1; min-width: 0; opacity: .8; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.up-rewards i { font-style: normal; opacity: .7; }

@@ -172,6 +172,11 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
 
   useEffect(() => { if (uid && !own) recordVisit(uid) }, [uid, own])
   useEffect(() => setSheet(null), [uid])
+  // 👑 لينك «تحكم في مظهر الـ VIP» من تبويب VIP في المحفظة (/me?vip=1) بيفتح «VIP بتاعي» على طول
+  useEffect(() => {
+    if (!mine || !new URLSearchParams(loc.search).get('vip')) return
+    setWalletTab(null); setSheet('my-vip'); nav(loc.pathname, { replace: true })
+  }, [mine, loc.search])
 
   const name = person?.name || '...'
   const iAdmin = isAdminUid(roles, user.uid)
@@ -251,12 +256,17 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
               </button>
             </div>
           )}
+          {mine && !guest && !embedded && (
+            <Link to="/rewards" className="up-rewards">
+              <span aria-hidden="true">🎁</span><b>مكافآتي</b><small>الدخول اليومي، لفّة اليوم، ومكافآت المستوى</small><i aria-hidden="true">‹</i>
+            </Link>
+          )}
         </div>
         <div className="up-profile-bottom" style={fit.z < 1 ? { zoom: fit.z } : undefined}>
           <i className="up-gap" aria-hidden="true" />
           <div className={`up-pair up-pair-btn${embedded ? '' : ' up-profile-download-row'}`}>
             <button type="button" className="up-btn up-btn-gifts" onClick={() => setSheet('gifts')}><span>الهدايا</span></button>
-            {!embedded && (
+            {!embedded && own && (
               <button type="button" className="up-btn up-btn-apk" aria-label="حمّل تطبيق شات كيمت للأندرويد" onClick={() => setUpdateCard(true)}>
                 <span aria-hidden="true">📲</span><span>حمّل التطبيق{androidRelease && <small>أندرويد · <bdi>v{androidRelease.version}</bdi></small>}</span>
               </button>

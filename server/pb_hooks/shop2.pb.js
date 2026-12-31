@@ -22,6 +22,7 @@ routerAdd("POST", "/api/kemet/item/buy", (e) => {
   let to = me
   const toRaw = String(b.to == null ? "" : b.to).trim()
   if (toRaw) {
+    if (require(`${__hooks}/ownerlib.js`).isOn(e.app, "giftsOff")) lib.fail("الهدايا متوقفة مؤقتاً — جرّب كمان شوية")
     try {
       to = /^[0-9]{1,9}$/.test(toRaw) ? e.app.findFirstRecordByFilter("users", "num = {:n}", { n: parseInt(toRaw, 10) }) : e.app.findRecordById("users", toRaw)
     } catch (_) { lib.fail("مفيش عضو بالرقم ده") }

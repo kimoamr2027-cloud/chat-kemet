@@ -78,7 +78,7 @@ function payPrevious(app) {
     rec.set("data", { paid: c.key, last: { key: c.key, title: c.title, e: c.e, tag: c.tag, winners: top } })
     tx.save(rec)
   })
-  top.forEach((w, i) => notify(app, w.uid, "pwin", "", "نفرتاري 🤖", w.post, "المركز " + (i + 1) + " — " + w.coins + " كوين", "pwin_" + c.key + "_" + w.uid,
+  top.forEach((w, i) => notify(app, w.uid, "pwin", "", "نفرتاري 🤖", w.post, "المركز " + (i + 1) + " — " + require(`${__hooks}/cu.js`).c(w.coins) + " كوين", "pwin_" + c.key + "_" + w.uid,
     { title: "🏆 كسبت في تحدي الأسبوع!", body: "المركز " + (i + 1) + " في «" + c.title + "» وخدت " + require(`${__hooks}/cu.js`).c(w.coins) + " كوين 🪙" }))
   return top
 }

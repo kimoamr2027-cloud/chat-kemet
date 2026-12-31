@@ -1,5 +1,6 @@
 // VIP كيمت: صفحة الشراء (جوه المحفظة) وشريط «منوّر» لما VIP يدخل الغرفة الصوتية
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { VIP_LEVELS, vipVars, useVipExtra, vipLevelOpen, buyVip, useVips, vipLevelOf, vipPieceOn, vipOwnedOf, wearVip, hideVip, VIP_ALL_HIDDEN } from '../vip.js'
 import { ar } from '../utils.js'
 import { SwanArt } from './SwanVip.jsx'
@@ -84,8 +85,43 @@ function VipKitCard({ tier, active, action }) {
   </article>
 }
 
+// 👑 «البس/اقلع VIP» و«الباقات اللي معاك»: اتنقلوا من المحفظة لـ«VIP بتاعي» في البروفايل
+export function VipWear({ uid, showToast }) {
+  const all = useVips()
+  const cur = vipLevelOf(all, uid)
+  const owned = vipOwnedOf(all, uid)
+  const [busy, setBusy] = useState(0)
+  const [msg, setMsg] = useState('')
+  const say = (t) => { if (showToast) showToast(t); else setMsg(t) }
+  const hidden = cur > 0 && (all[uid]?.hiddenPieces & VIP_ALL_HIDDEN) === VIP_ALL_HIDDEN
+  const run = async (key, fn, ok) => { setBusy(key); try { await fn(); say(ok) } catch (e) { say(e?.response?.message || 'مقدرناش نكمّل، جرب تاني') } setBusy(0) }
+  if (!cur) return null
+  return (
+    <>
+        <div className="vip-mine">
+          <div className="vip-mine-row">
+            <b>{hidden ? '🙈 قالع الـ VIP دلوقتي' : `👑 لابس دلوقتي: VIP ${ar(cur)}`}</b>
+            <button type="button" className="pill-btn" disabled={!!busy} onClick={() => run('hide', () => hideVip(uid, !hidden), hidden ? '👑 لبست الـ VIP تاني' : '🙈 قلعت الـ VIP — الاشتراك شغال')}>{hidden ? '👑 البس VIP' : '🙈 اقلع VIP'}</button>
+          </div>
+          <small>لما تقلعه: الشارة والإطار والفقاعة والدخلة بيختفوا، والاشتراك فاضل زي ما هو وتقدر تلبسه تاني في أي وقت.</small>
+          {owned.length > 1 && <>
+            <b className="vip-mine-h">🎒 الباقات اللي معاك</b>
+            <div className="vip-mine-list">{owned.map((o) => (
+              <span key={o.level} className={`vip-mine-chip ${o.level === cur ? 'on' : ''}`} style={vipVars(o.level)}>
+                VIP {ar(o.level)} — فاضل {ar(daysLeft(o.until))} يوم
+                {o.level === cur ? <i>✓ لابسه</i> : <button type="button" disabled={!!busy} onClick={() => run('w' + o.level, () => wearVip(uid, o.level), `👑 لبست VIP ${ar(o.level)}`)}>البسه</button>}
+              </span>
+            ))}</div>
+          </>}
+        </div>
+      {msg && <p className="vip-hint" role="status">{msg}</p>}
+    </>
+  )
+}
+
 export function VipShop({ uid, wallet, admin, showToast, Coin }) {
   const all = useVips()
+  const navigate = useNavigate()
   const cur = vipLevelOf(all, uid)
   const until = all[uid]?.until || 0
   const [busy, setBusy] = useState(0)
@@ -95,8 +131,6 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
   // 🔒 VIP7 وVIP8 بيظهروا للشراء بس لما الإدارة تفتحهم
   const ex = useVipExtra()
   const shop = VIP_LEVELS.filter((l) => vipLevelOpen(ex, l.level))
-  const hidden = cur > 0 && (all[uid]?.hiddenPieces & VIP_ALL_HIDDEN) === VIP_ALL_HIDDEN
-  const run = async (key, fn, ok) => { setBusy(key); try { await fn(); showToast?.(ok) } catch (e) { showToast?.(e?.response?.message || 'مقدرناش نكمّل، جرب تاني') } setBusy(0) }
   async function buy(lv) {
     setBusy(lv)
     try {
@@ -115,24 +149,6 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
           <span><b>انت VIP {VIP_LEVELS[cur - 1].name}</b><small>فاضل {ar(daysLeft(until))} يوم</small></span>
         </div>
       ) : <p className="vip-hint">اشترك في VIP بالكوينز لمدة 30 يوم. كل باقة ليها طقمها وتأثيراتها.</p>}
-      {cur > 0 && (
-        <div className="vip-mine">
-          <div className="vip-mine-row">
-            <b>{hidden ? '🙈 قالع الـ VIP دلوقتي' : `👑 لابس دلوقتي: VIP ${ar(cur)}`}</b>
-            <button type="button" className="pill-btn" disabled={!!busy} onClick={() => run('hide', () => hideVip(uid, !hidden), hidden ? '👑 لبست الـ VIP تاني' : '🙈 قلعت الـ VIP — الاشتراك شغال')}>{hidden ? '👑 البس VIP' : '🙈 اقلع VIP'}</button>
-          </div>
-          <small>لما تقلعه: الشارة والإطار والفقاعة والدخلة بيختفوا، والاشتراك فاضل زي ما هو وتقدر تلبسه تاني في أي وقت.</small>
-          {owned.length > 1 && <>
-            <b className="vip-mine-h">🎒 الباقات اللي معاك</b>
-            <div className="vip-mine-list">{owned.map((o) => (
-              <span key={o.level} className={`vip-mine-chip ${o.level === cur ? 'on' : ''}`} style={vipVars(o.level)}>
-                VIP {ar(o.level)} — فاضل {ar(daysLeft(o.until))} يوم
-                {o.level === cur ? <i>✓ لابسه</i> : <button type="button" disabled={!!busy} onClick={() => run('w' + o.level, () => wearVip(uid, o.level), `👑 لبست VIP ${ar(o.level)}`)}>البسه</button>}
-              </span>
-            ))}</div>
-          </>}
-        </div>
-      )}
       {shop.map((l) => {
         // 🎒 أي باقة تتشري عادي حتى لو معاك أعلى (بتروح «الباقات اللي معاك» وتقدر تلبسها)
         const have = owned.some((o) => o.level === l.level)
@@ -145,22 +161,15 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
         )
         return <VipKitCard key={l.level} tier={l} active={same} action={action} />
       })}
-      {royalOn() && <RoyalFxSettings />}
+      {(cur > 0 || royalOn()) && (
+        // 👑 الشراء هنا بس — التحكم في القطع وإعدادات الدخلات في «VIP بتاعي» في البروفايل
+        <button type="button" className="vip-manage-link" onClick={() => navigate('/me?vip=1')}>👑 البس/اقلع الـ VIP وتحكم في مظهره من بروفايلك <i aria-hidden="true">‹</i></button>
+      )}
       {upgraded > 0 && <RoyalUpgrade level={upgraded} uid={uid} onDone={() => setUpgraded(0)} />}
       <GiftPicker title="اهدي VIP لحد" items={shop.map((l) => ({ id: l.level, name: `${l.icon || '👑'} ${l.name}`, price: l.price }))}
         send={(lv, to) => buyVip(lv, to)} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} />
     </div>
   )
-}
-
-// 🔊 كل عضو يختار: يشوف دخلات VIP ولا لأ، وبصوت ولا من غير
-function RoyalFxSettings() {
-  const [show, setShow] = useState(vipFx.show())
-  const [sound, setSound] = useState(vipFx.sound())
-  return <div className="vip-royal-fx">
-    <label>إظهار دخلات VIP في الغرف<input type="checkbox" checked={show} onChange={(e) => { vipFx.setShow(e.target.checked); setShow(e.target.checked) }} /></label>
-    <label>صوت الدخلات<input type="checkbox" checked={sound} onChange={(e) => { vipFx.setSound(e.target.checked); setSound(e.target.checked) }} /></label>
-  </div>
 }
 
 // صوت الدخول المخصص من المتجر

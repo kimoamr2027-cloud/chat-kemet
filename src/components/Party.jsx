@@ -40,7 +40,7 @@ export function Faces({ list, n, size = 26 }) {
 
 // البانرات: بتاعة الأدمن + الثابتة (لوحة الشرف وتحدي الميدان)
 const FIXED = [
-  { id: 'honor', title: '🏆 لوحة الشرف', sub: 'مين الأغنى ومين النجم النهارده؟ شوف ترتيبك', e: '👑', color: 'gold', link: '/honor' },
+  { id: 'honor', title: '🏆 لوحة الشرف', sub: 'مين الأغنى ومين النجم النهارده؟ شوف ترتيبك', e: '👑', color: 'gold', link: '/arena?view=rank' },
   { id: 'square', title: '🏛 تحدي الأسبوع في حالاتي', sub: `نزّل صورتك واكسب لحد ${fmtC(500)} كوين`, e: '📷', color: 'purple', link: '/square' },
 ]
 export function BannerCarousel() {
@@ -87,7 +87,7 @@ export function PartyCard({ p, rank = 0 }) {
       </span>
       <span className="party-tile-info">
         <b className="party-tile-name">{p.fav ? '❤️ ' : ''}{p.locked ? '🔒 ' : ''}{p.name}</b>
-        <small className="party-tile-host">{p.ownerName}{p.num ? <span dir="ltr">ID {p.num}</span> : null}</small>
+        <small className="party-tile-host">{p.ownerName}{p.num ? <> · <span dir="ltr">ID {p.num}</span></> : null}</small>
         {microphones.length > 0 && <small className="party-tile-mics">🎤 {microphones.slice(0, 3).join('، ')}{microphones.length > 3 ? ` +${ar(microphones.length - 3)}` : ''}</small>}
       </span>
     </Link>

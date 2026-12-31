@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { Sheet } from '../ui.jsx'
 import { hasVipKit, SwanArt } from '../SwanVip.jsx'
 import { useVips, vipInfo, vipLevelOf, vipVars, vipPieceOn, setVipPiece } from '../../vip.js'
-import { royalKit, royalArt, RoyalFrame, RoyalBanner, RoyalBubble, RoyalEntrance, VipDecor, vipFx } from '../VipRoyal.jsx'
+import { royalKit, royalOn, royalArt, RoyalFrame, RoyalBanner, RoyalBubble, RoyalEntrance, VipDecor, vipFx } from '../VipRoyal.jsx'
 import './my-vip.css'
 import VipItemsPanel from './VipItemsPanel.jsx'
+import { VipWear } from '../Vip.jsx'
 
 const expiryDate = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
   dateStyle: 'long',
@@ -65,13 +66,21 @@ const WARDROBE = [
 ]
 const DAY = 86400000
 
+// 🔊 كل عضو يختار: يشوف دخلات VIP ولا لأ، وبصوت ولا من غير (اتنقلت هنا من تبويب VIP في المحفظة)
+function FxToggles() {
+  const [sound, setSound] = useState(vipFx.sound())
+  const [show, setShow] = useState(vipFx.show())
+  return <div className="vip-wardrobe-fx">
+    <label>صوت الدخلات<input type="checkbox" checked={sound} onChange={(e) => { vipFx.setSound(e.target.checked); setSound(e.target.checked) }} /></label>
+    <label>إظهار دخلات VIP في الغرف<input type="checkbox" checked={show} onChange={(e) => { vipFx.setShow(e.target.checked); setShow(e.target.checked) }} /></label>
+  </div>
+}
+
 function RoyalWardrobe({ uid, person, memberships, level, expiry, onRenew }) {
   const kit = royalKit(level)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [tryEntry, setTryEntry] = useState(0)
-  const [sound, setSound] = useState(vipFx.sound())
-  const [show, setShow] = useState(vipFx.show())
   const on = (piece) => vipPieceOn(memberships, uid, piece)
   const name = person?.name || 'اسمك'
   const days = Math.max(0, Math.ceil((expiry - Date.now()) / DAY))
@@ -117,10 +126,7 @@ function RoyalWardrobe({ uid, person, memberships, level, expiry, onRenew }) {
     </ul>
     {error && <p role="alert" className="vip-wardrobe-error">{error}</p>}
     <button type="button" className="s-btn vip-wardrobe-try" onClick={() => setTryEntry(Date.now())}>▶ جرّب دخلتك</button>
-    <div className="vip-wardrobe-fx">
-      <label>صوت الدخلات<input type="checkbox" checked={sound} onChange={(e) => { vipFx.setSound(e.target.checked); setSound(e.target.checked) }} /></label>
-      <label>إظهار دخلات VIP في الغرف<input type="checkbox" checked={show} onChange={(e) => { vipFx.setShow(e.target.checked); setShow(e.target.checked) }} /></label>
-    </div>
+    <FxToggles />
     <div className="vip-wardrobe-renew">
       <span>فاضل <b>{days}</b> {days === 1 ? 'يوم' : 'يوم'} على الاشتراك</span>
       {onRenew && <button type="button" className="s-btn" onClick={onRenew}>جدّد</button>}
@@ -157,8 +163,13 @@ export default function MyVip({ uid, person, onClose, onRenew }) {
             {vip.badge && <img src={vip.badge} alt={`شارة VIP ${level}`} />}
             <p>{vip.perk}</p>
           </div>}
+          <div className="my-vip-wear"><VipWear uid={uid} /></div>
         </article>
-      ) : <p className="my-vip-empty">مفيش باقة VIP مفعّلة على حسابك دلوقتي.</p>}
+      ) : <div className="my-vip-empty-box">
+        <p className="my-vip-empty">مفيش باقة VIP مفعّلة على حسابك دلوقتي.</p>
+        {onRenew && <button type="button" className="s-btn my-vip-join" onClick={onRenew}>👑 اشترك في VIP</button>}
+      </div>}
+      {!royalKit(level) && royalOn() && <div className="my-vip-fx"><b>إعدادات دخلات VIP</b><FxToggles /></div>}
     </section>
   </Sheet>
 }
