@@ -112,7 +112,8 @@ function isSeller(app, uid) { return !!uid && sellers(app).indexOf(uid) >= 0 }
 function sellerPct(P) { return P.on && P.cOn ? Number(P.seller) || 0 : 0 }
 function findMember(app, who) {
   const s = String(who == null ? "" : who).replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim()
-  if (/^\d{5,10}$/.test(s)) { try { return app.findFirstRecordByFilter("users", "num = {:n}", { n: parseInt(s, 10) }) } catch (_) { return null } }
+  // الأرقام المميزة القصيرة (زي 777) أرقام أعضاء برضه: أي رقم من ١ لـ ١٠ أرقام
+  if (/^\d{1,10}$/.test(s)) { try { return app.findFirstRecordByFilter("users", "num = {:n}", { n: parseInt(s, 10) }) } catch (_) { return null } }
   if (/^[a-zA-Z0-9]{5,30}$/.test(s)) { try { return app.findRecordById("users", s) } catch (_) { return null } }
   return null
 }
