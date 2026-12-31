@@ -79,7 +79,7 @@ function cleanBanner(app, x) {
   }
   // العنوان اختياري، بس البانر مايبقاش فاضي
   if (!b.title && !b.sub && !b.img && !x.imgNew) lib.fail("حط صورة أو اكتب عنوان للبانر")
-  if (b.link && !/^\/[\w\/-]*$/.test(b.link)) lib.fail("اللينك لازم يبدأ بـ / (صفحة جوه الشات)")
+  if (b.link && !/^\/[\w\/-]*(\?[\w=&-]*)?$/.test(b.link)) lib.fail("اللينك لازم يبدأ بـ / (صفحة جوه الشات)")
   if (!lib.clean(app, b.title + " " + b.sub + " " + (b.winner || "") + " " + (b.rules || "") + " " + (b.prizes || ""))) lib.fail("فيه كلمة ممنوعة")
   return b
 }

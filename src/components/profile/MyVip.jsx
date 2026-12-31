@@ -5,6 +5,7 @@ import { useVips, vipInfo, vipLevelOf, vipVars, vipPieceOn, setVipPiece } from '
 import { royalKit, royalOn, royalArt, RoyalFrame, RoyalBanner, RoyalBubble, RoyalEntrance, VipDecor, vipFx } from '../VipRoyal.jsx'
 import './my-vip.css'
 import VipItemsPanel from './VipItemsPanel.jsx'
+import { VipWear } from '../Vip.jsx'
 
 const expiryDate = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
   dateStyle: 'long',
@@ -162,6 +163,7 @@ export default function MyVip({ uid, person, onClose, onRenew }) {
             {vip.badge && <img src={vip.badge} alt={`شارة VIP ${level}`} />}
             <p>{vip.perk}</p>
           </div>}
+          <div className="my-vip-wear"><VipWear uid={uid} /></div>
         </article>
       ) : <div className="my-vip-empty-box">
         <p className="my-vip-empty">مفيش باقة VIP مفعّلة على حسابك دلوقتي.</p>

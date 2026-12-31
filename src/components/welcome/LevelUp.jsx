@@ -6,6 +6,7 @@ import { pb } from '../../pb/client.js'
 import { levelOf } from '../../levels.jsx'
 import { rewardsCheckin } from '../../welcome.js'
 import { BadgeArtwork, trackLevel } from '../profile/LevelTracks.jsx'
+import { usePopupSlot } from '../../popupGate.js'
 import './level-up.css'
 
 const KEY = 'kemet.lvseen:'
@@ -56,13 +57,14 @@ export default function LevelUp({ hold }) {
     window.addEventListener('kemet-gift-sent', later)
     return () => { on = false; clearTimeout(first); clearTimeout(soon); clearInterval(t); document.removeEventListener('visibilitychange', vis); window.removeEventListener('kemet-gift-sent', later) }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  // الاحتفال بيستنى لو فيه جولة الترحيب، والعدّ بيبدأ لما يظهر فعلاً
+  // الاحتفال بيستنى لو فيه جولة الترحيب أو نافذة تانية مفتوحة، والعدّ بيبدأ لما يظهر فعلاً
+  const turn = usePopupSlot('levelup', !!show && !hold)
   useEffect(() => {
-    if (!show || hold) return
+    if (!show || hold || !turn) return
     const t = setTimeout(() => setShow(queue.current.shift() || null), 3800)
     return () => clearTimeout(t)
-  }, [show, hold])
-  if (!show || hold) return null
+  }, [show, hold, turn])
+  if (!show || hold || !turn) return null
   return (
     <div className="lvup" role="status" aria-live="polite" onClick={() => setShow(queue.current.shift() || null)}>
       <div className={`lvup-card lvup-${show.k}`}>

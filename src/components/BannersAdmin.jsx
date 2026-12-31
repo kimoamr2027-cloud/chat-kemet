@@ -10,7 +10,9 @@ import { cvS, inC } from '../cu.js'
 const HOURS = [[0, '📌 ثابت على طول'], [1, 'ساعة'], [2, 'ساعتين'], [3, '3 ساعات'], [6, '6 ساعات'], [12, '12 ساعة'], [24, 'يوم'], [72, '3 أيام'], [168, 'أسبوع'], [720, 'شهر']]
 const STATE = { upcoming: '⏳ لسه', live: '🔴 شغال', done: '✅ خلص' }
 
-const LINKS = [['', 'من غير لينك'], ['/arena', 'الميدان'], ['/agencies', 'الوكالات'], ['/events', '📅 صفحة الأحداث'], ['/honor', '🏆 لوحة الشرف'], ['/square', '🏛 حالاتي'], ['/live', '🔴 اللايف'], ['/voice/kings', '👑 الغرفة الصوتية'], ['/games', '🎲 الألعاب والمحفظة'], ['?', '🆔 غرفة بالـ ID']]
+// اللينكات القديمة (قبل دمج الصفحات) بتتعرض بالاسم الجديد
+const LEGACY = { '/events': '/arena?view=events', '/honor': '/arena?view=rank' }
+const LINKS = [['', 'من غير لينك'], ['/arena', 'الميدان'], ['/agencies', 'الوكالات'], ['/arena?view=events', '📅 أحداث الميدان'], ['/arena?view=rank', '🏆 ترتيب الميدان'], ['/square', '🏛 حالاتي'], ['/live', '🔴 اللايف'], ['/voice/kings', '👑 الغرفة الصوتية'], ['/games', '🎲 الألعاب والمحفظة'], ['?', '🆔 غرفة بالـ ID']]
 // اللينك لغرفة معينة: '?' = لسه مااختارش الغرفة
 const isRoomLink = (l) => l === '?' || (/^\/voice\//.test(l || '') && l !== '/voice/kings')
 const TYPES = [['general', 'عام'], ['agency', 'الوكالات'], ['room-gifts', 'هدايا الغرف'], ['couples', 'الكابل']]
@@ -43,7 +45,7 @@ function Preview({ b }) {
 }
 
 function LinkSelect({ value, onChange, disabled }) {
-  return <select className="input" aria-label="اللينك" value={isRoomLink(value) ? '?' : value || ''} disabled={disabled} onChange={(e) => onChange(e.target.value)}>{LINKS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+  return <select className="input" aria-label="اللينك" value={isRoomLink(value) ? '?' : LEGACY[value] || value || ''} disabled={disabled} onChange={(e) => onChange(e.target.value)}>{LINKS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
 }
 // 🆔 اختيار الغرفة برقمها (أو اسمها)
 function RoomPick({ value, onPick, disabled }) {

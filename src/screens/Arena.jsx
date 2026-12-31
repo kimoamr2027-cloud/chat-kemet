@@ -371,7 +371,7 @@ export default function Arena() {
           <nav className="arena-tiles" aria-label="أقسام الميدان">{paths.map(([key, label, src]) => key === 'id'
             ? <button type="button" className="arena-tile" key={key} onClick={() => setStore('id')}><img src={art(src)} alt="" /><b>{label}</b></button>
             : <Link className="arena-tile" to={arena(key)} key={key}><img src={art(src)} alt="" /><b>{label}</b></Link>)}</nav>
-          <div className="arena-actions"><Link to="/square">حالاتي وتحدي الصور</Link><Link to={arena('events')}>صفحة الأحداث</Link></div>
+          <div className="arena-actions"><Link to="/square">حالاتي وتحدي الصور</Link></div>
         </>}
     </div>
     {store && <WalletSheet uid={uid} wallet={wallet} admin={admin} start={store} onClose={() => setStore(false)} showToast={showToast} />}
