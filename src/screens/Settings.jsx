@@ -17,10 +17,31 @@ import { InviteCard } from '../components/Invite.jsx'
 import { SongEditor } from '../components/ProfileSong.jsx'
 import { fmtC } from '../cu.js'
 
+// صف واحد في القايمة: أيقونة ملونة + عنوان + وصف صغير + قيمة + سهم
+const Row = ({ ic, tone, title, sub, value, onClick, to, href, danger }) => {
+  const body = <>
+    <span className={`sx-ic sx-${tone}`} aria-hidden="true">{ic}</span>
+    <span className="sx-txt"><b>{title}</b>{sub && <small>{sub}</small>}</span>
+    {value != null && <span className="sx-val">{value}</span>}
+    {!danger && <i className="sx-chev" aria-hidden="true">‹</i>}
+  </>
+  const cls = `sx-row${danger ? ' sx-danger' : ''}`
+  if (to) return <Link to={to} className={cls}>{body}</Link>
+  if (href) return <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>{body}</a>
+  return <button type="button" className={cls} onClick={onClick}>{body}</button>
+}
+const Page = ({ title, close, children }) => (
+  <Sheet onClose={close} className="sx-sheet">
+    <span className="grabber" aria-hidden="true" />
+    <div className="sx-sheet-head"><h2 className="sheet-title">{title}</h2><button type="button" className="sx-x" aria-label="إغلاق" onClick={close}>×</button></div>
+    <div className="sx-sheet-body">{children}</div>
+  </Sheet>
+)
+
 export default function Settings() {
   const navigate = useNavigate()
   const [s, update] = useSettings()
-  const [showBlocked, setShowBlocked] = useState(false)
+  const [page, setPage] = useState(null) // الصفحة الفرعية المفتوحة (شيت)
   const [toast, showToast] = useToast()
   const { user, privacy, roles } = useAuth()
   const guest = useIsGuest()
@@ -43,6 +64,11 @@ export default function Settings() {
     </div>
   ))
 
+  const skinName = skinOf(s).name
+  const dmLabel = { all: 'كل الأعضاء', rooms: 'اللي معايا في الغرف', members: 'المسجّلين بس', none: 'محدش' }[privacy.dmWho] || 'كل الأعضاء'
+  const showAdmin = isAdminUid(roles, user.uid) || staff.perms.length > 0
+  const showApp = (isAndroid() || isIOS()) && !isApk() && !isStandalone()
+  const close = () => setPage(null)
   return (
     <main className="screen">
       <header className="head head-row">
@@ -50,8 +76,7 @@ export default function Settings() {
         <h1 className="h-mid">الإعدادات</h1>
       </header>
 
-      <div className="scroll settings">
-        <InviteCard showToast={showToast} />
+      <div className="scroll settings st2">
         {guest && (
           <div className="guest-card">
             <b>👤 انت داخل كزائر</b>
@@ -59,48 +84,76 @@ export default function Settings() {
             <button type="button" className="btn-primary" onClick={() => setSignup(true)}>سجّل حسابك</button>
           </div>
         )}
-        {!guest && import.meta.env.VITE_BACKEND === 'pb' && (
-          <section aria-label="أغنية البروفايل">
-            <div className="set-card"><SongEditor uid={user.uid} showToast={showToast} /></div>
-          </section>
-        )}
-        {(isAdminUid(roles, user.uid) || staff.perms.length > 0) && (
-          <section>
-            <h2>الأدمن</h2>
-            <div className="set-card">
-              <Link to="/admin" className="set-row set-link"><Crown size={20} />لوحة الأدمن</Link>
-            </div>
-          </section>
-        )}
 
-        <section>
-          <h2>المظهر</h2>
-          <div className="set-card">
-            <div className="set-row set-col">
-              <span className="set-label">🎨 شكل الشات</span>
-              <div className="skin-grid">
-                {SKINS.map((k) => (
-                  <button key={k.id} type="button" className={`skin-opt ${skinOf(s).id === k.id ? 'on' : ''}`} onClick={() => update({ skin: k.id, dark: k.dark })} aria-pressed={skinOf(s).id === k.id}>
-                    <span className="skin-sw" style={{ background: k.sw[0] }}><i style={{ background: k.sw[1] }} /></span>
-                    <small>{k.name}</small>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="set-row">
-              <span id="lang-label" className="set-label">اللغة</span>
-              <div role="group" aria-labelledby="lang-label" className="segmented">
-                {[['ar', 'العربية'], ['en', 'English']].map(([id, label]) => (
-                  <button key={id} type="button" aria-pressed={s.lang === id} className={s.lang === id ? 'seg-on' : ''}
-                    onClick={() => (id === 'en' ? showToast('الإنجليزي جاي قريب') : update({ lang: id }))}>{label}</button>
-                ))}
-              </div>
-            </div>
+        {!guest && (
+          <div className="sx-group">
+            <Row ic="🤝" tone="gold" title="ادعي صحابك" sub="ابعت اللينك بتاعك واكسبوا كوينز" onClick={() => setPage('invite')} />
+            {import.meta.env.VITE_BACKEND === 'pb' && <Row ic="🎵" tone="pink" title="أغنية البروفايل" sub="مقطع بيتكرر لما حد يفتح بروفايلك" onClick={() => setPage('song')} />}
+            {showAdmin && <Row ic={<Crown size={18} />} tone="purple" title="لوحة الأدمن" to="/admin" />}
           </div>
-        </section>
+        )}
 
-        <section>
-          <h2>الإشعارات</h2>
+        <h2 className="sx-h">التفضيلات</h2>
+        <div className="sx-group">
+          <Row ic="🎨" tone="purple" title="المظهر واللغة" value={skinName} onClick={() => setPage('look')} />
+          <Row ic="🔔" tone="red" title="الإشعارات والأصوات" onClick={() => setPage('notif')} />
+        </div>
+
+        <h2 className="sx-h">الخصوصية والأمان</h2>
+        <div className="sx-group">
+          <Row ic="🔒" tone="blue" title="الخصوصية" sub={`الرسايل الخاصة: ${dmLabel}`} onClick={() => setPage('privacy')} />
+          <Row ic={<Block size={18} />} tone="gray" title="الأعضاء المحظورين" value={ar(blockedList.length)} onClick={() => setPage('blocked')} />
+          <Row ic="🔑" tone="green" title="الدخول بالإيميل والباسورد" onClick={() => setPage('login')} />
+        </div>
+
+        <h2 className="sx-h">الدعم</h2>
+        <div className="sx-group">
+          {showApp && <div className="sx-inline"><InstallRow /></div>}
+          <Row ic={<WhatsAppIcon />} tone="wa" title="تواصل معانا واتساب" sub={<span dir="ltr">{WHATSAPP_NUMBER}</span>} href={WHATSAPP_URL} />
+        </div>
+
+        <h2 className="sx-h">الحساب</h2>
+        <div className="sx-group">
+          <Row ic={<User size={18} />} tone="blue" title="تعديل بياناتي" to="/profile" />
+          <Row ic="👁" tone="gray" title="بروفايلي زي ما الناس شايفاه" to={`/u/${user.uid}?as=public`} />
+        </div>
+        <div className="sx-group">
+          <Row ic={<Logout />} tone="red" danger title={guest && sureOut ? 'متأكد؟ هتخسر اسمك ورسايلك — دوس تاني للخروج' : 'تسجيل الخروج'} onClick={() => {
+            // الزائر لو خرج مش هيقدر يرجع لنفس الحساب
+            if (guest && !sureOut) { setSureOut(true); return }
+            signOutUser().then(() => navigate('/login', { replace: true }))
+          }} />
+          {!iAdminHere && <Row ic="🗑" tone="red" danger title="امسح حسابي" onClick={() => setDelOpen(true)} />}
+        </div>
+        <p className="set-legal"><a href="/privacy/">سياسة الخصوصية</a> · <a href="/terms/">شروط الاستخدام</a></p>
+      </div>
+
+      {page === 'invite' && <Page close={close} title="🤝 ادعي صحابك"><InviteCard showToast={showToast} /></Page>}
+      {page === 'song' && <Page close={close} title="🎵 أغنية البروفايل"><div className="set-card"><SongEditor uid={user.uid} showToast={showToast} /></div></Page>}
+      {page === 'look' && (
+        <Page close={close} title="🎨 المظهر واللغة">
+          <span className="set-q">شكل الشات</span>
+          <div className="skin-grid">
+            {SKINS.map((k) => (
+              <button key={k.id} type="button" className={`skin-opt ${skinOf(s).id === k.id ? 'on' : ''}`} onClick={() => update({ skin: k.id, dark: k.dark })} aria-pressed={skinOf(s).id === k.id}>
+                <span className="skin-sw" style={{ background: k.sw[0] }}><i style={{ background: k.sw[1] }} /></span>
+                <small>{k.name}</small>
+              </button>
+            ))}
+          </div>
+          <div className="set-card"><div className="set-row">
+            <span id="lang-label" className="set-label">اللغة</span>
+            <div role="group" aria-labelledby="lang-label" className="segmented">
+              {[['ar', 'العربية'], ['en', 'English']].map(([id, label]) => (
+                <button key={id} type="button" aria-pressed={s.lang === id} className={s.lang === id ? 'seg-on' : ''}
+                  onClick={() => (id === 'en' ? showToast('الإنجليزي جاي قريب') : update({ lang: id }))}>{label}</button>
+              ))}
+            </div>
+          </div></div>
+        </Page>
+      )}
+      {page === 'notif' && (
+        <Page close={close} title="🔔 الإشعارات والأصوات">
           <div className="set-card">
             <PushSetting showToast={showToast} />
             {[['dms', 'الرسائل الخاصة'], ['mentions', 'الردود والإشارات والتفاعلات']].map(([k, label]) => (
@@ -112,10 +165,10 @@ export default function Settings() {
             ))}
             {rows([['sound', 'صوت الإشعارات والرسايل', 'وانت فاتح التطبيق'], ['joins', 'صوت دخول الأعضاء', 'لما حد يدخل الغرفة اللي انت فيها']])}
           </div>
-        </section>
-
-        <section>
-          <h2>الخصوصية</h2>
+        </Page>
+      )}
+      {page === 'privacy' && (
+        <Page close={close} title="🔒 الخصوصية">
           <div className="set-card set-card-pad">
             <span id="dm-who" className="set-q">مين يقدر يبعتلك رسائل خاصة؟</span>
             <div role="radiogroup" aria-labelledby="dm-who" className="radio-list">
@@ -159,68 +212,27 @@ export default function Settings() {
               <Switch on={privacy.receipts !== false} onToggle={() => savePrivacy({ receipts: privacy.receipts === false })} label="علامة القراءة" />
             </div>
           </div>
-        </section>
-
-        <section>
-          <h2>الحظر</h2>
+        </Page>
+      )}
+      {page === 'blocked' && (
+        <Page close={close} title="🚫 الأعضاء المحظورين">
           <div className="set-card">
-            <button type="button" aria-expanded={showBlocked} className="set-row set-btn" onClick={() => setShowBlocked(!showBlocked)}>
-              <Block size={20} className="danger-ic" />
-              <span className="set-label">الأعضاء المحظورين</span>
-              <span className="row-time">{ar(blockedList.length)}</span>
-            </button>
-            {showBlocked && blockedList.map((b) => (
+            {blockedList.map((b) => (
               <div key={b.uid} className="set-row">
                 <span className="mini-avatar" aria-hidden="true">{b.name.charAt(0)}</span>
                 <span className="set-label">{b.name}</span>
                 <button type="button" className="pill-btn" onClick={() => unblockUser(user.uid, b.uid).catch(() => showToast('حصلت مشكلة، جرب تاني'))}>إلغاء الحظر</button>
               </div>
             ))}
-            {showBlocked && blockedList.length === 0 && <p className="set-empty">مفيش حد محظور</p>}
+            {blockedList.length === 0 && <p className="set-empty">مفيش حد محظور</p>}
           </div>
-        </section>
-
-        {(isAndroid() || isIOS()) && !isApk() && !isStandalone() && (
-          <section>
-            <h2>التطبيق</h2>
-            <div className="set-card">
-              <InstallRow />
-            </div>
-          </section>
-        )}
-
-        <section>
-          <h2>المساعدة</h2>
-          <div className="set-card">
-            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="set-row set-link">
-              <WhatsAppIcon />
-              <span className="set-label">تواصل معانا واتساب<small dir="ltr" style={{ textAlign: 'right' }}>{WHATSAPP_NUMBER}</small></span>
-            </a>
-          </div>
-        </section>
-
-        <section>
-          <h2>الدخول</h2>
-          {guest ? <p className="pw-hint guest-pw">سجّل حسابك الأول (من فوق)، وبعدها تقدر تدخل بالإيميل والباسورد.</p> : <PasswordLogin showToast={showToast} />}
-        </section>
-
-        <section>
-          <h2>الحساب</h2>
-          <div className="set-card">
-            <Link to="/profile" className="set-row set-link"><User size={20} />تعديل بياناتي</Link>
-            <Link to={`/u/${user.uid}?as=public`} className="set-row set-link"><span aria-hidden="true">👁</span>بروفايلي زي ما الناس شايفاه</Link>
-            <button type="button" className="set-row set-link set-danger" onClick={() => {
-              // الزائر لو خرج مش هيقدر يرجع لنفس الحساب
-              if (guest && !sureOut) { setSureOut(true); return }
-              signOutUser().then(() => navigate('/login', { replace: true }))
-            }}>
-              <Logout />{guest && sureOut ? 'متأكد؟ هتخسر اسمك ورسايلك — دوس تاني للخروج' : 'تسجيل الخروج'}
-            </button>
-            {!iAdminHere && <button type="button" className="set-row set-link set-danger" onClick={() => setDelOpen(true)}>🗑 امسح حسابي</button>}
-          </div>
-          <p className="set-legal"><a href="/privacy/">سياسة الخصوصية</a> · <a href="/terms/">شروط الاستخدام</a></p>
-        </section>
-      </div>
+        </Page>
+      )}
+      {page === 'login' && (
+        <Page close={close} title="🔑 الدخول بالإيميل والباسورد">
+          {guest ? <p className="pw-hint guest-pw">سجّل حسابك الأول، وبعدها تقدر تدخل بالإيميل والباسورد.</p> : <PasswordLogin showToast={showToast} />}
+        </Page>
+      )}
       {signup && <SignupSheet onClose={() => setSignup(false)} showToast={showToast} />}
       {delOpen && (
         <Sheet onClose={() => setDelOpen(false)}>
