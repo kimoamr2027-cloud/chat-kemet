@@ -31,14 +31,14 @@ export function RemindBtn({ b, showToast, className = 'evb-btn' }) {
 function Banner({ b, now, showToast, guest }) {
   const navigate = useNavigate()
   const go = (to) => (e) => { e?.stopPropagation(); if (to) navigate(to) }
-  const body = b.st === 'hot' || b.st === 'crown' ? b.link : '/events'
+  const body = b.st === 'hot' || b.st === 'crown' ? b.link : '/arena?view=events' + (b.id && b.at ? '&event=' + encodeURIComponent(b.id) : '')
   let sub = b.sub
   let action = null
   if (b.st === 'upcoming') action = guest ? null : <RemindBtn b={b} showToast={showToast} />
   else if (b.st === 'live' && b.link) action = <button type="button" className="evb-btn" onClick={go(b.link)}>ادخل الغرفة ›</button>
   else if (b.st === 'hot') action = <button type="button" className="evb-btn" onClick={go(b.link)}>ادخل ›</button>
-  else if (b.st === 'crown') action = <button type="button" className="evb-btn ghost" onClick={go('/honor')}>لوحة الشرف ›</button>
-  else if (b.st === 'done') { sub = `🏆 الفايز: ${b.winner} — مبروك 🎉`; action = <button type="button" className="evb-btn ghost" onClick={go('/events')}>الأحداث ›</button> }
+  else if (b.st === 'crown') action = <button type="button" className="evb-btn ghost" onClick={go('/arena?view=rank')}>لوحة الشرف ›</button>
+  else if (b.st === 'done') { sub = `🏆 الفايز: ${b.winner} — مبروك 🎉`; action = <button type="button" className="evb-btn ghost" onClick={go('/arena?view=events')}>الأحداث ›</button> }
   else if (b.st === 'plain' && b.link) action = <span className="evb-go">›</span>
   const title = b.title
   const img = useBannerImage(b)
