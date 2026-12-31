@@ -10,7 +10,8 @@ export function notifTarget(n) {
   if (n.type === 'invite' && n.roomId) return `/voice/${n.roomId}`
   if (n.type === 'event') return n.roomId || '/arena?view=events'
   if (n.type === 'plike' || n.type === 'pcomment' || n.type === 'pwin' || n.type === 'pnew') return `/p/${n.msgId}`
-  return n.type === 'dm' || n.type === 'welcome' ? `/dm/${n.from}` : `/rooms/${n.roomId}`
+  // إشعارات الغرف الكتابية القديمة (اتشالت): بتفتح قايمة الغرف
+  return n.type === 'dm' || n.type === 'welcome' ? `/dm/${n.from}` : '/rooms'
 }
 
 export function notifAction(n) {

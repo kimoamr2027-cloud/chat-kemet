@@ -29,7 +29,6 @@ const Messages = lazy(() => import('./screens/Messages.jsx'))
 const DiceRoyale = lazy(() => import('./gamecenter/games/diceRoyale/DiceRoyale.jsx'))
 const Calls = lazy(() => import('./screens/Calls.jsx'))
 const AppLogin = lazy(() => import('./screens/AppLogin.jsx'))
-const Online = lazy(() => import('./screens/Online.jsx'))
 const Agencies = lazy(() => import('./screens/Agencies.jsx'))
 const Visitors = lazy(() => import('./screens/Visitors.jsx'))
 const Families = lazy(() => import('./screens/Families.jsx'))
@@ -122,7 +121,8 @@ function AppRoutes() {
       <Route path="/voice/:id" element={<Private><VoiceRoom /></Private>} />
       <Route path="/messages" element={<Private><Messages /></Private>} />
       <Route path="/calls" element={<Private><Calls /></Private>} />
-      <Route path="/online" element={<Private><Online /></Private>} />
+      {/* المتصلين بقوا تبويب جوه الرسايل */}
+      <Route path="/online" element={<Navigate to="/messages?t=online" replace />} />
       {AGENCIES_ON && <Route path="/agencies/:id?" element={<Private><Agencies /></Private>} />}
       <Route path="/tribes" element={<Navigate to="/" replace />} />
       <Route path="/visitors" element={<Private><Visitors /></Private>} />
