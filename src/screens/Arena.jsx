@@ -355,7 +355,7 @@ export default function Arena() {
   const featured = list?.find((item) => item.at && !item.crown && evState(item, now) === 'live')
   const name = paths.find(([key]) => key === view)?.[1] || 'الميدان'
   return <main className={'screen arena-screen' + (view === 'couples' ? ' arena-cp' : view === 'events' ? ' arena-ev' : '')} dir="rtl" style={{ '--arena-bg': `url(${rBg})`, '--ev-bg': `url(${evBg})` }}>
-    <header className="arena-head"><div><small dir="ltr">CHAT KEMET</small><h1>{name}</h1></div><Link to={view === 'home' ? '/rooms' : '/arena'} aria-label="رجوع">›</Link></header>
+    <header className="arena-head"><Link to={view === 'home' ? '/rooms' : '/arena'} aria-label="رجوع">›</Link><div><small>شات كيمت</small><h1>{name}</h1></div></header>
     <div className="list arena-body" key={view}>
       {view === 'rank' ? <Ranking initialKind={['rooms', 'takers'].includes(params.get('kind')) ? params.get('kind') : 'givers'} /> : view === 'couples' ? <CoupleBoard /> : view === 'events' ? <ArenaEvents list={list} selected={params.get('event')} now={now} guest={guest} showToast={showToast} />
         : view === 'agencies' ? <AgenciesRanking /> : view === 'topups' ? <Charging guest={guest} openWallet={() => setStore('top')} />

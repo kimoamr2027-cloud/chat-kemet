@@ -43,8 +43,8 @@ export function applyTheme(s) {
   const k = skinOf(s)
   document.documentElement.dataset.theme = k.dark ? 'dark' : 'light'
   document.documentElement.dataset.skin = k.id
-  // 🖼 صورة الثيم كخلفية للشات كله (الرملي والليلي من غير صورة)
-  const art = ['kimt', 'sand', 'white', 'pink', 'blue', 'purple', 'green', 'black'].includes(k.id) ? k.id : ''
+  // 🖼 صورة الثيم كخلفية للشات كله (الليلي من غير صورة، وكيمت لايف خلفيته تدرّج من styles.css من غير كلام ولا لوجو)
+  const art = ['sand', 'white', 'pink', 'blue', 'purple', 'green', 'black'].includes(k.id) ? k.id : ''
   document.documentElement.style.setProperty('--skin-img', art ? `url("${import.meta.env.BASE_URL}skins/${art}.webp")` : 'none')
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', k.meta)
 }

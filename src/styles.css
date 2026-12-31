@@ -1100,7 +1100,8 @@ button:disabled { opacity: .65; cursor: default; }
 .coin-day.done { opacity: .5; } .coin-day.done::after { content: '✓'; color: #2DB04B; font-weight: 900; }
 .coin-day.today { border-color: #F27A12; box-shadow: 0 0 0 3px rgba(242,122,18,.25); transform: scale(1.05); }
 .coin-day.big { grid-column: span 2; background: linear-gradient(180deg, #fff, #FFF0C7); }
-.coin-pop3d { overflow: visible; }
+.coin-pop3d { overflow: visible; position: relative; }
+.coin-x { position: absolute; top: -12px; inset-inline-end: 4px; z-index: 3; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .7); background: rgba(0, 0, 0, .28); color: #fff; font: 900 22px/1 system-ui, sans-serif; display: grid; place-items: center; cursor: pointer; }
 .coin-pop3d .coin-got { font-size: 30px; color: #C46A0A; display: flex; align-items: center; justify-content: center; gap: 6px; animation: l-pop .45s ease-out; }
 .coin-pop3d .coin-days { margin-top: 2px; }
 .coin-take { width: 100%; height: 52px; font-size: 18px; }
@@ -2967,7 +2968,16 @@ html { touch-action: manipulation; }
 :root[data-skin='sand'] { --veil: rgba(250, 244, 232, .78); }
 :root[data-skin='blue'] { --veil: rgba(10, 21, 48, .62); }
 :root[data-skin='purple'] { --veil: rgba(23, 11, 43, .62); }
-:root[data-skin='kimt'] { --veil: rgba(20, 8, 38, .58); }
+:root[data-skin='kimt'] {
+  --veil: rgba(20, 8, 38, .30);
+  /* خلفية كيمت لايف: تدرّج بنفسجي ودهبي من غير أي كلام أو لوجو (الصورة القديمة كان مكتوب عليها اسم تاني) */
+  --skin-img: radial-gradient(ellipse 95% 50% at 85% -5%, rgba(224, 64, 156, .30), transparent 70%),
+    radial-gradient(ellipse 80% 45% at 0% 55%, rgba(140, 70, 220, .30), transparent 70%),
+    radial-gradient(ellipse 90% 40% at 100% 105%, rgba(212, 162, 60, .20), transparent 70%),
+    linear-gradient(180deg, #2C1052 0%, #1E0B3A 45%, #140726 100%) !important;
+  /* الكروت كانت شفافة في الثيم ده (الكلام كان قاعد على الخلفية على طول) */
+  --card-fill: linear-gradient(160deg, rgba(64, 28, 118, .88) 0%, rgba(42, 19, 80, .90) 50%, rgba(28, 12, 54, .92) 100%);
+}
 /* كيمت لايف: الصورة ورا كل الصفحات (ماعدا الصفحات اللي ليها خلفية خاصة: الغرف الصوتية، اللايف، الألعاب، الأدمن) */
 :root[data-skin='kimt'] .screen:not(.voice-screen):not(.live-screen):not(.games-screen):not(.ludo-screen):not(.admin-screen) {
   background: linear-gradient(var(--veil), var(--veil)), var(--skin-img) center 20% / cover no-repeat fixed, var(--bg) !important;
@@ -5154,3 +5164,28 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .st-plus::after, .up-id::after, .v-room-header-info > small .v-room-id::after, .v-room-toolbar .v-compose-emoji::after {
   content: ''; position: absolute; inset: -9px; border-radius: inherit;
 }
+/* ===================== 📖 كلام يتقري فوق الخلفيات ===================== */
+/* الصفحات الفاضية: الكلام بقى جوه كارت غامق بدل ما يقعد على الخلفية على طول (الشيتات زي ما هي) */
+.screen .empty:not(.sheet .empty) {
+  margin: 24px 14px; padding: 16px 18px; border-radius: 18px; line-height: 1.8;
+  background: color-mix(in srgb, var(--card) 90%, transparent); border: 1px solid var(--gold-line, var(--line));
+  color: var(--text); font-weight: 700; box-shadow: 0 6px 18px rgba(0, 0, 0, .22);
+}
+/* عناوين أقسام الإعدادات: شريط صغير غامق */
+.settings h2 {
+  display: inline-block; align-self: flex-start; padding: 3px 12px; border-radius: 99px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent); color: var(--skin-title, var(--sub));
+  box-shadow: inset 0 0 0 1px var(--gold-line, var(--line));
+}
+/* سهم «ادخل» في العربي بيشاور شمال ‹ (من غير ما المتصفح يقلبه) */
+.tribe-go { direction: ltr; unicode-bidi: isolate; }
+.visitors-link .tribe-go { margin-inline-start: 0; margin-right: auto; } /* السهم بقى ltr، فبنزقّه للآخر (الشمال) بالمقاس الفعلي */
+/* بياناتي: الصفوف جوه كروت */
+.pe-card { flex: none; display: flex; flex-direction: column; gap: 14px; padding: 14px; }
+.pe-list { flex: none; display: flex; flex-direction: column; padding: 0 !important; overflow: hidden; }
+.pe-list > .visitors-link,
+:root[data-skin]:not([data-skin='night']) .pe-list > .visitors-link {
+  margin: 0; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
+  font: inherit; font-weight: 800; color: var(--text); text-align: start; width: 100%;
+}
+.pe-list > .visitors-link + .visitors-link { border-top: 1px solid var(--gold-line, var(--line)) !important; }
