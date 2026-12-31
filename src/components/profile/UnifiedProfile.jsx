@@ -246,25 +246,60 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
               </button>
             </div>
           )}
-          {mine && (
-            <div className="up-pair">
-              <button type="button" className="up-tile up-tile-wallet" onClick={() => openWallet('wallet')}>
-                <span className="up-tile-t"><b>محفظتي</b><WalletValue admin={iAdmin} /></span>
+          {mine && !embedded ? (
+            <div className="sx-group sx-royal">
+              {/* 👑 قايمة صفحتي: سطور قصيرة بدل المربعات الكبيرة */}
+              <button type="button" className="sx-row" onClick={() => openWallet('wallet')}>
+                <span className="sx-ic sx-gold" aria-hidden="true">💰</span>
+                <span className="sx-txt"><b>محفظتي</b></span>
+                <span className="sx-val"><WalletValue admin={iAdmin} /></span><i className="sx-chev" aria-hidden="true">‹</i>
               </button>
-              <button type="button" className="up-tile up-tile-store" onClick={() => openWallet('frame')}>
-                <span className="up-tile-t"><small>إطارات، دخلات، VIP</small><b>المتجر</b></span>
+              <button type="button" className="sx-row" onClick={() => openWallet('frame')}>
+                <span className="sx-ic sx-purple" aria-hidden="true">🛍️</span>
+                <span className="sx-txt"><b>المتجر</b><small>إطارات، دخلات، VIP</small></span><i className="sx-chev" aria-hidden="true">‹</i>
               </button>
+              {!guest && <Link to="/rewards" className="sx-row">
+                <span className="sx-ic sx-pink" aria-hidden="true">🎁</span>
+                <span className="sx-txt"><b>مكافآتي</b><small>الدخول اليومي، لفّة اليوم، ومكافآت المستوى</small></span><i className="sx-chev" aria-hidden="true">‹</i>
+              </Link>}
+              <button type="button" className="sx-row" onClick={() => setSheet('gifts')}>
+                <span className="sx-ic sx-red" aria-hidden="true">💝</span>
+                <span className="sx-txt"><b>الهدايا اللي وصلتني</b></span><i className="sx-chev" aria-hidden="true">‹</i>
+              </button>
+              <button type="button" className="sx-row" onClick={() => setSheet('sups')}>
+                <span className="sx-ic sx-blue" aria-hidden="true">👑</span>
+                <span className="sx-txt"><b>الداعمين</b></span><i className="sx-chev" aria-hidden="true">‹</i>
+              </button>
+              <button type="button" className="sx-row" onClick={() => setUpdateCard(true)} aria-label="حمّل تطبيق شات كيمت للأندرويد">
+                <span className="sx-ic sx-green" aria-hidden="true">📲</span>
+                <span className="sx-txt"><b>حمّل التطبيق</b>{androidRelease && <small>أندرويد · <bdi>v{androidRelease.version}</bdi></small>}</span><i className="sx-chev" aria-hidden="true">‹</i>
+              </button>
+              <Link to="/settings" className="sx-row">
+                <span className="sx-ic sx-gray" aria-hidden="true">⚙️</span>
+                <span className="sx-txt"><b>الإعدادات</b></span><i className="sx-chev" aria-hidden="true">‹</i>
+              </Link>
             </div>
-          )}
-          {mine && !guest && !embedded && (
-            <Link to="/rewards" className="up-rewards">
-              <span aria-hidden="true">🎁</span><b>مكافآتي</b><small>الدخول اليومي، لفّة اليوم، ومكافآت المستوى</small><i aria-hidden="true">‹</i>
-            </Link>
-          )}
+          ) : (<>
+          {mine && (
+              <div className="up-pair">
+                <button type="button" className="up-tile up-tile-wallet" onClick={() => openWallet('wallet')}>
+                  <span className="up-tile-t"><b>محفظتي</b><WalletValue admin={iAdmin} /></span>
+                </button>
+                <button type="button" className="up-tile up-tile-store" onClick={() => openWallet('frame')}>
+                  <span className="up-tile-t"><small>إطارات، دخلات، VIP</small><b>المتجر</b></span>
+                </button>
+              </div>
+            )}
+            {mine && !guest && !embedded && (
+              <Link to="/rewards" className="up-rewards">
+                <span aria-hidden="true">🎁</span><b>مكافآتي</b><small>الدخول اليومي، لفّة اليوم، ومكافآت المستوى</small><i aria-hidden="true">‹</i>
+              </Link>
+            )}
+          </>)}
         </div>
         <div className="up-profile-bottom" style={fit.z < 1 ? { zoom: fit.z } : undefined}>
           <i className="up-gap" aria-hidden="true" />
-          <div className={`up-pair up-pair-btn${embedded ? '' : ' up-profile-download-row'}`}>
+          {!(mine && !embedded) && <div className={`up-pair up-pair-btn${embedded ? '' : ' up-profile-download-row'}`}>
             <button type="button" className="up-btn up-btn-gifts" onClick={() => setSheet('gifts')}><span>الهدايا</span></button>
             {!embedded && own && (
               <button type="button" className="up-btn up-btn-apk" aria-label="حمّل تطبيق شات كيمت للأندرويد" onClick={() => setUpdateCard(true)}>
@@ -272,7 +307,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
               </button>
             )}
             <button type="button" className="up-btn up-btn-sups" onClick={() => setSheet('sups')}><span>الداعمين</span></button>
-          </div>
+          </div>}
 
           {updateCard && <UpdateCard release={androidRelease} onClose={() => setUpdateCard(false)}
             mode={androidRelease && needsUpdate(androidRelease.versionCode) ? 'update' : nativeApp() ? 'latest' : 'download'} />}

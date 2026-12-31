@@ -5225,3 +5225,11 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .sx-sheet .choice-tall { min-height: 0; padding: 9px 12px; }
 .sx-sheet .radio-list { gap: 6px; }
 .sx-sheet .set-row { min-height: 50px; }
+/* 👑 قايمة صفحتي بستايل ملكي (نفس فكرة الإعدادات) */
+.sx-royal { margin: 4px 12px 0; background: linear-gradient(180deg, #2a1452ee, #1b0c38ee); border: 1px solid #d9a84a66; box-shadow: 0 4px 18px #0006, inset 0 1px 0 #ffffff14; color: #fff; }
+.sx-royal .sx-row + .sx-row { border-top-color: #ffffff14; }
+.sx-royal .sx-txt b { color: #ffe3a3; }
+.sx-royal .sx-txt small, .sx-royal .sx-val, .sx-royal .sx-chev { color: #d8c8f5; }
+.sx-royal .sx-val { font-weight: 800; color: #ffd36b; }
+.sx-royal .sx-val * { color: inherit; }
+.sx-royal .sx-row:active { background: #ffffff10; }
