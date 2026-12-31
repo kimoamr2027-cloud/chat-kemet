@@ -26,12 +26,14 @@ routerAdd("POST", "/api/kemet/chest/claim", (e) => {
   return e.json(200, out)
 }, $apis.requireAuth("users"))
 
-cronAdd("kemetChest", "* * * * *", () => {
-  try {
-    const c = require(`${__hooks}/funlib.js`).maybeChest($app, false)
-    if (c) console.log("chest in " + c.getString("room") + ": " + c.getInt("coins"))
-  } catch (err) { console.log("chest failed: " + err) }
-})
+// ⏸ صندوق الكنز التلقائي متوقف بطلب المالك: مفيش زرار في الغرف يفتحه، فكان بينزل ومحدش ياخده.
+// علشان يرجع: شيل التعليق من الـ cron ده (وماتنساش توصّل زرار فتح الصندوق في الغرفة الأول).
+// cronAdd("kemetChest", "* * * * *", () => {
+//   try {
+//     const c = require(`${__hooks}/funlib.js`).maybeChest($app, false)
+//     if (c) console.log("chest in " + c.getString("room") + ": " + c.getInt("coins"))
+//   } catch (err) { console.log("chest failed: " + err) }
+// })
 // الأدمن يرمي صندوق دلوقتي (للتجربة أو لحدث)
 routerAdd("POST", "/api/kemet/chest/drop", (e) => {
   const lib = require(`${__hooks}/lib.js`)
