@@ -516,7 +516,9 @@ function VoiceRoomInner({ id }) {
   const navigate = useNavigate()
   const v = useVoiceRoom(id)
   const ownerVip = vipLevelOf(vipRanks, v?.owner)
-  const emptyVip = hasVipKit(ownerVip) && vipPieceOn(vipRanks, v?.owner, 'seat') ? ownerVip : 0
+  // 👑 كرسي الـ VIP بقى شكل من أشكال المايك: بيظهر لو صاحب الغرفة VIP وسايب الشكل الأساسي، ولو اختار شكل تاني يظهر اللي اختاره
+  const ownerVipSeat = hasVipKit(ownerVip) && vipPieceOn(vipRanks, v?.owner, 'seat') ? ownerVip : 0
+  const emptyVip = ownerVipSeat && (v?.look?.seat || 'classic') === 'classic' ? ownerVipSeat : 0
   const ownerFrame = hasVipKit(ownerVip) && vipPieceOn(vipRanks, v?.owner, 'square')
   const neonPalace = v?.look.room === NEON_PALACE
   const [toast, showToast] = useToast()
@@ -1428,7 +1430,7 @@ function VoiceRoomInner({ id }) {
             {sheet.section === 'سجل عمليات الغرفة' && <RoomOperations room={id} />}
             {sheet.section === 'مظهر المايك' && <div className="v-settings-grid">
               {Object.entries(SEAT_LOOK_NAMES).map(([value, label]) => (
-                <RoomSettingsTile key={value} label={label} icon={value === 'classic' ? <RoomSeat /> : value === 'mic' ? <Mic /> : value === 'celebrate' ? '✦' : <IllustratedSeatArt look={value} />} pressed={(v.look.seat || 'classic') === value} onClick={() => act('look', { key: 'seat', value })} />
+                <RoomSettingsTile key={value} label={value === 'classic' && ownerVipSeat ? 'كرسي VIP' : label} icon={value === 'classic' && ownerVipSeat ? <SwanArt level={ownerVipSeat} name="seat" className="v-illustrated-seat-art v-vip-seat-art" /> : value === 'classic' ? <RoomSeat /> : value === 'mic' ? <Mic /> : value === 'celebrate' ? '✦' : <IllustratedSeatArt look={value} />} pressed={(v.look.seat || 'classic') === value} onClick={() => act('look', { key: 'seat', value })} />
               ))}
             </div>}
             {sheet.section === 'أشكال الغرفة المحفوظة' && v.owner && canAppoint && <RoomPresets v={v} onAction={act} />}
