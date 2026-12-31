@@ -275,6 +275,10 @@ export default function OwnerEarn({ call, say }) {
     call('earn').then((x) => { setD(x); setDraft({ ...x.cfg }); setErr(false) }).catch(() => setErr(true))
   }, [call])
   useEffect(load, [load])
+  // 💎 نظام الراتب: جدول الراتب علشان كروت الأرقام تتحسب منه (مش من نسبة النظام القديم)
+  const salMode = d?.cfg?.mode === 'salary'
+  const [salCfg, setSalCfg] = useState(null)
+  useEffect(() => { if (salMode) call('earn/salary').then((x) => setSalCfg(x.cfg)).catch(() => setSalCfg(null)) }, [salMode, call])
 
   const items = useMemo(() => {
     const m = {}
@@ -295,7 +299,9 @@ export default function OwnerEarn({ call, say }) {
   const immediate = true // ⚡ كل التغييرات فورية (من غير فترة الـ٧ أيام)
   const needReason = changes.length > 0 && !immediate
   const plan = Object.entries(d.presets).find(([, p]) => Object.keys(items).every((k) => ['wOn', 'tOn', 'cOn'].includes(k) || same(p.cfg[k], draft[k])))?.[0]
-  const realPct = COINS_PER_EGP.map((c) => Math.round((draft.hostPct * c) / draft.rate))
+  // الراتب: كل ماسة = كوينز معروضة (١٬٥٠٠ للجنيه)، فالنسبة = جنيه المستوى × ١٥٠٠ ÷ ماسه × نصيب المضيف
+  const salPcts = salMode && salCfg?.tiers?.length ? salCfg.tiers.filter((t) => t.dia > 0).map((t) => Math.round((t.egp * 1500 / t.dia) * (salCfg.hostPct || 0))) : null
+  const realPct = salPcts ? [Math.min(...salPcts), Math.max(...salPcts)] : COINS_PER_EGP.map((c) => Math.round((draft.hostPct * c) / draft.rate))
   const kinds = Object.fromEntries((d.stats.byKind || []).map((k) => [k.kind, k]))
   const owed = (d.stats.owed ?? d.stats.all ?? 0) / (d.cfg.rate || 100)
   const po = d.stats.payouts || { pending: 0, pendingEgp: 0, paidEgp: 0 }
@@ -333,10 +339,15 @@ export default function OwnerEarn({ call, say }) {
       )}
 
       <div className="oc-kpis">
-        <div className="oc-card kpi"><small>أرباح المضيفين الشهر ده</small><b className="gold">{n(kinds.gift?.n)}</b><span>{n(kinds.gift?.c)} مضيف</span></div>
-        <div className="oc-card kpi"><small>عمولات الوكلاء الشهر ده</small><b>{n(kinds.agent?.n)}</b><span>{n(kinds.agent?.c)} وكيل</span></div>
+        {salMode ? <>
+          <div className="oc-card kpi"><small>ماس المضيفين الشهر ده (بعد القبض والتبديل)</small><b className="gold">💎 {n(Math.max(0, kinds.dia?.base || 0) * 30)}</b><span>{n(kinds.dia?.c)} مضيف</span></div>
+          <div className="oc-card kpi"><small>رواتب اتصرفت الشهر ده</small><b>{n(((kinds.hsal?.n || 0) + (kinds.asal?.n || 0)) / (d.cfg.rate || 100))} ج</b><span>{n(kinds.hsal?.c)} مضيف · {n(kinds.asal?.c)} وكيل</span></div>
+        </> : <>
+          <div className="oc-card kpi"><small>أرباح المضيفين الشهر ده</small><b className="gold">{n(kinds.gift?.n)}</b><span>{n(kinds.gift?.c)} مضيف</span></div>
+          <div className="oc-card kpi"><small>عمولات الوكلاء الشهر ده</small><b>{n(kinds.agent?.n)}</b><span>{n(kinds.agent?.c)} وكيل</span></div>
+        </>}
         <div className="oc-card kpi"><small>كل الأرباح لحد دلوقتي</small><b>{n(d.stats.all)}</b><span>لسه مع المضيفين ≈ {n(owed)} ج</span></div>
-        <div className="oc-card kpi"><small>المضيف بياخد فعلياً</small><b className="sm">{realPct[0] === realPct[1] ? ar(realPct[0]) : `${ar(realPct[0])}–${ar(realPct[1])}`}%</b><span>من فلوس الشحن (بالإعدادات اللي قدامك)</span></div>
+        <div className="oc-card kpi"><small>المضيف بياخد فعلياً</small><b className="sm">{realPct[0] === realPct[1] ? ar(realPct[0]) : `${ar(realPct[0])}–${ar(realPct[1])}`}%</b><span>{salPcts ? 'من فلوس الشحن (حسب جدول الراتب)' : 'من فلوس الشحن (بالإعدادات اللي قدامك)'}</span></div>
       </div>
 
       <div className="oc-card oe-po">
