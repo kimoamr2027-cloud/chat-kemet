@@ -5189,3 +5189,39 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
   font: inherit; font-weight: 800; color: var(--text); text-align: start; width: 100%;
 }
 .pe-list > .visitors-link + .visitors-link { border-top: 1px solid var(--gold-line, var(--line)) !important; }
+
+/* ⚙️ الإعدادات بشكل احترافي: مجموعات صفوف قصيرة، وكل صف بيفتح صفحته */
+.settings.st2 { gap: 10px; padding-top: 12px; }
+.settings.st2 > * { flex-shrink: 0; }
+.sx-h { margin: 10px 8px 0 !important; font-size: 12.5px !important; font-weight: 800 !important; color: var(--sub) !important; letter-spacing: .2px; background: none !important; padding: 0 !important; box-shadow: none !important; border: 0 !important; }
+.sx-group { background: var(--card-fill, var(--card)); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 1px 2px #0000000d; }
+.sx-row { width: 100%; min-height: 54px; display: flex; align-items: center; gap: 12px; padding: 9px 14px; background: none; border: 0; color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer; position: relative; }
+.sx-row + .sx-row, .sx-inline + .sx-row, .sx-row + .sx-inline { border-top: 1px solid var(--line); }
+.sx-row:active { background: #00000008; }
+.sx-ic { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: 17px; color: #fff; }
+.sx-ic svg { width: 18px; height: 18px; }
+.sx-gold { background: linear-gradient(135deg, #f6c453, #d99a1e); }
+.sx-pink { background: linear-gradient(135deg, #f07aa8, #c94b7d); }
+.sx-purple { background: linear-gradient(135deg, #9a6cf0, #6a3fc4); }
+.sx-red { background: linear-gradient(135deg, #ff7a6b, #e0443a); }
+.sx-blue { background: linear-gradient(135deg, #5aa9ff, #2f6fdc); }
+.sx-green { background: linear-gradient(135deg, #4fd18b, #1f9e5c); }
+.sx-gray { background: linear-gradient(135deg, #a3a3b2, #6f6f80); }
+.sx-wa { background: #25d366; }
+.sx-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sx-txt b { font-size: 15px; font-weight: 700; }
+.sx-txt small { font-size: 12px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sx-val { flex: none; font-size: 13px; color: var(--sub); max-width: 40%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sx-chev { flex: none; font-style: normal; font-size: 20px; line-height: 1; color: var(--sub); opacity: .6; }
+.sx-danger .sx-txt b { color: #e0443a; }
+.sx-inline { padding: 0 14px; }
+.sx-inline > * { border-bottom: 0 !important; }
+.sx-sheet { max-height: 88vh; display: flex; flex-direction: column; }
+.sx-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sx-sheet-head .sheet-title { margin: 0; }
+.sx-x { width: 36px; height: 36px; border-radius: 50%; border: 0; background: #00000010; color: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+.sx-sheet-body { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-top: 10px; padding-bottom: 8px; }
+.sx-sheet-body .invite-card { margin: 0; }
+.sx-sheet .choice-tall { min-height: 0; padding: 9px 12px; }
+.sx-sheet .radio-list { gap: 6px; }
+.sx-sheet .set-row { min-height: 50px; }
