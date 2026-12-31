@@ -99,7 +99,7 @@ function MicIcon({ off }) {
 
 // 🎙️ صورة العضو على المايك: قطر الصورة = مقاس دايرة المقعد (واحد لكل المقاعد اللي في نفس الصف)
 // والإطار (من المتجر أو قطعة أو VIP) بيتحسب من القطر ده في UniversalAvatarFrame — مابيصغّرش الصورة أبداً
-function SeatFace({ uid, name, talking, got }) {
+function SeatFace({ uid, name, talking, got, memberWave }) {
   const memberships = useVips()
   const level = vipLevelOf(memberships, uid)
   const equippedFrame = useFrame(uid)
@@ -121,10 +121,11 @@ function SeatFace({ uid, name, talking, got }) {
   }, [])
   // 🎙️ موجة الطقم الملكي: بس والعضو بيتكلم فعلاً (حالة الكلام من LiveKit)
   const wave = talking && level > 0 && royalKit(level) && vipPieceOn(memberships, uid, 'seat')
+  // 🎙️ موجة العضو الخاصة بتتحط في نفس طبقة الصورة (زي الموجة الملكية): في نص الصورة بالظبط وورا الصورة مش فوقها
   return <span ref={ref} className="vs-face">
     {box.size > 0 && <UniversalAvatarFrame uid={uid} name={name} size={box.size} cell={box.cell}
       frameId={equippedFrame || ''} vipLevel={vipFrame ? level : 0}
-      mic={wave ? <RoyalMicWave level={level} uid={uid} /> : null}
+      mic={memberWave ? <MemberWave id={memberWave} /> : wave ? <RoyalMicWave level={level} uid={uid} /> : null}
       score={got ? <SeatGot n={got} /> : null} />}
     {box.size > 0 && level > 0 && royalKit(level) && vipPieceOn(memberships, uid, 'seat') && <VipDecor level={level} uid={uid} place="seat" speaking={talking} />}
   </span>
@@ -165,11 +166,10 @@ function Seat({ s, side, locked, speaking, muted, hand, big, onTap, hits, mark, 
     <button type="button" data-occ={s ? '1' : undefined} data-uid={s?.uid || undefined} aria-label={seatNumber ? `مايك ${seatNumber}${s ? `، ${s.name}` : locked ? '، مقفول' : ''}` : undefined} className={`vs ${(vipChair || (illustrated && !s && !locked)) ? 'vs-illustrated-empty' : ''} ${host ? 'vs-host' : ''} ${big ? 'vs-big' : ''} ${side === 'center' ? 'vs-royal' : ''} ${talking ? 'vs-talk' : ''} ${team ? `vs-team-${team}` : ''} ${s && wave ? `vs-w vs-w-${wave}` : ''}`} onClick={onTap}>
       <span className="vs-av">
         {talking && <><i className="vs-wave" /><i className="vs-wave vs-wave2" /></>}
-        {talking && isMemberArt(wave) && <MemberWave id={wave} />}
         {talking && illustrated && !reduceMotion && <span aria-hidden="true" className={`v-bear-voice-sparks v-seat-sparks-${look}`}>
           {(SEAT_SPEAKING_SPARKS[look] || ['✦', '♥', '✧']).map((spark, i) => <i key={i}>{spark}</i>)}
         </span>}
-        {s ? <SeatFace uid={s.uid} name={s.name} talking={talking} got={got} />
+        {s ? <SeatFace uid={s.uid} name={s.name} talking={talking} got={got} memberWave={talking && isMemberArt(wave) ? wave : null} />
           : <span className="vs-empty">{locked ? '🔒' : vipChair ? <SwanArt level={emptyVip} name="seat" className="v-illustrated-seat-art v-vip-seat-art" /> : side === 'center' ? '👑' : illustrated ? <IllustratedSeatArt look={look} index={index} /> : <><span className="v-seat-classic">+</span><span className="v-seat-mic-icon"><Mic /></span><span className="v-seat-celebrate-icon">✦</span></>}</span>}
         {/* 🧟 لعنة المومياء: الصورة بتتغطّى بالمومياء المتحركة وبترجع لوحدها (الكرسي الفاضي والمايك مالهمش دعوة) */}
         {hand && <i className="vs-hand">✋</i>}
