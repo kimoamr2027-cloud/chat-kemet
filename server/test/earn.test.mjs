@@ -65,7 +65,7 @@ await t('system OFF: gifts create no earnings (and the 20% coin-back still works
   ok((await earnOf(H.id)).length === 0)
   ok((await wallet(H.id)).coins - hb === 20, 'coin back')
   const w = await wallet(S.id)
-  ok(w.coins === W0 + 4900 && w.paid === 5000, 'free coins spent first ' + JSON.stringify({ coins: w.coins, paid: w.paid }))
+  ok(w.coins === W0 + 4900 && w.paid === 4900, 'paid coins spent first ' + JSON.stringify({ coins: w.coins, paid: w.paid }))
 })
 await t('turning ON while off applies immediately (nobody is earning yet)', async () => {
   const r = await save({ on: true })
@@ -76,16 +76,16 @@ const ag = await create('agencies', { name: 'وكالة اختبار ' + tag, na
 await create('agency_members', { agency: ag.id, member: O.id, role: 'owner' })
 await create('agency_members', { agency: ag.id, member: H.id, role: 'member' })
 
-await t('gift paid partly with free coins: only the paid part earns (free spent first)', async () => {
-  // باقي (W0-100) مجاني + ٦٠٠٠ مدفوع. تاج ٥٠٠ = المجاني الأول والباقي مدفوع
-  const freeLeft = W0 - 100, paidPart = 500 - freeLeft
+await t('gift from a member with paid coins: the whole gift earns (paid spent first)', async () => {
+  // W0 مجاني + ٤٩٠٠ مدفوع. تاج ٥٠٠ = من المدفوع كله
+  const paidPart = 500
   { const g = await gift(S, H, 'g_crown'); ok(g.status === 200, 'gift ' + JSON.stringify(g.j)) }
   const e = await earnOf(H.id)
   ok(e.length === 1 && e[0].base === paidPart && e[0].amount === Math.floor(paidPart * 0.4) && e[0].kind === 'gift' && e[0].pct === 40, JSON.stringify(e))
   const a = await earnOf(O.id)
   ok(a.length === 1 && a[0].amount === Math.floor(paidPart * 0.08) && a[0].kind === 'agent' && a[0].pct === 8, 'agent 8% ' + JSON.stringify(a))
   const w = await wallet(S.id)
-  ok(w.coins === 5000 - paidPart && w.paid === 5000 - paidPart, JSON.stringify({ coins: w.coins, paid: w.paid }))
+  ok(w.coins === W0 + 4900 - paidPart && w.paid === 4900 - paidPart, JSON.stringify({ coins: w.coins, paid: w.paid }))
 })
 await t('fully paid gift: host 40%, agent 8% from the chat share (host not reduced)', async () => {
   ok((await gift(S, H, 'g_car')).status === 200)
@@ -103,15 +103,19 @@ await t('lucky gifts earn nothing by default', async () => {
   ok((await gift(S, H, 'lk_box')).status === 200)
   ok((await earnOf(H.id)).length === before)
 })
-await t('free coins received later are spent first again (paid part not over-counted)', async () => {
+await t('free coins received later are spent after the paid ones (paid part not over-counted)', async () => {
   ok((await api('/api/kemet/gift', { method: 'POST', token: A.token, body: { uid: S.id, amount: 1000 } })).status === 200)
   const before = await wallet(S.id)
-  ok(before.coins - before.paid === 1000, 'free 1000 ' + JSON.stringify(before))
-  ok((await gift(S, H, 'g_car')).status === 200) // ١٠٠٠ مجاني + ١٠٠٠ مدفوع
+  ok(before.coins - before.paid === W0 + 1000, 'free W0+1000 ' + JSON.stringify(before))
+  const paidPart = Math.min(2000, before.paid)
+  ok((await gift(S, H, 'g_car')).status === 200) // المدفوع الأول، والباقي من المجاني
   const e = (await earnOf(H.id)).at(-1)
-  ok(e.base === 1000 && e.amount === 400, JSON.stringify(e))
+  ok(e.base === paidPart && e.amount === Math.floor(paidPart * 0.4), JSON.stringify({ e, paidPart }))
+  ok((await wallet(S.id)).paid === before.paid - paidPart, 'paid went down first')
 })
 await t('agency owner receiving a gift: host share only, no commission to himself', async () => {
+  // المدفوع اتصرف كله في الهدايا اللي فاتت (المدفوع بيتصرف الأول): نزوّد ٥٠٠ مدفوعة (محلي بس)
+  { const w = await rec('wallets', S.id); await api('/api/collections/wallets/records/' + S.id, { method: 'PATCH', token: su, body: { coins: w.coins + 500, paid: Math.min(w.paid || 0, w.coins) + 500 } }) }
   const before = (await earnOf(O.id)).length
   ok((await gift(S, O, 'g_crown')).status === 200)
   const e = await earnOf(O.id)

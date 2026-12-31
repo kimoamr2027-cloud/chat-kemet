@@ -70,7 +70,7 @@ await t('room owner gets 3% of the paid gift (held), host share unchanged', asyn
 await t('no room share in official rooms or when the owner sends the gift', async () => {
   ok((await gift(H, official)).status === 200)
   ok((await kinds(R.id, 'room')).length === 1)
-  await topup(R, 0)
+  await topup(R, 0); await topup(R, 0) // المدفوع بيتصرف الأول: التاج بياخد شحنة كاملة، والتانية للدبدوب
   await gift(M, official, 'g_crown', R)
   const before = (await kinds(H.id, 'gift')).length
   ok((await gift(H, room, 'g_teddy', R)).status === 200)
