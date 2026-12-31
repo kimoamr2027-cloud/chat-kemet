@@ -16,12 +16,13 @@ import {
   useOpenTables, useMyTables, useLudoBoard, createTable, joinTable, inviteRoom, inviteDM, quickPlay, GAME_NAMES, GAME_ICONS, MODES,
 } from '../ludo.js'
 import { createDomino, joinDomino } from '../domino.js'
-import { CoinChip, DailyPopup, WalletSheet, Coin, fmtCoins, useMyCoins } from '../components/Coins.jsx'
+import { CoinChip, WalletSheet, Coin, fmtCoins, useMyCoins } from '../components/Coins.jsx'
 import { FEES, dailyState } from '../coins.js'
 import { createLocal, BOTS, LEVELS } from '../localGames.js'
 import { fmtC } from '../cu.js'
 import { playNoFee, PLAY_FEE_MSG } from '../playSafe.js'
 import { isPlay } from '../browser.js'
+import '../components/welcome/welcome.css'
 
 function TableRow({ t, me, onSit, mine }) {
   const ic = GAME_ICONS[t.kind]
@@ -91,9 +92,8 @@ export default function Games() {
   const [guests, setGuests] = useState(['', '', ''])
   const [humans, setHumans] = useState(2)
   const { wallet, admin } = useMyCoins()
-  const [dailyClosed, setDailyClosed] = useState(false)
-  // 🎁 لما النافذة تظهر تفضل لحد ما يقفلها (حتى بعد ما المحفظة تتحدّث والهدية تبقى «اتاخدت»)
-  const dailyShown = useRef(false)
+  // 🎁 هدية اليوم اتنقلت لصفحة «مكافآتي» — هنا شريط صغير بس (مش بيقفل الشاشة)
+  const dailyNew = !admin && !guest && wallet && dailyState(wallet)?.claimed === false
   const coinErr = (e) => (e?.message === 'coins' ? 'رصيدك مش كفاية للدخولية دي 🪙' : null)
   const [busy, setBusy] = useState(false)
   const listRef = useRef(null)
@@ -163,6 +163,13 @@ export default function Games() {
           <CoinChip wallet={wallet} admin={admin} onClick={() => setSheet('wallet')} />
           <span className="g-chip" onClick={() => setSheet('board')} role="button">🏆 {myRank >= 0 ? `ترتيبك: ${ar(myRank + 1)}` : `${ar(myWins)} مكسب`}</span>
         </div>
+        {!guest && (
+          <button type="button" className={`rw-pill g-rw${dailyNew ? ' rw-pill-new' : ''}`} onClick={() => navigate('/rewards')}>
+            <span aria-hidden="true">🎁</span><b>مكافآتي</b>
+            <small>{dailyNew ? 'هدية النهارده مستنياك — افتحها' : 'الدخول اليومي، لفّة اليوم، ومكافآت المستوى'}</small>
+            <i aria-hidden="true">‹</i>
+          </button>
+        )}
         {/* 🎮 كروت الألعاب: كل لعبة ظاهرة بكارت، ومركز النشاط فيه كل ألعاب الحظ */}
         <div className="g-games">
           {[['ludo', '🎲', 'لودو', '#FFD34E', '#F4A21C'], ['snakes', '🐍', 'السلم والتعبان', '#8BDB4A', '#3E9A22'], ['domino', '🁫', 'دومينو', '#4FC3F7', '#1E6FD0'], ['carrom', '🎯', 'كيرم', '#FF8A6B', '#D63E2A'],
@@ -375,7 +382,6 @@ export default function Games() {
       )}
       {luck && <MiniGamesSheet me={user.uid} start={luck} onClose={() => setLuck(null)} showToast={showToast} />}
       {sheet === 'wallet' && <WalletSheet uid={user.uid} wallet={wallet} admin={admin} onClose={() => setSheet(null)} showToast={showToast} start="wallet" />}
-      {!admin && !guest && !dailyClosed && wallet && (dailyShown.current || !dailyState(wallet)?.claimed) && (dailyShown.current = true) && <DailyPopup uid={user.uid} wallet={wallet} onClose={() => setDailyClosed(true)} showToast={showToast} />}
       {sheet === 'board' && <LudoBoardSheet me={user.uid} kind={game} onClose={() => setSheet(null)} />}
       {sheet === 'rules' && game === 'snakes' && (
         <Sheet onClose={() => setSheet(null)}>

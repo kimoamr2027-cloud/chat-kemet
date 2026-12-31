@@ -1,5 +1,6 @@
 // VIP كيمت: صفحة الشراء (جوه المحفظة) وشريط «منوّر» لما VIP يدخل الغرفة الصوتية
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { VIP_LEVELS, vipVars, useVipExtra, vipLevelOpen, buyVip, useVips, vipLevelOf, vipPieceOn, vipOwnedOf, wearVip, hideVip, VIP_ALL_HIDDEN } from '../vip.js'
 import { ar } from '../utils.js'
 import { SwanArt } from './SwanVip.jsx'
@@ -86,6 +87,7 @@ function VipKitCard({ tier, active, action }) {
 
 export function VipShop({ uid, wallet, admin, showToast, Coin }) {
   const all = useVips()
+  const navigate = useNavigate()
   const cur = vipLevelOf(all, uid)
   const until = all[uid]?.until || 0
   const [busy, setBusy] = useState(0)
@@ -145,22 +147,15 @@ export function VipShop({ uid, wallet, admin, showToast, Coin }) {
         )
         return <VipKitCard key={l.level} tier={l} active={same} action={action} />
       })}
-      {royalOn() && <RoyalFxSettings />}
+      {(cur > 0 || royalOn()) && (
+        // 👑 الشراء هنا بس — التحكم في القطع وإعدادات الدخلات في «VIP بتاعي» في البروفايل
+        <button type="button" className="vip-manage-link" onClick={() => navigate('/me?vip=1')}>👑 تحكم في مظهر الـ VIP من بروفايلك <i aria-hidden="true">‹</i></button>
+      )}
       {upgraded > 0 && <RoyalUpgrade level={upgraded} uid={uid} onDone={() => setUpgraded(0)} />}
       <GiftPicker title="اهدي VIP لحد" items={shop.map((l) => ({ id: l.level, name: `${l.icon || '👑'} ${l.name}`, price: l.price }))}
         send={(lv, to) => buyVip(lv, to)} wallet={wallet} admin={admin} showToast={showToast} Coin={Coin} />
     </div>
   )
-}
-
-// 🔊 كل عضو يختار: يشوف دخلات VIP ولا لأ، وبصوت ولا من غير
-function RoyalFxSettings() {
-  const [show, setShow] = useState(vipFx.show())
-  const [sound, setSound] = useState(vipFx.sound())
-  return <div className="vip-royal-fx">
-    <label>إظهار دخلات VIP في الغرف<input type="checkbox" checked={show} onChange={(e) => { vipFx.setShow(e.target.checked); setShow(e.target.checked) }} /></label>
-    <label>صوت الدخلات<input type="checkbox" checked={sound} onChange={(e) => { vipFx.setSound(e.target.checked); setSound(e.target.checked) }} /></label>
-  </div>
 }
 
 // صوت الدخول المخصص من المتجر

@@ -1,11 +1,15 @@
-// 🎁 مكافآتي: أيام الدخول ورا بعض + مكافآت المستوى + عجلة الحظ اليومية
-// ⚠️ مفيش كوينز: كل المكافآت قطع لأيام (إطار/دخلة/فقاعة/موجة/خلفية) والأدمن هو اللي بيحددها
+// 🎁 مكافآتي: مكافأة الدخول اليومي (هدية الكوينز + أيام الدخول ورا بعض) + مكافآت المستوى + لفّة اليوم المجانية
+// ⚠️ أيام الدخول والمستوى واللفّة قطع لأيام بس (إطار/دخلة/فقاعة/موجة/خلفية) والأدمن هو اللي بيحددها
+// 🪙 هدية الكوينز هي نفس DailyPopup (نفس /api/kemet/daily ونفس الأرقام) — اتنقلت هنا بدل ما تطلع لوحدها في الألعاب
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Back } from '../components/Icons.jsx'
 import { useToast } from '../components/ui.jsx'
 import { rewardsMe, rewardsSpin } from '../welcome.js'
 import { ar } from '../utils.js'
+import { useAuth, isGuest } from '../auth.jsx'
+import { DailyPopup, useMyCoins } from '../components/Coins.jsx'
+import { dailyState } from '../coins.js'
 import '../components/welcome/welcome.css'
 
 const ICON = { frame: '🖼️', entry: '🎬', wave: '🌊', theme: '🏛️', bubble: '💬' }
@@ -19,7 +23,14 @@ export default function Rewards() {
   const navigate = useNavigate()
   const load = () => rewardsMe().then(setD).catch((e) => showToast(err(e)))
   useEffect(() => { load() }, [])
-  const none = d && !d.streak.on && !d.levels.on && !d.wheel.on
+  const { user, profile } = useAuth()
+  const { wallet, admin } = useMyCoins()
+  const [gift, setGift] = useState(false)
+  // 🪙 هدية الكوينز اليومية (للأعضاء المسجّلين بس، زي ما كانت في الألعاب)
+  const daily = !admin && !isGuest(user, profile) ? dailyState(wallet) : null
+  const coinDay = !!daily && !daily.over
+  const streakOn = !!(d?.streak.on && d.streak.steps.length > 0)
+  const none = d && !coinDay && !d.streak.on && !d.levels.on && !d.wheel.on
   return (
     <main className="screen">
       <header className="head head-tight">
@@ -31,13 +42,35 @@ export default function Rewards() {
       <div className="kemet-bg list rw">
         {!d && <p className="empty">بيحمّل...</p>}
         {none && <p className="empty">مفيش مكافآت شغالة دلوقتي — ارجع بعدين 🌙</p>}
+        {(coinDay || streakOn) && (
+          <section className="rw-daily" aria-labelledby="rw-daily-h">
+            <h2 id="rw-daily-h" className="rw-daily-h">🎁 مكافأة الدخول اليومي</h2>
+            {coinDay && <DailyCoins st={daily} onOpen={() => setGift(true)} />}
+            {streakOn && <Streak s={d.streak} />}
+          </section>
+        )}
         {d?.wheel.on && d.wheel.slots.length > 0 && <Wheel w={d.wheel} onDone={load} showToast={showToast} />}
-        {d?.streak.on && d.streak.steps.length > 0 && <Streak s={d.streak} />}
         {d?.levels.on && d.levels.steps.length > 0 && <Levels l={d.levels} />}
         {d && <p className="rw-note">القطع بتتلبس لوحدها لو مش لابس حاجة، وتقدر تغيّرها من <Link to="/me">بروفايلك</Link>.</p>}
       </div>
+      {gift && wallet && <DailyPopup uid={user.uid} wallet={wallet} onClose={() => setGift(false)} showToast={showToast} />}
       {toast}
     </main>
+  )
+}
+
+// 🪙 هدية الكوينز: الزرار بيفتح نفس صندوق الهدية (والسيرفر هو اللي بيحدد الرقم)
+function DailyCoins({ st, onOpen }) {
+  return (
+    <section className="wa-card rw-card rw-coins">
+      <h3>🪙 هدية الكوينز {st.after ? <small>كل يوم</small> : <small>اليوم {ar(st.streak)} من {ar(7)}</small>}</h3>
+      {st.claimed
+        ? <p className="wa-hint">✓ خدت هدية النهارده — ارجع بكرة علشان هدية جديدة.</p>
+        : <>
+          <p className="wa-hint">{st.after ? 'هديتك النهارده مستنياك.' : 'أول 7 أيام من تسجيلك بتنزلك هدية كل يوم، وكل يوم أكبر من اللي قبله. لو فوّت يوم، هديته بتروح.'}</p>
+          <button type="button" className="btn-primary" onClick={onOpen}>🎁 افتح هدية النهارده</button>
+        </>}
+    </section>
   )
 }
 
@@ -92,7 +125,7 @@ function Wheel({ w, onDone, showToast }) {
   }
   return (
     <section className="wa-card rw-card">
-      <h3>🎡 عجلة الحظ اليومية <small>لفّة مجانية كل يوم</small></h3>
+      <h3>🎡 لفّة اليوم المجانية <small>لفّة واحدة ببلاش كل يوم</small></h3>
       <div className="rw-wheel-wrap">
         <span className="rw-pin" aria-hidden="true">▼</span>
         <div className="rw-wheel" style={{ background: bg, transform: `rotate(${rot}deg)` }}>
@@ -100,7 +133,7 @@ function Wheel({ w, onDone, showToast }) {
         </div>
       </div>
       {won ? <div className="rw-won" role="status">{won.given ? <>🎉 كسبت {won.item.name} <b>{ar(won.item.days)} يوم</b></> : <>طلعلك {won.item.name}، بس معاك واحدة شغالة من نفس النوع فماتغيرتش</>}</div>
-        : <button type="button" className="btn-primary" disabled={busy || w.spun} onClick={spin}>{w.spun ? '✓ لفّيت النهارده — استنى لبكرة' : busy ? 'بتلف...' : '🎡 لف العجلة'}</button>}
+        : <button type="button" className="btn-primary" disabled={busy || w.spun} onClick={spin}>{w.spun ? '✓ لفّيت النهارده — استنى لبكرة' : busy ? 'بتلف...' : '🎡 لف لفّة النهارده'}</button>}
       <ul className="rw-items rw-legend">{w.slots.map((s, i) => <li key={i}><i style={{ background: COLORS[i % COLORS.length] }} />{s.name} <b>{ar(s.days)} يوم</b></li>)}</ul>
     </section>
   )
