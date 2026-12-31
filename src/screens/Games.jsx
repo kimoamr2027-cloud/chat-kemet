@@ -16,6 +16,7 @@ import {
   useOpenTables, useMyTables, useLudoBoard, createTable, joinTable, inviteRoom, inviteDM, quickPlay, GAME_NAMES, GAME_ICONS, MODES,
 } from '../ludo.js'
 import { createDomino, joinDomino } from '../domino.js'
+import { usePopupSlot } from '../popupGate.js'
 import { CoinChip, DailyPopup, WalletSheet, Coin, fmtCoins, useMyCoins } from '../components/Coins.jsx'
 import { FEES, dailyState } from '../coins.js'
 import { createLocal, BOTS, LEVELS } from '../localGames.js'
@@ -94,6 +95,9 @@ export default function Games() {
   const [dailyClosed, setDailyClosed] = useState(false)
   // 🎁 لما النافذة تظهر تفضل لحد ما يقفلها (حتى بعد ما المحفظة تتحدّث والهدية تبقى «اتاخدت»)
   const dailyShown = useRef(false)
+  // نافذة واحدة بس في المرة: لو صندوق الترحيب مفتوح، هدية التسجيل بتستنى لحد ما يتقفل
+  const wantDaily = !admin && !guest && !dailyClosed && !!wallet && (dailyShown.current || !dailyState(wallet)?.claimed)
+  const dailyTurn = usePopupSlot('daily', wantDaily)
   const coinErr = (e) => (e?.message === 'coins' ? 'رصيدك مش كفاية للدخولية دي 🪙' : null)
   const [busy, setBusy] = useState(false)
   const listRef = useRef(null)
@@ -375,7 +379,7 @@ export default function Games() {
       )}
       {luck && <MiniGamesSheet me={user.uid} start={luck} onClose={() => setLuck(null)} showToast={showToast} />}
       {sheet === 'wallet' && <WalletSheet uid={user.uid} wallet={wallet} admin={admin} onClose={() => setSheet(null)} showToast={showToast} start="wallet" />}
-      {!admin && !guest && !dailyClosed && wallet && (dailyShown.current || !dailyState(wallet)?.claimed) && (dailyShown.current = true) && <DailyPopup uid={user.uid} wallet={wallet} onClose={() => setDailyClosed(true)} showToast={showToast} />}
+      {dailyTurn && (dailyShown.current = true) && <DailyPopup uid={user.uid} wallet={wallet} onClose={() => setDailyClosed(true)} showToast={showToast} />}
       {sheet === 'board' && <LudoBoardSheet me={user.uid} kind={game} onClose={() => setSheet(null)} />}
       {sheet === 'rules' && game === 'snakes' && (
         <Sheet onClose={() => setSheet(null)}>

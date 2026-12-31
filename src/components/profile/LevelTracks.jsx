@@ -126,7 +126,7 @@ export default function LevelTracks({ person, points, failed, onClose }) {
       <div className={`level-tracks level-tracks-${track}`} dir="rtl">
         <header className="level-tracks-header">
           <button type="button" onClick={onClose} aria-label="رجوع للبروفايل">‹</button>
-          <h2>CHATKEMET</h2>
+          <h2>المستوى</h2>
         </header>
         <div className="level-tracks-tabs" role="group" aria-label="مسارات المستوى">
           {Object.entries(TRACKS).map(([key, item]) =>

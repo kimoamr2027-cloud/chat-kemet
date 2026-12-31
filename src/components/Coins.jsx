@@ -79,6 +79,7 @@ export function DailyPopup({ uid, wallet, onClose, showToast }) {
     <div className="coin-scrim" role="dialog" aria-label="مكافأة اليوم">
       <div className="coin-pop coin-pop3d">
         <div className="l-ribbon">{giveAfter ? '🎁 هدية اليوم' : '🎁 هدية التسجيل'}</div>
+        {phase !== 'shake' && <button type="button" className="coin-x" onClick={onClose} aria-label="قفل">×</button>}
         {!open ? <>
           <h2>{giveAfter ? 'هديتك النهارده وصلت! 🎉' : st.streak === 1 ? 'أهلًا بيك في شات كيمت! 👋' : `اليوم ${['', 'الأول', 'التاني', 'التالت', 'الرابع', 'الخامس', 'السادس', 'السابع'][st.streak]} 🎁`}</h2>
           <p>{giveAfter ? 'كل يوم بتنزلك هدية. افتحها!' : 'أول 7 أيام من تسجيلك بتنزلك هدية كل يوم، وكل يوم أكبر من اللي قبله. لو فوّت يوم، هديته بتروح.'}</p>

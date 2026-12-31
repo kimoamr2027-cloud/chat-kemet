@@ -6,8 +6,8 @@
   border-radius: 20px;
 }
 .level-tracks-wealth {
-  --level-accent: #82dfbb;
-  background: radial-gradient(ellipse at top, #1d493d, #151b25 68%);
+  --level-accent: #f7d98a;
+  background: radial-gradient(ellipse at top, #4a2a6e, #170b2b 68%);
 }
 .level-tracks-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .level-tracks-tabs button {
@@ -70,21 +70,23 @@
   width: min(100%, 480px);
   max-height: 96dvh;
   padding: 0;
-  background: #14111d;
+  background: #170b2b;
   overflow-y: auto;
 }
 .level-tracks {
   --level-light: #a779f5;
   --level-gold: #f6d693;
-  background: radial-gradient(ellipse at 50% 30%, #49335f 0%, transparent 37%), #15121f;
+  background: radial-gradient(ellipse at 50% 30%, #4a2a6e 0%, transparent 37%), #170b2b;
+  border-top: 1.5px solid #d4a23c;
   padding: 16px clamp(12px, 4vw, 22px) 24px;
 }
+/* الثروة: بنفسجي ودهبي زي باقي شيتات الشات (بدل الأخضر) */
 .level-tracks-wealth {
-  --level-light: #63e0ae;
-  background: radial-gradient(ellipse at 50% 30%, #214a3c 0%, transparent 39%), #101e20;
+  --level-light: #e9b23a;
+  background: radial-gradient(ellipse at 50% 30%, #4a2a6e 0%, transparent 39%), #170b2b;
 }
 .level-tracks-header { position: relative; text-align: center; margin-bottom: 12px; }
-.level-tracks-header h2 { margin: 0; color: var(--level-gold); font: 600 18px Georgia, serif; }
+.level-tracks-header h2 { margin: 0; color: var(--level-gold); font-size: 19px; font-weight: 900; }
 .level-tracks-header button {
   position: absolute;
   inset-inline-start: 0;
