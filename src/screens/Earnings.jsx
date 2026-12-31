@@ -325,11 +325,19 @@ export function EarningsPanel() {
           {!d.on && <div className="card ern-note">⏸ حساب الأرباح متوقف مؤقتاً. أرباحك القديمة زي ما هي.</div>}
           {d.on && !d.eligible && <div className="card ern-note">الأرباح لأعضاء الوكالات بس. <Link to="/agencies">شوف الوكالات</Link></div>}
           <div className="card ern-hero">
-            <small>رصيد الأرباح</small>
-            <b>💎 {n(d.total)}</b>
-            <span>≈ {both(d, d.total)}</span>
+            {/* 💎 نظام الراتب: الماس الحقيقي هو «رصيد ماسك» (كان الكارت ده بيعرض أرباح النظام القديم بس، فبيطلع ٠) */}
+            {d.sal ? <>
+              <small>{d.sal.carry ? 'رصيد ماسك' : 'ماسك الأسبوع ده'}</small>
+              <b>💎 {Math.round((d.sal.carry ? d.sal.bal : d.sal.dia) || 0).toLocaleString('en-US')}</b>
+              <span>الماس بيتحسب راتب آخر كل أسبوع</span>
+            </> : <>
+              <small>رصيد الأرباح</small>
+              <b>💎 {n(d.total)}</b>
+              <span>≈ {both(d, d.total)}</span>
+            </>}
             <div className="ern-split">
-              <div><small>جاهزة</small><b>{n(d.available)}</b></div>
+              {d.sal ? <div><small>رواتب جاهزة للسحب</small><b>{both(d, d.available).split(' · ')[0]}</b></div>
+                : <div><small>جاهزة</small><b>{n(d.available)}</b></div>}
               {(d.holdDays > 0 || d.held > 0) && <div><small>في الانتظار{d.holdDays > 0 ? ` (${ar(d.holdDays)} أيام)` : ''}</small><b>{n(d.held)}</b></div>}
             </div>
             {d.conv && <button type="button" className="btn btn-primary ern-xbtn" onClick={exchange}>🔄 تبادل لكوينز</button>}
