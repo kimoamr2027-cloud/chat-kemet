@@ -688,7 +688,7 @@ function VoiceRoomInner({ id }) {
   const chatRanks = useRoomChatRanks(visibleLines)
   const connectedToRoom = st.status === 'on' && roomId === id
   const { challenges, reload: refreshMoras } = useRoomMoras(connectedToRoom ? id : null)
-  const chatLines = mergeMoraLines(visibleLines, challenges.filter((challenge) => (challenge.a === me || canTalk(challenge.a)) && (challenge.status === 'open' || challenge.status === 'done' || challenge.a === me)))
+  const chatLines = mergeMoraLines(visibleLines, challenges.filter((challenge) => (challenge.a === me || canTalk(challenge.a)) && (challenge.status === 'open' || challenge.status === 'done')))
   const lastLine = chatLines.at(-1)
   const lastLineKey = lastLine?.mora ? lastLine.id + ':' + lastLine.mora.status : lastLine?.id
   const lastMessageId = messages.at(-1)?.id
