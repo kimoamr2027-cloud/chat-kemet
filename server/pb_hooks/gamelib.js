@@ -77,12 +77,12 @@ function memberBonus(tx, uid) {
 function addCoins(tx, uid, amount, kind, note) {
   const w = wallet(tx, uid)
   if (w.getInt("coins") + amount < 0) lib.fail("رصيدك مش مكفي")
-  // 💎 الجزء المدفوع من الرصيد (لحساب أرباح المضيفين): الشحن بيزوّده، والصرف بياخد من المجاني الأول
-  // يعني المدفوع بيقل بس لما الرصيد ينزل تحته. ومفيش أي تغيير في الرصيد نفسه.
+  // 💎 الجزء المدفوع من الرصيد (لحساب أرباح المضيفين): الشحن بيزوّده، والصرف بياخد من المدفوع الأول
+  // (بأمر المالك: الهدية من عضو شاحن بتعمل ماس على طول، والمجاني بيتصرف بعد ما المدفوع يخلص). ومفيش أي تغيير في الرصيد نفسه.
   const before = w.getInt("coins")
   let paid = Math.min(w.getInt("paid"), before)
   if ((kind === "topup" || kind === "earn-convert") && amount > 0) paid += amount
-  else if (amount < 0) paid = Math.min(paid, before + amount)
+  else if (amount < 0) paid = Math.max(0, paid + amount)
   w.set("paid", Math.max(0, paid))
   w.set("coins", w.getInt("coins") + amount)
   tx.save(w)
