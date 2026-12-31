@@ -102,7 +102,7 @@ export default function Rooms() {
       <header className="head head-col rooms-header">
         <div className="head-row rooms-head-one">
           <h1 className="sr-only">{sec === 'live' ? 'لايف' : 'الحفلات'}</h1>
-          <Link to="/honor" aria-label="لوحة الشرف" className="rooms-cup"><img className="rooms-cup-ic" src={cupImg} alt="" draggable="false" /><small>الترتيب</small></Link>
+          <Link to="/arena?view=rank" aria-label="لوحة الشرف" className="rooms-cup"><img className="rooms-cup-ic" src={cupImg} alt="" draggable="false" /><small>الترتيب</small></Link>
           <div className="sec-bar rooms-sec" role="tablist">
             {[['party', '🎙 الحفلات', partyBusy.length], ['live', '🔴 لايف', nLive]].map(([k, l, n]) => (
               <button key={k} type="button" role="tab" aria-selected={sec === k} className={`sec-btn ${sec === k ? 'on' : ''}`} onClick={() => setSec(k)}>

@@ -13,6 +13,7 @@
 .arena-tile,.arena-panel,.arena-row,.arena-mine{border:1px solid var(--arena-line);border-radius:15px;background:var(--arena-panel)}
 .arena-tile{padding:12px 4px;display:grid;place-items:center;gap:6px;text-align:center;font-size:clamp(.77rem,3.4vw,.97rem)}
 .arena-tile img{width:62px;height:54px;object-fit:contain}
+button.arena-tile{color:inherit;font-family:inherit;cursor:pointer;width:100%}
 .arena-panel{padding:13px}.arena-panel .arena-hero{margin-bottom:12px}
 .arena-filters,.arena-actions{display:flex;gap:6px;flex-wrap:wrap}
 .arena-filters button,.arena-actions>a,.arena-actions>button,.arena-notice button,.arena-couple>a{border:1px solid var(--arena-line);border-radius:13px;background:#241e40;color:#f5f1ff;padding:7px 10px;font:inherit;text-align:center}

@@ -40,7 +40,7 @@ export function Faces({ list, n, size = 26 }) {
 
 // البانرات: بتاعة الأدمن + الثابتة (لوحة الشرف وتحدي الميدان)
 const FIXED = [
-  { id: 'honor', title: '🏆 لوحة الشرف', sub: 'مين الأغنى ومين النجم النهارده؟ شوف ترتيبك', e: '👑', color: 'gold', link: '/honor' },
+  { id: 'honor', title: '🏆 لوحة الشرف', sub: 'مين الأغنى ومين النجم النهارده؟ شوف ترتيبك', e: '👑', color: 'gold', link: '/arena?view=rank' },
   { id: 'square', title: '🏛 تحدي الأسبوع في حالاتي', sub: `نزّل صورتك واكسب لحد ${fmtC(500)} كوين`, e: '📷', color: 'purple', link: '/square' },
 ]
 export function BannerCarousel() {
