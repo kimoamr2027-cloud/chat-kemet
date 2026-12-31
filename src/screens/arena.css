@@ -149,3 +149,4 @@
 .arena-screen .arena-body>.arena-mine{position:sticky;bottom:0;z-index:3}
 .arena-screen .arena-filters button{flex:1 1 auto;padding:8px 4px;font-size:clamp(.76rem,3.5vw,1rem)}
 .arena-screen .arena-row>.arena-faces{margin-inline:8px}
+.arena-screen .arena-body{padding-bottom:18px}

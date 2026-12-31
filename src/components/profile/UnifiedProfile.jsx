@@ -256,7 +256,7 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
           <i className="up-gap" aria-hidden="true" />
           <div className={`up-pair up-pair-btn${embedded ? '' : ' up-profile-download-row'}`}>
             <button type="button" className="up-btn up-btn-gifts" onClick={() => setSheet('gifts')}><span>الهدايا</span></button>
-            {!embedded && (
+            {!embedded && own && (
               <button type="button" className="up-btn up-btn-apk" aria-label="حمّل تطبيق شات كيمت للأندرويد" onClick={() => setUpdateCard(true)}>
                 <span aria-hidden="true">📲</span><span>حمّل التطبيق{androidRelease && <small>أندرويد · <bdi>v{androidRelease.version}</bdi></small>}</span>
               </button>

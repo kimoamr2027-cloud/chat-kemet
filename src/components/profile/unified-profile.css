@@ -640,3 +640,5 @@
 }
 @media (prefers-reduced-motion: reduce) { .up-identity-vip-art, .profile-rank-vip img { animation: none; } }
 .up-worn-frame { grid-area: 1 / 1; display: grid; place-items: center; width: 100%; height: 100%; }
+/* لما زرار «حمّل التطبيق» يختفي (بروفايل عضو تاني) زرار الهدايا ياخد الصف كله */
+.up-pair-btn > :only-child { grid-column: 1 / -1; width: 100%; }

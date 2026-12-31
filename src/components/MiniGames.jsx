@@ -150,7 +150,7 @@ function Wheel({ room, mine, reload, showToast }) {
       </div>
       {res && <p className={`mg-res ${res.win > (mine?.wheelCost || 50) ? 'win' : res.win ? '' : 'lose'}`}><E3 t={res.win ? `🎉 ${labels[res.slot]} — خدت ${fmtC(res.win)} 🪙` : 'حظ أوفر المرة الجاية'} /></p>}
       {mine?.wheelWeights && <details className="mg-note"><summary>فرص ونتائج العجلة</summary><ul>{labels.map((label, index) => <li key={label}>{label} — {ar(mine.wheelWeights[index])}٪</li>)}</ul></details>}
-      <button type="button" className="btn-primary lk-go" disabled={busy || mine?.wheelEnabled === false || !mine} onClick={spin}>{<E3 t={busy ? 'بتلف...' : `🎡 لِف — ${ar(mine?.wheelCost || 50)} 🪙`} />}</button>
+      <button type="button" className="btn-primary lk-go" disabled={busy || mine?.wheelEnabled === false || !mine} onClick={spin}>{<E3 t={busy ? 'بتلف...' : `🎡 لِف — ${fmtC(mine?.wheelCost || 50)} 🪙`} />}</button>
     </div>
   )
 }
@@ -294,7 +294,7 @@ export function MiniGamesSheet({ room = '', me, onClose, showToast, start = '', 
           {tab === 'wheel' && <Wheel room={room} mine={mine} reload={both} showToast={showToast} />}
           {tab === 'mora' && <Mora room={room} me={me} mine={mine} reload={both} showToast={showToast} onOpened={onMoraOpened} />}
           {isLuck && <LuckGame k={tab} room={room} mine={luck} reload={both} showToast={showToast} />}
-          {mine && tab !== 'chest' && <small className="mg-limit">النهارده: تقدر تخسر لسه {ar(left)} <E3 t="🪙" /> بالكتير{isLuck && luck ? ` · لعبت ${ar(luck.plays)} من ${ar(luck.maxPlays)}` : ` · لعبت ${ar(mine.plays)} من ${ar(mine.maxPlays)}`}</small>}
+          {mine && tab !== 'chest' && <small className="mg-limit">النهارده: تقدر تخسر لسه {fmtC(left)} <E3 t="🪙" /> بالكتير{isLuck && luck ? ` · لعبت ${ar(luck.plays)} من ${ar(luck.maxPlays)}` : ` · لعبت ${ar(mine.plays)} من ${ar(mine.maxPlays)}`}</small>}
         </>
       )}
     </Sheet>
@@ -313,7 +313,7 @@ export function useRoomWins(room, onWin, { enabled = true, acrossRooms = false }
       // ألعاب الحظ: بيظهر بس المكسب الكبير (×٥ وأكتر) علشان الشات مايتملاش
       if (lk && (r.game === 'lgift' ? r.detail?.x < 5 : r.win < r.bet * 5)) return
       const g = lk || (r.game === 'dice' ? '🎲 الزهر' : r.game === 'wheel' ? '🎡 عجلة الحظ' : '✊ حجر ورقة مقص')
-      onWin(`🎉 ${r.name} كسب ${ar(r.win)} ${lk ? "🍀" : "🪙"} في ${g}`)
+      onWin(`🎉 ${r.name} كسب ${fmtC(r.win)} ${lk ? "🍀" : "🪙"} في ${g}`)
     })
   }, [room, enabled, acrossRooms]) // eslint-disable-line react-hooks/exhaustive-deps
 }

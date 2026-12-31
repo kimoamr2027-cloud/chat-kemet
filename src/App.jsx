@@ -147,7 +147,7 @@ function AppRoutes() {
       <Route path="/admin" element={<Private><Admin /></Private>} />
       <Route path="/cc" element={<Private><Owner /></Private>} />
       <Route path="/games" element={<Private><Games /></Private>} />
-      <Route path="/lab/dice-royale" element={<DiceRoyale />} />
+      <Route path="/lab/dice-royale" element={<Private><DiceRoyale /></Private>} />
       <Route path="/rewards" element={<Private><Rewards /></Private>} />
       <Route path="/ludo/:id" element={<Private><LudoTable /></Private>} />
       <Route path="/snakes/:id" element={<Private><SnakesTable /></Private>} />
