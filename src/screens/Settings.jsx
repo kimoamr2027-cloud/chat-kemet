@@ -38,9 +38,19 @@ const Page = ({ title, close, children }) => (
   </Sheet>
 )
 
+// 🩹 «صلّح المشاكل»: نمسح النسخة القديمة المتخزنة من الموقع ونحمّله من جديد
+// (الدخول والإعدادات والرسايل مش بتتمسح — دي متخزنة في مكان تاني)
+async function repairApp() {
+  try { if (window.caches) await Promise.all((await caches.keys()).map((k) => caches.delete(k))) } catch { /* مش مهم */ }
+  try { if (navigator.serviceWorker) await Promise.all((await navigator.serviceWorker.getRegistrations()).map((r) => r.unregister())) } catch { /* مش مهم */ }
+  try { sessionStorage.clear() } catch { /* مش مهم */ }
+  window.location.replace(`${window.location.pathname}?r=${Date.now()}${window.location.hash || ''}`)
+}
+
 export default function Settings() {
   const navigate = useNavigate()
   const [s, update] = useSettings()
+  const [repairing, setRepairing] = useState(false)
   const [page, setPage] = useState(null) // الصفحة الفرعية المفتوحة (شيت)
   const [toast, showToast] = useToast()
   const { user, privacy, roles } = useAuth()
@@ -109,6 +119,7 @@ export default function Settings() {
         <h2 className="sx-h">الدعم</h2>
         <div className="sx-group">
           {showApp && <div className="sx-inline"><InstallRow /></div>}
+          <Row ic="🩹" tone="gold" title="صلّح المشاكل" sub="لو حاجة مش ظاهرة أو الموقع مش متحدّث" onClick={() => setPage('repair')} />
           <Row ic={<WhatsAppIcon />} tone="wa" title="تواصل معانا واتساب" sub={<span dir="ltr">{WHATSAPP_NUMBER}</span>} href={WHATSAPP_URL} />
         </div>
 
@@ -226,6 +237,13 @@ export default function Settings() {
             ))}
             {blockedList.length === 0 && <p className="set-empty">مفيش حد محظور</p>}
           </div>
+        </Page>
+      )}
+      {page === 'repair' && (
+        <Page close={close} title="🩹 صلّح المشاكل">
+          <p className="sheet-sub">لو فيه حاجة مش ظاهرة عندك، أو الموقع شكله قديم بعد تحديث، أو صفحة مش بتفتح: الزرار ده بيمسح النسخة القديمة المتخزنة على موبايلك ويحمّل الموقع من جديد.</p>
+          <p className="sheet-sub">✅ <b>مش هيخرّجك من حسابك</b>، ومش هيمسح رسايلك ولا كوينزك ولا إعداداتك.</p>
+          <button type="button" className="btn-primary" disabled={repairing} onClick={() => { setRepairing(true); repairApp() }}>{repairing ? 'بيتصلّح...' : '🩹 صلّح دلوقتي'}</button>
         </Page>
       )}
       {page === 'login' && (
