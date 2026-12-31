@@ -3,7 +3,8 @@
 .uaf > span { position: absolute; inset: 0; pointer-events: none; }
 .uaf-under { z-index: 0; }
 .uaf-avatar { z-index: 1; display: grid; place-items: center; }
-.uaf-avatar > .avatar, .uaf-avatar > img { width: 100% !important; height: 100% !important; border-radius: 50% !important; object-fit: cover; display: block; }
+/* الصورة مثبتة على دايرتها بالظبط (position + inset) بدل ما تعتمد على grid: على آيفون كانت بتنزل لتحت والموجة تفضل مكانها */
+.uaf-avatar > .avatar, .uaf-avatar > img { position: absolute; inset: 0; margin: 0; width: 100% !important; height: 100% !important; border-radius: 50% !important; object-fit: cover; display: block; }
 .uaf-frame { z-index: 3; }
 .uaf-frame > *, .uaf-under > * { position: absolute; }
 .uaf-wait { visibility: hidden; }
