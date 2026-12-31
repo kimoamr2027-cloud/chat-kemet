@@ -214,7 +214,8 @@ export default function DM() {
   // 📞 الاتصال: بس لو الخاص مفتوح بينكم (مش محظور، ومش طلب رسايل لسه مستني، ومش حساب الشات)
   const canCall = !myBan && !blocked && other !== 'kemetbot' && other !== me && !profile?.guest
     && !(chat?.req && chat.req.status !== 'ok') && !!chat
-  const details = [person?.city, person?.age ? `${ar(person.age)} سنة` : '', person?.gender === 'female' ? 'أنثى' : person?.gender === 'male' ? 'ذكر' : '']
+  // النوع (ذكر/أنثى) مابيظهرش فوق في الشات — بيانات شخصية مش لازمة
+  const details = [person?.city, person?.age ? `${ar(person.age)} سنة` : '']
     .filter(Boolean).join(' · ')
 
   return (

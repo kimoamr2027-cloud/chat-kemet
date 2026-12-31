@@ -9,7 +9,8 @@ import { useOnlineList, useUserPresence, ONLINE_MS, serverNow } from '../presenc
 import { useFriends, friendAct } from '../social.js'
 import { ago } from '../notifs.js'
 import { useAvatar, useUser } from '../dm.js'
-import { useRooms, colorIndex } from '../rooms.js'
+import { colorIndex } from '../rooms.js'
+import { useParties } from '../party.js'
 import { pb } from '../pb/client.js'
 import { ar } from '../utils.js'
 import { findById } from '../memberid.js'
@@ -32,7 +33,7 @@ function Person({ p, room, admin, onInvite }) {
       <div className="online-acts">
         <Link to={`/dm/${p.uid}`} className="pill-btn pill-link">💬 خاص</Link>
         {isBot(p.uid) ? <span className="online-bot">🤖 بوت بيرد على أسئلتك عن الشات</span> : <>
-          {room && <Link to={`/rooms/${room.id}`} className="pill-btn pill-gold">ادخل معاه</Link>}
+          {room && <Link to={`/voice/${room.id}`} className="pill-btn pill-gold">ادخل معاه</Link>}
           <button type="button" className={`pill-btn ${room ? '' : 'pill-gold'}`} onClick={() => onInvite(p)}>{room ? '📨 ادعيه' : '📨 ادعيه لغرفة'}</button>
         </>}
       </div>
@@ -73,7 +74,8 @@ function useFriendName(uid) { const u = useUser(uid); return u?.name || '' }
 export function OnlinePanel({ tab, q }) {
   const { user, roles, privacy } = useAuth()
   const list = useOnlineList(true)
-  const { rooms } = useRooms()
+  // الغرف الصوتية (الغرف الكتابية القديمة اتشالت)
+  const rooms = useParties()
   const mine = useUserPresence(user.uid)
   const [inviting, setInviting] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -130,7 +132,7 @@ export function OnlinePanel({ tab, q }) {
           <div className="online-rooms">
             {pickRooms.map((r) => (
               <button key={r.id} type="button" className="online-room" disabled={busy} onClick={() => invite(r)}>
-                <Avatar text={r.name.replace(/^غرفة /, '').replace(/^ال/, '').charAt(0)} c={(r.order || 1) - 1} size={36} src={r.photo || undefined} />
+                <Avatar text={r.name.replace(/^غرفة /, '').replace(/^ال/, '').charAt(0)} c={colorIndex(r.id)} size={36} src={r.cover || undefined} />
                 <span>{r.name}{r.id === myRoom && <small> · انت فيها</small>}</span>
               </button>
             ))}

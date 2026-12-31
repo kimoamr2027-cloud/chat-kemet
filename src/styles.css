@@ -5147,3 +5147,10 @@ em.week-room-bg { padding-bottom: 38%; box-sizing: border-box; }
 .avc-vipface-photo { display: grid; place-items: center; border-radius: 50%; overflow: hidden; }
 .avc-vipface .royal-frame { z-index: 2; }
 .avc-vipface-swan { position: absolute; inset: -12%; width: 124%; height: 124%; object-fit: contain; pointer-events: none; }
+
+/* 👆 زراير صغيرة على الصباع: مساحة لمس أكبر (من غير ما الشكل يتغير) */
+.st-plus, .v-room-header-info > small .v-room-id, .v-room-toolbar .v-compose-emoji { isolation: isolate; }
+.v-room-header-info > small .v-room-id, .v-room-toolbar .v-compose-emoji { position: relative; }
+.st-plus::after, .up-id::after, .v-room-header-info > small .v-room-id::after, .v-room-toolbar .v-compose-emoji::after {
+  content: ''; position: absolute; inset: -9px; border-radius: inherit;
+}

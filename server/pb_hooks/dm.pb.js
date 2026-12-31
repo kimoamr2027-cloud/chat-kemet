@@ -213,9 +213,10 @@ routerAdd("POST", "/api/kemet/notify", (e) => {
     // دعوة لغرفة (من خانة المتصلين): مرة كل دقيقتين لنفس الشخص، و٣٠ دعوة في الساعة بالكتير
     if (st.notif.mentions === false) return skip()
     roomId = String(b.roomId || "")
-    let room
-    try { room = e.app.findRecordById("rooms", roomId) } catch (_) { lib.fail("الغرفة مش موجودة") }
-    if (room.getBool("hidden")) lib.fail("الغرفة مش موجودة")
+    // الغرف الصوتية (voice) الأول، وبعدها الغرف القديمة
+    let room = null
+    try { room = e.app.findRecordById("voice", roomId) } catch (_) {}
+    if (!room) { try { room = e.app.findRecordById("rooms", roomId) } catch (_) { lib.fail("الغرفة مش موجودة") } if (room.getBool("hidden")) lib.fail("الغرفة مش موجودة") }
     id = "invite_" + me.id + "_" + to
     let prev = null
     try { prev = e.app.findRecordById("notifications", id) } catch (_) {}
@@ -229,7 +230,12 @@ routerAdd("POST", "/api/kemet/notify", (e) => {
   } else lib.fail("نوع غلط")
 
   let roomName = ""
-  if (roomId) { try { roomName = e.app.findRecordById("rooms", roomId).getString("name") } catch (_) { lib.fail("الغرفة مش موجودة") } }
+  let voiceRoom = false
+  if (roomId) {
+    try { roomName = e.app.findRecordById("voice", roomId).getString("name"); voiceRoom = true } catch (_) {
+      try { roomName = e.app.findRecordById("rooms", roomId).getString("name") } catch (_) { lib.fail("الغرفة مش موجودة") }
+    }
+  }
   let n = null
   if (id) { try { n = e.app.findRecordById("notifications", id) } catch (_) {} }
   if (!n) { n = new Record(e.app.findCollectionByNameOrId("notifications")); if (id) n.set("id", id) }
@@ -251,7 +257,7 @@ routerAdd("POST", "/api/kemet/notify", (e) => {
   const push = require(`${__hooks}/pushlib.js`).send(e.app, to, {
     title: type === "dm" ? "✉️ " + who : who,
     body,
-    url: type === "dm" || type === "welcome" ? "#/dm/" + me.id : "#/rooms/" + roomId,
+    url: type === "dm" || type === "welcome" ? "#/dm/" + me.id : (voiceRoom ? "#/voice/" : "#/rooms/") + roomId,
     tag: type === "dm" ? "dm_" + me.id : type + "_" + roomId,
   })
   return e.json(200, { ok: true, push: push.sent || 0 })
