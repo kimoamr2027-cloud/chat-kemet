@@ -10,6 +10,7 @@ import { ar } from '../utils.js'
 import { useAuth, isGuest } from '../auth.jsx'
 import { DailyPopup, useMyCoins } from '../components/Coins.jsx'
 import { dailyState } from '../coins.js'
+import NewbieTasks from '../components/welcome/NewbieTasks.jsx'
 import '../components/welcome/welcome.css'
 
 const ICON = { frame: '🖼️', entry: '🎬', wave: '🌊', theme: '🏛️', bubble: '💬' }
@@ -40,6 +41,7 @@ export default function Rewards() {
         </div>
       </header>
       <div className="kemet-bg list rw">
+        {!isGuest(user, profile) && <NewbieTasks uid={user?.uid} profile={profile} />}
         {!d && <p className="empty">بيحمّل...</p>}
         {none && <p className="empty">مفيش مكافآت شغالة دلوقتي — ارجع بعدين 🌙</p>}
         {(coinDay || streakOn) && (

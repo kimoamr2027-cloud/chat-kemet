@@ -114,3 +114,10 @@
 button.rw-pill { width: 100%; font: inherit; cursor: pointer; text-align: start; }
 .g-rw { margin-top: 8px; padding: 7px 12px; color: #fff; }
 .g-rw span { font-size: 18px; }
+
+/* 🌱 مهام العضو الجديد */
+.nb-tasks h2 small { font-size: 12px; opacity: .8; margin-inline-start: 6px; }
+.nb-tasks ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.nb-tasks li a, .nb-tasks li span { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 8px 12px; border-radius: 11px; background: #ffffff12; color: inherit; text-decoration: none; font-weight: 700; }
+.nb-tasks li.on span { opacity: .6; text-decoration: line-through; }
+.nb-tasks li a i { font-style: normal; opacity: .7; }
