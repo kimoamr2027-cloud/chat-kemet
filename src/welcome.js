@@ -35,7 +35,7 @@ export const giveWelcomeBox = (to) => pb.send('/api/kemet/welcome/box', { method
 export const welcomeInbox = () => pb.send('/api/kemet/welcome/inbox', { method: 'GET', requestKey: null })
 export const openWelcomeBox = (id) => pb.send('/api/kemet/welcome/open', { method: 'POST', body: { id } })
 
-// ===== المرحلة ٢: أيام الدخول + المستوى + عجلة الحظ (قطع بس) =====
+// ===== المرحلة ٢: أيام الدخول + المستوى + لفّة اليوم المجانية (قطع بس) =====
 export const rewardsMe = () => pb.send('/api/kemet/rewards/me', { method: 'GET', requestKey: null })
 export const rewardsSpin = () => pb.send('/api/kemet/rewards/spin', { method: 'POST' })
 // مرة لكل فتحة للتطبيق: السيرفر بيحسب الأيام ورا بعض، ولو فيه مكافأة بنقول للصندوق يظهر

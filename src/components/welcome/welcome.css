@@ -105,3 +105,12 @@
 .wa-free-tbl th, .wa-free-tbl td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: center; }
 .wa-free-tbl td:first-child { text-align: start; color: var(--sub); }
 .wa-free-tbl .on { color: #ffd34d; font-weight: 800; background: rgba(255, 211, 77, .07); }
+/* 🎁 مكافأة الدخول اليومي: هدية الكوينز + أيام الدخول في مكان واحد */
+.rw-daily { display: flex; flex-direction: column; gap: 10px; }
+.rw-daily-h { margin: 0; font-size: 17px; text-align: center; color: #ffd54f; }
+.rw-coins .btn-primary { align-self: stretch; }
+.rw-pill b { white-space: nowrap; }
+.rw-pill.rw-pill-new { border-color: #ffd54f; box-shadow: 0 0 0 2px rgba(255, 213, 79, .25); }
+button.rw-pill { width: 100%; font: inherit; cursor: pointer; text-align: start; }
+.g-rw { margin-top: 8px; padding: 7px 12px; color: #fff; }
+.g-rw span { font-size: 18px; }

@@ -172,6 +172,11 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
 
   useEffect(() => { if (uid && !own) recordVisit(uid) }, [uid, own])
   useEffect(() => setSheet(null), [uid])
+  // 👑 لينك «تحكم في مظهر الـ VIP» من تبويب VIP في المحفظة (/me?vip=1) بيفتح «VIP بتاعي» على طول
+  useEffect(() => {
+    if (!mine || !new URLSearchParams(loc.search).get('vip')) return
+    setWalletTab(null); setSheet('my-vip'); nav(loc.pathname, { replace: true })
+  }, [mine, loc.search])
 
   const name = person?.name || '...'
   const iAdmin = isAdminUid(roles, user.uid)
@@ -250,6 +255,11 @@ export default function UnifiedProfile({ uid, publicView = false, embedded = fal
                 <span className="up-tile-t"><small>إطارات، دخلات، VIP</small><b>المتجر</b></span>
               </button>
             </div>
+          )}
+          {mine && !guest && !embedded && (
+            <Link to="/rewards" className="up-rewards">
+              <span aria-hidden="true">🎁</span><b>مكافآتي</b><small>الدخول اليومي، لفّة اليوم، ومكافآت المستوى</small><i aria-hidden="true">‹</i>
+            </Link>
           )}
         </div>
         <div className="up-profile-bottom" style={fit.z < 1 ? { zoom: fit.z } : undefined}>

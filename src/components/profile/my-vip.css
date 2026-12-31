@@ -63,3 +63,5 @@
 .vip-item-btns .s-btn { padding: 4px 10px; font-size: 12px; }
 .vip-items-msg { margin: 0; font-size: 13px; }
 .vip-wardrobe-none { display: inline-grid; place-items: center; width: 100%; height: 100%; opacity: .5; font-style: normal; }
+.my-vip-empty-box { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0; text-align: center; }
+.my-vip-fx { display: grid; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: #ffffff0d; }
