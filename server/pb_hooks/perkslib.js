@@ -103,6 +103,8 @@ function frameOffer(app, id) {
 function giftTarget(app, lib, me, raw) {
   const t = String(raw == null ? "" : raw).trim()
   if (!t) return null
+  // 🛑 «إيقاف الهدايا» من لوحة المالك بيوقف الإهداء من المتجر كمان (الشراء لنفسك شغال عادي)
+  if (require(`${__hooks}/ownerlib.js`).isOn(app, "giftsOff")) lib.fail("الهدايا متوقفة مؤقتاً — جرّب كمان شوية")
   let to = null
   try {
     to = /^[0-9]{1,9}$/.test(t) ? app.findFirstRecordByFilter("users", "num = {:n}", { n: parseInt(t, 10) }) : app.findRecordById("users", t)
