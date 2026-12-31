@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react'
 // 🎨 صور الثيمات: الصورة الكبيرة بتاعة كل ثيم، والأيقونات الدهبي
 const BASE = import.meta.env.BASE_URL
-const ARTS = { kimt: 'kimt', sand: 'sand', white: 'white', pink: 'pink', blue: 'blue', purple: 'purple', green: 'green', black: 'black' }
+const ARTS = { sand: 'sand', white: 'white', pink: 'pink', blue: 'blue', purple: 'purple', green: 'green', black: 'black' }
 // مكان الوش في كل صورة (علشان البانر العريض يقص صح)
-const FOCUS = { kimt: '50% 60%', sand: '30% 22%', white: '55% 30%', pink: '55% 30%', blue: '45% 24%', purple: '55% 28%', green: '45% 20%', black: '45% 22%' }
+const FOCUS = { sand: '30% 22%', white: '55% 30%', pink: '55% 30%', blue: '45% 24%', purple: '55% 28%', green: '45% 20%', black: '45% 22%' }
 export const currentSkin = () => (typeof document !== 'undefined' && document.documentElement.dataset.skin) || 'sand'
 // الثيم الحالي (وبيتحدّث لما العضو يغيّر الثيم)
 function subSkin(cb) {

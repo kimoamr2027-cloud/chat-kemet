@@ -28,7 +28,7 @@ export function BadgeArtwork({ track, index, level }) {
   const width = compact ? (wealth ? 166 : 78) : frame.cropWidth
   const height = compact ? (wealth ? 155 : 78) : frame.cropHeight
   return <span className={`level-artwork${compact ? ' level-artwork-compact' : ''}`} aria-hidden="true" style={{ aspectRatio: width / height }}>
-    <img alt="" src={`${import.meta.env.BASE_URL}level-art/${track}.webp`} style={{
+    <img alt="" src={`${import.meta.env.BASE_URL}level-art/${track}.webp${wealth ? '?v=2' : ''}`} style={{
       width: `${100 * frame.width / width}%`,
       left: `${-100 * left / width}%`,
       top: `${-100 * top / height}%`,
