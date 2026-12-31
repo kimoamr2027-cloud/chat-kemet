@@ -11,10 +11,11 @@ const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce
 // الإطار نفسه بقى في نظام الإطارات الموحّد (frameMeta.js + Frames.jsx)
 
 // الموجة: بتظهر بس والعضو بيتكلم
+// --wave-k (من UniversalAvatarFrame): من غير إطار بتصغر على الصورة، ومع إطار بتكبر على مقاس الإطار
 export function MemberWave({ id }) {
   const art = useMemberArt(id)
   if (!art) return null
-  return <AnimArt art={art} className="royal-mic-wave" motion={!reduced()} style={{ width: `${art.cfg.scale || 235}%`, transform: `translate(calc(-50% + ${art.cfg.dx || 0}%), calc(-50% + ${art.cfg.dy || 0}%))` }} />
+  return <AnimArt art={art} className="royal-mic-wave" motion={!reduced()} style={{ width: `calc(${art.cfg.scale || 235}% * var(--wave-k, 1))`, transform: `translate(calc(-50% + ${art.cfg.dx || 0}%), calc(-50% + ${art.cfg.dy || 0}%))` }} />
 }
 
 // الفقاعة: 9-slice زي فقاعة VIP (BubbleSkin) — أطرافها ثابتة والنص بس هو اللي بيكبر ويلف
