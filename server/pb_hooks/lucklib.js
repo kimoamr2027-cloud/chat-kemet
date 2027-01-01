@@ -127,7 +127,10 @@ function lucky(w) { return w.getInt("lucky") }
 function spend(tx, uid, amount, kind, note) {
   const g = require(`${__hooks}/gamelib.js`)
   const w = g.wallet(tx, uid)
-  const fromLucky = Math.min(lucky(w), amount)
+  // 💎 الترتيب (بأمر المالك: الصرف من المدفوع الأول): الكوينز المشحونة ← كوينز الحظ ← باقي الكوينز المجانية
+  // علشان هدية العضو الشاحن تعمل ماس حتى لو معاه كوينز حظ (كانت كوينز الحظ بتتصرف الأول فالهدية تطلع ٠ ماس)
+  const fromPaid = Math.min(Math.max(0, Math.min(w.getInt("paid"), w.getInt("coins"))), amount)
+  const fromLucky = Math.min(lucky(w), amount - fromPaid)
   if (fromLucky > 0) { w.set("lucky", lucky(w) - fromLucky); tx.save(w) }
   const rest = amount - fromLucky
   if (rest > 0) g.addCoins(tx, uid, -rest, kind, note)

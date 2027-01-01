@@ -1706,7 +1706,7 @@ function VoiceRoomInner({ id }) {
         </>
       )}
       {sheet?.kind === 'gift' && (
-        <GiftPanel room={id} people={giftPeople.map((p) => (p.self ? { ...p, name: 'لنفسي' } : p))} to={sheet.to || giftPeople.find((p) => !p.self)?.uid || me}
+        <GiftPanel room={id} people={giftPeople.map((p) => (p.self ? { ...p, name: 'لنفسي' } : p))} to={sheet.to || giftPeople.find((p) => !p.self)?.uid || ''}
           voiceLayout groups lucky={!play} anon couple onClose={() => setSheet(null)} showToast={showToast} />
       )}
       {announcements && gameAnnouncement && <div className="v-game-announcement" role="status">{gameAnnouncement.text}</div>}
