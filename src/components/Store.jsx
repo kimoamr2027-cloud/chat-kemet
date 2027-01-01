@@ -46,7 +46,7 @@ export function FrameShop({ wallet, admin, showToast, Coin }) {
   // 👑 أساطير كيمت: الرسومات من الكتالوج، والسعر والمدة والتفعيل من السيرفر
   const legends = useLegends() || {}
   const [cat] = useFrameCat()
-  const lg = Object.values(legends).map((x) => ({ ...x, ...(cat?.frames?.[x.id] || {}) })).filter((x) => cat && (x.enabled || admin || own[x.id]))
+  const lg = Object.values(legends).map((x) => ({ ...x, ...(cat?.frames?.[x.id] || {}) })).filter((x) => cat && !x.feat && (x.enabled || admin || own[x.id])) // feat = بيتباع في «⭐ مميز»
   const f = { ...(frameInfo(pick) || {}), ...(cat?.frames?.[pick] || {}) }
   const days = f.days || FRAME_DAYS
   async function buy() {

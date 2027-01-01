@@ -77,6 +77,9 @@ const LEGENDS = {
   "lg-falcon": { name: "صقر الزمرد الملكي", rarity: "imperial", days: 30 },
   // 💎 التاج الماسي: سعره ١٬٦٦٧ داخلي = ٥٠٬٠١٠ كوين قدام العضو (موافقة صاحب المشروع: ٥٠٬٠٠٠ للعضو)
   "lg-crown": { name: "التاج الماسي", rarity: "imperial", days: 30, price: 1667 },
+  // ⭐ في قسم «مميز»: ١٥٠٬٠٠٠ كوين قدام العضو = ٥٠٠٠ بالوحدة الداخلية (أمر المالك)
+  "lg-gwolf": { name: "الذئب الذهبي", rarity: "legendary", days: 30, price: 5000 },
+  "lg-gwolfrun": { name: "الذئب الذهبي الماشي", rarity: "legendary", days: 30, price: 5000 },
 }
 function frameCat(app) {
   let d = {}
