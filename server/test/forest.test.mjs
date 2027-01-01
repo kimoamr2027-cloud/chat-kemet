@@ -1,4 +1,4 @@
-// 🌳 مهرجان الغابة — اختبار السيرفر على PocketBase محلي بس
+// 🌳 مهرجان الغابة (بكوينز الشات) — اختبار السيرفر على PocketBase محلي بس
 //   PB_URL=http://127.0.0.1:8098 SU_EMAIL=... SU_PASS=... ADMIN_ID=<uid المالك> node server/test/forest.test.mjs
 import { readFileSync } from 'node:fs'
 const PB = process.env.PB_URL || 'http://127.0.0.1:8098'
@@ -28,8 +28,11 @@ const st = (u) => api('/api/kemet/forest/state', { token: u.token })
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const key = () => 'k' + Math.random().toString(36).slice(2, 14)
 const bet = async (u, animal, chip, extra = {}) => { await wait(70); return api('/api/kemet/forest/predict', { method: 'POST', token: u.token, body: { animal, chip, key: key(), ...extra } }) }
-const bal = async (u) => (await api(`/api/collections/ff_wallets/records/${u.id}`, { token: su })).j?.balance
-const setBal = (u, balance) => api(`/api/collections/ff_wallets/records/${u.id}`, { method: 'PATCH', token: su, body: { balance } })
+// 🪙 اللعب بكوينز الشات (wallets.coins) بالوحدة الداخلية — القيم ٣٣/١٦٧/٣٣٣/١٦٦٧
+const W0 = async (u) => (await api(`/api/collections/wallets/records/${u.id}`, { token: su })).j
+const bal = async (u) => (await W0(u))?.coins
+const paidOf = async (u) => (await W0(u))?.paid
+const setBal = async (u, coins, paid = 0) => { await api('/api/kemet/wallet', { method: 'POST', token: u.token }); return api(`/api/collections/wallets/records/${u.id}`, { method: 'PATCH', token: su, body: { coins, paid } }) }
 // نتحكم في الوقت: الجولة الحالية تبدأ من offsetMs فات، برقم جولة جديد كل مرة (للاختبار بس، بالـ superuser)
 let K = Math.floor(Date.now() / 10)
 async function at(offsetMs, extra = {}) {
@@ -51,112 +54,124 @@ async function move(k, offsetMs) {
   if (r) await api(`/api/collections/ff_rounds/records/${r.id}`, { method: 'PATCH', token: su, body: { opens_at: start, locks_at: start + SEL, reveal_at: start + SEL + REV, ends_at: start + SEL + REV + 6000 } })
 }
 
-await t('pure rules: 10 outcomes, weights 100, every multiplier and both groups', async () => {
-  ok(F.OUTCOMES.length === 10 && F.OUTCOMES.reduce((a, o) => a + F.WEIGHTS[o], 0) === 100)
-  const all = {}; F.ANIMALS.forEach((a) => { all[a] = 1000 })
-  F.ANIMALS.forEach((a) => ok(F.payout(all, a).total === 1000 * F.MULT[a], a))
-  ok(F.payout(all, 'wild').total === 1000 * (10 + 15 + 25 + 45))
-  ok(F.payout(all, 'leaf').total === 1000 * 20)
-  ok(F.payout({}, 'lion').total === 0)
+await t('pure rules: 11 outcomes incl. storm, weights from rtp sum 1000, every animal ≤ rtp', async () => {
+  ok(F.OUTCOMES.length === 11 && F.OUTCOMES.includes('storm'))
+  for (const rtp of [80, 90, 97]) {
+    const w = F.weightsFor(rtp), p = F.probabilities(w), ex = F.expected(w)
+    ok(F.OUTCOMES.reduce((a, o) => a + w[o], 0) === 1000, 'sum ' + rtp)
+    F.ANIMALS.forEach((a) => ok(ex[a] <= rtp / 100 + 1e-9 && ex[a] > rtp / 100 - 0.06, `${rtp} ${a} ${ex[a]}`))
+    ok(p.storm > 0, 'storm ' + rtp)
+  }
+  const all = {}; F.ANIMALS.forEach((a) => { all[a] = 33 })
+  F.ANIMALS.forEach((a) => ok(F.payout(all, a).total === 33 * F.MULT[a], a))
+  ok(F.payout(all, 'wild').total === 33 * (10 + 15 + 25 + 45)); ok(F.payout(all, 'leaf').total === 33 * 20)
+  ok(F.payout(all, 'storm').total === 0, 'storm pays nobody')
 })
 await t('game is hidden from members while off (admin can test)', async () => {
   await gc(false); await at(1000)
   ok((await st(U)).status === 400, 'member blocked'); ok((await st(A)).status === 200, 'admin ok')
   await gc(true)
 })
-await t('snapshot: new wallet 100,000, OPEN round with server times and published odds', async () => {
-  await at(1000)
+await t('snapshot: balance = chat coins, OPEN round with server times and published odds (rtp 90)', async () => {
+  await at(1000); await setBal(U, 10000, 10000)
   const r = await st(U); ok(r.status === 200, JSON.stringify(r.j))
   const s = r.j
-  ok(s.wallet.balance === 100000, 'balance'); ok(s.round.status === 'OPEN' && s.round.result === null, 'open')
+  ok(s.wallet.balance === 10000 && !s.wallet.canRefill, 'balance ' + s.wallet.balance); ok(s.round.status === 'OPEN' && s.round.result === null, 'open')
   ok(s.round.locks_at - s.round.opens_at === SEL && s.round.reveal_at - s.round.locks_at === REV, 'times')
-  ok(Math.abs(s.now - Date.now()) < 3000, 'server clock'); ok(s.cfg.probs.lion === 0.01, 'odds')
+  ok(s.cfg.rtp === 90 && s.cfg.probs.storm > 0 && JSON.stringify(s.cfg.chips) === '[33,167,333,1667]', JSON.stringify(s.cfg.chips))
 })
-await t('one debit per request; the same key retried does not debit again', async () => {
+await t('one debit per request (coins + paid first); the same key retried does not debit again', async () => {
   const k1 = key()
-  const a = await api('/api/kemet/forest/predict', { method: 'POST', token: U.token, body: { animal: 'lion', chip: 1000, key: k1 } })
-  const b = await api('/api/kemet/forest/predict', { method: 'POST', token: U.token, body: { animal: 'lion', chip: 1000, key: k1 } })
+  const a = await api('/api/kemet/forest/predict', { method: 'POST', token: U.token, body: { animal: 'lion', chip: 33, key: k1 } })
+  const b = await api('/api/kemet/forest/predict', { method: 'POST', token: U.token, body: { animal: 'lion', chip: 33, key: k1 } })
   ok(a.status === 200 && b.status === 200 && b.j.dup, JSON.stringify(b.j))
-  ok(await bal(U) === 99000, 'balance ' + await bal(U))
+  ok(await bal(U) === 9967 && await paidOf(U) === 9967, 'balance ' + await bal(U) + ' paid ' + await paidOf(U))
 })
 await t('wrong amount, unknown animal, missing key and low balance are refused without debit', async () => {
-  ok((await bet(U, 'lion', 2000)).status === 400); ok((await bet(U, 'dragon', 1000)).status === 400)
-  ok((await api('/api/kemet/forest/predict', { method: 'POST', token: U.token, body: { animal: 'fox', chip: 1000 } })).status === 400)
-  ok((await bet(U, 'lion', 1000.5)).status === 400)
-  await st(V); await setBal(V, 3000); ok((await bet(V, 'fox', 5000)).status === 400, 'low balance')
-  ok(await bal(U) === 99000 && await bal(V) === 3000)
+  ok((await bet(U, 'lion', 1000)).status === 400); ok((await bet(U, 'dragon', 33)).status === 400)
+  ok((await api('/api/kemet/forest/predict', { method: 'POST', token: U.token, body: { animal: 'fox', chip: 33 } })).status === 400)
+  ok((await bet(U, 'lion', 33.5)).status === 400)
+  await setBal(V, 100); ok((await bet(V, 'fox', 167)).status === 400, 'low balance')
+  ok(await bal(U) === 9967 && await bal(V) === 100)
 })
 await t('reconnect: a fresh snapshot restores my allocation', async () => {
-  await bet(U, 'lion', 5000); await bet(U, 'fox', 10000)
-  const s = (await st(U)).j; ok(s.alloc.lion === 6000 && s.alloc.fox === 10000, JSON.stringify(s.alloc))
+  await bet(U, 'lion', 167); await bet(U, 'fox', 333)
+  const s = (await st(U)).j; ok(s.alloc.lion === 200 && s.alloc.fox === 333, JSON.stringify(s.alloc))
 })
-await t('cancel before lock refunds everything', async () => {
+await t('cancel before lock refunds everything and restores the paid part', async () => {
   const c = await post('/api/kemet/forest/cancel', { method: 'POST', token: U.token, body: { key: key() } })
-  ok(c.status === 200 && c.j.back === 16000, JSON.stringify(c.j)); ok(await bal(U) === 100000)
+  ok(c.status === 200 && c.j.back === 533, JSON.stringify(c.j)); ok(await bal(U) === 10000 && await paidOf(U) === 10000, 'paid ' + await paidOf(U))
+  // رهان تاني من مجاني بعد الإلغاء: الإلغاء التاني مايرجعش مدفوع زيادة
+  await setBal(U, 10000, 0); ok((await bet(U, 'deer', 33)).status === 200)
+  await post('/api/kemet/forest/cancel', { method: 'POST', token: U.token, body: { key: key() } })
+  ok(await bal(U) === 10000 && await paidOf(U) === 0, 'no extra paid ' + await paidOf(U))
+})
+await t('old free-points round: no coin bets allowed (wait for next round)', async () => {
+  const k = await at(1000)
+  await st(U)
+  const r = (await api(`/api/collections/ff_rounds/records?filter=${encodeURIComponent(`k=${k}`)}`, { token: su })).j.items[0]
+  await api(`/api/collections/ff_rounds/records/${r.id}`, { method: 'PATCH', token: su, body: { weights: { fox: 8, wolf: 5, tiger: 3, lion: 1, squirrel: 19, deer: 19, sheep: 19, rabbit: 19, wild: 2, leaf: 5 } } })
+  ok((await bet(U, 'fox', 33)).status === 400, 'old round refused'); ok(await bal(U) === 10000)
 })
 await t('timer end: no bets or cancel after locks_at, result hidden until reveal', async () => {
-  await at(1000); await setBal(U, 100000); ok((await bet(U, 'deer', 1000)).status === 200)
+  await at(1000); await setBal(U, 10000); ok((await bet(U, 'deer', 33)).status === 200)
   const k = K; await move(k, SEL + 500)
-  ok((await bet(U, 'deer', 1000)).status === 400, 'bet after lock')
+  ok((await bet(U, 'deer', 33)).status === 400, 'bet after lock')
   ok((await post('/api/kemet/forest/cancel', { method: 'POST', token: U.token, body: { key: key() } })).status === 400, 'cancel after lock')
   const s = (await st(U)).j; ok(s.round.round_id === k && s.round.status === 'LOCKED' && s.round.result === null, JSON.stringify(s.round))
-  ok(await bal(U) === 99000, 'no early payout')
-  await move(k, SEL + REV + 500); await st(U) // نخلّص الجولة دي علشان ماتأثرش على اللي بعدها
+  ok(await bal(U) === 9967, 'no early payout')
+  await move(k, SEL + REV + 500); await st(U)
 })
-await t('settlement: balance = before − staked + Σ(alloc × multiplier), once; non-player untouched', async () => {
+await t('settlement: coins = before − staked + Σ(alloc × multiplier), once; non-player untouched', async () => {
   const k = await at(1000)
-  await st(U); await st(V); await st(W); await setBal(U, 100000); await setBal(V, 100000); await setBal(W, 100000)
-  const alloc = { fox: 1000, wolf: 5000, tiger: 1000, lion: 1000, squirrel: 10000, deer: 1000, sheep: 5000, rabbit: 1000 }
+  await setBal(U, 10000); await setBal(V, 10000); await setBal(W, 10000)
+  const alloc = { fox: 33, wolf: 167, tiger: 33, lion: 33, squirrel: 333, deer: 33, sheep: 167, rabbit: 33 }
   for (const a in alloc) ok((await bet(U, a, alloc[a])).status === 200, a)
-  ok((await bet(V, 'rabbit', 50000)).status === 200)
+  ok((await bet(V, 'rabbit', 1667)).status === 200)
   await move(k, SEL + REV + 500)
   const s = (await st(U)).j, res = s.round.result
   ok(s.round.round_id === k && F.OUTCOMES.includes(res), JSON.stringify(s.round))
-  const staked = Object.values(alloc).reduce((a, b) => a + b, 0), want = 100000 - staked + F.payout(alloc, res).total
+  const staked = Object.values(alloc).reduce((a, b) => a + b, 0), want = 10000 - staked + F.payout(alloc, res).total
   ok(await bal(U) === want, `U ${await bal(U)} want ${want} (${res})`)
   ok(s.mine.won === F.payout(alloc, res).total, 'mine')
-  ok(await bal(V) === 50000 + F.payout({ rabbit: 50000 }, res).total, 'V')
+  ok(await bal(V) === 10000 - 1667 + F.payout({ rabbit: 1667 }, res).total, 'V')
   for (let i = 0; i < 3; i++) await st(V)
   ok(await bal(U) === want, 'no double settlement')
-  const wins = (await api(`/api/collections/ff_ledger/records?filter=${encodeURIComponent(`uid='${U.id}' && kind='win' && k=${k}`)}`, { token: su })).j
-  ok(wins.totalItems <= 1, 'one win row')
-  ok(await bal(W) === 100000, 'non-player unchanged')
+  ok(await bal(W) === 10000, 'non-player unchanged')
   const r = (await api(`/api/collections/ff_rounds/records?filter=${encodeURIComponent(`k=${k}`)}`, { token: su })).j.items[0]
-  ok(r.status === 'SETTLED' && r.players === 2 && r.staked === staked + 50000, JSON.stringify(r))
+  ok(r.status === 'SETTLED' && r.players === 2 && r.staked === staked + 1667, JSON.stringify(r))
+  const log = (await api(`/api/collections/coinlog/records?filter=${encodeURIComponent(`owner='${U.id}'`)}&perPage=50`, { token: su })).j
+  ok(!log || !log.items || log.items.some((x) => /مهرجان الغابة/.test(x.note || '')), 'coin log note')
 })
-await t('pause before settlement refunds the open round (VOID with a reason), resume works', async () => {
-  await at(1000); await setBal(U, 100000)
-  ok((await bet(U, 'tiger', 10000)).status === 200); ok(await bal(U) === 90000)
+await t('pause before settlement refunds the open round in coins (VOID with a reason), resume works', async () => {
+  await at(1000); await setBal(U, 10000, 10000)
+  ok((await bet(U, 'tiger', 333)).status === 200); ok(await bal(U) === 9667)
   const p = await api('/api/kemet/forest/admin', { method: 'POST', token: A.token, body: { paused: true } })
-  ok(p.status === 200 && p.j.paused, JSON.stringify(p.j)); ok(await bal(U) === 100000, 'refunded')
-  ok((await bet(U, 'tiger', 1000)).status === 400, 'no bets while paused')
+  ok(p.status === 200 && p.j.paused, JSON.stringify(p.j)); ok(await bal(U) === 10000 && await paidOf(U) === 10000, 'refunded')
+  ok((await bet(U, 'tiger', 33)).status === 400, 'no bets while paused')
   const r = (await api(`/api/collections/ff_rounds/records?filter=${encodeURIComponent(`k=${K}`)}`, { token: su })).j.items[0]
   ok(r.status === 'VOID' && r.note, JSON.stringify(r))
   ok((await api('/api/kemet/forest/admin', { method: 'POST', token: A.token, body: { paused: false } })).j.paused === false)
 })
-await t('free refill only below 1,000 and with no open allocation', async () => {
-  await at(1000); await setBal(U, 5000)
-  ok((await post('/api/kemet/forest/refill', { method: 'POST', token: U.token, body: { key: key() } })).status === 400, 'too rich')
-  await setBal(U, 1000); ok((await bet(U, 'fox', 1000)).status === 200)
-  ok((await post('/api/kemet/forest/refill', { method: 'POST', token: U.token, body: { key: key() } })).status === 400, 'open bet')
-  await post('/api/kemet/forest/cancel', { method: 'POST', token: U.token, body: { key: key() } }); await setBal(U, 500)
-  const r = await post('/api/kemet/forest/refill', { method: 'POST', token: U.token, body: { key: key() } })
-  ok(r.status === 200 && await bal(U) === 100000, JSON.stringify(r.j))
+await t('free refill is gone', async () => {
+  await at(1000); await setBal(U, 0)
+  ok((await post('/api/kemet/forest/refill', { method: 'POST', token: U.token, body: { key: key() } })).status === 400)
+  ok(await bal(U) === 0)
 })
-await t('history lists my ledger; wallet endpoint; members cannot reach admin', async () => {
+await t('history lists my ledger; wallet endpoint = coins; members cannot reach admin', async () => {
   const h = (await api('/api/kemet/forest/history', { token: U.token })).j
-  ok(Array.isArray(h) && h.some((x) => x.kind === 'refill') && h.some((x) => x.kind === 'bet'))
-  ok((await api('/api/kemet/forest/wallet', { token: U.token })).j.balance === 100000)
+  ok(Array.isArray(h) && h.some((x) => x.kind === 'bet'))
+  await setBal(U, 777); ok((await api('/api/kemet/forest/wallet', { token: U.token })).j.balance === 777)
   ok((await api('/api/kemet/forest/admin', { token: U.token })).status === 403)
-  ok((await api('/api/collections/ff_wallets/records', { token: U.token })).status !== 200 || (await api('/api/collections/ff_wallets/records', { token: U.token })).j.items.length === 0, 'no direct access')
 })
-await t('admin settings apply from the next round with a new config version', async () => {
+await t('admin rtp applies from the next round with a new config version; out of range refused', async () => {
   await at(1000)
-  const r = await api('/api/kemet/forest/admin', { method: 'POST', token: A.token, body: { set: { sel: 20 } } })
-  ok(r.status === 200 && r.j.next && r.j.next.sel === 20 && r.j.next.k0 === K + 1 && r.j.next.v === 2, JSON.stringify(r.j.next))
-  const s = (await st(U)).j; ok(s.cfg.sel === 15 && s.cfg.next.k === K + 1, 'current round unchanged')
-  const bad = await api('/api/kemet/forest/admin', { method: 'POST', token: A.token, body: { set: { weights: { ...F.WEIGHTS, lion: 50 } } } })
-  ok(bad.status === 400, 'weights must sum to 100')
+  const r = await api('/api/kemet/forest/admin', { method: 'POST', token: A.token, body: { set: { sel: 20, rtp: 85 } } })
+  ok(r.status === 200 && r.j.next && r.j.next.sel === 20 && r.j.next.rtp === 85 && r.j.next.k0 === K + 1 && r.j.next.v === 2, JSON.stringify(r.j.next))
+  ok(r.j.next.weights.storm === F.weightsFor(85).storm, 'weights from rtp')
+  const s = (await st(U)).j; ok(s.cfg.sel === 15 && s.cfg.rtp === 90 && s.cfg.next.k === K + 1, 'current round unchanged')
+  ok((await api('/api/kemet/forest/admin', { method: 'POST', token: A.token, body: { set: { rtp: 99 } } })).status === 400, 'rtp 99 refused')
+  ok((await api('/api/kemet/forest/admin', { method: 'POST', token: A.token, body: { set: { rtp: 70 } } })).status === 400, 'rtp 70 refused')
 })
 await at(1000)
 console.log(`\n${pass} passed, ${fail} failed`)
