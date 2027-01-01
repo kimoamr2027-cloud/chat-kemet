@@ -30,9 +30,12 @@ function roomShare(tx, x, P, base, avail) {
   const pct = P.cOn ? Number(P.roomPct) || 0 : 0
   if (!pct || !x.room) return 0
   let owner = ""
-  try { owner = tx.findRecordById("rooms", x.room).getString("owner") } catch (_) { return 0 }
-  // غرفة رسمية (مالهاش صاحب) أو صاحبها هو اللي بعت الهدية: مفيش نصيب
-  if (!owner || owner === x.from) return 0
+  // الغرف الصوتية (الحفلات) في "voice"، وغرف الكتابة في "rooms" — كان بيدور في rooms بس، فصاحب الروم الصوتي عمره ما خد نصيبه
+  try { owner = tx.findRecordById("voice", x.room).getString("owner") } catch (_) {
+    try { owner = tx.findRecordById("rooms", x.room).getString("owner") } catch (_) { return 0 }
+  }
+  // غرفة رسمية (مالهاش صاحب)، أو صاحبها هو اللي بعت الهدية، أو هو اللي استلمها (ماسه كامل): مفيش نصيب
+  if (!owner || owner === x.from || owner === x.to) return 0
   const amount = Math.floor(base * pct / 100)
   if (amount <= 0) return 0
   earn(tx, owner, amount, "room", { src: x.from, gift: x.giftId, room: x.room, base, pct, avail })
