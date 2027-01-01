@@ -169,3 +169,20 @@
 .ffz-stormwin { position: relative; z-index: 3; }
 .ffz-stormwin b { font-size: 52px; filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 14px #6aa8ff); }
 .ffz-stormwin small { background: rgba(30,40,90,.9); color: #fff; }
+
+/* 📱 مالية الشاشة وثابتة: كل حاجة على قد الشاشة من غير سكرول ولا تكبير، والمسرح بياخد المساحة الفاضية ومابيتغيرش حجمه وسط الجولة */
+.ffz-root { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 5px; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.ffz-root > * { flex: 0 0 auto; }
+.ffz-root img { -webkit-user-drag: none; }
+.ffz-root h1.ffz-title { font-size: clamp(28px, min(11vw, 6.2vh), 52px); margin: 0; }
+.ffz-ticker { align-self: center; }
+.ffz-root > .ffz-stagebox { flex: 1 1 0; min-height: 0; position: relative; container-type: size; display: grid; place-items: center; }
+.ffz-stagebox .ffz-stage { width: min(100cqw, 98cqh); height: auto; aspect-ratio: 1 / .98; }
+.ffz-stagebox .ffz-res { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; pointer-events: none; font-size: 14px; }
+/* 🪙 مربعات الرهان = فيشات كوينز مدورة */
+.ffz-root .ffz-chips { gap: 6px; justify-items: center; }
+.ffz-root .ffz-chip { width: min(21vw, 9.5vh, 84px); height: auto; aspect-ratio: 200 / 209; border: 0; border-radius: 50%; padding: 0; background: var(--chip) center / contain no-repeat; box-shadow: none; color: #fff; font-size: clamp(11px, 3.4vw, 15px); font-weight: 900; text-shadow: 0 1px 2px #000, 0 0 4px rgba(0,0,0,.6); transition: transform .12s, filter .12s; }
+.ffz-root .ffz-chip.on { background: var(--chip) center / contain no-repeat; box-shadow: none; transform: translateY(-5px) scale(1.08); filter: drop-shadow(0 0 8px #ffe27a) drop-shadow(0 0 3px #fff); }
+.ffz-root .ffz-chip.low { opacity: .6; filter: saturate(.5); }
+.ffz-bal { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.ffz-bal img { width: 22px; height: 22px; }
