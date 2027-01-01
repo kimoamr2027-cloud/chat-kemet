@@ -1,4 +1,6 @@
-// 🌳 مهرجان الغابة — لعبة توقعات ترفيهية بنقاط مجانية معزولة (جداول ff_*). مفيش أي كوينز ولا هدايا ولا أرباح ولا سحب
+// 🌳 مهرجان الغابة — لعبة توقعات بكوينز الشات (بأمر المالك): الرهان بيتخصم من محفظة الكوينز، والمكسب بيدخلها كوينز (مابتعملش ماس)
+// - نسبة الرجوع للاعبين (rtp) بتتحدد من اللوحة، والفرص بتتحسب منها لوحدها، ومعاها نتيجة «العاصفة 🌩️» (محدش بيكسب)
+// - جداول ff_* بقت للجولات والرهانات والسجل بس (ff_wallets القديمة اتسابت زي ما هي ومابقتش بتستخدم)
 // - السيرفر هو المرجع: المواعيد من ساعة السيرفر، والنتيجة بعشوائية آمنة على السيرفر، والعميل بيعرض ويبعت طلبات بس
 // - الحالة: OPEN (اختيار) ← LOCKED (اتقفل واتسحبت النتيجة ومستخبية) ← REVEALED/SETTLED (النتيجة بانت واتصرفت) — أو VOID (إيقاف ورد القيم)
 // - النتيجة مش بتعتمد على رصيد أو حساب أو اختيارات أي حد، ومفيش أي أداة إدارة لتحديد نتيجة أو تعديل فردي
@@ -7,12 +9,25 @@ const GAME_ID = "forest-festival"
 const ANIMALS = ["fox", "wolf", "tiger", "lion", "squirrel", "deer", "sheep", "rabbit"]
 const MULT = { fox: 10, wolf: 15, tiger: 25, lion: 45, squirrel: 5, deer: 5, sheep: 5, rabbit: 5 }
 const GROUPS = { wild: ["fox", "wolf", "tiger", "lion"], leaf: ["squirrel", "deer", "sheep", "rabbit"] }
-const OUTCOMES = ANIMALS.concat(["wild", "leaf"])
-const WEIGHTS = { fox: 8, wolf: 5, tiger: 3, lion: 1, squirrel: 19, deer: 19, sheep: 19, rabbit: 19, wild: 2, leaf: 5 }
-const CHIPS = [1000, 5000, 10000, 50000]
-const START = 100000, REFILL_BELOW = 1000, MAX_ROUND = 2000000, ACT_GAP = 60, KEEP_LOG = 30
+const OUTCOMES = ANIMALS.concat(["wild", "leaf", "storm"])
+// 🌩️ الفرص بالألف (مجموعها ١٠٠٠) محسوبة من نسبة الرجوع: كل حيوان فرصته × مضاعفه ≈ النسبة، والباقي «عاصفة» محدش بيكسب فيها
+const SCALE = 1000, GW = { wild: 5, leaf: 10 }, RTP_MIN = 80, RTP_MAX = 97, RTP_DEF = 90
+function weightsFor(rtp) {
+  const w = {}
+  let used = GW.wild + GW.leaf
+  ANIMALS.forEach((a) => { const g = GROUPS.wild.indexOf(a) >= 0 ? GW.wild : GW.leaf; w[a] = Math.max(1, Math.floor(rtp * SCALE / 100 / MULT[a]) - g); used += w[a] })
+  w.wild = GW.wild; w.leaf = GW.leaf; w.storm = Math.max(0, SCALE - used)
+  return w
+}
+const WEIGHTS = weightsFor(RTP_DEF)
+// قيم الرهان بالوحدة الداخلية (العضو بيشوفها ×30: 990 / 5,010 / 9,990 / 50,010 — أقرب أرقام لـ 1K/5K/10K/50K)
+const CHIPS = [33, 167, 333, 1667]
+const START = 0, REFILL_BELOW = 0, MAX_ROUND = 1667 * 20, ACT_GAP = 60, KEEP_LOG = 30
 const EPOCH = 1767225600000
-const DEF = { sel: 15, reveal: 4, show: 6, refillDay: 20, weights: WEIGHTS }
+const DEF = { sel: 15, reveal: 4, show: 6, refillDay: 0, rtp: RTP_DEF, weights: WEIGHTS }
+const G = () => require(`${__hooks}/gamelib.js`)
+// جولة معمولة بالنظام القديم (نقاط مجانية): أوزانها مافيهاش «storm» — مفيش رهان كوينز فيها
+const coinRound = (r) => { const w = lib().readJSON(r, "weights") || {}; return Object.prototype.hasOwnProperty.call(w, "storm") }
 
 function lib() { return require(`${__hooks}/lib.js`) }
 function O() { return require(`${__hooks}/ownerlib.js`) }
@@ -28,16 +43,18 @@ function writeCfg(app, data) {
 }
 const num = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : d }
 function cleanWeights(w) {
+  // أوزان أي جولة (قديمة بمجموع ١٠٠ أو جديدة بمجموع ١٠٠٠): أرقام صحيحة مش سالبة، والناقص = صفر
   if (!w || typeof w !== "object") return { ...WEIGHTS }
   const out = {}
   let sum = 0
-  for (const o of OUTCOMES) { const n = num(w[o], 0, 100, -1); if (n < 0) return { ...WEIGHTS }; out[o] = n; sum += n }
-  if (sum !== 100 || ANIMALS.some((a) => out[a] < 1)) return { ...WEIGHTS }
+  for (const o of OUTCOMES) { const n = o in w ? num(w[o], 0, SCALE, -1) : 0; if (n < 0) return { ...WEIGHTS }; out[o] = n; sum += n }
+  if (sum <= 0 || ANIMALS.some((a) => out[a] < 1)) return { ...WEIGHTS }
   return out
 }
 function cleanSet(s) {
   s = s || {}
-  return { sel: num(s.sel, 10, 60, DEF.sel), reveal: num(s.reveal, 2, 10, DEF.reveal), show: num(s.show, 3, 15, DEF.show), refillDay: num(s.refillDay, 0, 200, DEF.refillDay), weights: cleanWeights(s.weights) }
+  const rtp = num(s.rtp, RTP_MIN, RTP_MAX, DEF.rtp)
+  return { sel: num(s.sel, 10, 60, DEF.sel), reveal: num(s.reveal, 2, 10, DEF.reveal), show: num(s.show, 3, 15, DEF.show), refillDay: 0, rtp, weights: weightsFor(rtp) }
 }
 function conf(app) {
   const d = readCfg(app)
@@ -86,14 +103,32 @@ function logErr(app, msg) {
 }
 const cleanKey = (k) => { const s = String(k || ""); if (!/^[A-Za-z0-9_-]{8,64}$/.test(s)) lib().fail("طلب غير صالح"); return s }
 
-// ===== المحفظة والسجل =====
-function wallet(tx, uid) {
+// ===== المحفظة (كوينز الشات) والسجل =====
+// ff_wallets القديمة (نقاط مجانية) لسه موجودة للجولات القديمة بس (قبل التحويل للكوينز)
+function oldWallet(tx, uid) {
   try { return tx.findRecordById("ff_wallets", uid) } catch (_) {}
   const w = new Record(tx.findCollectionByNameOrId("ff_wallets"))
-  w.set("id", uid); w.set("balance", START); w.set("refills", 0); w.set("refillDay", "")
+  w.set("id", uid); w.set("balance", 0); w.set("refills", 0); w.set("refillDay", "")
   tx.save(w)
-  ledger(tx, uid, 0, "grant", "", START, START, "grant")
   return w
+}
+const coinsOf = (tx, uid) => G().wallet(tx, uid).getInt("coins")
+// الجزء المدفوع اللي اتخصم في رهان بيتكتب جوه السجل ("fox:12") علشان لو اتلغى يرجع مدفوع زي ما كان
+function paidPart(tx, uid, k) {
+  let n = 0
+  // الرهانات بتزود، واللي رجع قبل كده (إلغاء) بيتخصم — علشان مايرجعش مدفوع مرتين
+  tx.findRecordsByFilter("ff_ledger", "uid = {:u} && k = {:k} && (kind = 'bet' || kind = 'cancel')", "", 400, 0, { u: uid, k }).forEach((r) => {
+    const x = r.getString("animal").split(":"), v = Number(x[1]) || 0
+    n += r.getString("kind") === "bet" ? v : -v
+  })
+  return Math.max(0, n)
+}
+// رجوع رهان (إلغاء أو جولة اتلغت): الكوينز بترجع، والجزء المدفوع بيرجع مدفوع
+function giveBack(tx, uid, k, back, note) {
+  const p = paidPart(tx, uid, k)
+  const bal = G().addCoins(tx, uid, back, "forest", note), give = Math.min(p, back)
+  if (give > 0) { const w = G().wallet(tx, uid); w.set("paid", Math.min(w.getInt("coins"), w.getInt("paid") + give)); tx.save(w) }
+  return { bal, give }
 }
 function ledgerRow(app, uid, key) { try { return app.findFirstRecordByFilter("ff_ledger", "uid = {:u} && key = {:k}", { u: uid, k: key }) } catch (_) { return null } }
 function ledger(tx, uid, k, kind, animal, amount, bal, key) {
@@ -132,7 +167,7 @@ function settleRound(tx, r) {
   const st = r.getString("status")
   if (st === "SETTLED" || st === "VOID") return
   lockRound(tx, r)
-  const k = r.getInt("k"), res = r.getString("result")
+  const k = r.getInt("k"), res = r.getString("result"), coin = coinRound(r)
   const by = {}
   tx.findRecordsByFilter("ff_bets", "k = {:k}", "", 100000, 0, { k }).forEach((b) => { const u = b.getString("uid"); (by[u] = by[u] || {})[b.getString("animal")] = b.getInt("amount") })
   let staked = 0, paid = 0
@@ -141,8 +176,9 @@ function settleRound(tx, r) {
     staked += sum(by[uid])
     const p = payout(by[uid], res)
     if (p.total > 0 && !ledgerRow(tx, uid, "win:" + k)) {
-      const w = wallet(tx, uid), bal = w.getInt("balance") + p.total
-      w.set("balance", bal); tx.save(w)
+      let bal
+      if (coin) bal = G().addCoins(tx, uid, p.total, "forest", "🌳 كسبت في مهرجان الغابة")
+      else { const w = oldWallet(tx, uid); bal = w.getInt("balance") + p.total; w.set("balance", bal); tx.save(w) }
       ledger(tx, uid, k, "win", res, p.total, bal, "win:" + k)
       paid += p.total
       top.push({ u: uid, n: p.total })
@@ -158,13 +194,14 @@ function settleRound(tx, r) {
 function voidRound(tx, r, why) {
   const st = r.getString("status")
   if (st === "SETTLED" || st === "VOID") return 0
-  const k = r.getInt("k"), by = {}
+  const k = r.getInt("k"), by = {}, coin = coinRound(r)
   tx.findRecordsByFilter("ff_bets", "k = {:k}", "", 100000, 0, { k }).forEach((b) => { const u = b.getString("uid"); by[u] = (by[u] || 0) + b.getInt("amount") })
   let back = 0
   for (const uid in by) {
     if (by[uid] <= 0 || ledgerRow(tx, uid, "refund:" + k)) continue
-    const w = wallet(tx, uid), bal = w.getInt("balance") + by[uid]
-    w.set("balance", bal); tx.save(w)
+    let bal
+    if (coin) bal = giveBack(tx, uid, k, by[uid], "🌳 رجوع رهان مهرجان الغابة (الجولة اتلغت)").bal
+    else { const w = oldWallet(tx, uid); bal = w.getInt("balance") + by[uid]; w.set("balance", bal); tx.save(w) }
     ledger(tx, uid, k, "refund", "", by[uid], bal, "refund:" + k)
     back += by[uid]
   }
@@ -202,16 +239,15 @@ function view(r, now) {
 function lastResults(app, now) {
   return app.findRecordsByFilter("ff_rounds", "status = 'SETTLED' && reveal_at <= {:n}", "-k", 20, 0, { n: now }).map((r) => ({ k: r.getInt("k"), r: r.getString("result") }))
 }
-function walletOut(app, uid, open) {
-  let w = null
-  try { w = app.findRecordById("ff_wallets", uid) } catch (_) {}
-  const bal = w ? w.getInt("balance") : START
-  return { balance: bal, start: START, refillBelow: REFILL_BELOW, canRefill: bal < REFILL_BELOW && !open }
+function walletOut(app, uid) {
+  let bal = 0
+  try { bal = app.findRecordById("wallets", uid).getInt("coins") } catch (_) {}
+  return { balance: bal, start: 0, refillBelow: 0, canRefill: false }
 }
 function snapshot(app, uid, now) {
   const c = tick(app, now), sl = slot(c, now)
   let r = null
-  if (!c.paused) app.runInTransaction((tx) => { wallet(tx, uid); r = ensureRound(tx, sl) })
+  if (!c.paused) app.runInTransaction((tx) => { r = ensureRound(tx, sl) })
   // الجولة اللي قبلها لو لسه في وقت عرض النتيجة؟ لأ: كل جولة ليها وقت عرض جوه دورتها، فالحالية بس
   const cur = r ? view(r, now) : null
   const alloc = r ? myBets(app, uid, sl.k) : {}
@@ -221,9 +257,9 @@ function snapshot(app, uid, now) {
   const s = sl.set
   return {
     now, paused: c.paused, round: cur, alloc, mine,
-    wallet: walletOut(app, uid, cur && cur.status === "OPEN" && now < cur.locks_at && sum(alloc) > 0),
+    wallet: walletOut(app, uid),
     last: lastResults(app, now),
-    cfg: { animals: ANIMALS, mult: MULT, groups: GROUPS, outcomes: OUTCOMES, chips: CHIPS, weights: s.weights, probs: probabilities(s.weights), expected: expected(s.weights), sel: s.sel, reveal: s.reveal, show: s.show, refillDay: s.refillDay, v: s.v, next: c.next && now < c.next.start ? { k: c.next.k0, v: c.next.v } : null },
+    cfg: { animals: ANIMALS, mult: MULT, groups: GROUPS, outcomes: OUTCOMES, chips: CHIPS, weights: s.weights, probs: probabilities(s.weights), expected: expected(s.weights), sel: s.sel, reveal: s.reveal, show: s.show, refillDay: 0, rtp: s.rtp, v: s.v, next: c.next && now < c.next.start ? { k: c.next.k0, v: c.next.v } : null },
   }
 }
 function rate(uid, now) {
@@ -247,18 +283,20 @@ function predict(app, me, body, now) {
   app.runInTransaction((tx) => {
     const r = ensureRound(tx, sl)
     if (r.getString("status") !== "OPEN" || Date.now() >= r.getInt("locks_at")) lib().fail("الاختيار قفل، استنى الجولة الجاية")
-    const w = wallet(tx, uid), bal = w.getInt("balance")
-    if (bal < chip) lib().fail("رصيدك مش كفاية")
+    if (!coinRound(r)) lib().fail("استنى الجولة الجاية 🌳")
+    const bal = coinsOf(tx, uid)
+    if (bal < chip) lib().fail("رصيدك مش مكفي — اشحن كوينز")
     const alloc = myBets(tx, uid, sl.k)
     if (sum(alloc) + chip > MAX_ROUND) lib().fail("وصلت للحد الأقصى في الجولة دي")
     let b = null
     try { b = tx.findFirstRecordByFilter("ff_bets", "k = {:k} && uid = {:u} && animal = {:a}", { k: sl.k, u: uid, a: animal }) } catch (_) {}
     if (!b) { b = new Record(tx.findCollectionByNameOrId("ff_bets")); b.set("k", sl.k); b.set("uid", uid); b.set("animal", animal); b.set("amount", 0) }
     b.set("amount", b.getInt("amount") + chip); tx.save(b)
-    w.set("balance", bal - chip); tx.save(w)
-    ledger(tx, uid, sl.k, "bet", animal, -chip, bal - chip, key)
+    const gw = G().wallet(tx, uid), fromPaid = Math.min(chip, Math.max(0, Math.min(gw.getInt("paid"), gw.getInt("coins"))))
+    const left = G().addCoins(tx, uid, -chip, "forest", "🌳 رهان مهرجان الغابة")
+    ledger(tx, uid, sl.k, "bet", animal + ":" + fromPaid, -chip, left, key)
     alloc[animal] = (alloc[animal] | 0) + chip
-    out = { k: sl.k, balance: bal - chip, alloc }
+    out = { k: sl.k, balance: left, alloc }
   })
   return out
 }
@@ -278,32 +316,14 @@ function cancel(app, me, body, now) {
     const back = rows.reduce((a, b) => a + b.getInt("amount"), 0)
     if (back <= 0) lib().fail("مفيش اختيار تلغيه")
     rows.forEach((b) => tx.delete(b))
-    const w = wallet(tx, uid), bal = w.getInt("balance") + back
-    w.set("balance", bal); tx.save(w)
-    ledger(tx, uid, sl.k, "cancel", "", back, bal, key)
+    const gb = giveBack(tx, uid, sl.k, back, "🌳 إلغاء رهان مهرجان الغابة"), bal = gb.bal
+    ledger(tx, uid, sl.k, "cancel", "p:" + gb.give, back, bal, key)
     out = { k: sl.k, balance: bal, back, alloc: {} }
   })
   return out
 }
-function refill(app, me, body, now) {
-  const uid = me.id, key = cleanKey(body.key)
-  const dup = ledgerRow(app, uid, key)
-  if (dup) return { dup: true, balance: dup.getInt("bal") }
-  rate(uid, now)
-  const c = tick(app, now), sl = slot(c, now), s = sl.set
-  let out
-  app.runInTransaction((tx) => {
-    const w = wallet(tx, uid), bal = w.getInt("balance")
-    if (bal >= REFILL_BELOW) lib().fail("التجديد متاح لما رصيدك يقل عن 1,000")
-    if (now < sl.locks_at && tx.countRecords("ff_bets", $dbx.exp("k = {:k} AND uid = {:u} AND amount > 0", { k: sl.k, u: uid })) > 0) lib().fail("ألغِ اختيارك في الجولة المفتوحة الأول")
-    const day = C().dateStr(), used = w.getString("refillDay") === day ? w.getInt("refills") : 0
-    if (used >= s.refillDay) lib().fail("خلصت مرات التجديد النهارده، جرب بكرة")
-    w.set("balance", START); w.set("refillDay", day); w.set("refills", used + 1); tx.save(w)
-    ledger(tx, uid, sl.k, "refill", "", START - bal, START, key)
-    out = { balance: START, left: s.refillDay - used - 1 }
-  })
-  return out
-}
+// التجديد المجاني اتشال (بأمر المالك): اللعب بكوينز الشات
+function refill() { lib().fail("التجديد المجاني اتشال — اللعب بالكوينز دلوقتي") }
 function history(app, uid) {
   const rows = app.findRecordsByFilter("ff_ledger", "uid = {:u}", "-created", 40, 0, { u: uid })
   return rows.map((r) => ({ k: r.getInt("k"), kind: r.getString("kind"), animal: r.getString("animal"), amount: r.getInt("amount"), bal: r.getInt("bal"), at: r.getString("created") }))
@@ -324,7 +344,7 @@ function admin(app) {
     round: { k: sl.k, status: r ? r.getString("status") : "OPEN", players: app.countRecords("ff_bets", $dbx.exp("k = {:k}", { k: sl.k })) },
     probs: probabilities(sl.set.weights), expected: expected(sl.set.weights),
     stats: Object.keys(days).sort().reverse().map((k) => days[k]),
-    wallets: app.countRecords("ff_wallets"), err: (L.err || []).slice().reverse(), log: c.log.slice().reverse(),
+    wallets: app.countRecords("ff_wallets"), rtp: sl.set.rtp, rtpMin: RTP_MIN, rtpMax: RTP_MAX, err: (L.err || []).slice().reverse(), log: c.log.slice().reverse(),
   }
 }
 function pushLog(d, entry) { d.log = (Array.isArray(d.log) ? d.log : []).concat([entry]).slice(-KEEP_LOG) }
@@ -347,11 +367,8 @@ function adminSave(app, uid, b) {
   }
   if (!b.set) return admin(app)
   const sl = slot(c, now), base = active(c, now)
-  const n = cleanSet({ ...base, ...b.set, weights: b.set.weights || base.weights })
-  if (b.set.weights) {
-    const w = cleanWeights(b.set.weights)
-    if (OUTCOMES.some((o) => w[o] !== Number(b.set.weights[o]))) lib().fail("الأوزان لازم تكون أرقام صحيحة مجموعها ١٠٠ وكل حيوان ١ على الأقل")
-  }
+  if ("rtp" in b.set) { const x = Number(b.set.rtp); if (!Number.isInteger(x) || x < RTP_MIN || x > RTP_MAX) lib().fail("نسبة الرجوع لازم تكون رقم صحيح من " + RTP_MIN + " لـ " + RTP_MAX) }
+  const n = cleanSet({ ...base, ...b.set })
   const next = { ...n, start: sl.ends_at, k0: sl.k + 1, v: Math.max(base.v, c.next ? c.next.v : 0) + 1 }
   d.cur = base; d.next = next
   const strip = (s) => { const o = { ...s }; delete o.start; delete o.k0; return o }
@@ -375,4 +392,4 @@ function route(e, fn) {
   }
 }
 
-module.exports = { route,  GAME_ID, ANIMALS, MULT, GROUPS, OUTCOMES, WEIGHTS, CHIPS, START, REFILL_BELOW, DEF, cleanSet, cleanWeights, conf, slot, probabilities, expected, drawFrom, matched, payout, gate, logErr, tick, snapshot, predict, cancel, refill, history, walletOut, admin, adminSave }
+module.exports = { route, weightsFor, RTP_MIN, RTP_MAX, coinRound, GAME_ID, ANIMALS, MULT, GROUPS, OUTCOMES, WEIGHTS, CHIPS, START, REFILL_BELOW, DEF, cleanSet, cleanWeights, conf, slot, probabilities, expected, drawFrom, matched, payout, gate, logErr, tick, snapshot, predict, cancel, refill, history, walletOut, admin, adminSave }

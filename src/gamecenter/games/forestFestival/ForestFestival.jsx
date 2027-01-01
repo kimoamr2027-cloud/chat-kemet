@@ -1,14 +1,17 @@
-// 🌳 مهرجان الغابة — لعبة توقعات ترفيهية بنقاط مجانية معزولة (مفيش كوينز). كل الحسبة والوقت والنتيجة على السيرفر (/api/kemet/forest/*)
+// 🌳 مهرجان الغابة — لعبة توقعات بكوينز الشات (الأرقام بتتعرض ×30 زي باقي الشات). كل الحسبة والوقت والنتيجة على السيرفر (/api/kemet/forest/*)
 // العميل بيعرض بس: الوقت المتبقي محسوب من ساعة السيرفر (فرق الساعة بيتظبط مع كل لقطة)، وكل طلب كتابة ليه مفتاح فريد
 // فلو النت قطع واتبعت تاني، السيرفر مابيخصمش مرتين. الأصوات متولّدة (Web Audio) ومستقلة عن صوت الغرفة
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { pb } from '../../../pb/client.js'
+import { cv } from '../../../cu.js'
 import './forest.css'
 
 const A = `${import.meta.env.BASE_URL}games/forest-festival/`
-const NAMES = { fox: 'الثعلب', wolf: 'الذئب', tiger: 'النمر', lion: 'الأسد', squirrel: 'السنجاب', deer: 'الأيل', sheep: 'الخروف', rabbit: 'الأرنب', wild: 'البرية', leaf: 'الأعشاب' }
+const NAMES = { fox: 'الثعلب', wolf: 'الذئب', tiger: 'النمر', lion: 'الأسد', squirrel: 'السنجاب', deer: 'الأيل', sheep: 'الخروف', rabbit: 'الأرنب', wild: 'البرية', leaf: 'الأعشاب', storm: 'العاصفة' }
 const fmt = (n) => Number(n || 0).toLocaleString('en-US')
 const short = (n) => (n >= 1000 ? fmt(n / 1000) + 'K' : String(n))
+const showC = (n) => fmt(cv(n)) // كوينز بالرقم اللي العضو بيشوفه
+const shortC = (n) => short(cv(n))
 const pct = (p) => (Math.round(p * 1000) / 10) + '%'
 const SKEY = 'kemet-forest-prefs'
 const loadPrefs = () => { try { const v = JSON.parse(localStorage.getItem(SKEY) || '{}'); return { mute: !!v.mute, reduce: v.reduce != null ? !!v.reduce : matchMedia('(prefers-reduced-motion: reduce)').matches } } catch (_) { return { mute: false, reduce: false } } }
@@ -41,7 +44,7 @@ export default function ForestFestival({ ctx }) {
   const { reportError, active = true } = ctx || {}
   const [s, setS] = useState(null)
   const [err, setErr] = useState('')
-  const [chip, setChip] = useState(1000)
+  const [chipSel, setChip] = useState(null)
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState('')
   const [rules, setRules] = useState(false)
@@ -66,7 +69,9 @@ export default function ForestFestival({ ctx }) {
   const alloc = s?.alloc || {}
   const staked = Object.values(alloc).reduce((a, b) => a + b, 0)
   const cfg = s?.cfg
-  const wins = r?.result ? (cfg.groups[r.result] || [r.result]) : []
+  const chip = cfg && cfg.chips.includes(chipSel) ? chipSel : cfg?.chips[0]
+  const wins = r?.result ? (cfg.groups[r.result] || (r.result === 'storm' ? [] : [r.result])) : []
+  const storm = phase === 'result' && r?.result === 'storm'
 
   // صوت التكتكة وقت الكشف، وصوت النتيجة مرة واحدة لكل جولة
   useEffect(() => { if (phase === 'locked' && !prefs.reduce) sfx('tick') }, [Math.floor(lit.current / 1), phase]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -84,25 +89,21 @@ export default function ForestFestival({ ctx }) {
   async function place(a) {
     if (phase !== 'open' || busy) return
     setBusy(true)
-    try { const x = await write('/api/kemet/forest/predict', { k: r.round_id, animal: a, chip }); sfx('chip'); setS((p) => ({ ...p, alloc: x.alloc, wallet: { ...p.wallet, balance: x.balance, canRefill: false } })) } catch (e) { say(errMsg(e)) } finally { setBusy(false) }
+    try { const x = await write('/api/kemet/forest/predict', { k: r.round_id, animal: a, chip }); sfx('chip'); setS((p) => ({ ...p, alloc: x.alloc, wallet: { ...p.wallet, balance: x.balance } })) } catch (e) { say(errMsg(e)) } finally { setBusy(false) }
   }
   async function cancel() {
     if (busy) return
     setBusy(true)
-    try { const x = await write('/api/kemet/forest/cancel', { k: r.round_id }); say('رجعلك ' + fmt(x.back)); setS((p) => ({ ...p, alloc: {}, wallet: { ...p.wallet, balance: x.balance } })); load() } catch (e) { say(errMsg(e)) } finally { setBusy(false) }
-  }
-  async function refill() {
-    if (busy) return
-    setBusy(true)
-    try { const x = await write('/api/kemet/forest/refill', {}); say('🌱 رصيدك اتجدد'); setS((p) => ({ ...p, wallet: { ...p.wallet, balance: x.balance, canRefill: false } })) } catch (e) { say(errMsg(e)) } finally { setBusy(false) }
+    try { const x = await write('/api/kemet/forest/cancel', { k: r.round_id }); say('رجعلك ' + showC(x.back)); setS((p) => ({ ...p, alloc: {}, wallet: { ...p.wallet, balance: x.balance } })); load() } catch (e) { say(errMsg(e)) } finally { setBusy(false) }
   }
 
   if (!s) return <div className="ffz-root"><p className="ffz-wait">{err || 'بنحمّل…'}</p></div>
   const bal = s.wallet.balance
   const RING = [0, 1, 2, 3, 7, 6, 5, 4] // لفة حوالين المسرح
-  const litIdx = phase === 'locked' && !prefs.reduce ? RING[lit.current % 8] : -1
+  // 🌙 قبل الكشف: الغابة بتضلم (وضع ليلي) والنور بيلف على الحيوانات واحد واحد
+  const litIdx = phase === 'locked' ? RING[Math.floor(lit.current / (prefs.reduce ? 3 : 1)) % 8] : -1
   return (
-    <div className={`ffz-root${prefs.reduce ? ' reduce' : ''}`} dir="rtl" style={{ '--ffbg': `url(${A}bg.webp)` }}>
+    <div className={`ffz-root${prefs.reduce ? ' reduce' : ''}${phase === 'locked' ? ' night' : ''}${storm ? ' storm' : ''}`} dir="rtl" style={{ '--ffbg': `url(${A}bg.webp)` }}>
       <header className="ffz-top">
         <span className="ffz-rnd">No.{r ? String(r.round_id).slice(-4) : '—'}</span>
         <div className="ffz-tools">
@@ -113,7 +114,7 @@ export default function ForestFestival({ ctx }) {
       <h1 className="ffz-title"><span className="g">مهرجان</span> <span className="y">الغابة</span></h1>
       {err && <p className="ffz-err">{err}</p>}
       <div className="ffz-ticker">
-        {phase === 'result' && r.top?.length > 0 ? <>🏆 {r.top[0].name || 'عضو'} كسب <b>{short(r.top[0].n)}</b></> : phase === 'open' ? <>{staked > 0 ? <>اخترت بـ <b>{fmt(staked)}</b></> : 'اختار قيمة واضغط على حيوان'}</> : phase === 'locked' ? 'الكشف…' : phase === 'void' ? 'الجولة اتلغت والقيم رجعت' : phase === 'paused' ? 'الجولات واقفة دلوقتي' : ''}
+        {phase === 'result' && r.top?.length > 0 ? <>🏆 {r.top[0].name || 'عضو'} كسب <b>{shortC(r.top[0].n)}</b></> : phase === 'open' ? <>{staked > 0 ? <>راهنت بـ <b>{showC(staked)}</b></> : 'اختار قيمة واضغط على حيوان'}</> : phase === 'locked' ? 'الكشف…' : phase === 'void' ? 'الجولة اتلغت والقيم رجعت' : phase === 'paused' ? 'الجولات واقفة دلوقتي' : ''}
       </div>
       <section className={`ffz-stage ph-${phase}`} dir="ltr">
         {(() => {
@@ -128,7 +129,7 @@ export default function ForestFestival({ ctx }) {
               return (
                 <button key={a} type="button" disabled={phase !== 'open' || busy} onClick={() => place(a)} aria-label={NAMES[a] + ' ×' + cfg.mult[a]} style={{ left: POS[n][0] + '%', top: POS[n][1] + '%' }}
                   className={`ffz-ani${i === litIdx ? ' lit' : ''}${phase === 'result' && wins.includes(a) ? ' win' : ''}${phase === 'result' && !wins.includes(a) ? ' dim' : ''}${alloc[a] > 0 ? ' mine' : ''}`}>
-                  {alloc[a] > 0 && <i className="ffz-mine">{short(alloc[a])}</i>}
+                  {alloc[a] > 0 && <i className="ffz-mine">{shortC(alloc[a])}</i>}
                   <img src={A + a + '.webp'} alt="" />
                   <span className={`ffz-x${cfg.mult[a] >= 25 ? ' big' : ''}`}>×{cfg.mult[a]}</span>
                 </button>
@@ -138,7 +139,8 @@ export default function ForestFestival({ ctx }) {
             <span className={`ffz-sign r${isGrp && r.result === 'leaf' ? ' win' : ''}`} title="الأعشاب">🌿<small>الأعشاب</small></span>
             <div className="ffz-stump" dir="rtl">
               {(phase === 'open' || phase === 'locked') && <><b className="ffz-count">{left}</b><small>{phase === 'open' ? 'في رهان' : 'الكشف…'}</small></>}
-              {phase === 'result' && r.result && (cfg.groups[r.result]
+              {storm && <div className="ffz-stormwin"><b>🌩️</b><small>عاصفة!</small></div>}
+              {phase === 'result' && r.result && !storm && (cfg.groups[r.result]
                 ? <div className="ffz-grpwin">{cfg.groups[r.result].map((a) => <img key={a} src={A + a + '.webp'} alt="" />)}</div>
                 : <img className="ffz-star" src={A + r.result + '.webp'} alt={NAMES[r.result]} />)}
               {(phase === 'void' || phase === 'paused') && <small>{phase === 'void' ? 'اتلغت' : 'واقفة'}</small>}
@@ -146,22 +148,21 @@ export default function ForestFestival({ ctx }) {
           </>
         })()}
       </section>
-      {phase === 'result' && r.result && <p className="ffz-res">{NAMES[r.result]} — {!s.mine?.staked ? <small>ماشاركتش في الجولة دي</small> : s.mine.won ? <span className="w">🎉 كسبت {fmt(s.mine.won)}</span> : <span className="l">المرة الجاية</span>}</p>}
+      {phase === 'result' && r.result && <p className="ffz-res">{storm ? '🌩️ عاصفة — محدش كسب الجولة دي' : NAMES[r.result]} — {!s.mine?.staked ? <small>ماشاركتش في الجولة دي</small> : s.mine.won ? <span className="w">🎉 كسبت {showC(s.mine.won)} كوين</span> : <span className="l">المرة الجاية</span>}</p>}
       <section className="ffz-hist" dir="ltr">
-        <div>{s.last.map((x, i) => <span key={x.k} className={i === 0 ? 'new' : ''} title={NAMES[x.r]}>{i === 0 && <em>NEW</em>}{cfg.groups[x.r] ? (x.r === 'wild' ? '🐾' : '🌿') : <img src={A + x.r + '.webp'} alt={NAMES[x.r]} />}</span>)}</div>
+        <div>{s.last.map((x, i) => <span key={x.k} className={i === 0 ? 'new' : ''} title={NAMES[x.r]}>{i === 0 && <em>NEW</em>}{x.r === 'storm' ? '🌩️' : cfg.groups[x.r] ? (x.r === 'wild' ? '🐾' : '🌿') : <img src={A + x.r + '.webp'} alt={NAMES[x.r]} />}</span>)}</div>
         <button type="button" className="ffz-trend" onClick={() => setRules(true)} aria-label="الاحتمالات">📈</button>
       </section>
       <section className="ffz-chips" dir="ltr">
-        {cfg.chips.map((c) => <button key={c} type="button" className={`ffz-chip${chip === c ? ' on' : ''}`} disabled={phase !== 'open' || bal < c} onClick={() => { setChip(c); sfx('chip') }}>{fmt(c)}</button>)}
+        {cfg.chips.map((c) => <button key={c} type="button" className={`ffz-chip${chip === c ? ' on' : ''}${bal < c ? ' low' : ''}`} onClick={() => { setChip(c); sfx('chip'); if (bal < c) say('رصيدك مش مكفي للقيمة دي — اشحن كوينز') }}>{showC(c)}</button>)}
       </section>
       <section className="ffz-foot">
         <button type="button" className="ffz-round" onClick={() => setRules(true)} aria-label="القواعد">?</button>
-        <span className="ffz-bal">🪙 {fmt(bal)}</span>
+        <span className="ffz-bal">🪙 {showC(bal)}</span>
         <button type="button" className="ffz-round" disabled={phase !== 'open' || !staked || busy} onClick={cancel} aria-label="إلغاء اختياري">↩️</button>
       </section>
-      {s.wallet.canRefill && <button type="button" className="ffz-btn" disabled={busy} onClick={refill}>🌱 تجديد مجاني</button>}
       {cfg.next && <p className="ffz-note">📢 في إعدادات جديدة (نسخة {cfg.next.v}) هتبدأ من الجولة #{String(cfg.next.k).slice(-5)}</p>}
-      <p className="ffz-note">نقاط ترفيه مجانية بس: مابتتشحنش ولا بتتباع ولا بتتحول ولا بتتسحب، ومالهاش أي علاقة بالكوينز أو الهدايا.</p>
+      <p className="ffz-note">بتلعب بكوينز الشات: الرهان بيتخصم من رصيدك، والمكسب بيدخل رصيدك كوينز (الكوينز اللي بتكسبها مابتعملش ماس).</p>
       {toast && <div className="ffz-toast">{toast}</div>}
       {rules && (
         <div className="ffz-modal" onClick={() => setRules(false)}>
@@ -169,16 +170,17 @@ export default function ForestFestival({ ctx }) {
             <h3>📜 قواعد مهرجان الغابة</h3>
             <ul>
               <li>كل جولة: {cfg.sel} ثانية اختيار ← {cfg.reveal} ثواني كشف ← {cfg.show} ثواني النتيجة. الوقت من السيرفر.</li>
-              <li>اختار قيمة ({cfg.chips.map(short).join(' / ')}) واضغط على حيوان أو أكتر، وتقدر تزود نفس الحيوان.</li>
+              <li>اختار قيمة ({cfg.chips.map(shortC).join(' / ')} كوين) واضغط على حيوان أو أكتر، وتقدر تزود نفس الحيوان.</li>
               <li>لو الحيوان طلع: بتاخد القيمة × المضاعف (شاملة القيمة الأصلية). لو لأ: القيمة بتروح.</li>
               <li>«البرية» بتكسب الثعلب والذئب والنمر والأسد، و«الأعشاب» بتكسب السنجاب والأيل والخروف والأرنب، كل واحد بمضاعفه.</li>
               <li>تقدر تلغي اختيارك وترجع قيمته قبل ما الوقت يخلص. لو ماشاركتش رصيدك مابيتغيرش.</li>
-              <li>لو رصيدك قل عن {fmt(s.wallet.refillBelow)} تقدر تجدده مجاناً لـ {fmt(s.wallet.start)} ({cfg.refillDay} مرة في اليوم).</li>
+              <li>🌩️ «العاصفة»: ساعات بتطلع بدل الحيوانات، ومحدش بيكسب في الجولة دي.</li>
+              <li>في المتوسط اللعبة بترجّع {cfg.rtp}٪ من الرهانات للاعبين (الفرص الحقيقية في الجدول تحت).</li>
               <li>النتيجة بتتسحب على السيرفر بعشوائية آمنة، ومش بتعتمد على رصيدك أو اختياراتك أو اختيارات حد، ومحدش (ولا الإدارة) يقدر يغيرها.</li>
             </ul>
             <table className="ffz-odds">
               <thead><tr><th>النتيجة</th><th>المضاعف</th><th>الاحتمال</th></tr></thead>
-              <tbody>{cfg.outcomes.map((o) => <tr key={o}><td>{NAMES[o]}</td><td>{cfg.groups[o] ? 'كل حيوان بمضاعفه' : '×' + cfg.mult[o]}</td><td>{pct(cfg.probs[o])}</td></tr>)}</tbody>
+              <tbody>{cfg.outcomes.map((o) => <tr key={o}><td>{NAMES[o]}</td><td>{o === 'storm' ? 'محدش بيكسب' : cfg.groups[o] ? 'كل حيوان بمضاعفه' : '×' + cfg.mult[o]}</td><td>{pct(cfg.probs[o])}</td></tr>)}</tbody>
             </table>
             <p className="ffz-small">دي الأوزان الحقيقية للعبة دي (نسخة الإعدادات {cfg.v})، ومفيش أي نظام مكسب أو خسارة مخفي.</p>
             <button type="button" className="ffz-btn gold" onClick={() => setRules(false)}>تمام</button>
