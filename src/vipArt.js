@@ -77,8 +77,24 @@ export function findOpening(cv) {
 }
 
 // ⬛ خلفية سودا: الشفافية من نور البكسل (زي «screen»)، واللون بيترجع لأصله بالقسمة على الشفافية
+// 🌑 أغلب فيديوهات الإطارات خلفيتها «غامقة» مش سودا خالص (رمادي/كحلي ~ ١٠٪ نور) + تراب صغير.
+// لو الحد ثابت (٣٪) الخلفية دي بتفضل نص شفافة وبتتفتّح، فتبان مربع رمادي ورا الإطار.
+// فبنقيس نور الخلفية من أطراف الفريم (مرة واحدة لكل فيديو) ونشيل اللي قدّه أو أقل منه.
+export function bgFloorOf(px, w, h) {
+  const bw = Math.max(2, Math.round(Math.min(w, h) * 0.04)), v = []
+  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) {
+    if (x >= bw && x < w - bw && y >= bw && y < h - bw) continue
+    const i = (y * w + x) * 4
+    v.push(Math.max(px[i], px[i + 1], px[i + 2]) / 255)
+  }
+  if (!v.length) return 0
+  v.sort((a, b) => a - b)
+  // ٩٠٪ من الأطراف (علشان لو حتة من الإطار لامسة الطرف ماتبوظش القياس)، ومن غير مبالغة
+  return Math.min(0.3, v[Math.floor(v.length * 0.9)])
+}
 function lumaKeyer(cv, max = 480) {
   const ctx = cv.getContext('2d', { willReadFrequently: true })
+  let floor = null
   return {
     draw(video, cfg) {
       const vw0 = video.videoWidth, vh0 = video.videoHeight
@@ -89,7 +105,8 @@ function lumaKeyer(cv, max = 480) {
       ctx.clearRect(0, 0, w, h)
       ctx.drawImage(video, sx, sy, vw, vh, 0, 0, w, h)
       const im = ctx.getImageData(0, 0, w, h), px = im.data
-      const cut = 0.03 + Math.min(0.6, cfg.edge || 0) * 0.3, soft = Math.max(0.05, 0.3 * (cfg.soft || 1))
+      if (floor == null) floor = bgFloorOf(px, w, h)
+      const cut = Math.max(0.03, floor > 0.02 ? floor + 0.04 : 0) + Math.min(0.6, cfg.edge || 0) * 0.3, soft = Math.max(0.05, 0.3 * (cfg.soft || 1))
       for (let i = 0; i < px.length; i += 4) {
         const mx = Math.max(px[i], px[i + 1], px[i + 2]) / 255
         const a = Math.min(1, Math.max(0, (mx - cut) / soft))
