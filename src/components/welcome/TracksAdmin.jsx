@@ -14,6 +14,9 @@ function totals(bands) {
   return out
 }
 
+// 📋 جدول المالك «تقسيم ٨٠٠ مليون من لفل ١ لـ ١٥٠» (الثروة والسحر نفس القيمة، بالأرقام اللي العضو بيشوفها)
+const T800 = [50000, 130000, 360000, 740000, 1270000, 1960000, 2800000, 3790000, 4940000, 6240000, 7690000, 9290000, 11050000, 12960000, 15020000]
+
 export default function TracksAdmin({ showToast }) {
   const [d, setD] = useState(null)
   const [f, setF] = useState(null)
@@ -56,6 +59,7 @@ export default function TracksAdmin({ showToast }) {
       </div>
       {d.edit && <div className="wa-row">
         <button type="button" className="btn-primary" disabled={busy} onClick={() => save(false)}>{busy ? 'بيحفظ...' : 'احفظ أرقام المستويات'}</button>
+        <button type="button" className="pill-btn" disabled={busy} onClick={() => { setF({ ...f, wealth: T800.map(String), charm: T800.map(String) }); showToast?.('اتكتب جدول الـ ٨٠٠ مليون — دوس «احفظ» علشان يتطبق') }}>📋 جدول ٨٠٠ مليون</button>
         <button type="button" className="pill-btn" disabled={busy} onClick={() => setF({ ...f, wealth: d.cfg.wealth.map(cvS), charm: d.cfg.charm.map(cvS), wealthFrom: d.cfg.wealthFrom })}>تراجع</button>
         {d.cfg.custom && <button type="button" className="pill-btn" disabled={busy} onClick={() => save(true)}>رجّع الأصل</button>}
       </div>}
