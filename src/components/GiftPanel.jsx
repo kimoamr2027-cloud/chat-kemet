@@ -90,7 +90,8 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
   const onMic = people.filter((p) => p.seat)
   // 👥 اللي هتتبعتلهم الهدية: واحد أو أكتر (في الغرف الصوتية تدوس على كذا حد يتعلّموا ✓)
   // «لنفسي» بتتختار مع الباقي عادي
-  const [sel, setSel] = useState(() => { const t = fixedTo?.uid || to || others[0]?.uid || people[0]?.uid || ''; return t ? [t] : [] })
+  // ⚠️ مفيش اختيار تلقائي لنفسك (لازم تختار «لنفسي» بإيدك)
+  const [sel, setSel] = useState(() => { const t = fixedTo?.uid || to || others[0]?.uid || ''; return t ? [t] : [] })
   // 🎙 اللي متحدد وهو على المايك ونزل من عليه: بيتشال من الاختيار لوحده
   // (ولو «كل المايك» متعلّمة واحد جديد طلع المايك: بيتضاف معاهم)
   const micKey = onMic.map((p) => p.uid).join(',')
@@ -103,7 +104,12 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
     const left = prev.filter((u) => !now.includes(u))
     const wasAll = prev.length > 1 && prev.every((u) => sel.includes(u)) && sel.length === prev.length
     if (wasAll) { if (now.length) setSel(now) ; return }
-    if (left.length) setSel((old) => { const next = old.filter((u) => !left.includes(u)); return next.length ? next : now.slice(0, 1) })
+    // اللي كان متحدد نزل من على المايك: الاختيار بيفضى (مش بيتحول لحد تاني أو لنفسك من غير ما تاخد بالك)
+    if (left.length && sel.some((u) => left.includes(u))) {
+      const next = sel.filter((u) => !left.includes(u))
+      setSel(next)
+      if (!next.length) showToast?.('اللي كنت هتبعتله نزل من على المايك — اختار تبعت لمين')
+    }
   }, [micKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const micAll = onMic.length > 1 && sel.length === onMic.length && onMic.every((p) => sel.includes(p.uid))
   const tap = (uid) => {
@@ -152,6 +158,8 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
   async function fire(gift, cnt, list, lk) {
     const one = giftOf(gift)
     if (!list.length) { showToast('اختار تبعت لمين'); return false }
+    // 🎁 لنفسك بس: تأكيد، علشان هدية لنفسك مابتعملش ماس
+    if (list.length === 1 && user?.uid && list[0] === user.uid && !window.confirm('الهدية دي لنفسك — ومابتعملش ماس لحد. تبعتها؟')) return false
     if (!admin && balance < one.price * cnt * list.length) { showToast(`رصيدك مش مكفي 🪙 محتاج ${fmtCoins(one.price * cnt * list.length)}`); return false }
     setBusy(true)
     let ok = 0
@@ -256,6 +264,10 @@ export default function GiftPanel({ room, people = [], to, fixedTo, groups, luck
         {/* الشريط الثابت: سطر واحد — الرصيد · إعادة الشحن · (🎭) · [العدد ⌃ | إرسال] */}
         {tab !== 'couple' && tab !== 'celeb' && picked.length > 1 && g && (
           <p className="gp-multi">🎁 لـ <b>{toName}</b> · الإجمالي <Coin size="sm" /> {fmtCoins(total)}</p>
+        )}
+        {/* 🎁 مستلم واحد: اسمه باين قدام زرار الإرسال (كان tooltip بس ومش بيبان على الموبايل) */}
+        {tab !== 'couple' && tab !== 'celeb' && picked.length === 1 && g && (
+          <p className="gp-multi">🎁 لـ <b>{picked[0] === user?.uid ? 'نفسك (مابتعملش ماس)' : toName}</b></p>
         )}
         {tab !== 'couple' && tab !== 'celeb' && (
           <div className="gp-bar2">
