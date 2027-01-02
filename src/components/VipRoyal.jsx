@@ -87,7 +87,7 @@ function FitName({ text, style, className }) {
       b.style.fontSize = ''
       if (!t || !b.clientWidth) return
       let fs = parseFloat(getComputedStyle(b).fontSize) || 14
-      for (let i = 0; i < 30 && t.scrollWidth > b.clientWidth && fs > 8; i++) { fs -= 0.5; b.style.fontSize = `${fs}px` }
+      for (let i = 0; i < 30 && Math.max(t.scrollWidth, b.scrollWidth) > b.clientWidth && fs > 8; i++) { fs -= 0.5; b.style.fontSize = `${fs}px` }
     }
     const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit) }
     fit(); later()

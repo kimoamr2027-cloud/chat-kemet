@@ -37,3 +37,28 @@ test('exclusive gift seed files exist and gift draft has no price', () => {
   assert.match(g, /r\.set\("price", 0\)/)
   assert.match(g, /r\.set\("status", "draft"\)/)
 })
+
+// 🐉 VIP2 (التنين الزمردي)
+import { VIP2_SEED_RAW } from '../src/vipItemsSeed.js'
+const mig2 = readFileSync(new URL('../server/pb_migrations/1799100000_kemet_vip2_emerald.js', import.meta.url), 'utf8')
+const fromMig2 = new Function(mig2.slice(mig2.indexOf('  const B = (f) =>'), mig2.indexOf('  const col = app.findCollectionByNameOrId("vip_items")')) + '; return seeds')()
+
+test('VIP2: client seed matches migration seed, files exist, one default per category', () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(VIP2_SEED_RAW)), JSON.parse(JSON.stringify(fromMig2)))
+  const by = {}
+  for (const s of VIP2_SEED_RAW) {
+    (by[s.cat] ||= []).push(s)
+    for (const ref of Object.values(s.media)) assert.ok(existsSync(new URL('../public/' + ref.slice(2), import.meta.url)), ref)
+  }
+  for (const [cat, list] of Object.entries(by)) assert.equal(list.filter((s) => s.isDefault !== false).length, 1, cat)
+  assert.equal(by.entrance.length, 2)
+})
+
+test('VIP2: old cobra pack is archived out of public, VIP1 untouched, gift draft has no price', () => {
+  for (const f of ['membership_card.webp', 'profile_cover.webp', 'info_frame.webp', 'm/membership_card.webp', 'm/profile_cover.webp']) assert.ok(!existsSync(new URL('../public/vip/royal/2/' + f, import.meta.url)), f)
+  assert.ok(existsSync(new URL('../archive/vip2-emerald-cobra/round_avatar.webp', import.meta.url)))
+  assert.ok(VIP_SEED_RAW.every((s) => Object.values(s.media).every((r) => r.startsWith('b:vip/royal/1/'))))
+  const g = readFileSync(new URL('../server/pb_migrations/1799100100_kemet_vip2_gift_draft.js', import.meta.url), 'utf8')
+  assert.match(g, /r\.set\("price", 0\)/); assert.match(g, /r\.set\("status", "draft"\)/); assert.match(g, /key: \[3, 8, 225\]/)
+  assert.ok(existsSync(new URL('../server/seed/vip2_exclusive_gift.mp4', import.meta.url)))
+})

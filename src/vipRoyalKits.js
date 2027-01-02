@@ -41,6 +41,18 @@ const LEVEL_GEO = {
     // tallFrame: لوحة VIP تحت الإطار طويلة، فالبروفايل بيصغّر الصورة والإطار سنة علشان مايغطيش الاسم
     upgradeSound: true, tallFrame: true, ver: 'e1',
   },
+  // 🐉 VIP2 «التنين الزمردي» (يناير ٢٠٢٧): فيديوهات بخلفية زرقا اتشالت بمفتاح الأزرق (الأخضر الزمردي جزء من التصميم)
+  // الإطار ٣٢٩×٤٢٠ (لوحة VIP 2 تحت)، الفقاعة 9-slice: التنين شمال والتاج فوق يمين ثابتين، والنص في المستطيل الأخضر الغامق
+  2: {
+    name: 'التنين الزمردي', en: 'Emerald Dragon', accent: '#2BE07A',
+    round: { w: 329, h: 420, o: [0.2028, 0.281, 0.6056, 0.4749] }, square: { w: 329, h: 420, o: [0.2028, 0.281, 0.6056, 0.4749] },
+    banner: { w: 480, h: 206, t: [0.21, 0.52, 0.58, 0.26] },
+    bubbleSpec: { w: 640, h: 320, slice: [0.42, 0.4, 0.18, 0.28], text: { cy: 0.6, l: 0.29, r: 0.13 }, hEm: 4.6 },
+    wave: 240,
+    entrance: { rect: [0.25, 0.72, 0.5, 0.045], start: 0.4, end: 3.0 },
+    entryMs: 3600, fxAspect: '424 / 540', entryBar: { ar: '480 / 206', pad: '10% 21% 0 21%' },
+    upgradeSound: true, tallFrame: true, ver: 'e2',
+  },
 }
 const KITS = {}
 export const royalKit = (level) => {
