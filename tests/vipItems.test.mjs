@@ -62,3 +62,35 @@ test('VIP2: old cobra pack is archived out of public, VIP1 untouched, gift draft
   assert.match(g, /r\.set\("price", 0\)/); assert.match(g, /r\.set\("status", "draft"\)/); assert.match(g, /key: \[3, 8, 225\]/)
   assert.ok(existsSync(new URL('../server/seed/vip2_exclusive_gift.mp4', import.meta.url)))
 })
+
+// 🔥 VIP3 (العنقاء القرمزي)
+import { VIP3_SEED_RAW, VIP_SEED } from '../src/vipItemsSeed.js'
+const mig3 = readFileSync(new URL('../server/pb_migrations/1799100200_kemet_vip3_phoenix.js', import.meta.url), 'utf8')
+const fromMig3 = new Function(mig3.slice(mig3.indexOf('  const B = (f) =>'), mig3.indexOf('  const col = app.findCollectionByNameOrId("vip_items")')) + '; return seeds')()
+
+test('VIP3: client seed matches migration seed, files exist, one published default per category', () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(VIP3_SEED_RAW)), JSON.parse(JSON.stringify(fromMig3)))
+  assert.equal(VIP3_SEED_RAW.length, 14)
+  const by = {}
+  for (const s of VIP3_SEED_RAW) {
+    (by[s.cat] ||= []).push(s)
+    for (const ref of Object.values(s.media)) assert.ok(existsSync(new URL('../public/' + ref.slice(2), import.meta.url)), ref)
+  }
+  for (const [cat, list] of Object.entries(by)) assert.equal(list.filter((s) => s.isDefault !== false && !s.status).length, cat === 'wave' ? 0 : 1, cat)
+  assert.equal(by.entrance.length, 2)
+  // الهالة: إطار بديل مش افتراضي، ونسخة الموجة مسودة (مابتتركبش على الإطار الأساسي)
+  assert.equal(by.frame.length, 2); assert.equal(by.frame[1].isDefault, false)
+  assert.equal(by.wave[0].status, 'draft')
+  assert.ok(!VIP_SEED.some((r) => r.level === 3 && r.cat === 'wave'))
+})
+
+test('VIP3: old frost-wolf pack archived, VIP1/VIP2 untouched, gift draft has no price', () => {
+  for (const f of ['membership_card.webp', 'profile_cover.webp', 'info_frame.webp', 'm/membership_card.webp', 'm/profile_cover.webp']) assert.ok(!existsSync(new URL('../public/vip/royal/3/' + f, import.meta.url)), f)
+  assert.ok(existsSync(new URL('../archive/vip3-frost-wolf/round_avatar.webp', import.meta.url)))
+  assert.ok(VIP2_SEED_RAW.every((s) => Object.values(s.media).every((r) => r.startsWith('b:vip/royal/2/'))))
+  assert.ok(VIP3_SEED_RAW.every((s) => Object.values(s.media).every((r) => r.startsWith('b:vip/royal/3/'))))
+  const g = readFileSync(new URL('../server/pb_migrations/1799100300_kemet_vip3_gift_draft.js', import.meta.url), 'utf8')
+  assert.match(g, /r\.set\("price", 0\)/); assert.match(g, /r\.set\("status", "draft"\)/); assert.match(g, /gid", "v_vip3phoenix"/); assert.match(g, /vip: 3 \}/)
+  assert.ok(existsSync(new URL('../server/seed/vip3_exclusive_gift.mp4', import.meta.url)))
+  assert.ok(existsSync(new URL('../server/seed/vip3_exclusive_gift.webp', import.meta.url)))
+})

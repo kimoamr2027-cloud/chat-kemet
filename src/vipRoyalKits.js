@@ -53,6 +53,17 @@ const LEVEL_GEO = {
     entryMs: 3600, fxAspect: '424 / 540', entryBar: { ar: '480 / 206', pad: '10% 21% 0 21%' },
     upgradeSound: true, tallFrame: true, ver: 'e2',
   },
+  // 🔥 VIP3 «العنقاء القرمزي» (يناير ٢٠٢٧): فيديوهات بخلفية خضرا اتشالت، الإطار ٣٢٦×٤٤٠ (فتحة دايرة مركزها ٣٥٨،٦٢٥)
+  3: {
+    name: 'العنقاء القرمزي', en: 'Crimson Phoenix', accent: '#FF4A2B',
+    round: { w: 326, h: 440, o: [0.2333, 0.2685, 0.5278, 0.3909] }, square: { w: 326, h: 440, o: [0.2333, 0.2685, 0.5278, 0.3909] },
+    banner: { w: 480, h: 265, t: [0.21, 0.6, 0.58, 0.2] },
+    bubbleSpec: { w: 640, h: 313, slice: [0.38, 0.12, 0.34, 0.2], text: { cy: 0.52, l: 0.2, r: 0.11 }, hEm: 4.6 },
+    wave: 250,
+    entrance: { rect: [0.25, 0.72, 0.5, 0.045], start: 0.4, end: 3.0 },
+    entryMs: 3600, fxAspect: '420 / 540', entryBar: { ar: '480 / 265', pad: '17.5% 21% 0 21%' },
+    upgradeSound: true, tallFrame: true, ver: 'p3',
+  },
 }
 const KITS = {}
 export const royalKit = (level) => {
