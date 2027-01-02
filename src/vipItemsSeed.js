@@ -42,4 +42,29 @@ export const VIP2_SEED_RAW = [
   { cat: "emblem", name: "شعار التنين الزمردي", media: { still: B2("emblem.webp"), anim: B2("m/emblem.webp") }, cfg: { places: ["vip", "composer"] } },
 ]
 const row = (level, pre) => (s, i) => ({ id: pre + i, level, cat: s.cat, name: s.name, isDefault: s.isDefault !== undefined ? s.isDefault : true, sort: s.sort || 0, access: 'included', price: 0, days: 0, offer: {}, media: s.media, cfg: s.cfg })
-export const VIP_SEED = [...VIP_SEED_RAW.map(row(1, 'seed')), ...VIP2_SEED_RAW.map(row(2, 'seed2_'))]
+// 🔥 VIP3 (العنقاء القرمزي) — نفس بذرة migration 1799100200 بالظبط
+const B3 = (f) => "b:vip/royal/3/" + f
+const FR3 = { w: 326, h: 440, o: [0.2333, 0.2685, 0.5278, 0.3909] }
+const AURA3 = { w: 342, h: 440, o: [0.2361, 0.2657, 0.5222, 0.406] }
+const BAR3 = { ar: [480, 265], pad: "17.5% 21% 0 21%" }
+export const VIP3_SEED_RAW = [
+  { cat: "frame", name: "إطار العنقاء الملكي", sort: 1, media: { still: B3("round_avatar.webp"), anim: B3("m/round_avatar.webp") }, cfg: { geo: FR3, tall: true, speed: 1, places: ["profile", "seat", "card"] } },
+  // الهالة النارية فيها راس العنقاء جوه الفتحة: إطار بديل العضو يختاره (مش فوق الإطار الأساسي)
+  { cat: "frame", name: "هالة العنقاء النارية (إطار بديل)", isDefault: false, sort: 2, media: { still: B3("aura_frame.webp"), anim: B3("m/aura_frame.webp") }, cfg: { geo: AURA3, tall: true, speed: 1, places: ["profile", "seat", "card"] } },
+  { cat: "badge", name: "شارة العنقاء الملكية", media: { still: B3("badge.webp"), anim: B3("m/badge.webp") }, cfg: { speed: 1, places: ["profile", "chat", "card"] } },
+  { cat: "bubble", name: "فقاعة العنقاء الملكية", media: { still: B3("message_bubble.webp") }, cfg: { bubble: { w: 640, h: 313, slice: [0.38, 0.12, 0.34, 0.2], text: { cy: 0.52, l: 0.2, r: 0.11 }, hEm: 4.6 }, places: ["chat"] } },
+  { cat: "banner", name: "بانر اسم العنقاء", media: { still: B3("name_banner.webp"), anim: B3("m/name_banner.webp") }, cfg: { geo: { w: 480, h: 265, t: [0.21, 0.6, 0.58, 0.2] }, speed: 1, places: ["profile", "card"] } },
+  { cat: "seat", name: "عرش العنقاء الناري (كرسي المايك)", media: { still: B3("mic_seat.webp"), anim: B3("m/mic_seat.webp") }, cfg: { places: ["seat"] } },
+  // نفس الهالة كموجة مايك: مسودة، الإدارة تنشرها لو عايزاها بدل الإطار البديل
+  { cat: "wave", name: "هالة العنقاء (موجة المايك)", status: "draft", media: { still: B3("mic_wave.webp"), anim: B3("m/mic_wave.webp") }, cfg: { size: 160, x: 0, y: 0, speed: 1, places: ["seat"] } },
+  // الدخلة الأساسية: دخول العنقاء الأسطوري، والعربية دخلة تانية العضو يختار بينهم (مابيشتغلوش مع بعض)
+  { cat: "entrance", name: "دخول العنقاء الأسطوري", isDefault: true, sort: 1, media: { video: B3("entry_throne.webm"), packed: B3("entry_throne.mp4"), still: B3("entry_throne.webp"), sound: B3("entry_throne.ogg"), sound2: B3("entry_throne.mp3"), bar: B3("entry_bar.webp") }, cfg: { aspect: [380, 640], ms: 3600, size: 80, fade: 10, volume: 60, speed: 1, bar: BAR3, places: ["room"] } },
+  { cat: "entrance", name: "سيارة العنقاء النارية", isDefault: false, sort: 2, media: { video: B3("entry_fx.webm"), packed: B3("entry_fx.mp4"), still: B3("entrance.webp"), sound: B3("entry_fx.ogg"), sound2: B3("entry_fx.mp3"), bar: B3("entry_bar.webp") }, cfg: { aspect: [420, 540], ms: 3600, size: 100, volume: 60, speed: 1, bar: BAR3, places: ["room"] } },
+  { cat: "upgrade", name: "صعود العنقاء", media: { video: B3("upgrade.webm"), packed: B3("upgrade.mp4"), still: B3("upgrade.webp"), sound: B3("upgrade.ogg"), sound2: B3("upgrade.mp3") }, cfg: { aspect: [432, 644], ms: 3600, size: 100, volume: 60, speed: 1, places: ["screen"] } },
+  { cat: "crown", name: "تاج العنقاء الناري", media: { still: B3("crown.webp"), anim: B3("m/crown.webp") }, cfg: { speed: 1, places: ["profile", "chat"], pos: { profile: { x: 0, y: -62, size: 42 }, chat: { size: 1.5 } } } },
+  { cat: "mic", name: "مايك العنقاء الملكي", media: { still: B3("royal_mic.webp"), anim: B3("m/royal_mic.webp") }, cfg: { speed: 1, places: ["seat"], pos: { seat: { x: 40, y: -30, size: 34, show: "speaking" } } } },
+  { cat: "headphones", name: "سماعات العنقاء الملكية", media: { still: B3("headphones.webp"), anim: B3("m/headphones.webp") }, cfg: { speed: 1, places: ["seat"], pos: { seat: { x: -40, y: -30, size: 34, show: "silent" } } } },
+  { cat: "emblem", name: "شعار العنقاء", media: { still: B3("emblem.webp"), anim: B3("m/emblem.webp") }, cfg: { places: ["vip", "composer"] } },
+]
+// المسودات (زي موجة الهالة) مابتظهرش للأعضاء لحد ما الإدارة تنشرها
+export const VIP_SEED = [...VIP_SEED_RAW.map(row(1, 'seed')), ...VIP2_SEED_RAW.map(row(2, 'seed2_')), ...VIP3_SEED_RAW.map(row(3, 'seed3_')).filter((r, i) => !VIP3_SEED_RAW[i].status)]
