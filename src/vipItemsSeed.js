@@ -20,4 +20,26 @@ export const VIP_SEED_RAW = [
   { cat: "headphones", name: "السماعات الملكية", media: { still: B("headphones.webp"), anim: B("m/headphones.webp") }, cfg: { speed: 1, places: ["seat"], pos: { seat: { x: -40, y: -30, size: 34, show: "silent" } } } },
   { cat: "emblem", name: "شعار النسر", media: { still: B("emblem.webp"), anim: B("m/emblem.webp") }, cfg: { places: ["vip", "composer"] } },
 ]
-export const VIP_SEED = VIP_SEED_RAW.map((s, i) => ({ id: 'seed' + i, level: 1, cat: s.cat, name: s.name, isDefault: s.isDefault !== undefined ? s.isDefault : true, sort: s.sort || 0, access: 'included', price: 0, days: 0, offer: {}, media: s.media, cfg: s.cfg }))
+// 🐉 VIP2 (التنين الزمردي) — نفس اللي في server/pb_migrations/1799100000_kemet_vip2_emerald.js
+const B2 = (f) => "b:vip/royal/2/" + f
+const FR2 = { w: 329, h: 420, o: [0.2028, 0.281, 0.6056, 0.4749] }
+const BAR2 = { ar: [480, 206], pad: "10% 21% 0 21%" }
+export const VIP2_SEED_RAW = [
+  { cat: "frame", name: "إطار التنين الزمردي", media: { still: B2("round_avatar.webp"), anim: B2("m/round_avatar.webp") }, cfg: { geo: FR2, tall: true, speed: 1, places: ["profile", "seat", "card"] } },
+  // مفيش فيديو شارة في المجموعة: الشارة مؤقتاً من رسمة التاج (فيها «VIP 2») لحد ما الإدارة ترفع شارة من اللوحة
+  { cat: "badge", name: "شارة التاج الزمردي", media: { still: B2("badge.webp"), anim: B2("m/badge.webp") }, cfg: { speed: 1, places: ["profile", "chat", "card"] } },
+  { cat: "bubble", name: "فقاعة التنين الزمردي", media: { still: B2("message_bubble.webp") }, cfg: { bubble: { w: 640, h: 320, slice: [0.42, 0.4, 0.18, 0.28], text: { cy: 0.6, l: 0.29, r: 0.13 }, hEm: 4.6 }, places: ["chat"] } },
+  { cat: "banner", name: "بانر الاسم الزمردي", media: { still: B2("name_banner.webp"), anim: B2("m/name_banner.webp") }, cfg: { geo: { w: 480, h: 206, t: [0.21, 0.52, 0.58, 0.26] }, speed: 1, places: ["profile", "card"] } },
+  { cat: "seat", name: "عرش التنين (كرسي المايك)", media: { still: B2("mic_seat.webp"), anim: B2("m/mic_seat.webp") }, cfg: { places: ["seat"] } },
+  { cat: "wave", name: "هالة التنين الزمردي", media: { still: B2("mic_wave.webp"), anim: B2("m/mic_wave.webp") }, cfg: { size: 160, x: 0, y: 0, speed: 1, places: ["seat"] } },
+  // الدخلة الأساسية: العرش الملكي بالتنين، والعربية دخلة تانية العضو يختار بينهم (مابيشتغلوش مع بعض)
+  { cat: "entrance", name: "دخلة عرش التنين الزمردي", isDefault: true, sort: 1, media: { video: B2("entry_throne.webm"), packed: B2("entry_throne.mp4"), still: B2("entry_throne.webp"), sound: B2("entry_throne.ogg"), sound2: B2("entry_throne.mp3"), bar: B2("entry_bar.webp") }, cfg: { aspect: [372, 600], ms: 3600, size: 80, fade: 10, volume: 60, speed: 1, bar: BAR2, places: ["room"] } },
+  { cat: "entrance", name: "دخلة العربية الزمردية", isDefault: false, sort: 2, media: { video: B2("entry_fx.webm"), packed: B2("entry_fx.mp4"), still: B2("entrance.webp"), sound: B2("entry_fx.ogg"), sound2: B2("entry_fx.mp3"), bar: B2("entry_bar.webp") }, cfg: { aspect: [424, 540], ms: 3600, size: 100, volume: 60, speed: 1, bar: BAR2, places: ["room"] } },
+  { cat: "upgrade", name: "صعود التنين الزمردي", media: { video: B2("upgrade.webm"), packed: B2("upgrade.mp4"), still: B2("upgrade.webp"), sound: B2("upgrade.ogg"), sound2: B2("upgrade.mp3") }, cfg: { aspect: [432, 664], ms: 3600, size: 100, volume: 60, speed: 1, places: ["screen"] } },
+  { cat: "crown", name: "التاج الزمردي", media: { still: B2("crown.webp"), anim: B2("m/crown.webp") }, cfg: { speed: 1, places: ["profile", "chat"], pos: { profile: { x: 0, y: -62, size: 42 }, chat: { size: 1.5 } } } },
+  { cat: "mic", name: "مايك التنين الزمردي", media: { still: B2("royal_mic.webp"), anim: B2("m/royal_mic.webp") }, cfg: { speed: 1, places: ["seat"], pos: { seat: { x: 40, y: -30, size: 34, show: "speaking" } } } },
+  { cat: "headphones", name: "سماعات التنين الزمردي", media: { still: B2("headphones.webp"), anim: B2("m/headphones.webp") }, cfg: { speed: 1, places: ["seat"], pos: { seat: { x: -40, y: -30, size: 34, show: "silent" } } } },
+  { cat: "emblem", name: "شعار التنين الزمردي", media: { still: B2("emblem.webp"), anim: B2("m/emblem.webp") }, cfg: { places: ["vip", "composer"] } },
+]
+const row = (level, pre) => (s, i) => ({ id: pre + i, level, cat: s.cat, name: s.name, isDefault: s.isDefault !== undefined ? s.isDefault : true, sort: s.sort || 0, access: 'included', price: 0, days: 0, offer: {}, media: s.media, cfg: s.cfg })
+export const VIP_SEED = [...VIP_SEED_RAW.map(row(1, 'seed')), ...VIP2_SEED_RAW.map(row(2, 'seed2_'))]
