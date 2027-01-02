@@ -1,0 +1,10 @@
+{
+ "thr": 26,
+ "pad": 0.06,
+ "src": "tools/frames/src/ice-dragon.jpg",
+ "out_dir": "public/frames/legends/ice-dragon",
+ "mask": "bright",
+ "mask_gain": 1.5,
+ "blue_gems": 8,
+ "white_gems": 6
+}

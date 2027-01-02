@@ -1,0 +1,29 @@
+{
+ "src": "tools/frames/src/horus-royal.jpg",
+ "out_dir": "public/frames/legends/horus-royal",
+ "thr": 40,
+ "pad": 0.06,
+ "fps": 12,
+ "seconds": 3,
+ "fx": {
+  "sheen": 0.75,
+  "sheen_width": 0.13,
+  "pulse": 0.07,
+  "engrave": 0.35,
+  "halo": 0.3,
+  "glints": 1,
+  "dust": 46
+ },
+ "palette": {
+  "sheen": [
+   255,
+   246,
+   214
+  ],
+  "glow": [
+   255,
+   196,
+   80
+  ]
+ }
+}

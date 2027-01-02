@@ -1,0 +1,11 @@
+{
+ "pad": 0.06,
+ "src": "tools/frames/src/amethyst-queen.jpg",
+ "out_dir": "public/frames/legends/amethyst-queen",
+ "thr": 30,
+ "mask": "bright",
+ "blue_gems": 0,
+ "white_gems": 8,
+ "purple_gems": 6,
+ "mask_gain": 1.5
+}

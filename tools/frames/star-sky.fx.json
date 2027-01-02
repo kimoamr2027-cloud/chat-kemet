@@ -1,0 +1,11 @@
+{
+ "thr": 40,
+ "pad": 0.06,
+ "src": "tools/frames/src/star-sky.jpg",
+ "out_dir": "public/frames/legends/star-sky",
+ "mask": "bright",
+ "blue_gems": 8,
+ "white_gems": 6,
+ "mask_gain": 1.6,
+ "shadow_reach": 0.01
+}
