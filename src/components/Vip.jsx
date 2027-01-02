@@ -51,7 +51,7 @@ function RoyalKitCard({ tier, active, action }) {
     </header>
     <section aria-labelledby={`vip-kit-preview-${tier.level}`}>
       <h4 id={`vip-kit-preview-${tier.level}`}>معاينة الطقم</h4>
-      <ul>{ROYAL_PREVIEW.filter(([art]) => !['info_frame', 'profile_cover'].includes(art) || royalArt(tier.level, art)).map(([art, title]) => (
+      <ul>{ROYAL_PREVIEW.filter(([art]) => !['info_frame', 'profile_cover', 'mic_wave', 'name_banner'].includes(art) || royalArt(tier.level, art)).map(([art, title]) => (
         <li key={art}>
           {['mic_wave', 'name_banner', 'info_frame', 'profile_cover'].includes(art)
             ? <img src={royalArt(tier.level, art, art !== 'info_frame')} alt="" />

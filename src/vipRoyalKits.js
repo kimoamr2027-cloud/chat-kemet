@@ -82,5 +82,7 @@ const artDir = (level, name) => (EXTRA[level] && !PACK.has(name) ? 6 : level)
 const OVR = { badge: 'badge', message_bubble: 'bubble' }
 const ovrUrl = (a) => (a ? (a.cfg?.kind === 'sprite' ? a.poster : a.url) : '')
 // 👑 مركز إدارة VIP أولاً: لو المستوى ليه قطع في القاعدة بتتعرض هي (ولو التصنيف مالوش قطعة = '' يعني من غير زخرفة)
-export const royalArt = (level, name, motion = false) => managedArt(level, name, motion) ?? royalArt0(level, name, motion)
+// القطع اللي الطقم الجديد مالوش رسمة ليها (القديمة اتنقلت للأرشيف): مانرجعش لينك لملف مش موجود علشان مايظهرش مكسور
+const NO_ART = { 2: ['info_frame', 'profile_cover', 'membership_card'], 3: ['info_frame', 'profile_cover', 'membership_card'] }
+export const royalArt = (level, name, motion = false) => managedArt(level, name, motion) ?? (NO_ART[level]?.includes(name) ? '' : royalArt0(level, name, motion))
 const royalArt0 = (level, name, motion = false) => (OVR[name] && ovrUrl(vipArtOf(level, OVR[name]))) || `${import.meta.env.BASE_URL}vip/royal/${artDir(level, name)}/${motion ? 'm/' : ''}${name}.webp${royalVer(artDir(level, name))}`
